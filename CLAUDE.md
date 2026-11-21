@@ -1,0 +1,61 @@
+# CLAUDE.md — reglas para trabajar en DEI
+
+## Qué es
+DEI (Distributed Expert Inference): runtime que reparte los expertos de un modelo
+MoE entre máquinas comunes y los coordina como una sola. Licencia MPL-2.0.
+
+## Cómo se trabaja
+- Una tarea = una spec en docs/specs/. No hagas nada que la spec no pida.
+  Si falta información, anotalo en el reporte; no inventes.
+- Una rama por tarea: t/<id>-<slug>. PR a main; nunca mergees vos.
+- Si un test falla dos veces seguidas por la misma causa, pará y reportalo.
+- Si aparece una decisión de diseño que la spec no cubre, pará y reportala.
+
+## Idioma
+- Código, identificadores, comentarios y mensajes de commit: inglés.
+- docs/ (specs, ADR, reportes, arquitectura): español.
+
+## Rust
+- Toolchain fijado en rust-toolchain.toml (stable). Edición 2024.
+- Antes de cada commit, los tres tienen que pasar:
+  cargo fmt --all -- --check
+  cargo clippy --workspace --all-targets -- -D warnings
+  cargo test --workspace
+- `unsafe` solo en el crate de FFI con ggml, y cada bloque con un comentario
+  `// SAFETY:` que explique por qué es correcto.
+- Sin unwrap()/expect() en código de biblioteca; sí en tests y ejemplos.
+- Errores con thiserror en bibliotecas, anyhow solo en binarios.
+- Tests que necesitan un modelo real: #[ignore] y leen la ruta de la
+  variable DEI_TEST_MODEL. Nunca descargan modelos solos.
+
+## Encabezado de cada archivo fuente
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+## Commits
+- Siempre `git commit -s` (DCO). Sin Signed-off-by el commit no entra.
+- Mensajes cortos en imperativo: "add gguf expert splitter".
+
+## Licencias y reutilización
+- Copia directa: solo como dependencia (ggml/llama.cpp, rust-libp2p, Tauri).
+- Adaptar código ajeno: solo MIT, Apache-2.0 o BSD, conservando el aviso de
+  copyright, y anotándolo en THIRD_PARTY.md en el mismo commit.
+- GPL, AGPL o sin licencia: prohibido copiar; solo leer como referencia.
+- Toda idea tomada de otro proyecto se anota en THIRD_PARTY.md.
+
+## No tocar sin una spec que lo pida
+LICENSE, docs/decisiones/ (solo se agregan ADR nuevos), docs/PROTOCOLO.md,
+rust-toolchain.toml, .github/workflows/.
+
+## Nunca subir
+Modelos (*.gguf, models/), secretos (.env, claves, tokens), binarios compilados.
+
+## Reporte (al terminar cada tarea)
+docs/reportes/<id>.md, cinco líneas exactas:
+1. Hecho: qué quedó funcionando.
+2. Pruebas: comando corrido y resultado.
+3. Desvíos: qué hiciste distinto a la spec y por qué (o "ninguno").
+4. Dudas: decisiones que tuviste que tomar o que quedaron abiertas.
+5. Siguiente: qué conviene hacer después.
+Si cambió algún módulo o interfaz, actualizá docs/ARQUITECTURA.md.
