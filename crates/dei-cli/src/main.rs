@@ -4,6 +4,7 @@
 
 mod bench;
 mod referencia;
+mod trazar;
 
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
@@ -41,7 +42,7 @@ enum Comando {
         prompt: String,
         #[arg(long = "tokens", default_value_t = 64)]
         tokens: u32,
-        /// 0 = lo que decida llama.cpp.
+        /// 0 = nucleos fisicos del equipo.
         #[arg(long, default_value_t = 0)]
         hilos: u32,
     },
@@ -50,7 +51,7 @@ enum Comando {
         ruta: PathBuf,
         #[arg(long, default_value_t = 3)]
         repeticiones: u32,
-        /// 0 = lo que decida llama.cpp.
+        /// 0 = nucleos fisicos del equipo.
         #[arg(long, default_value_t = 0)]
         hilos: u32,
         /// Imprime JSON en vez de tabla.
@@ -64,7 +65,22 @@ enum Comando {
         prompt: String,
         #[arg(long = "tokens", default_value_t = 64)]
         tokens: u32,
-        /// 0 = lo que decida llama.cpp.
+        /// 0 = nucleos fisicos del equipo.
+        #[arg(long, default_value_t = 0)]
+        hilos: u32,
+    },
+    /// Mide el tiempo por capa y guarda que expertos elige el router en cada token.
+    Trazar {
+        ruta: PathBuf,
+        /// JSON con los prompts (por defecto, docs/benchmarks/prompts-ruteo.json).
+        #[arg(long)]
+        prompts: Option<PathBuf>,
+        /// Carpeta de las trazas .jsonl (se crea <salida>/<equipo>/).
+        #[arg(long, default_value = "trazas")]
+        salida: PathBuf,
+        #[arg(long = "max-tokens", default_value_t = 128)]
+        max_tokens: u32,
+        /// 0 = nucleos fisicos del equipo.
         #[arg(long, default_value_t = 0)]
         hilos: u32,
     },
@@ -151,7 +167,7 @@ fn ejecutar(comando: Comando, verbose: bool) -> Result<(), String> {
             let modelo = cargar(&motor, &ruta)?;
             let opciones = OpcionesGeneracion {
                 max_tokens: tokens,
-                hilos,
+                hilos: hilos_efectivos(hilos),
                 ..OpcionesGeneracion::default()
             };
             let g = modelo
@@ -170,8 +186,34 @@ fn ejecutar(comando: Comando, verbose: bool) -> Result<(), String> {
                 por_segundo(g.tokens.len() as u64, g.ms_generacion)
             );
         }
+        Comando::Trazar {
+            ruta,
+            prompts,
+            salida,
+            max_tokens,
+            hilos,
+        } => {
+            let motor = iniciar_motor(verbose)?;
+            let opciones = trazar::Opciones {
+                prompts,
+                salida,
+                max_tokens,
+                hilos_pedidos: hilos,
+            };
+            trazar::ejecutar(&motor, &ruta, &opciones)?;
+        }
     }
     Ok(())
+}
+
+/// Hilos que se le pasan a llama.cpp: los pedidos, o los nucleos fisicos si se pidio 0.
+/// llama.cpp con 0 usa un 4 fijo (`GGML_DEFAULT_N_THREADS`), no los nucleos del equipo.
+pub(crate) fn hilos_efectivos(pedidos: u32) -> u32 {
+    if pedidos > 0 {
+        pedidos
+    } else {
+        u32::try_from(num_cpus::get_physical()).unwrap_or(1).max(1)
+    }
 }
 
 fn iniciar_motor(verbose: bool) -> Result<Motor, String> {
@@ -195,5 +237,19 @@ fn por_segundo(cantidad: u64, ms: f64) -> f64 {
         cantidad as f64 / (ms / 1000.0)
     } else {
         0.0
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn hilos_explicitos_se_respetan_y_cero_son_nucleos_fisicos() {
+        assert_eq!(hilos_efectivos(6), 6);
+        assert_eq!(hilos_efectivos(1), 1);
+        let fisicos = hilos_efectivos(0);
+        assert!(fisicos >= 1);
+        assert_eq!(fisicos as usize, num_cpus::get_physical().max(1));
     }
 }

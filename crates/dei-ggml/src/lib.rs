@@ -457,6 +457,8 @@ impl EstadoTraza {
         if t.data.is_null() {
             return Err(format!("ffn_moe_topk-{capa} no tiene datos"));
         }
+        // shortcut: lectura directa de `data`, solo valida con backend CPU; pasar a
+        // ggml_backend_tensor_get si algun dia se suma GPU.
         let ids = &mut d.ids[capa];
         ids.clear();
         for i in 0..n {

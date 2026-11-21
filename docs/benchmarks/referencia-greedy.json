@@ -6,7 +6,8 @@
   "cpu": "CPU : SSE3 = 1 | SSSE3 = 1 | AVX = 1 | AVX2 = 1 | F16C = 1 | FMA = 1 | BMI2 = 1 | LLAMAFILE = 1 | OPENMP = 1 | REPACK = 1 |",
   "prompt": "The three most important ideas in distributed computing are",
   "max_tokens": 64,
-  "hilos": 0,
+  "hilos": 4,
+  "hilos_pedidos": 0,
   "tokens": [
     27,
     535,
