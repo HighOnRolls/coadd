@@ -19,9 +19,9 @@ Verificación hecha el 2026-11-21 leyendo el archivo LICENSE de la rama por defe
 | llama-cpp-2 | https://github.com/utilityai/llama-cpp-rs | Apache-2.0 y MIT (doble: LICENSE-APACHE y LICENSE-MIT) | `feebf11b8f` | Candidato a dependencia (se decide en T0.2) | Puente Rust ↔ llama.cpp |
 | llama_cpp | https://github.com/edgenai/llama_cpp-rs | Apache-2.0 y MIT (doble: LICENSE-APACHE y LICENSE-MIT; hay además un archivo LICENSE) | `55eb9691b1` | Candidato descartable (se decide en T0.2) | Puente Rust ↔ llama.cpp |
 | OLMoE (pesos) | https://huggingface.co/allenai/OLMoE-1B-7B-0924 (código: https://github.com/allenai/OLMoE, Apache-2.0, `357454f4f6`) | Pesos: Apache-2.0 (según la ficha del modelo en Hugging Face) | pesos `6d84c48581` | Modelo de prueba, no se redistribuye | Benchmarks de fase 0 y 1 |
-| Rune | https://github.com/unstablebuild/rune | GPL-3.0 | `7f3c7f5027` | Solo lectura como referencia (GPL: prohibido copiar) | No definido en la spec |
+| Rune (BEAM) | https://github.com/Time-Rune/BEAM | Apache-2.0 | `6975ec8baa` | No definido en la spec | No definido en la spec |
 
 ## Notas
 - Enlaces de Colibri, Edge0, Strata y Rune aportados por el dueño del proyecto (2026-11-21).
-- Rune es GPL-3.0: no se copia código. Además su descripción en GitHub lo muestra como IDE/multiplexor de terminal, lo que no parece encajar con el uso previsto; conviene confirmar que es el proyecto correcto.
+- Rune: el dueño del proyecto indicó que el repo correcto es Time-Rune/BEAM (técnica de máscara binaria de expertos para MoE, Apache-2.0). El enlace anterior, unstablebuild/rune, es un IDE bajo GPL-3.0 y se descartó.
 - Para los repos con doble licencia se comprobó que existen ambos archivos de licencia; el texto del archivo MIT no se abrió uno por uno.
