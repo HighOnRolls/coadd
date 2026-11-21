@@ -12,11 +12,11 @@ MoE entre máquinas comunes y los coordina como una sola. Licencia MPL-2.0.
 - Si aparece una decisión de diseño que la spec no cubre, pará y reportala.
 
 ## Idioma
-- Código, identificadores, comentarios y mensajes de commit: inglés.
-- docs/ (specs, ADR, reportes, arquitectura): español.
+- Todo en español: código, comentarios, mensajes de commit y docs/. Identificadores ASCII sin tildes ni ñ.
 
 ## Rust
 - Toolchain fijado en rust-toolchain.toml (stable). Edición 2024.
+- Después de clonar: `bash scripts/instalar-hooks.sh`. Nunca uses `git push --no-verify`.
 - Antes de cada commit, los tres tienen que pasar:
   cargo fmt --all -- --check
   cargo clippy --workspace --all-targets -- -D warnings
@@ -35,7 +35,7 @@ MoE entre máquinas comunes y los coordina como una sola. Licencia MPL-2.0.
 
 ## Commits
 - Siempre `git commit -s` (DCO). Sin Signed-off-by el commit no entra.
-- Mensajes cortos en imperativo: "add gguf expert splitter".
+- Mensajes cortos en imperativo: "agregar separador de expertos gguf".
 
 ## Licencias y reutilización
 - Copia directa: solo como dependencia (ggml/llama.cpp, rust-libp2p, Tauri).

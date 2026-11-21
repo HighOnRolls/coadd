@@ -1,0 +1,16 @@
+[workspace]
+resolver = "3"
+members = ["crates/*"]
+
+[workspace.package]
+edition = "2024"
+license = "MPL-2.0"
+version = "0.0.0"
+
+[workspace.lints.rust]
+unsafe_code = "deny"
+non_ascii_idents = "deny"
+
+[workspace.lints.clippy]
+unwrap_used = "warn"
+expect_used = "warn"

@@ -1,0 +1,17 @@
+[package]
+name = "dei-cli"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "dei"
+path = "src/main.rs"
+
+[dependencies]
+clap = { version = "4", features = ["derive"] }
+dei-carga = { path = "../dei-carga" }
+dei-ggml = { path = "../dei-ggml" }
+
+[lints]
+workspace = true
