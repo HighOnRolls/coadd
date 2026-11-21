@@ -16,8 +16,11 @@ Verificación hecha el 2026-11-21 leyendo el archivo LICENSE de la rama por defe
 | Hivemind | https://github.com/learning-at-home/hivemind | MIT | `4bd43b7789` | Referencia | DHT entre pares (reemplazada por libp2p) |
 | rust-libp2p | https://github.com/libp2p/rust-libp2p | MIT | `a86856b48c` | Copia directa (dependencia) | Red, descubrimiento, NAT, relays, cifrado |
 | Tauri 2 | https://github.com/tauri-apps/tauri | Apache-2.0 y MIT (doble: LICENSE-APACHE-2.0 y LICENSE-MIT) | `c51c182d8d` | Copia directa (dependencia) | App de escritorio y móvil |
-| llama-cpp-2 | https://github.com/utilityai/llama-cpp-rs | Apache-2.0 y MIT (doble: LICENSE-APACHE y LICENSE-MIT) | `feebf11b8f` | Candidato a dependencia (se decide en T0.2) | Puente Rust ↔ llama.cpp |
-| llama_cpp | https://github.com/edgenai/llama_cpp-rs | Apache-2.0 y MIT (doble: LICENSE-APACHE y LICENSE-MIT; hay además un archivo LICENSE) | `55eb9691b1` | Candidato descartable (se decide en T0.2) | Puente Rust ↔ llama.cpp |
+| llama-cpp-2 | https://github.com/utilityai/llama-cpp-rs | Apache-2.0 y MIT (doble: LICENSE-APACHE y LICENSE-MIT) | `feebf11b8f` | Copia directa (dependencia), versión =0.1.161 | Puente Rust ↔ llama.cpp |
+| llama_cpp | https://github.com/edgenai/llama_cpp-rs | Apache-2.0 y MIT (doble: LICENSE-APACHE y LICENSE-MIT; hay además un archivo LICENSE) | `55eb9691b1` | Descartado | Puente Rust ↔ llama.cpp |
+| clap | https://github.com/clap-rs/clap | MIT OR Apache-2.0 (según `cargo info`, 4.6.9) | crates.io 4.6.9 | Copia directa (dependencia) | Línea de comandos de `dei-cli` |
+| thiserror | https://github.com/dtolnay/thiserror | MIT OR Apache-2.0 (según `cargo info`, 2.0.21) | crates.io 2.0.21 | Copia directa (dependencia) | Errores tipados en las bibliotecas |
+| tempfile | https://github.com/Stebalien/tempfile | MIT OR Apache-2.0 (según `cargo info`, 3.27.0) | crates.io 3.27.0 | Copia directa (dependencia de desarrollo) | Archivos temporales en tests |
 | OLMoE (pesos) | https://huggingface.co/allenai/OLMoE-1B-7B-0924 (código: https://github.com/allenai/OLMoE, Apache-2.0, `357454f4f6`) | Pesos: Apache-2.0 (según la ficha del modelo en Hugging Face) | pesos `6d84c48581` | Modelo de prueba, no se redistribuye | Benchmarks de fase 0 y 1 |
 | Rune (BEAM) | https://github.com/Time-Rune/BEAM | Apache-2.0 | `6975ec8baa` | No definido en la spec | No definido en la spec |
 
@@ -25,3 +28,5 @@ Verificación hecha el 2026-11-21 leyendo el archivo LICENSE de la rama por defe
 - Enlaces de Colibri, Edge0, Strata y Rune aportados por el dueño del proyecto (2026-11-21).
 - Rune: el dueño del proyecto indicó que el repo correcto es Time-Rune/BEAM (técnica de máscara binaria de expertos para MoE, Apache-2.0). El enlace anterior, unstablebuild/rune, es un IDE bajo GPL-3.0 y se descartó.
 - Para los repos con doble licencia se comprobó que existen ambos archivos de licencia; el texto del archivo MIT no se abrió uno por uno.
+- T0.2: licencias de clap, thiserror y tempfile tomadas del campo `license` de crates.io (vía `cargo info`), no de los archivos LICENSE de cada repo.
+- T0.2: `llama-cpp-sys-2` (=0.1.161) acompaña a llama-cpp-2 y tiene la misma licencia (MIT OR Apache-2.0).
