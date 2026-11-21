@@ -1,0 +1,7 @@
+target/
+models/
+*.gguf
+*.bin
+.env
+.DS_Store
+Thumbs.db
