@@ -25,6 +25,7 @@ Verificación hecha el 2026-11-21 leyendo el archivo LICENSE de la rama por defe
 | memory-stats | https://github.com/Arc-blroth/memory-stats | MIT OR Apache-2.0 (según `cargo info`, 1.2.0) | crates.io 1.2.0 | Copia directa (dependencia) | Memoria física del proceso en `dei bench` |
 | serde | https://github.com/serde-rs/serde | MIT OR Apache-2.0 (según `cargo info`, 1.0.229) | crates.io 1.0.229 | Copia directa (dependencia) | JSON de referencia y de benchmark |
 | serde_json | https://github.com/serde-rs/json | MIT OR Apache-2.0 (según `cargo info`, 1.0.154) | crates.io 1.0.154 | Copia directa (dependencia) | JSON de referencia y de benchmark |
+| num_cpus | https://github.com/seanmonstar/num_cpus | MIT OR Apache-2.0 (según `cargo info`, 1.17.0) | crates.io 1.17.0 | Copia directa (dependencia) | Núcleos físicos del equipo para `--hilos 0` en `dei-cli` |
 | OLMoE (pesos) | https://huggingface.co/allenai/OLMoE-1B-7B-0924 (código: https://github.com/allenai/OLMoE, Apache-2.0, `357454f4f6`) | Pesos: Apache-2.0 (según la ficha del modelo en Hugging Face) | pesos `6d84c48581` | Modelo de prueba, no se redistribuye. Cuantización usada: QuantFactory/OLMoE-1B-7B-0924-GGUF, archivo OLMoE-1B-7B-0924.Q4_K_M.gguf | Benchmarks de fase 0 y 1 |
 | Rune (BEAM) | https://github.com/Time-Rune/BEAM | Apache-2.0 | `6975ec8baa` | Referencia (se evalúa en la fase 1) | Máscara binaria de expertos para MoE |
 
@@ -36,4 +37,6 @@ Verificación hecha el 2026-11-21 leyendo el archivo LICENSE de la rama por defe
 - T0.2: `llama-cpp-sys-2` (=0.1.161) acompaña a llama-cpp-2 y tiene la misma licencia (MIT OR Apache-2.0).
 - Strata: el plan maestro decía Apache-2.0; el LICENSE verificado en el repo es MIT (vale lo verificado).
 - T0.4: licencias de sha2, memory-stats, serde y serde_json tomadas del campo `license` de crates.io (vía `cargo info`). Sus dependencias transitivas nuevas (p. ej. `windows-sys`, `digest`) no se revisaron una por una.
+- T0.5: licencia de num_cpus tomada del campo `license` de crates.io (vía `cargo info`); sus dependencias transitivas (`libc`, `hermit-abi` según la plataforma) no se revisaron una por una.
+- T0.5: `docs/benchmarks/prompts-ruteo.json` incluye dos fragmentos de dominio público (obras publicadas antes de 1929): Jane Austen, *Pride and Prejudice* (1813) y Miguel de Cervantes, *Don Quijote de la Mancha* (1605), tomados de Project Gutenberg (n.º 1342 y n.º 2000, espejo gutenberg.pglaf.org porque gutenberg.org estaba en mantenimiento). Solo el texto de la obra, sin el encabezado ni la licencia del proyecto. El fragmento de código es nuestro (`bench.rs`) y los otros tres textos son originales.
 - T0.5: llama-cpp-2 =0.1.161 está parcheado localmente en `vendor/llama-cpp-2/` (se agrega `with_cb_eval`; misma licencia, MIT OR Apache-2.0; textos copiados del commit `e7af607ebd` de llama-cpp-rs). Diff exacto en `vendor/llama-cpp-2/PARCHE-DEI.md`, motivo en el ADR 0013.

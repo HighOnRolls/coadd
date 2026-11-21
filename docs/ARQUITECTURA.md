@@ -59,7 +59,7 @@ pub struct InfoModelo {
     pub vocabulario: u32,
 }
 
-pub struct OpcionesGeneracion { pub max_tokens: u32 /* 64 */, pub contexto: u32 /* 2048 */, pub hilos: u32 /* 0 = llama.cpp decide */ }
+pub struct OpcionesGeneracion { pub max_tokens: u32 /* 64 */, pub contexto: u32 /* 2048 */, pub hilos: u32 /* 0 = el 4 fijo de llama.cpp; dei-cli resuelve 0 a núcleos físicos antes de llamar */ }
 
 pub struct Generacion {
     pub texto: String,
@@ -79,9 +79,30 @@ impl Modelo {
     pub fn medir(&self, motor: &Motor, tokens_pp: u32, tokens_tg: u32, hilos: u32) -> Result<Medicion, ErrorGgml>;
     /// Muestreo greedy: misma entrada -> misma salida. Corta en max_tokens o en fin de secuencia.
     pub fn generar(&self, motor: &Motor, prompt: &str, opciones: &OpcionesGeneracion) -> Result<Generacion, ErrorGgml>;
+    /// Igual que `generar` (mismo código) más el registro que pida `traza`. Con `{false, false}` no instala callback.
+    pub fn generar_trazado(&self, motor: &Motor, prompt: &str, opciones: &OpcionesGeneracion, traza: OpcionesTraza) -> Result<(Generacion, Traza), ErrorGgml>;
+    /// Texto de un solo token (puede ser medio carácter UTF-8).
+    pub fn texto_de_token(&self, token: i32) -> String;
 }
+
+pub const COMMIT_LLAMA_CPP: &str = "d81235049384534c167caea52b85a694f6103d14"; // ver ADR 0012
+pub const MAX_TOKENS_PROMPT_TRAZA: u32 = 512;
+
+pub struct OpcionesTraza { pub tiempos: bool, pub ruteo: bool }
+pub enum Fase { Prompt, Generado }
+pub struct PasoRuteo { pub fase: Fase, pub pos: u32, pub token: i32, pub expertos: Vec<Vec<u8>> /* [capa][k] */, pub pesos: Vec<Vec<f32>> /* [capa][k] */ }
+pub struct TiempoCapa { pub atencion_ms: f64, pub router_ms: f64, pub expertos_ms: f64 }
+pub struct TiempoDecode { pub fase: Fase, pub tokens: u32, pub entrada_ms: f64, pub capas: Vec<TiempoCapa>, pub salida_ms: f64, pub fuera_ms: f64, pub total_ms: f64 }
+pub struct Traza { pub ruteo: Vec<PasoRuteo>, pub tiempos: Vec<TiempoDecode> }
 ```
-`ErrorGgml` suma las variantes `Carga`, `Contexto`, `Tokenizacion` y `Decodificacion`.
+`ErrorGgml` suma las variantes `Carga`, `Contexto`, `Tokenizacion`, `Decodificacion` y `Traza`.
+
+#### Callback de evaluación (T0.5)
+`generar_trazado` instala el `cb_eval` de ggml con `LlamaContextParams::with_cb_eval`, que no existe en llama-cpp-2 0.1.161: está en el parche local `vendor/llama-cpp-2/` (ADR 0013, diff exacto en `vendor/llama-cpp-2/PARCHE-DEI.md`). Todo el `unsafe` del callback vive en `dei-ggml`.
+- El estado (`EstadoTraza`) va en un `Box` que se crea antes que el contexto y se destruye después (el contexto vive dentro de `generar_interno`, que recibe el estado desde afuera). El cuerpo del callback va en `catch_unwind`: un pánico no cruza FFI; marca un flag y el decode devuelve `ErrorGgml::Traza`.
+- Fase `ask`: decide por el nombre exacto del tensor, sin reservar memoria. Nombres de OLMoE (verificados volcando un decode): `embd`, `ffn_inp-N`, `ffn_moe_topk-N` (I32, vista no contigua `[k, n]`), `ffn_moe_weights-N` (F32, `[1, k, n]`), `l_out-N`, `result_output`. Las vistas llevan sufijos (` (view)`) y no cuentan.
+- Segmentos de tiempo: `embd` marca el fin de la entrada; atención = hasta `ffn_inp-N`; router = hasta `ffn_moe_topk-N`; expertos = hasta `l_out-N`; salida = hasta `result_output`. El costo de leer ids y pesos dentro del callback no se cuenta.
+- Con `ruteo` se piden logits de todos los tokens del prompt (si no, llama.cpp descarta tokens antes del FFN de la última capa) y el prompt se limita a 512 tokens (un solo micro-lote).
 
 ### Interfaz pública de `dei-carga`
 ```rust
@@ -105,5 +126,7 @@ pub fn sha256_archivo(ruta: &Path) -> Result<String, ErrorCarga>;
 - `dei generar <ruta> [--prompt TEXTO] [--tokens N] [--hilos N]`: texto greedy y tokens/s del prompt y de la generación.
 - `dei referencia <ruta> [--origen TEXTO] [--prompt TEXTO] [--tokens N] [--hilos N]`: imprime por stdout el JSON de referencia greedy (modelo, sha256, llama-cpp-2, CPU, prompt, tokens, texto). Regenera `docs/benchmarks/referencia-greedy.json`.
 - `dei bench <ruta> [--repeticiones N] [--hilos N] [--json]`: pp512 y tg128 (media y desvío), RAM tras la carga y pico, segundos de carga. Una pasada de calentamiento no se cuenta.
+- `dei trazar <ruta> [--prompts JSON] [--salida CARPETA] [--max-tokens N] [--hilos N]`: corre los prompts de `docs/benchmarks/prompts-ruteo.json` con tiempos y ruteo. Escribe `trazas/<equipo>/<id>.jsonl` (una línea por token con los 8 expertos y pesos de cada capa; no se commitea) y `docs/benchmarks/tiempos-capa-<equipo>.json` y `.md` (promedio por capa de atención, router y expertos, % en expertos, y la sobrecarga de cada modo de traza). Correr desde la raíz del repo.
+- `--hilos 0` (en `generar`, `referencia`, `bench` y `trazar`) = núcleos físicos del equipo (`num_cpus`), calculado en `dei-cli` y pasado explícito a llama.cpp, que con 0 usa un 4 fijo. Los JSON guardan `hilos` (usados) y `hilos_pedidos`.
 - Opción global `--verbose`: muestra los logs de llama.cpp (por defecto se descartan).
-- Test contra la referencia (`#[ignore]`, en `dei-cli`): `cargo test --workspace -- --ignored` compara los tokens con `docs/benchmarks/referencia-greedy.json`; si el sha256 de `DEI_MODELO_PRUEBA` no coincide, falla antes de comparar.
+- Test contra la referencia (`#[ignore]`, en `dei-cli`): `cargo test --workspace -- --ignored` compara los tokens con `docs/benchmarks/referencia-greedy.json`; si el sha256 de `DEI_MODELO_PRUEBA` no coincide, falla antes de comparar. Con solo `tiempos` los tokens tienen que ser idénticos a la referencia; con `ruteo` (logits de todo el prompt) el test informa si difieren, sin fallar.
