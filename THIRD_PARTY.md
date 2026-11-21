@@ -21,7 +21,11 @@ Verificación hecha el 2026-11-21 leyendo el archivo LICENSE de la rama por defe
 | clap | https://github.com/clap-rs/clap | MIT OR Apache-2.0 (según `cargo info`, 4.6.9) | crates.io 4.6.9 | Copia directa (dependencia) | Línea de comandos de `dei-cli` |
 | thiserror | https://github.com/dtolnay/thiserror | MIT OR Apache-2.0 (según `cargo info`, 2.0.21) | crates.io 2.0.21 | Copia directa (dependencia) | Errores tipados en las bibliotecas |
 | tempfile | https://github.com/Stebalien/tempfile | MIT OR Apache-2.0 (según `cargo info`, 3.27.0) | crates.io 3.27.0 | Copia directa (dependencia de desarrollo) | Archivos temporales en tests |
-| OLMoE (pesos) | https://huggingface.co/allenai/OLMoE-1B-7B-0924 (código: https://github.com/allenai/OLMoE, Apache-2.0, `357454f4f6`) | Pesos: Apache-2.0 (según la ficha del modelo en Hugging Face) | pesos `6d84c48581` | Modelo de prueba, no se redistribuye | Benchmarks de fase 0 y 1 |
+| sha2 | https://github.com/RustCrypto/hashes | MIT OR Apache-2.0 (según `cargo info`, 0.10.9) | crates.io 0.10.9 | Copia directa (dependencia) | sha256 del modelo en `dei-carga` |
+| memory-stats | https://github.com/Arc-blroth/memory-stats | MIT OR Apache-2.0 (según `cargo info`, 1.2.0) | crates.io 1.2.0 | Copia directa (dependencia) | Memoria física del proceso en `dei bench` |
+| serde | https://github.com/serde-rs/serde | MIT OR Apache-2.0 (según `cargo info`, 1.0.229) | crates.io 1.0.229 | Copia directa (dependencia) | JSON de referencia y de benchmark |
+| serde_json | https://github.com/serde-rs/json | MIT OR Apache-2.0 (según `cargo info`, 1.0.154) | crates.io 1.0.154 | Copia directa (dependencia) | JSON de referencia y de benchmark |
+| OLMoE (pesos) | https://huggingface.co/allenai/OLMoE-1B-7B-0924 (código: https://github.com/allenai/OLMoE, Apache-2.0, `357454f4f6`) | Pesos: Apache-2.0 (según la ficha del modelo en Hugging Face) | pesos `6d84c48581` | Modelo de prueba, no se redistribuye. Cuantización usada: QuantFactory/OLMoE-1B-7B-0924-GGUF, archivo OLMoE-1B-7B-0924.Q4_K_M.gguf | Benchmarks de fase 0 y 1 |
 | Rune (BEAM) | https://github.com/Time-Rune/BEAM | Apache-2.0 | `6975ec8baa` | Referencia (se evalúa en la fase 1) | Máscara binaria de expertos para MoE |
 
 ## Notas
@@ -31,3 +35,4 @@ Verificación hecha el 2026-11-21 leyendo el archivo LICENSE de la rama por defe
 - T0.2: licencias de clap, thiserror y tempfile tomadas del campo `license` de crates.io (vía `cargo info`), no de los archivos LICENSE de cada repo.
 - T0.2: `llama-cpp-sys-2` (=0.1.161) acompaña a llama-cpp-2 y tiene la misma licencia (MIT OR Apache-2.0).
 - Strata: el plan maestro decía Apache-2.0; el LICENSE verificado en el repo es MIT (vale lo verificado).
+- T0.4: licencias de sha2, memory-stats, serde y serde_json tomadas del campo `license` de crates.io (vía `cargo info`). Sus dependencias transitivas nuevas (p. ej. `windows-sys`, `digest`) no se revisaron una por una.

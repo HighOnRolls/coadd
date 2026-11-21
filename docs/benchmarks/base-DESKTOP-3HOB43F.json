@@ -1,0 +1,21 @@
+{
+  "fecha": "2026-11-21T19:04:49Z",
+  "modelo": "OLMoE-1B-7B-0924-Q4_K_M.gguf",
+  "sha256": "e8c15d00c56c053c4de0154bd7102adc68d9f197890a9fd26cb1f60059ca458f",
+  "cpu": "CPU : SSE3 = 1 | SSSE3 = 1 | AVX = 1 | AVX2 = 1 | F16C = 1 | FMA = 1 | BMI2 = 1 | LLAMAFILE = 1 | OPENMP = 1 | REPACK = 1 |",
+  "hilos": 0,
+  "repeticiones": 3,
+  "pp512_tps": {
+    "media": 79.47411345330691,
+    "desvio": 6.276109016182162
+  },
+  "tg128_tps": {
+    "media": 24.260987639025046,
+    "desvio": 0.8742675511276891
+  },
+  "ram_tras_carga_mb": 6034.796875,
+  "ram_pico_mb": 7125.13671875,
+  "carga_s": 24.8089499,
+  "llama_cpp_2": "0.1.161",
+  "equipo": "DESKTOP-3HOB43F"
+}
