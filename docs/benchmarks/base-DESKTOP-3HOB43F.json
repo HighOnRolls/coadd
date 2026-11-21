@@ -3,7 +3,8 @@
   "modelo": "OLMoE-1B-7B-0924-Q4_K_M.gguf",
   "sha256": "e8c15d00c56c053c4de0154bd7102adc68d9f197890a9fd26cb1f60059ca458f",
   "cpu": "CPU : SSE3 = 1 | SSSE3 = 1 | AVX = 1 | AVX2 = 1 | F16C = 1 | FMA = 1 | BMI2 = 1 | LLAMAFILE = 1 | OPENMP = 1 | REPACK = 1 |",
-  "hilos": 0,
+  "hilos": 4,
+  "hilos_pedidos": 0,
   "repeticiones": 3,
   "pp512_tps": {
     "media": 79.47411345330691,

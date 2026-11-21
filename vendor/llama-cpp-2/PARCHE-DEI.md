@@ -1,0 +1,51 @@
+# Parche local de DEI sobre llama-cpp-2 0.1.161
+
+Fuente original: crate `llama-cpp-2` 0.1.161 de crates.io (repo https://github.com/utilityai/llama-cpp-rs, commit `e7af607ebd5ec2932709ef918c17cca2f9b0fce4`). Licencia: MIT OR Apache-2.0 (los textos `LICENSE-MIT` y `LICENSE-APACHE` se copiaron de ese commit, porque el paquete publicado no los incluye).
+
+Qué cambia respecto del original:
+
+- `.cargo-ok` no se copió (es un marcador de cargo).
+- Un solo cambio de código, en `src/context/params/get_set.rs`: el método `LlamaContextParams::with_cb_eval`, que asigna `cb_eval` y `cb_eval_user_data` de `llama_context_params`. Está marcado con `// DEI:`.
+- Este archivo.
+
+Por qué: ver `docs/decisiones/0013-parche-llama-cpp-2.md`.
+
+Nota de seguridad: `LlamaContextParams` declara `Send` y `Sync` con el argumento de que no se pueden fijar punteros. Con este parche sí se puede; por eso `with_cb_eval` es `unsafe` y exige que `user_data` sea válido y usable desde otros hilos mientras viva el contexto.
+
+## Diff exacto
+
+```diff
+diff --git a/src/context/params/get_set.rs b/src/context/params/get_set.rs
+--- a/src/context/params/get_set.rs
++++ b/src/context/params/get_set.rs
+@@ -728,4 +728,23 @@ impl LlamaContextParams {
+     pub fn kv_unified(&self) -> bool {
+         self.context_params.kv_unified
+     }
++
++    // DEI: parche local (ver PARCHE-DEI.md y ADR 0013). Upstream 0.1.161 no expone cb_eval.
++    /// Instala el callback de evaluacion de ggml (`cb_eval`) y su puntero de usuario.
++    ///
++    /// # Safety
++    ///
++    /// `user_data` tiene que seguir siendo valido (y accesible desde los hilos de ggml)
++    /// mientras viva el contexto creado con estos parametros, y `cb` no puede propagar
++    /// panicos hacia C.
++    #[must_use]
++    pub unsafe fn with_cb_eval(
++        mut self,
++        cb: llama_cpp_sys_2::ggml_backend_sched_eval_callback,
++        user_data: *mut std::ffi::c_void,
++    ) -> Self {
++        self.context_params.cb_eval = cb;
++        self.context_params.cb_eval_user_data = user_data;
++        self
++    }
+ }
+```
+
+## Cómo rehacerlo al actualizar llama-cpp-2
+
+1. Copiar la versión nueva a `vendor/llama-cpp-2/` (con `LICENSE-MIT` y `LICENSE-APACHE` del repo upstream si el paquete no los trae).
+2. Aplicar el diff de arriba (si la versión nueva ya tiene `with_cb_eval`, borrar el parche).
+3. Actualizar este archivo y `THIRD_PARTY.md`.

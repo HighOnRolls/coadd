@@ -27,7 +27,10 @@ pub struct Resultado {
     pub modelo: String,
     pub sha256: String,
     pub cpu: String,
+    /// Hilos que se usaron de verdad.
     pub hilos: u32,
+    /// Lo que se pidio con `--hilos` (0 = nucleos fisicos del equipo).
+    pub hilos_pedidos: u32,
     pub repeticiones: u32,
     pub pp512_tps: Estadistica,
     pub tg128_tps: Estadistica,
@@ -112,15 +115,23 @@ pub fn fecha_iso(segundos: u64) -> String {
     )
 }
 
+/// Nombre del equipo (variable de entorno COMPUTERNAME o HOSTNAME; vacio si no hay).
+pub fn nombre_equipo() -> String {
+    std::env::var("COMPUTERNAME")
+        .or_else(|_| std::env::var("HOSTNAME"))
+        .unwrap_or_default()
+}
+
 pub fn medir(
     motor: &Motor,
     ruta: &Path,
-    hilos: u32,
+    hilos_pedidos: u32,
     repeticiones: u32,
 ) -> Result<Resultado, String> {
     if repeticiones == 0 {
         return Err("--repeticiones debe ser al menos 1".into());
     }
+    let hilos = crate::hilos_efectivos(hilos_pedidos);
     let muestreo = MuestreoRam::iniciar();
     let inicio = Instant::now();
     let modelo = motor.cargar_modelo(ruta).map_err(|e| e.to_string())?;
@@ -154,6 +165,7 @@ pub fn medir(
         sha256: dei_carga::sha256_archivo(ruta).map_err(|e| e.to_string())?,
         cpu: motor.info_sistema().trim().to_string(),
         hilos,
+        hilos_pedidos,
         repeticiones,
         pp512_tps: estadistica(&pp),
         tg128_tps: estadistica(&tg),
@@ -161,9 +173,7 @@ pub fn medir(
         ram_pico_mb: mb(ram_pico),
         carga_s,
         llama_cpp_2: VERSION_LLAMA_CPP_2.to_string(),
-        equipo: std::env::var("COMPUTERNAME")
-            .or_else(|_| std::env::var("HOSTNAME"))
-            .unwrap_or_default(),
+        equipo: nombre_equipo(),
     })
 }
 

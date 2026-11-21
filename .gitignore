@@ -1,5 +1,6 @@
 target/
 models/
+trazas/
 *.gguf
 *.bin
 .env

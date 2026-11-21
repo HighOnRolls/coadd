@@ -19,7 +19,10 @@ pub struct Referencia {
     pub cpu: String,
     pub prompt: String,
     pub max_tokens: u32,
+    /// Hilos que se usaron de verdad.
     pub hilos: u32,
+    /// Lo que se pidio con `--hilos` (0 = nucleos fisicos del equipo).
+    pub hilos_pedidos: u32,
     pub tokens: Vec<i32>,
     pub texto: String,
 }
@@ -30,10 +33,11 @@ pub fn generar(
     origen: Option<String>,
     prompt: &str,
     max_tokens: u32,
-    hilos: u32,
+    hilos_pedidos: u32,
 ) -> Result<Referencia, String> {
     let sha256_modelo = dei_carga::sha256_archivo(ruta).map_err(|e| e.to_string())?;
     let modelo = motor.cargar_modelo(ruta).map_err(|e| e.to_string())?;
+    let hilos = crate::hilos_efectivos(hilos_pedidos);
     let opciones = OpcionesGeneracion {
         max_tokens,
         hilos,
@@ -53,6 +57,7 @@ pub fn generar(
         prompt: prompt.to_string(),
         max_tokens,
         hilos,
+        hilos_pedidos,
         tokens: g.tokens,
         texto: g.texto,
     })
@@ -71,14 +76,53 @@ fn primera_diferencia(a: &[i32], b: &[i32]) -> Option<usize> {
 #[allow(clippy::unwrap_used, clippy::expect_used)]
 mod tests {
     use super::*;
+    use dei_ggml::{Modelo, OpcionesTraza};
+    use std::sync::OnceLock;
 
     const JSON: &str = include_str!("../../../docs/benchmarks/referencia-greedy.json");
+
+    /// Un solo Motor por proceso: llama.cpp no admite iniciar el backend dos veces.
+    fn motor() -> &'static Motor {
+        static MOTOR: OnceLock<Motor> = OnceLock::new();
+        MOTOR.get_or_init(|| {
+            let mut motor = Motor::iniciar().unwrap();
+            motor.silenciar_logs();
+            motor
+        })
+    }
+
+    fn ruta_de_entorno() -> String {
+        std::env::var("DEI_MODELO_PRUEBA")
+            .expect("falta la variable DEI_MODELO_PRUEBA con la ruta del GGUF de OLMoE")
+    }
+
+    /// Carga el modelo y, una sola vez por proceso, comprueba que sea el de la referencia.
+    fn modelo_de_referencia(esperada: &Referencia) -> Modelo {
+        static VERIFICADO: OnceLock<()> = OnceLock::new();
+        let ruta = ruta_de_entorno();
+        VERIFICADO.get_or_init(|| {
+            let sha = dei_carga::sha256_archivo(Path::new(&ruta)).unwrap();
+            assert_eq!(
+                sha, esperada.sha256_modelo,
+                "el modelo de DEI_MODELO_PRUEBA no es el de la referencia: no se comparan tokens de otro archivo"
+            );
+        });
+        motor().cargar_modelo(Path::new(&ruta)).unwrap()
+    }
 
     #[test]
     fn el_json_de_referencia_se_lee_y_se_reescribe_igual() {
         let r: Referencia = serde_json::from_str(JSON).unwrap();
         let de_vuelta = serde_json::to_string_pretty(&r).unwrap() + "\n";
         assert_eq!(de_vuelta, JSON);
+    }
+
+    #[test]
+    fn la_referencia_guarda_hilos_explicitos() {
+        // Con hilos explicitos la referencia se repite igual en cualquier equipo.
+        let r: Referencia = serde_json::from_str(JSON).unwrap();
+        assert!(r.hilos > 0);
+        assert_eq!(r.hilos, crate::hilos_efectivos(r.hilos));
     }
 
     #[test]
@@ -92,12 +136,9 @@ mod tests {
     #[ignore = "necesita el modelo real en DEI_MODELO_PRUEBA"]
     fn tokens_iguales_a_la_referencia() {
         let esperada: Referencia = serde_json::from_str(JSON).unwrap();
-        let ruta = std::env::var("DEI_MODELO_PRUEBA")
-            .expect("falta la variable DEI_MODELO_PRUEBA con la ruta del GGUF de OLMoE");
-        let mut motor = Motor::iniciar().unwrap();
-        motor.silenciar_logs();
+        let ruta = ruta_de_entorno();
         let actual = generar(
-            &motor,
+            motor(),
             Path::new(&ruta),
             None,
             &esperada.prompt,
@@ -115,6 +156,71 @@ mod tests {
                 esperada.tokens.get(i),
                 actual.tokens.get(i)
             );
+        }
+    }
+
+    #[test]
+    #[ignore = "necesita el modelo real en DEI_MODELO_PRUEBA"]
+    fn con_solo_tiempos_los_tokens_son_los_de_la_referencia() {
+        let esperada: Referencia = serde_json::from_str(JSON).unwrap();
+        let modelo = modelo_de_referencia(&esperada);
+        let opciones = OpcionesGeneracion {
+            max_tokens: esperada.max_tokens,
+            hilos: esperada.hilos,
+            ..OpcionesGeneracion::default()
+        };
+        let (g, traza) = modelo
+            .generar_trazado(
+                motor(),
+                &esperada.prompt,
+                &opciones,
+                OpcionesTraza {
+                    tiempos: true,
+                    ruteo: false,
+                },
+            )
+            .unwrap();
+        assert!(!traza.tiempos.is_empty());
+        if let Some(i) = primera_diferencia(&g.tokens, &esperada.tokens) {
+            panic!(
+                "con solo tiempos los tokens difieren desde la posicion {i}: esperado {:?}, obtenido {:?}",
+                esperada.tokens.get(i),
+                g.tokens.get(i)
+            );
+        }
+    }
+
+    /// Con `ruteo` se piden logits de todo el prompt y los kernels pueden cambiar: si los
+    /// tokens difieren no es un error, pero se informa (el reporte de T0.5 lo menciona).
+    #[test]
+    #[ignore = "necesita el modelo real en DEI_MODELO_PRUEBA"]
+    fn con_ruteo_se_informa_si_los_tokens_difieren_de_la_referencia() {
+        let esperada: Referencia = serde_json::from_str(JSON).unwrap();
+        let modelo = modelo_de_referencia(&esperada);
+        let opciones = OpcionesGeneracion {
+            max_tokens: esperada.max_tokens,
+            hilos: esperada.hilos,
+            ..OpcionesGeneracion::default()
+        };
+        let (g, traza) = modelo
+            .generar_trazado(
+                motor(),
+                &esperada.prompt,
+                &opciones,
+                OpcionesTraza {
+                    tiempos: false,
+                    ruteo: true,
+                },
+            )
+            .unwrap();
+        assert!(!traza.ruteo.is_empty());
+        match primera_diferencia(&g.tokens, &esperada.tokens) {
+            None => eprintln!("INFO: con ruteo los tokens son identicos a la referencia"),
+            Some(i) => eprintln!(
+                "INFO: con ruteo los tokens difieren de la referencia desde la posicion {i}: esperado {:?}, obtenido {:?}",
+                esperada.tokens.get(i),
+                g.tokens.get(i)
+            ),
         }
     }
 }
