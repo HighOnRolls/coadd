@@ -1,0 +1,19 @@
+[package]
+name = "dei-ggml"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+thiserror = "2"
+# Fijada exacta: la API de llama.cpp cambia seguido (ver ADR 0012).
+llama-cpp-2 = { version = "=0.1.161", default-features = false, features = ["openmp"] }
+llama-cpp-sys-2 = { version = "=0.1.161", default-features = false }
+
+# Unico crate con unsafe permitido: no hereda `unsafe_code = "deny"`.
+[lints.rust]
+non_ascii_idents = "deny"
+
+[lints.clippy]
+unwrap_used = "warn"
+expect_used = "warn"
