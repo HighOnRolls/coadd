@@ -9,6 +9,7 @@ use std::num::NonZeroU32;
 use std::path::Path;
 use std::time::Instant;
 
+use llama_cpp_2::context::LlamaContext;
 use llama_cpp_2::context::params::LlamaContextParams;
 use llama_cpp_2::llama_backend::LlamaBackend;
 use llama_cpp_2::llama_batch::LlamaBatch;
@@ -16,6 +17,13 @@ use llama_cpp_2::model::LlamaModel;
 use llama_cpp_2::model::params::LlamaModelParams;
 use llama_cpp_2::sampling::LlamaSampler;
 use llama_cpp_2::token::LlamaToken;
+
+/// Version exacta de llama-cpp-2 (fijada en Cargo.toml; un test comprueba que coincidan).
+pub const VERSION_LLAMA_CPP_2: &str = "0.1.161";
+
+/// Texto fijo que se repite para armar prompts de largo exacto en los benchmarks.
+const TEXTO_BENCH: &str =
+    "The quick brown fox jumps over the lazy dog while distributed experts compute tokens. ";
 
 /// Motor de llama.cpp: mantiene vivo el backend mientras exista.
 pub struct Motor {
@@ -73,6 +81,15 @@ pub struct Generacion {
     pub ms_generacion: f64,
 }
 
+/// Velocidades medidas por `Modelo::medir` (tokens por segundo).
+#[derive(Debug, Clone, Copy)]
+pub struct Medicion {
+    /// Procesar el prompt.
+    pub pp_tps: f64,
+    /// Generar tokens uno por uno.
+    pub tg_tps: f64,
+}
+
 #[derive(Debug, thiserror::Error)]
 pub enum ErrorGgml {
     #[error("no se pudo iniciar el motor de llama.cpp: {0}")]
@@ -92,6 +109,11 @@ impl Motor {
     pub fn iniciar() -> Result<Motor, ErrorGgml> {
         let backend = LlamaBackend::init().map_err(|e| ErrorGgml::Inicio(e.to_string()))?;
         Ok(Motor { backend })
+    }
+
+    /// Descarta los logs de llama.cpp (por defecto salen por stderr).
+    pub fn silenciar_logs(&mut self) {
+        self.backend.void_logs();
     }
 
     /// Texto con la info del sistema que reporta llama.cpp (CPU, extensiones SIMD, backends).
@@ -147,6 +169,82 @@ impl Modelo {
         }
     }
 
+    fn contexto(
+        &self,
+        motor: &Motor,
+        n_ctx: u32,
+        n_batch: u32,
+        hilos: u32,
+    ) -> Result<LlamaContext<'_>, ErrorGgml> {
+        let n_ctx = NonZeroU32::new(n_ctx)
+            .ok_or_else(|| ErrorGgml::Contexto("el contexto no puede ser 0".into()))?;
+        let mut params = LlamaContextParams::default()
+            .with_n_ctx(Some(n_ctx))
+            .with_n_batch(n_batch);
+        if hilos > 0 {
+            let hilos = i32::try_from(hilos)
+                .map_err(|_| ErrorGgml::Contexto("cantidad de hilos fuera de rango".into()))?;
+            params = params.with_n_threads(hilos).with_n_threads_batch(hilos);
+        }
+        self.modelo
+            .new_context(&motor.backend, params)
+            .map_err(|e| ErrorGgml::Contexto(e.to_string()))
+    }
+
+    /// Mide velocidad de proceso de prompt (`tokens_pp` tokens exactos) y de generacion
+    /// (`tokens_tg` tokens, greedy, sin cortar en fin de secuencia para medir siempre lo mismo).
+    pub fn medir(
+        &self,
+        motor: &Motor,
+        tokens_pp: u32,
+        tokens_tg: u32,
+        hilos: u32,
+    ) -> Result<Medicion, ErrorGgml> {
+        let decod = |e: llama_cpp_2::DecodeError| ErrorGgml::Decodificacion(e.to_string());
+        let lote_err =
+            |e: llama_cpp_2::llama_batch::BatchAddError| ErrorGgml::Decodificacion(e.to_string());
+        let vocab = self.modelo.vocab();
+        let repetido = TEXTO_BENCH.repeat(tokens_pp as usize / 4 + 1);
+        let mut tokens = vocab.tokenize(repetido.as_bytes(), vocab.should_add_bos(), false);
+        if tokens.len() < tokens_pp as usize {
+            return Err(ErrorGgml::Tokenizacion(format!(
+                "no se lograron {tokens_pp} tokens de prompt"
+            )));
+        }
+        tokens.truncate(tokens_pp as usize);
+
+        let mut ctx = self.contexto(motor, tokens_pp + tokens_tg + 8, tokens_pp.max(1), hilos)?;
+
+        // pp: todo el prompt en un decode, logits solo del ultimo.
+        let mut lote = LlamaBatch::new(tokens.len().max(1), 1);
+        for (i, t) in tokens.iter().enumerate() {
+            let pos = i32::try_from(i).map_err(|e| ErrorGgml::Decodificacion(e.to_string()))?;
+            lote.add(*t, pos, &[0], i + 1 == tokens.len())
+                .map_err(lote_err)?;
+        }
+        let inicio = Instant::now();
+        ctx.decode(&mut lote).map_err(decod)?;
+        let pp_tps = tokens_pp as f64 / inicio.elapsed().as_secs_f64();
+
+        // tg: un solo token de arranque (sin prompt largo) y despues tokens_tg pasos.
+        ctx.clear_kv_cache();
+        let mut muestreador = LlamaSampler::greedy();
+        let mut token = tokens[0];
+        lote.clear();
+        lote.add(token, 0, &[0], true).map_err(lote_err)?;
+        ctx.decode(&mut lote).map_err(decod)?;
+        let inicio = Instant::now();
+        for i in 1..=tokens_tg {
+            token = muestreador.sample(&ctx, 0);
+            lote.clear();
+            lote.add(token, i32::try_from(i).unwrap_or(i32::MAX), &[0], true)
+                .map_err(lote_err)?;
+            ctx.decode(&mut lote).map_err(decod)?;
+        }
+        let tg_tps = tokens_tg as f64 / inicio.elapsed().as_secs_f64();
+        Ok(Medicion { pp_tps, tg_tps })
+    }
+
     /// Muestreo greedy (siempre el token mas probable): misma entrada -> misma salida.
     pub fn generar(
         &self,
@@ -154,20 +252,7 @@ impl Modelo {
         prompt: &str,
         opciones: &OpcionesGeneracion,
     ) -> Result<Generacion, ErrorGgml> {
-        let contexto = NonZeroU32::new(opciones.contexto)
-            .ok_or_else(|| ErrorGgml::Contexto("el contexto no puede ser 0".into()))?;
-        let mut params = LlamaContextParams::default()
-            .with_n_ctx(Some(contexto))
-            .with_n_batch(opciones.contexto);
-        if opciones.hilos > 0 {
-            let hilos = i32::try_from(opciones.hilos)
-                .map_err(|_| ErrorGgml::Contexto("cantidad de hilos fuera de rango".into()))?;
-            params = params.with_n_threads(hilos).with_n_threads_batch(hilos);
-        }
-        let mut ctx = self
-            .modelo
-            .new_context(&motor.backend, params)
-            .map_err(|e| ErrorGgml::Contexto(e.to_string()))?;
+        let mut ctx = self.contexto(motor, opciones.contexto, opciones.contexto, opciones.hilos)?;
 
         let vocab = self.modelo.vocab();
         let del_prompt = vocab.tokenize(prompt.as_bytes(), vocab.should_add_bos(), false);
@@ -248,6 +333,21 @@ mod tests {
         motor()
             .cargar_modelo(Path::new(&ruta))
             .expect("el modelo debe cargar")
+    }
+
+    #[test]
+    fn la_version_declarada_coincide_con_cargo_toml() {
+        let cargo = include_str!("../Cargo.toml");
+        assert!(cargo.contains(&format!(
+            "llama-cpp-2 = {{ version = \"={VERSION_LLAMA_CPP_2}\""
+        )));
+    }
+
+    #[test]
+    #[ignore = "necesita el modelo real en DEI_MODELO_PRUEBA"]
+    fn medir_da_velocidades_positivas() {
+        let m = cargar_de_entorno().medir(motor(), 64, 8, 0).unwrap();
+        assert!(m.pp_tps > 0.0 && m.tg_tps > 0.0);
     }
 
     #[test]

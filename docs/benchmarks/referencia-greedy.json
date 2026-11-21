@@ -1,6 +1,7 @@
 {
   "modelo": "OLMoE-1B-7B-0924-Q4_K_M.gguf",
   "sha256_modelo": "e8c15d00c56c053c4de0154bd7102adc68d9f197890a9fd26cb1f60059ca458f",
+  "origen": "QuantFactory/OLMoE-1B-7B-0924-GGUF, archivo OLMoE-1B-7B-0924.Q4_K_M.gguf",
   "llama_cpp_2": "0.1.161",
   "cpu": "CPU : SSE3 = 1 | SSSE3 = 1 | AVX = 1 | AVX2 = 1 | F16C = 1 | FMA = 1 | BMI2 = 1 | LLAMAFILE = 1 | OPENMP = 1 | REPACK = 1 |",
   "prompt": "The three most important ideas in distributed computing are",

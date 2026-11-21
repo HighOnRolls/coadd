@@ -7,6 +7,8 @@
 use std::io::Read;
 use std::path::{Path, PathBuf};
 
+use sha2::{Digest, Sha256};
+
 #[derive(Debug, thiserror::Error)]
 pub enum ErrorCarga {
     #[error("no se pudo leer {ruta}: {fuente}")]
@@ -37,6 +39,25 @@ pub fn validar_gguf(ruta: &Path) -> Result<u32, ErrorCarga> {
         [m @ .., v0, v1, v2, v3] if m == b"GGUF" => Ok(u32::from_le_bytes([*v0, *v1, *v2, *v3])),
         _ => Err(ErrorCarga::NoEsGguf(ruta.to_path_buf())),
     }
+}
+
+/// sha256 en hexadecimal minuscula, leyendo en bloques de 1 MB (el archivo puede pesar decenas de GB).
+pub fn sha256_archivo(ruta: &Path) -> Result<String, ErrorCarga> {
+    let lectura = |fuente| ErrorCarga::Lectura {
+        ruta: ruta.to_path_buf(),
+        fuente,
+    };
+    let mut archivo = std::fs::File::open(ruta).map_err(lectura)?;
+    let mut hash = Sha256::new();
+    let mut bloque = vec![0u8; 1 << 20];
+    loop {
+        let n = archivo.read(&mut bloque).map_err(lectura)?;
+        if n == 0 {
+            break;
+        }
+        hash.update(&bloque[..n]);
+    }
+    Ok(hash.finalize().iter().map(|b| format!("{b:02x}")).collect())
 }
 
 #[cfg(test)]
@@ -79,5 +100,26 @@ mod tests {
             validar_gguf(f.path()),
             Err(ErrorCarga::NoEsGguf(_))
         ));
+    }
+
+    #[test]
+    fn sha256_de_abc_es_el_conocido() {
+        let f = archivo_con(b"abc");
+        assert_eq!(
+            sha256_archivo(f.path()).unwrap(),
+            "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+        );
+    }
+
+    #[test]
+    fn sha256_de_archivo_mayor_a_un_bloque() {
+        // 1 MB + 1 byte: cruza el limite del bloque. Valor de referencia: sha256 de 1048577 ceros.
+        let f = archivo_con(&vec![0u8; (1 << 20) + 1]);
+        let esperado = {
+            let mut h = Sha256::new();
+            h.update(vec![0u8; (1 << 20) + 1]);
+            format!("{:x}", h.finalize())
+        };
+        assert_eq!(sha256_archivo(f.path()).unwrap(), esperado);
     }
 }
