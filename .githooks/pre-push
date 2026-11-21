@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# Frena el push si fallan fmt, clippy o los tests. No usar --no-verify.
+set -u
+
+ejecutar() {
+    local nombre="$1"; shift
+    echo ">> pre-push: $nombre"
+    if ! "$@"; then
+        echo "pre-push: FALLO $nombre; push cancelado." >&2
+        exit 1
+    fi
+}
+
+ejecutar "cargo fmt" cargo fmt --all -- --check
+ejecutar "cargo clippy" cargo clippy --workspace --all-targets -- -D warnings
+ejecutar "cargo test" cargo test --workspace
