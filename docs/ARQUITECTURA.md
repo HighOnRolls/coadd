@@ -40,6 +40,8 @@ impl Motor {
     pub fn iniciar() -> Result<Motor, ErrorGgml>;
     /// Texto con la info del sistema que reporta llama.cpp.
     pub fn info_sistema(&self) -> String;
+    /// Descarta los logs de llama.cpp (por defecto salen por stderr).
+    pub fn silenciar_logs(&mut self);
     /// Carga un GGUF solo en CPU. Ruta inexistente: error, no panico.
     pub fn cargar_modelo(&self, ruta: &Path) -> Result<Modelo, ErrorGgml>;
 }
@@ -67,8 +69,14 @@ pub struct Generacion {
     pub ms_generacion: f64,
 }
 
+pub const VERSION_LLAMA_CPP_2: &str = "0.1.161";
+
+pub struct Medicion { pub pp_tps: f64, pub tg_tps: f64 }
+
 impl Modelo {
     pub fn info(&self) -> InfoModelo;
+    /// pp: `tokens_pp` tokens de prompt exactos; tg: `tokens_tg` pasos greedy (sin cortar en fin de secuencia).
+    pub fn medir(&self, motor: &Motor, tokens_pp: u32, tokens_tg: u32, hilos: u32) -> Result<Medicion, ErrorGgml>;
     /// Muestreo greedy: misma entrada -> misma salida. Corta en max_tokens o en fin de secuencia.
     pub fn generar(&self, motor: &Motor, prompt: &str, opciones: &OpcionesGeneracion) -> Result<Generacion, ErrorGgml>;
 }
@@ -85,6 +93,8 @@ pub enum ErrorCarga {
 
 /// Verifica los bytes mágicos b"GGUF" y devuelve la versión del formato (u32 little-endian).
 pub fn validar_gguf(ruta: &Path) -> Result<u32, ErrorCarga>;
+/// sha256 en hexadecimal, leyendo en bloques de 1 MB.
+pub fn sha256_archivo(ruta: &Path) -> Result<String, ErrorCarga>;
 ```
 `dei-carga` no depende de `dei-ggml` todavía (lectura en Rust puro).
 
@@ -93,3 +103,7 @@ pub fn validar_gguf(ruta: &Path) -> Result<u32, ErrorCarga>;
 - `dei verificar <ruta>`: valida los bytes mágicos GGUF; salida 1 si falla.
 - `dei modelo <ruta>`: arquitectura, parámetros (miles de millones), tamaño (GB), capas, expertos, contexto y vocabulario.
 - `dei generar <ruta> [--prompt TEXTO] [--tokens N] [--hilos N]`: texto greedy y tokens/s del prompt y de la generación.
+- `dei referencia <ruta> [--origen TEXTO] [--prompt TEXTO] [--tokens N] [--hilos N]`: imprime por stdout el JSON de referencia greedy (modelo, sha256, llama-cpp-2, CPU, prompt, tokens, texto). Regenera `docs/benchmarks/referencia-greedy.json`.
+- `dei bench <ruta> [--repeticiones N] [--hilos N] [--json]`: pp512 y tg128 (media y desvío), RAM tras la carga y pico, segundos de carga. Una pasada de calentamiento no se cuenta.
+- Opción global `--verbose`: muestra los logs de llama.cpp (por defecto se descartan).
+- Test contra la referencia (`#[ignore]`, en `dei-cli`): `cargo test --workspace -- --ignored` compara los tokens con `docs/benchmarks/referencia-greedy.json`; si el sha256 de `DEI_MODELO_PRUEBA` no coincide, falla antes de comparar.
