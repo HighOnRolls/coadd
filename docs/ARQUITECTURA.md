@@ -23,7 +23,7 @@ Se suman de a uno por módulo cuando una spec lo pide (ADR 0011).
 |---|---|---|
 | `dei-ggml` | lib | Única puerta a llama.cpp/ggml. Único crate con `unsafe` permitido (sus propios `[lints]`, no hereda `unsafe_code = "deny"`). |
 | `dei-carga` | lib | Módulo 06 (Model Loading Toolkit). Por ahora solo valida archivos GGUF. |
-| `dei-cli` | bin `dei` | Línea de comandos: `dei info`, `dei verificar <ruta>`. |
+| `dei-cli` | bin `dei` | Línea de comandos (ver abajo). |
 
 ### Interfaz pública de `dei-ggml`
 ```rust
@@ -40,8 +40,40 @@ impl Motor {
     pub fn iniciar() -> Result<Motor, ErrorGgml>;
     /// Texto con la info del sistema que reporta llama.cpp.
     pub fn info_sistema(&self) -> String;
+    /// Carga un GGUF solo en CPU. Ruta inexistente: error, no panico.
+    pub fn cargar_modelo(&self, ruta: &Path) -> Result<Modelo, ErrorGgml>;
+}
+
+pub struct Modelo { /* envuelve llama_cpp_2::model::LlamaModel */ }
+
+pub struct InfoModelo {
+    pub arquitectura: String,          // general.architecture
+    pub parametros: u64,
+    pub tamano_bytes: u64,
+    pub capas: u32,                    // <arq>.block_count
+    pub expertos: Option<u32>,         // <arq>.expert_count (None si no es MoE)
+    pub expertos_usados: Option<u32>,  // <arq>.expert_used_count
+    pub contexto_entrenamiento: u32,
+    pub vocabulario: u32,
+}
+
+pub struct OpcionesGeneracion { pub max_tokens: u32 /* 64 */, pub contexto: u32 /* 2048 */, pub hilos: u32 /* 0 = llama.cpp decide */ }
+
+pub struct Generacion {
+    pub texto: String,
+    pub tokens: Vec<i32>,      // ids generados, sin el prompt
+    pub tokens_prompt: u32,
+    pub ms_prompt: f64,
+    pub ms_generacion: f64,
+}
+
+impl Modelo {
+    pub fn info(&self) -> InfoModelo;
+    /// Muestreo greedy: misma entrada -> misma salida. Corta en max_tokens o en fin de secuencia.
+    pub fn generar(&self, motor: &Motor, prompt: &str, opciones: &OpcionesGeneracion) -> Result<Generacion, ErrorGgml>;
 }
 ```
+`ErrorGgml` suma las variantes `Carga`, `Contexto`, `Tokenizacion` y `Decodificacion`.
 
 ### Interfaz pública de `dei-carga`
 ```rust
@@ -55,3 +87,9 @@ pub enum ErrorCarga {
 pub fn validar_gguf(ruta: &Path) -> Result<u32, ErrorCarga>;
 ```
 `dei-carga` no depende de `dei-ggml` todavía (lectura en Rust puro).
+
+### Comandos de `dei-cli`
+- `dei info`: info del sistema de llama.cpp.
+- `dei verificar <ruta>`: valida los bytes mágicos GGUF; salida 1 si falla.
+- `dei modelo <ruta>`: arquitectura, parámetros (miles de millones), tamaño (GB), capas, expertos, contexto y vocabulario.
+- `dei generar <ruta> [--prompt TEXTO] [--tokens N] [--hilos N]`: texto greedy y tokens/s del prompt y de la generación.

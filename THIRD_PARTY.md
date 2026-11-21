@@ -22,7 +22,7 @@ Verificación hecha el 2026-11-21 leyendo el archivo LICENSE de la rama por defe
 | thiserror | https://github.com/dtolnay/thiserror | MIT OR Apache-2.0 (según `cargo info`, 2.0.21) | crates.io 2.0.21 | Copia directa (dependencia) | Errores tipados en las bibliotecas |
 | tempfile | https://github.com/Stebalien/tempfile | MIT OR Apache-2.0 (según `cargo info`, 3.27.0) | crates.io 3.27.0 | Copia directa (dependencia de desarrollo) | Archivos temporales en tests |
 | OLMoE (pesos) | https://huggingface.co/allenai/OLMoE-1B-7B-0924 (código: https://github.com/allenai/OLMoE, Apache-2.0, `357454f4f6`) | Pesos: Apache-2.0 (según la ficha del modelo en Hugging Face) | pesos `6d84c48581` | Modelo de prueba, no se redistribuye | Benchmarks de fase 0 y 1 |
-| Rune (BEAM) | https://github.com/Time-Rune/BEAM | Apache-2.0 | `6975ec8baa` | No definido en la spec | No definido en la spec |
+| Rune (BEAM) | https://github.com/Time-Rune/BEAM | Apache-2.0 | `6975ec8baa` | Referencia (se evalúa en la fase 1) | Máscara binaria de expertos para MoE |
 
 ## Notas
 - Enlaces de Colibri, Edge0, Strata y Rune aportados por el dueño del proyecto (2026-11-21).
@@ -30,3 +30,4 @@ Verificación hecha el 2026-11-21 leyendo el archivo LICENSE de la rama por defe
 - Para los repos con doble licencia se comprobó que existen ambos archivos de licencia; el texto del archivo MIT no se abrió uno por uno.
 - T0.2: licencias de clap, thiserror y tempfile tomadas del campo `license` de crates.io (vía `cargo info`), no de los archivos LICENSE de cada repo.
 - T0.2: `llama-cpp-sys-2` (=0.1.161) acompaña a llama-cpp-2 y tiene la misma licencia (MIT OR Apache-2.0).
+- Strata: el plan maestro decía Apache-2.0; el LICENSE verificado en el repo es MIT (vale lo verificado).
