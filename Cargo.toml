@@ -1,6 +1,8 @@
 [workspace]
 resolver = "3"
 members = ["crates/*"]
+# vendor/ tiene codigo ajeno parcheado: fuera del workspace para que fmt/clippy/hook no lo revisen.
+exclude = ["vendor"]
 
 [workspace.package]
 edition = "2024"
@@ -14,3 +16,7 @@ non_ascii_idents = "deny"
 [workspace.lints.clippy]
 unwrap_used = "warn"
 expect_used = "warn"
+
+# Parche local minimo (with_cb_eval): ver docs/decisiones/0013-parche-llama-cpp-2.md.
+[patch.crates-io]
+llama-cpp-2 = { path = "vendor/llama-cpp-2" }

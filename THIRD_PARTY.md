@@ -36,3 +36,4 @@ Verificación hecha el 2026-11-21 leyendo el archivo LICENSE de la rama por defe
 - T0.2: `llama-cpp-sys-2` (=0.1.161) acompaña a llama-cpp-2 y tiene la misma licencia (MIT OR Apache-2.0).
 - Strata: el plan maestro decía Apache-2.0; el LICENSE verificado en el repo es MIT (vale lo verificado).
 - T0.4: licencias de sha2, memory-stats, serde y serde_json tomadas del campo `license` de crates.io (vía `cargo info`). Sus dependencias transitivas nuevas (p. ej. `windows-sys`, `digest`) no se revisaron una por una.
+- T0.5: llama-cpp-2 =0.1.161 está parcheado localmente en `vendor/llama-cpp-2/` (se agrega `with_cb_eval`; misma licencia, MIT OR Apache-2.0; textos copiados del commit `e7af607ebd` de llama-cpp-rs). Diff exacto en `vendor/llama-cpp-2/PARCHE-DEI.md`, motivo en el ADR 0013.
