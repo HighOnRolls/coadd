@@ -16,18 +16,20 @@ use dei_ggml::{
 };
 use serde::{Deserialize, Serialize};
 
-use crate::bench::{Estadistica, estadistica, fecha_iso, nombre_equipo};
+use crate::bench::{Estadistica, estadistica, fecha_iso};
+use crate::rutas;
 
 const PROMPTS_POR_DEFECTO: &str = include_str!("../../../docs/benchmarks/prompts-ruteo.json");
-/// Donde se escriben los resumenes que si se commitean (se corre desde la raiz del repo).
-const CARPETA_DOCS: &str = "docs/benchmarks";
 const REPETICIONES_SOBRECARGA: usize = 3;
 /// Tokens que se generan en cada corrida de la medicion de sobrecarga.
 const TOKENS_SOBRECARGA: u32 = 128;
 
 pub struct Opciones {
     pub prompts: Option<PathBuf>,
-    pub salida: PathBuf,
+    /// Carpeta de las trazas; por defecto `<raiz del repo>/trazas`.
+    pub salida: Option<PathBuf>,
+    /// Carpeta de los resumenes; por defecto `<raiz del repo>/docs/benchmarks`.
+    pub docs: Option<PathBuf>,
     pub max_tokens: u32,
     pub hilos_pedidos: u32,
 }
@@ -375,17 +377,10 @@ fn resumen_md(i: &Informe) -> String {
 
 pub fn ejecutar(motor: &Motor, ruta: &Path, opciones: &Opciones) -> Result<(), String> {
     let prompts = leer_prompts(opciones.prompts.as_deref())?;
-    if !Path::new(CARPETA_DOCS).is_dir() {
-        return Err(format!(
-            "no existe {CARPETA_DOCS}: correr `dei trazar` desde la raiz del repo"
-        ));
-    }
-    let equipo = match nombre_equipo() {
-        vacio if vacio.is_empty() => "desconocido".to_string(),
-        nombre => nombre,
-    };
+    let docs = rutas::carpeta_docs(opciones.docs.as_deref())?;
+    let equipo = rutas::equipo();
     let hilos = crate::hilos_efectivos(opciones.hilos_pedidos);
-    let carpeta = opciones.salida.join(&equipo);
+    let carpeta = rutas::carpeta_trazas(opciones.salida.as_deref())?.join(&equipo);
     fs::create_dir_all(&carpeta).map_err(|e| format!("{}: {e}", carpeta.display()))?;
 
     let modelo = motor.cargar_modelo(ruta).map_err(|e| e.to_string())?;
@@ -459,10 +454,9 @@ pub fn ejecutar(motor: &Motor, ruta: &Path, opciones: &Opciones) -> Result<(), S
         sobrecarga,
     };
     // Sin `with_extension`: un equipo con punto en el nombre (host.local) perderia el sufijo.
-    let base = Path::new(CARPETA_DOCS).join(format!("tiempos-capa-{equipo}"));
     let (ruta_json, ruta_md) = (
-        base.with_file_name(format!("tiempos-capa-{equipo}.json")),
-        base.with_file_name(format!("tiempos-capa-{equipo}.md")),
+        docs.join(format!("tiempos-capa-{equipo}.json")),
+        docs.join(format!("tiempos-capa-{equipo}.md")),
     );
     let json = serde_json::to_string_pretty(&informe).map_err(|e| e.to_string())? + "\n";
     fs::write(&ruta_json, json).map_err(|e| e.to_string())?;

@@ -2,8 +2,10 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
+mod analisis;
 mod bench;
 mod referencia;
+mod rutas;
 mod trazar;
 
 use std::path::{Path, PathBuf};
@@ -75,14 +77,31 @@ enum Comando {
         /// JSON con los prompts (por defecto, docs/benchmarks/prompts-ruteo.json).
         #[arg(long)]
         prompts: Option<PathBuf>,
-        /// Carpeta de las trazas .jsonl (se crea <salida>/<equipo>/).
-        #[arg(long, default_value = "trazas")]
-        salida: PathBuf,
+        /// Carpeta de las trazas .jsonl (se crea <salida>/<equipo>/). Por defecto, trazas/ en
+        /// la raiz del repo.
+        #[arg(long)]
+        salida: Option<PathBuf>,
+        /// Carpeta de los resumenes que se commitean. Por defecto, docs/benchmarks/ en la raiz
+        /// del repo.
+        #[arg(long)]
+        docs: Option<PathBuf>,
         #[arg(long = "max-tokens", default_value_t = 128)]
         max_tokens: u32,
         /// 0 = nucleos fisicos del equipo.
         #[arg(long, default_value_t = 0)]
         hilos: u32,
+    },
+    /// Analiza las trazas de `trazar`: reutilizacion, popularidad y coactivacion de expertos.
+    AnalizarRuteo {
+        /// Carpeta con los .jsonl (por defecto, trazas/<equipo> en la raiz del repo).
+        #[arg(long)]
+        trazas: Option<PathBuf>,
+        /// Carpeta de salida de ruteo-<equipo>.json y .md (por defecto, docs/benchmarks/).
+        #[arg(long)]
+        docs: Option<PathBuf>,
+        /// Cantidad de expertos por capa; si no se da, sale de los datos (mayor id + 1).
+        #[arg(long)]
+        expertos: Option<usize>,
     },
 }
 
@@ -190,6 +209,7 @@ fn ejecutar(comando: Comando, verbose: bool) -> Result<(), String> {
             ruta,
             prompts,
             salida,
+            docs,
             max_tokens,
             hilos,
         } => {
@@ -197,11 +217,21 @@ fn ejecutar(comando: Comando, verbose: bool) -> Result<(), String> {
             let opciones = trazar::Opciones {
                 prompts,
                 salida,
+                docs,
                 max_tokens,
                 hilos_pedidos: hilos,
             };
             trazar::ejecutar(&motor, &ruta, &opciones)?;
         }
+        Comando::AnalizarRuteo {
+            trazas,
+            docs,
+            expertos,
+        } => analisis::ejecutar(&analisis::Opciones {
+            trazas,
+            docs,
+            expertos,
+        })?,
     }
     Ok(())
 }
