@@ -12,7 +12,7 @@ MoE entre máquinas comunes y los coordina como una sola. Licencia MPL-2.0.
 - Si aparece una decisión de diseño que la spec no cubre, pará y reportala.
 
 ## Idioma
-- Todo en español: código, comentarios, mensajes de commit y docs/. Identificadores ASCII sin tildes ni ñ.
+- Todo en español: identificadores, comentarios, mensajes de error, commits, PR y docs/. Identificadores solo ASCII (anio, tamano). Excepciones: términos de dependencias o estándares (GGUF, tensor, token, backend, hash), el aviso MPL de cada archivo, el texto de LICENSE y el marcador `// SAFETY:` (clippy lo exige con ese texto exacto).
 
 ## Rust
 - Toolchain fijado en rust-toolchain.toml (stable). Edición 2024.
@@ -26,7 +26,7 @@ MoE entre máquinas comunes y los coordina como una sola. Licencia MPL-2.0.
 - Sin unwrap()/expect() en código de biblioteca; sí en tests y ejemplos.
 - Errores con thiserror en bibliotecas, anyhow solo en binarios.
 - Tests que necesitan un modelo real: #[ignore] y leen la ruta de la
-  variable DEI_TEST_MODEL. Nunca descargan modelos solos.
+  variable DEI_MODELO_PRUEBA. Nunca descargan modelos solos.
 
 ## Encabezado de cada archivo fuente
 // This Source Code Form is subject to the terms of the Mozilla Public
@@ -35,7 +35,7 @@ MoE entre máquinas comunes y los coordina como una sola. Licencia MPL-2.0.
 
 ## Commits
 - Siempre `git commit -s` (DCO). Sin Signed-off-by el commit no entra.
-- Mensajes cortos en imperativo: "agregar separador de expertos gguf".
+- Mensajes cortos en infinitivo: "agregar separador de expertos gguf".
 
 ## Licencias y reutilización
 - Copia directa: solo como dependencia (ggml/llama.cpp, rust-libp2p, Tauri).
@@ -46,7 +46,7 @@ MoE entre máquinas comunes y los coordina como una sola. Licencia MPL-2.0.
 
 ## No tocar sin una spec que lo pida
 LICENSE, docs/decisiones/ (solo se agregan ADR nuevos), docs/PROTOCOLO.md,
-rust-toolchain.toml, .github/workflows/.
+rust-toolchain.toml, .github/workflows/, .githooks/.
 
 ## Nunca subir
 Modelos (*.gguf, models/), secretos (.env, claves, tokens), binarios compilados.
