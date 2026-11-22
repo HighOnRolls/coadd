@@ -160,9 +160,9 @@ $cost = [ordered]@{
     costo_red_B_a = $tBa - $refB; costo_red_B_b = $tBb - $refB
     costo_red_C = $tC - $tD
 }
-$rtt = [ordered]@{ a = [pscustomobject]@{ caliente_mediana = $ping.principal_a_melina.a_caliente.mediana_ms; caliente_p95 = $ping.principal_a_melina.a_caliente.p95_ms; frio_mediana = $ping.principal_a_melina.a_frio.mediana_ms }
-                   b = [pscustomobject]@{ caliente_mediana = $ping.principal_a_melina.b_caliente.mediana_ms; caliente_p95 = $ping.principal_a_melina.b_caliente.p95_ms; frio_mediana = $ping.principal_a_melina.b_frio.mediana_ms } }
-function Equiv($costo, $r) { [pscustomobject]@{ caliente_mediana = $costo / $r.caliente_mediana; caliente_p95 = $costo / $r.caliente_p95; frio_mediana = $costo / $r.frio_mediana } }
+$rtt = [ordered]@{ a = [pscustomobject]@{ caliente_mediana = $ping.principal_a_melina.a_caliente.mediana_ms; caliente_p95 = $ping.principal_a_melina.a_caliente.p95_ms; frio_mediana = $ping.principal_a_melina.a_frio.mediana_ms; frio_p95 = $ping.principal_a_melina.a_frio.p95_ms }
+                   b = [pscustomobject]@{ caliente_mediana = $ping.principal_a_melina.b_caliente.mediana_ms; caliente_p95 = $ping.principal_a_melina.b_caliente.p95_ms; frio_mediana = $ping.principal_a_melina.b_frio.mediana_ms; frio_p95 = $ping.principal_a_melina.b_frio.p95_ms } }
+function Equiv($costo, $r) { [pscustomobject]@{ caliente_mediana = $costo / $r.caliente_mediana; caliente_p95 = $costo / $r.caliente_p95; frio_mediana = $costo / $r.frio_mediana; frio_p95 = $costo / $r.frio_p95 } }
 $cost.equivalencia_en_rtt = [ordered]@{ B_a_con_rtt_a = Equiv $cost.costo_red_B_a $rtt.a; B_b_con_rtt_b = Equiv $cost.costo_red_B_b $rtt.b; C_con_rtt_a = Equiv $cost.costo_red_C $rtt.a }
 function Proy($r) { $f = { param($x) $m = $tA + 16 * $x; [pscustomobject]@{ rtt_ms = $x; ms_por_token = $m; tok_s = 1000 / $m } }
     [pscustomobject]@{ caliente_mediana = & $f $r.caliente_mediana; caliente_p95 = & $f $r.caliente_p95; frio_mediana = & $f $r.frio_mediana } }
@@ -290,9 +290,9 @@ A (Fila @('**Costo de red C**', (F $cost.costo_red_C 2)))
 A (Fila @('**Costo de red B (a)** / forma simple', ((F $cost.costo_red_B_a 2) + ' / ' + (F $cost.costo_red_simple_B_a 2))))
 A (Fila @('**Costo de red B (b)** / forma simple', ((F $cost.costo_red_B_b 2) + ' / ' + (F $cost.costo_red_simple_B_b 2))))
 A; A 'Equivalencia en RTT (principal → MELINA; B(a) y C con los RTT de (a), B(b) con los de (b)):'
-A; A (Fila @('Caso', 'Costo / RTT caliente mediana', 'Costo / RTT caliente p95', 'Costo / RTT frío mediana')); A (Fila @('---', '---:', '---:', '---:'))
+A; A (Fila @('Caso', 'Costo / RTT caliente mediana', 'Costo / RTT caliente p95', 'Costo / RTT frío mediana', 'Costo / RTT frío p95')); A (Fila @('---', '---:', '---:', '---:', '---:'))
 $etq = @{ B_a_con_rtt_a = 'B en (a), RTT de (a)'; B_b_con_rtt_b = 'B en (b), RTT de (b)'; C_con_rtt_a = 'C en (a), RTT de (a)' }
-foreach ($k in $cost.equivalencia_en_rtt.Keys) { $e = $cost.equivalencia_en_rtt[$k]; A (Fila @($etq[$k], (F $e.caliente_mediana 2), (F $e.caliente_p95 2), (F $e.frio_mediana 2))) }
+foreach ($k in $cost.equivalencia_en_rtt.Keys) { $e = $cost.equivalencia_en_rtt[$k]; A (Fila @($etq[$k], (F $e.caliente_mediana 2), (F $e.caliente_p95 2), (F $e.frio_mediana 2), (F $e.frio_p95 2))) }
 A; A 'Proyección ingenua del reparto por expertos: tiempo de A + 16 × RTT por token.'
 A; A (Fila @('Condición', 'RTT usado', 'RTT (ms)', 'ms/token', 'tok/s')); A (Fila @('---', '---', '---:', '---:', '---:'))
 foreach ($c in 'a', 'b') { foreach ($q in 'caliente_mediana', 'caliente_p95', 'frio_mediana') { $p = $cost.proyeccion_por_expertos_16_rtt[$c].$q; A (Fila @(('(' + $c + ')'), $q.Replace('_', ' ').Replace('frio', 'frío'), (F $p.rtt_ms 1), (F $p.ms_por_token 1), (F $p.tok_s 2))) } }

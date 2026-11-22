@@ -214,11 +214,11 @@ Fórmulas: costo de red de C = t_C − t_D. Costo de red de B = t_B − (t_A·f_
 
 Equivalencia en RTT (principal → MELINA; B(a) y C con los RTT de (a), B(b) con los de (b)):
 
-| Caso | Costo / RTT caliente mediana | Costo / RTT caliente p95 | Costo / RTT frío mediana |
-| --- | ---: | ---: | ---: |
-| B en (a), RTT de (a) | 4,19 | 2,09 | 0,34 |
-| B en (b), RTT de (b) | 3,55 | 1,77 | 2,96 |
-| C en (a), RTT de (a) | 1,84 | 0,92 | 0,15 |
+| Caso | Costo / RTT caliente mediana | Costo / RTT caliente p95 | Costo / RTT frío mediana | Costo / RTT frío p95 |
+| --- | ---: | ---: | ---: | ---: |
+| B en (a), RTT de (a) | 4,19 | 2,09 | 0,34 | 0,18 |
+| B en (b), RTT de (b) | 3,55 | 1,77 | 2,96 | 1,97 |
+| C en (a), RTT de (a) | 1,84 | 0,92 | 0,15 | 0,08 |
 
 Proyección ingenua del reparto por expertos: tiempo de A + 16 × RTT por token.
 
