@@ -1,0 +1,237 @@
+# Escenarios de T0.8. Los tiempos de los nodos, el modelo y los RTT salen de
+# sim/calibracion.json (`dei simular calibrar`); aca solo van el reparto, la red y los barridos.
+# Todos usan OLMoE; consulta de 300 tokens de prompt + 128 de respuesta salvo donde se diga.
+#
+# Reparto de B (T0.7, log de llama-bench): principal capas 0-7, MELINA capas 8-15 + salida.
+# `origen` = nodo que inicia y recibe el resultado (en el RPC de llama.cpp, la principal).
+# `viajes_por_token = "rpc"` y `p_despertar = "ajustado"` toman los valores ajustados con
+# los escenarios `cal-*` (un dato fija un parametro). `latido_ms = 100` es un parametro de
+# diseno (solo prende el latido: sin despertares), no una medicion.
+
+# ---------------------------------------------------------------- calibracion y validacion
+
+[[escenario]]
+numero = 0
+id = "cal-B-maximo"
+descripcion = "Ajuste de viajes_por_token: B con el Wi-Fi en maximo da su ms/token medido"
+rol = "ajuste_viajes"
+medido = "B_maximo"
+prompt_tokens = 512
+[escenario.reparto]
+origen = "principal"
+capas = [
+  { nodo = "principal", desde = 0, hasta = 7 },
+  { nodo = "melina", desde = 8, hasta = 15 },
+]
+[escenario.red]
+viajes_por_token = 1.0      # lo pisa el ajuste
+condicion = "maximo"
+p_despertar = 0.0
+pausa_s = 0.0
+
+[[escenario]]
+numero = 0
+id = "cal-B-original"
+descripcion = "Ajuste de p_despertar: B con el Wi-Fi original da su ms/token (del resumen)"
+rol = "ajuste_p_despertar"
+medido = "B_original"
+prompt_tokens = 512
+[escenario.reparto]
+origen = "principal"
+capas = [
+  { nodo = "principal", desde = 0, hasta = 7 },
+  { nodo = "melina", desde = 8, hasta = 15 },
+]
+[escenario.red]
+viajes_por_token = "rpc"
+condicion = "original"
+p_despertar = "ajustado"    # lo fija el ajuste
+pausa_s = 0.0
+rafagas = false
+
+[[escenario]]
+numero = 0
+id = "val-C"
+descripcion = "Validacion: todo en MELINA via RPC con el Wi-Fi original (no se uso para ajustar)"
+rol = "validacion"
+medido = "C"
+criterio_pct = 15.0
+prompt_tokens = 512
+[escenario.reparto]
+origen = "principal"
+capas = [{ nodo = "melina", desde = 0, hasta = 15 }]
+[escenario.red]
+viajes_por_token = "rpc"
+condicion = "original"
+p_despertar = "ajustado"
+pausa_s = 0.0
+rafagas = false
+
+# ---------------------------------------------------------------- 1. un nodo solo
+
+[[escenario]]
+numero = 1
+id = "principal-sola"
+descripcion = "Todo en la principal (config A)"
+medido = "principal"
+[escenario.reparto]
+local = "principal"
+
+[[escenario]]
+numero = 1
+id = "melina-sola"
+descripcion = "Todo en MELINA (config D)"
+medido = "melina"
+[escenario.reparto]
+local = "melina"
+
+# ---------------------------------------------------------------- 2-3. RPC de llama.cpp
+
+[[escenario]]
+numero = 2
+id = "rpc-wifi-original"
+descripcion = "RPC por capas, Wi-Fi original (reproduce B por construccion: es el ajuste)"
+medido = "B_original"
+[escenario.reparto]
+origen = "principal"
+capas = [
+  { nodo = "principal", desde = 0, hasta = 7 },
+  { nodo = "melina", desde = 8, hasta = 15 },
+]
+[escenario.red]
+viajes_por_token = "rpc"
+condicion = "original"
+p_despertar = "ajustado"
+rafagas = false
+
+[[escenario]]
+numero = 2
+id = "rpc-wifi-original-con-rafagas"
+descripcion = "Ídem pero sin p_despertar y con las rafagas de Poisson de los datos (1 rafaga en 200 pings: la tasa es solo indicativa). Muestra que esa tasa no es compatible con B medido"
+medido = "B_original"
+[escenario.reparto]
+origen = "principal"
+capas = [
+  { nodo = "principal", desde = 0, hasta = 7 },
+  { nodo = "melina", desde = 8, hasta = 15 },
+]
+[escenario.red]
+viajes_por_token = "rpc"
+condicion = "original"
+p_despertar = 0.0
+rafagas = true
+
+[[escenario]]
+numero = 3
+id = "rpc-latido"
+descripcion = "RPC por capas con latido (sin despertares)"
+medido = "B_original"
+[escenario.reparto]
+origen = "principal"
+capas = [
+  { nodo = "principal", desde = 0, hasta = 7 },
+  { nodo = "melina", desde = 8, hasta = 15 },
+]
+[escenario.red]
+viajes_por_token = "rpc"
+condicion = "original"
+latido_ms = 100.0
+
+# ---------------------------------------------------------------- 4-6. protocolo propio de DEI
+
+[[escenario]]
+numero = 4
+id = "propio-latido"
+descripcion = "Protocolo propio (1 viaje por pasada) con latido, prefill sin pipeline"
+[escenario.reparto]
+origen = "principal"
+capas = [
+  { nodo = "principal", desde = 0, hasta = 7 },
+  { nodo = "melina", desde = 8, hasta = 15 },
+]
+[escenario.red]
+viajes_por_token = 1.0
+condicion = "original"
+latido_ms = 100.0
+
+[[escenario]]
+numero = 5
+id = "propio-latido-pipeline"
+descripcion = "Ídem + prefill en pipeline (trozos de 64 tokens)"
+[escenario.reparto]
+origen = "principal"
+capas = [
+  { nodo = "principal", desde = 0, hasta = 7 },
+  { nodo = "melina", desde = 8, hasta = 15 },
+]
+[escenario.red]
+viajes_por_token = 1.0
+condicion = "original"
+latido_ms = 100.0
+[escenario.prefill]
+modo = "pipeline"
+trozo = 64
+
+[[escenario]]
+numero = 6
+id = "propio-adivinar"
+descripcion = "Ídem + adivinar tokens (tokens por pasada x D)"
+[escenario.reparto]
+origen = "principal"
+capas = [
+  { nodo = "principal", desde = 0, hasta = 7 },
+  { nodo = "melina", desde = 8, hasta = 15 },
+]
+[escenario.red]
+viajes_por_token = 1.0
+condicion = "original"
+latido_ms = 100.0
+[escenario.prefill]
+modo = "pipeline"
+trozo = 64
+[escenario.adivinar]
+d = [2, 4]
+tokens_por_pasada = [1.0, 1.3, 1.7, 2.2]
+
+# ---------------------------------------------------------------- 7. cortes
+
+[[escenario]]
+numero = 7
+id = "cortes"
+descripcion = "Todos los cortes de capas 1..15 (primeras k capas en la principal, el resto y la salida en MELINA), protocolo propio con latido"
+[escenario.reparto]
+[escenario.red]
+viajes_por_token = 1.0
+condicion = "original"
+latido_ms = 100.0
+[escenario.prefill]
+modo = "pipeline"
+trozo = 64
+[escenario.barrido]
+cortes = ["principal", "melina"]
+
+# ---------------------------------------------------------------- 8. sensibilidad
+
+[[escenario]]
+numero = 8
+id = "sensibilidad-red"
+descripcion = "Sensibilidad del escenario 6 (D = 4, 1,7 tokens por pasada): RTT despierto x {0,5; 1; 2; 4} y ancho de banda 20/50/100 Mbps"
+[escenario.reparto]
+origen = "principal"
+capas = [
+  { nodo = "principal", desde = 0, hasta = 7 },
+  { nodo = "melina", desde = 8, hasta = 15 },
+]
+[escenario.red]
+viajes_por_token = 1.0
+condicion = "original"
+latido_ms = 100.0
+[escenario.prefill]
+modo = "pipeline"
+trozo = 64
+[escenario.adivinar]
+d = [4]
+tokens_por_pasada = [1.7]
+[escenario.barrido]
+escala_rtt = [0.5, 1.0, 2.0, 4.0]
+ancho_banda_mbps = [20.0, 50.0, 100.0]
