@@ -28,7 +28,7 @@ foreach ($fa in $archivos) {
 
     $primerTokenPrompt = $null; $difTokPrompt = 0; $nPrompt = 0
     $primerTokenGen = $null; $nGen = 0
-    $pares = 0; $difConjunto = 0; $difSoloOrden = 0; $primeraRuteo = $null
+    $pares = 0; $difConjunto = 0; $difSoloOrden = 0; $primeraRuteo = $null; $rutPos = $null; $rutCapa = $null; $rutFase = $null
     # Mismos conteos separados por fase: prompt (contexto identico por construccion) y generado.
     $cnt = @{ prompt = @(0, 0, 0); generado = @(0, 0, 0) }   # pares, conjunto distinto, solo orden distinto
     $sumaDifPeso = 0.0; $maxDifPeso = 0.0; $nPesos = 0
@@ -53,7 +53,7 @@ foreach ($fa in $archivos) {
             $sa = ($ea | Sort-Object) -join ','; $sb = ($eb | Sort-Object) -join ','
             if ($sa -ne $sb) {
                 $difConjunto++; $cnt[$x.fase][1]++
-                if ($null -eq $primeraRuteo) { $primeraRuteo = "$($x.fase) pos $($x.pos) capa $c" }
+                if ($null -eq $primeraRuteo) { $primeraRuteo = "$($x.fase) pos $($x.pos) capa $c"; $rutPos = $x.pos; $rutCapa = $c; $rutFase = $x.fase }
             } elseif (($ea -join ',') -ne ($eb -join ',')) { $difSoloOrden++; $cnt[$x.fase][2]++ }
             # pesos por id de experto, solo los comunes
             $pa = @{}; $pb = @{}
@@ -76,6 +76,11 @@ foreach ($fa in $archivos) {
         primer_generado_distinto_idx = $(if ($null -ne $primerTokenGen) { $primerTokenGen - $nPrompt } else { $null })
         pares_token_capa_comparados = $pares; pares_con_conjunto_distinto = $difConjunto; pares_con_solo_orden_distinto = $difSoloOrden
         primer_ruteo_distinto = $primeraRuteo
+        # Dos cosas distintas: el primer TOKEN generado que difiere (primer_generado_distinto_idx) y el primer PAR
+        # token x capa cuyo ruteo difiere (aca). Ambos como k contado desde 0 entre los generados.
+        primer_par_ruteo_distinto_fase = $rutFase
+        primer_par_ruteo_distinto_k = $(if ($rutFase -eq 'generado') { $rutPos - $nPrompt } elseif ($null -ne $rutPos) { $rutPos } else { $null })
+        primer_par_ruteo_distinto_capa = $rutCapa
         prompt_pares = $cnt['prompt'][0]; prompt_conjunto_distinto = $cnt['prompt'][1]; prompt_solo_orden_distinto = $cnt['prompt'][2]
         generado_pares = $cnt['generado'][0]; generado_conjunto_distinto = $cnt['generado'][1]; generado_solo_orden_distinto = $cnt['generado'][2]
         peso_dif_abs_max = [Math]::Round($maxDifPeso, 6)
@@ -83,17 +88,19 @@ foreach ($fa in $archivos) {
     }
     $resultado += $r
 }
+# Dos tablas angostas (una sola se cortaba en consolas no interactivas).
 $resultado | Select-Object prompt,
     @{ n = 'tokPromptDist'; e = { $_.tokens_prompt_distintos } },
-    @{ n = '1erGenDist(k)'; e = { $_.primer_generado_distinto_idx } },
+    @{ n = '1erTokGenDist(k)'; e = { $_.primer_generado_distinto_idx } },
     @{ n = 'pares'; e = { $_.pares_token_capa_comparados } },
     @{ n = 'difConjunto'; e = { $_.pares_con_conjunto_distinto } },
-    @{ n = 'difOrden'; e = { $_.pares_con_solo_orden_distinto } },
+    @{ n = 'difOrden'; e = { $_.pares_con_solo_orden_distinto } } | Format-Table -AutoSize | Out-String -Width 200 | Write-Host
+$resultado | Select-Object prompt,
     @{ n = 'promptConj'; e = { $_.prompt_conjunto_distinto } },
     @{ n = 'promptOrd'; e = { $_.prompt_solo_orden_distinto } },
     @{ n = 'genConj'; e = { $_.generado_conjunto_distinto } },
     @{ n = 'genOrd'; e = { $_.generado_solo_orden_distinto } },
-    @{ n = '1erRuteoDist'; e = { $_.primer_ruteo_distinto } },
+    @{ n = '1erParRuteoDist(k,capa)'; e = { if ($null -ne $_.primer_par_ruteo_distinto_capa) { "$($_.primer_par_ruteo_distinto_fase) k=$($_.primer_par_ruteo_distinto_k) capa=$($_.primer_par_ruteo_distinto_capa)" } } },
     @{ n = 'pesoMax'; e = { $_.peso_dif_abs_max } } | Format-Table -AutoSize | Out-String -Width 200 | Write-Host
 if ($Salida) {
     [IO.File]::WriteAllText($Salida, ($resultado | ConvertTo-Json -Depth 4), (New-Object Text.UTF8Encoding $false))
