@@ -1,0 +1,32 @@
+{
+    "equipo":  "DESKTOP-3HOB43F",
+    "remota":  "192.168.1.166:50052",
+    "hilos_locales":  4,
+    "repeticiones":  5,
+    "condicion_ping":  "maximo",
+    "ping_principal":  {
+                           "enviados":  100,
+                           "respuestas":  100,
+                           "perdidos":  0,
+                           "min_ms":  5,
+                           "mediana_ms":  6,
+                           "p95_ms":  9,
+                           "max_ms":  12,
+                           "media_ms":  6.12,
+                           "pct_mayor_50ms":  0
+                       },
+    "configs":  [
+                    {
+                        "config":  "B",
+                        "comando":  "llama-bench -m D:\\dev\\modelos\\OLMoE-1B-7B-0924-Q4_K_M.gguf -t 4 -p 512 -n 128 -r 5 -o json --rpc 192.168.1.166:50052 -ngl 9",
+                        "inicio":  "2026-11-22T13:39:30.4905042+00:00",
+                        "fin":  "2026-11-22T13:41:07.0594165+00:00",
+                        "pp512_ts":  76.156057,
+                        "pp512_desvio":  2.606296,
+                        "tg128_ts":  16.803565,
+                        "tg128_desvio":  0.160376,
+                        "ram_sistema_base_mb":  8124.2,
+                        "ram_sistema_pico_mb":  13312.2
+                    }
+                ]
+}

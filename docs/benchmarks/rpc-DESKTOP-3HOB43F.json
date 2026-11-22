@@ -1,0 +1,817 @@
+{
+    "tarea":  "T0.7",
+    "equipo":  "DESKTOP-3HOB43F",
+    "generado_por":  "scripts/informe-rpc.ps1",
+    "llama_cpp":  {
+                      "commit":  "d81235049384534c167caea52b85a694f6103d14",
+                      "version":  "0.6.0-dev (build 1, commit d812350)",
+                      "compilador":  "MSVC 19.51.36260.0 x64",
+                      "opciones":  "-S src -B build -G \"Visual Studio 18 2026\" -A x64 -DGGML_RPC=ON -DGGML_NATIVE=OFF -DGGML_AVX2=ON -DGGML_FMA=ON -DGGML_F16C=ON -DGGML_BMI2=ON -DGGML_AVX512=OFF -DLLAMA_CURL=OFF -DLLAMA_OPENSSL=OFF -DLLAMA_BUILD_TESTS=OFF -DLLAMA_BUILD_SERVER=OFF -DLLAMA_BUILD_EXAMPLES=OFF -DBUILD_SHARED_LIBS=ON"
+                  },
+    "ping":  {
+                 "principal_a_melina":  {
+                                            "a_frio":  {
+                                                           "enviados":  100,
+                                                           "respuestas":  100,
+                                                           "perdidos":  0,
+                                                           "min_ms":  7,
+                                                           "mediana_ms":  75,
+                                                           "p95_ms":  141,
+                                                           "max_ms":  220,
+                                                           "media_ms":  75.79,
+                                                           "pct_mayor_50ms":  71
+                                                       },
+                                            "a_caliente":  {
+                                                               "enviados":  200,
+                                                               "respuestas":  200,
+                                                               "perdidos":  0,
+                                                               "min_ms":  5,
+                                                               "mediana_ms":  6,
+                                                               "p95_ms":  12,
+                                                               "max_ms":  19,
+                                                               "media_ms":  6.78,
+                                                               "pct_mayor_50ms":  0
+                                                           },
+                                            "b_frio":  {
+                                                           "enviados":  100,
+                                                           "respuestas":  100,
+                                                           "perdidos":  0,
+                                                           "min_ms":  5,
+                                                           "mediana_ms":  6,
+                                                           "p95_ms":  9,
+                                                           "max_ms":  12,
+                                                           "media_ms":  6.12,
+                                                           "pct_mayor_50ms":  0
+                                                       },
+                                            "b_caliente":  {
+                                                               "enviados":  200,
+                                                               "respuestas":  200,
+                                                               "perdidos":  0,
+                                                               "min_ms":  4,
+                                                               "mediana_ms":  5,
+                                                               "p95_ms":  10,
+                                                               "max_ms":  15,
+                                                               "media_ms":  6.06,
+                                                               "pct_mayor_50ms":  0
+                                                           }
+                                        },
+                 "melina_a_principal":  {
+                                            "a_frio":  {
+                                                           "enviados":  100,
+                                                           "respuestas":  99,
+                                                           "perdidos":  1,
+                                                           "min_ms":  6,
+                                                           "mediana_ms":  10,
+                                                           "p95_ms":  26,
+                                                           "max_ms":  29,
+                                                           "media_ms":  11.94,
+                                                           "pct_mayor_50ms":  0
+                                                       },
+                                            "a_caliente":  {
+                                                               "enviados":  200,
+                                                               "respuestas":  200,
+                                                               "perdidos":  0,
+                                                               "min_ms":  4,
+                                                               "mediana_ms":  5,
+                                                               "p95_ms":  28,
+                                                               "max_ms":  259,
+                                                               "media_ms":  9.75,
+                                                               "pct_mayor_50ms":  3
+                                                           },
+                                            "b_frio":  {
+                                                           "enviados":  100,
+                                                           "respuestas":  100,
+                                                           "perdidos":  0,
+                                                           "min_ms":  7,
+                                                           "mediana_ms":  8,
+                                                           "p95_ms":  15,
+                                                           "max_ms":  20,
+                                                           "media_ms":  9.17,
+                                                           "pct_mayor_50ms":  0
+                                                       },
+                                            "b_caliente":  {
+                                                               "enviados":  200,
+                                                               "respuestas":  200,
+                                                               "perdidos":  0,
+                                                               "min_ms":  4,
+                                                               "mediana_ms":  5,
+                                                               "p95_ms":  9,
+                                                               "max_ms":  15,
+                                                               "media_ms":  5.69,
+                                                               "pct_mayor_50ms":  0
+                                                           }
+                                        }
+             },
+    "rendimiento":  {
+                        "A":  {
+                                  "config":  "A",
+                                  "condicion_wifi":  "n/a",
+                                  "comando":  "llama-bench -m D:\\dev\\modelos\\OLMoE-1B-7B-0924-Q4_K_M.gguf -t 4 -p 512 -n 128 -r 5 -o json -ngl 0",
+                                  "pp512_ts":  85.288477,
+                                  "pp512_desvio":  1.125829,
+                                  "tg128_ts":  24.327027,
+                                  "tg128_desvio":  0.206151,
+                                  "ram":  {
+                                              "sistema_principal_base_mb":  7702.6,
+                                              "sistema_principal_pico_mb":  14403.1
+                                          },
+                                  "fuente":  "crudo `principal-A.json` (coincide con el resumen del script)"
+                              },
+                        "B_a":  {
+                                    "config":  "B",
+                                    "condicion_wifi":  "a",
+                                    "comando":  "llama-bench -m D:\\dev\\modelos\\OLMoE-1B-7B-0924-Q4_K_M.gguf -t 4 -p 512 -n 128 -r 5 -o json --rpc 192.168.1.166:50052 -ngl 9",
+                                    "pp512_ts":  76.203776,
+                                    "pp512_desvio":  1.201609,
+                                    "tg128_ts":  14.947224,
+                                    "tg128_desvio":  0.401512,
+                                    "ram":  {
+                                                "sistema_principal_base_mb":  7378.9,
+                                                "sistema_principal_pico_mb":  12729.7
+                                            },
+                                    "fuente":  "resumen del script (`principal-resumen-a.json`); crudo perdido (ver errores-T0.7.md, punto 2)"
+                                },
+                        "B_b":  {
+                                    "config":  "B",
+                                    "condicion_wifi":  "b",
+                                    "comando":  "llama-bench -m D:\\dev\\modelos\\OLMoE-1B-7B-0924-Q4_K_M.gguf -t 4 -p 512 -n 128 -r 5 -o json --rpc 192.168.1.166:50052 -ngl 9",
+                                    "pp512_ts":  76.156057,
+                                    "pp512_desvio":  2.606296,
+                                    "tg128_ts":  16.803565,
+                                    "tg128_desvio":  0.160376,
+                                    "ram":  {
+                                                "sistema_principal_base_mb":  8124.2,
+                                                "sistema_principal_pico_mb":  13312.2
+                                            },
+                                    "fuente":  "crudo `principal-B-b.json` (coincide con el resumen del script)"
+                                },
+                        "C":  {
+                                  "config":  "C",
+                                  "condicion_wifi":  "a",
+                                  "comando":  "llama-bench -m D:\\dev\\modelos\\OLMoE-1B-7B-0924-Q4_K_M.gguf -t 4 -p 512 -n 128 -r 5 -o json --rpc 192.168.1.166:50052 -ngl 99",
+                                  "pp512_ts":  133.960378,
+                                  "pp512_desvio":  6.148965,
+                                  "tg128_ts":  18.720633,
+                                  "tg128_desvio":  0.357931,
+                                  "ram":  {
+                                              "sistema_principal_base_mb":  6986.8,
+                                              "sistema_principal_pico_mb":  11114.7
+                                          },
+                                  "fuente":  "crudo `principal-C.json` (coincide con el resumen del script)"
+                              },
+                        "D":  {
+                                  "config":  "D",
+                                  "condicion_wifi":  "n/a",
+                                  "comando":  "llama-bench.exe -v -m C:\\dei-nodo\\OLMoE-1B-7B-0924-Q4_K_M.gguf -t 6 -p 512 -n 128 -r 5 -o json -ngl 0 (en MELINA, rpc-server apagado)",
+                                  "pp512_ts":  136.245231,
+                                  "pp512_desvio":  1.437996,
+                                  "tg128_ts":  23.605560,
+                                  "tg128_desvio":  0.276985,
+                                  "ram":  null,
+                                  "fuente":  "crudo `melina-D.json`"
+                              }
+                    },
+    "ram_melina_B_b":  {
+                           "muestras":  89,
+                           "sistema_min_mb":  9328.1,
+                           "sistema_max_mb":  11443,
+                           "rpc_server_max_mb":  2200.6,
+                           "archivo_cubre_desde":  "2026-11-22T13:29:08.1126037+00:00",
+                           "archivo_cubre_hasta":  "2026-11-22T13:59:27.3111947+00:00"
+                       },
+    "ram_melina_D":  {
+                         "nota":  "Las fases se estiman: inicio de D = primera fila + 2 s (el script espera 2 s antes de lanzar llama-bench); fin de carga = inicio + \"load time\" de D.log.",
+                         "load_time_ms":  9880.83,
+                         "ram_usada_min_mb":  7589.3,
+                         "ram_usada_max_mb":  14480,
+                         "fases":  [
+                                       {
+                                           "fase":  "carga",
+                                           "muestras":  9,
+                                           "paginas_s_max":  3487387,
+                                           "paginas_s_media":  387673.9,
+                                           "escritas_pagefile_s_max":  0,
+                                           "ram_usada_max_mb":  14412.6
+                                       },
+                                       {
+                                           "fase":  "medición",
+                                           "muestras":  32,
+                                           "paginas_s_max":  53,
+                                           "paginas_s_media":  2.7,
+                                           "escritas_pagefile_s_max":  0,
+                                           "ram_usada_max_mb":  14480
+                                       },
+                                       {
+                                           "fase":  "medición (mitad final)",
+                                           "muestras":  16,
+                                           "paginas_s_max":  31,
+                                           "paginas_s_media":  2.1,
+                                           "escritas_pagefile_s_max":  0,
+                                           "ram_usada_max_mb":  14463.6
+                                       }
+                                   ]
+                     },
+    "reparto_de_capas":  [
+                             {
+                                 "config":  "B",
+                                 "capas_por_dispositivo":  [
+                                                               {
+                                                                   "dispositivo":  "CPU",
+                                                                   "capas":  [
+                                                                                 0,
+                                                                                 1,
+                                                                                 2,
+                                                                                 3,
+                                                                                 4,
+                                                                                 5,
+                                                                                 6,
+                                                                                 7
+                                                                             ]
+                                                               },
+                                                               {
+                                                                   "dispositivo":  "RPC0",
+                                                                   "capas":  [
+                                                                                 8,
+                                                                                 9,
+                                                                                 10,
+                                                                                 11,
+                                                                                 12,
+                                                                                 13,
+                                                                                 14,
+                                                                                 15,
+                                                                                 16
+                                                                             ]
+                                                               }
+                                                           ],
+                                 "buffers":  [
+                                                 {
+                                                     "buffer":  "CPU_Mapped",
+                                                     "mib":  2259.19
+                                                 },
+                                                 {
+                                                     "buffer":  "CPU_REPACK",
+                                                     "mib":  1505.25
+                                                 },
+                                                 {
+                                                     "buffer":  "RPC0[192.168.1.166:50052]",
+                                                     "mib":  2022.01
+                                                 }
+                                             ],
+                                 "linea_offloaded":  "load_tensors: offloaded 9/17 layers to GPU"
+                             },
+                             {
+                                 "config":  "C",
+                                 "capas_por_dispositivo":  [
+                                                               {
+                                                                   "dispositivo":  "RPC0",
+                                                                   "capas":  [
+                                                                                 0,
+                                                                                 1,
+                                                                                 2,
+                                                                                 3,
+                                                                                 4,
+                                                                                 5,
+                                                                                 6,
+                                                                                 7,
+                                                                                 8,
+                                                                                 9,
+                                                                                 10,
+                                                                                 11,
+                                                                                 12,
+                                                                                 13,
+                                                                                 14,
+                                                                                 15,
+                                                                                 16
+                                                                             ]
+                                                               }
+                                                           ],
+                                 "buffers":  [
+                                                 {
+                                                     "buffer":  "CPU_Mapped",
+                                                     "mib":  55.27
+                                                 },
+                                                 {
+                                                     "buffer":  "RPC0[192.168.1.166:50052]",
+                                                     "mib":  3961.35
+                                                 }
+                                             ],
+                                 "linea_offloaded":  "load_tensors: offloaded 17/17 layers to GPU"
+                             }
+                         ],
+    "greedy":  {
+                   "referencia_max_tokens":  64,
+                   "referencia_caracteres":  241,
+                   "corridas":  [
+                                    {
+                                        "corrida":  "A",
+                                        "caracteres":  243,
+                                        "primer_caracter_distinto":  -1,
+                                        "prefijo_igual_a_la_referencia":  true
+                                    },
+                                    {
+                                        "corrida":  "B_0",
+                                        "caracteres":  225,
+                                        "primer_caracter_distinto":  5,
+                                        "prefijo_igual_a_la_referencia":  false
+                                    },
+                                    {
+                                        "corrida":  "B_1",
+                                        "caracteres":  225,
+                                        "primer_caracter_distinto":  5,
+                                        "prefijo_igual_a_la_referencia":  false
+                                    },
+                                    {
+                                        "corrida":  "B_2",
+                                        "caracteres":  225,
+                                        "primer_caracter_distinto":  5,
+                                        "prefijo_igual_a_la_referencia":  false
+                                    },
+                                    {
+                                        "corrida":  "C",
+                                        "caracteres":  243,
+                                        "primer_caracter_distinto":  -1,
+                                        "prefijo_igual_a_la_referencia":  true
+                                    }
+                                ],
+                   "corridas_de_B_identicas_entre_si":  true,
+                   "B_alrededor_de_la_diferencia":  {
+                                                        "B":  "\n  1. The ne",
+                                                        "referencia":  "\n  • The net"
+                                                    },
+                   "tokens_referencia_primeros_5":  [
+                                                        27,
+                                                        535,
+                                                        50276,
+                                                        5817,
+                                                        380
+                                                    ]
+               },
+    "trazas":  {
+                   "prompts":  [
+                                   {
+                                       "prompt":  "codigo-rust",
+                                       "tokens_prompt":  318,
+                                       "tokens_prompt_distintos":  0,
+                                       "primer_token_generado_distinto_k":  87,
+                                       "pares_prompt":  5088,
+                                       "prompt_conjunto_distinto":  0,
+                                       "prompt_solo_orden_distinto":  0,
+                                       "pares_generado_comparados":  1408,
+                                       "generado_conjunto_distinto":  133,
+                                       "generado_solo_orden_distinto":  255,
+                                       "primer_par_ruteo_distinto":  {
+                                                                         "fase":  "generado",
+                                                                         "k":  0,
+                                                                         "capa":  13
+                                                                     },
+                                       "pesos_prompt_comparados":  40704,
+                                       "pesos_prompt_iguales":  40704,
+                                       "peso_prompt_dif_abs_max":  0,
+                                       "pesos_generado_comparados":  11102,
+                                       "pesos_generado_iguales":  0,
+                                       "peso_generado_dif_abs_max":  0.06997232
+                                   },
+                                   {
+                                       "prompt":  "datos",
+                                       "tokens_prompt":  367,
+                                       "tokens_prompt_distintos":  0,
+                                       "primer_token_generado_distinto_k":  30,
+                                       "pares_prompt":  5872,
+                                       "prompt_conjunto_distinto":  0,
+                                       "prompt_solo_orden_distinto":  0,
+                                       "pares_generado_comparados":  496,
+                                       "generado_conjunto_distinto":  53,
+                                       "generado_solo_orden_distinto":  101,
+                                       "primer_par_ruteo_distinto":  {
+                                                                         "fase":  "generado",
+                                                                         "k":  0,
+                                                                         "capa":  9
+                                                                     },
+                                       "pesos_prompt_comparados":  46976,
+                                       "pesos_prompt_iguales":  46976,
+                                       "peso_prompt_dif_abs_max":  0,
+                                       "pesos_generado_comparados":  3872,
+                                       "pesos_generado_iguales":  0,
+                                       "peso_generado_dif_abs_max":  0.1027653
+                                   },
+                                   {
+                                       "prompt":  "dialogo",
+                                       "tokens_prompt":  299,
+                                       "tokens_prompt_distintos":  0,
+                                       "primer_token_generado_distinto_k":  20,
+                                       "pares_prompt":  4784,
+                                       "prompt_conjunto_distinto":  0,
+                                       "prompt_solo_orden_distinto":  0,
+                                       "pares_generado_comparados":  336,
+                                       "generado_conjunto_distinto":  32,
+                                       "generado_solo_orden_distinto":  63,
+                                       "primer_par_ruteo_distinto":  {
+                                                                         "fase":  "generado",
+                                                                         "k":  1,
+                                                                         "capa":  3
+                                                                     },
+                                       "pesos_prompt_comparados":  38272,
+                                       "pesos_prompt_iguales":  38272,
+                                       "peso_prompt_dif_abs_max":  0,
+                                       "pesos_generado_comparados":  2597,
+                                       "pesos_generado_iguales":  0,
+                                       "peso_generado_dif_abs_max":  0.09033155
+                                   },
+                                   {
+                                       "prompt":  "matematica",
+                                       "tokens_prompt":  359,
+                                       "tokens_prompt_distintos":  0,
+                                       "primer_token_generado_distinto_k":  null,
+                                       "pares_prompt":  5744,
+                                       "prompt_conjunto_distinto":  0,
+                                       "prompt_solo_orden_distinto":  0,
+                                       "pares_generado_comparados":  2048,
+                                       "generado_conjunto_distinto":  187,
+                                       "generado_solo_orden_distinto":  376,
+                                       "primer_par_ruteo_distinto":  {
+                                                                         "fase":  "generado",
+                                                                         "k":  2,
+                                                                         "capa":  6
+                                                                     },
+                                       "pesos_prompt_comparados":  45952,
+                                       "pesos_prompt_iguales":  45952,
+                                       "peso_prompt_dif_abs_max":  0,
+                                       "pesos_generado_comparados":  16195,
+                                       "pesos_generado_iguales":  0,
+                                       "peso_generado_dif_abs_max":  0.00952139
+                                   },
+                                   {
+                                       "prompt":  "prosa-en",
+                                       "tokens_prompt":  303,
+                                       "tokens_prompt_distintos":  0,
+                                       "primer_token_generado_distinto_k":  24,
+                                       "pares_prompt":  4848,
+                                       "prompt_conjunto_distinto":  0,
+                                       "prompt_solo_orden_distinto":  0,
+                                       "pares_generado_comparados":  400,
+                                       "generado_conjunto_distinto":  36,
+                                       "generado_solo_orden_distinto":  67,
+                                       "primer_par_ruteo_distinto":  {
+                                                                         "fase":  "generado",
+                                                                         "k":  4,
+                                                                         "capa":  3
+                                                                     },
+                                       "pesos_prompt_comparados":  38784,
+                                       "pesos_prompt_iguales":  38784,
+                                       "peso_prompt_dif_abs_max":  0,
+                                       "pesos_generado_comparados":  3082,
+                                       "pesos_generado_iguales":  0,
+                                       "peso_generado_dif_abs_max":  0.09955996
+                                   },
+                                   {
+                                       "prompt":  "prosa-es",
+                                       "tokens_prompt":  306,
+                                       "tokens_prompt_distintos":  0,
+                                       "primer_token_generado_distinto_k":  30,
+                                       "pares_prompt":  4896,
+                                       "prompt_conjunto_distinto":  0,
+                                       "prompt_solo_orden_distinto":  0,
+                                       "pares_generado_comparados":  496,
+                                       "generado_conjunto_distinto":  38,
+                                       "generado_solo_orden_distinto":  106,
+                                       "primer_par_ruteo_distinto":  {
+                                                                         "fase":  "generado",
+                                                                         "k":  5,
+                                                                         "capa":  9
+                                                                     },
+                                       "pesos_prompt_comparados":  39168,
+                                       "pesos_prompt_iguales":  39168,
+                                       "peso_prompt_dif_abs_max":  0,
+                                       "pesos_generado_comparados":  3912,
+                                       "pesos_generado_iguales":  0,
+                                       "peso_generado_dif_abs_max":  0.05494118
+                                   }
+                               ],
+                   "detalle":  {
+                                   "pares_con_conjunto_distinto":  479,
+                                   "primera_capa_por_token":  {
+                                                                  "tokens_con_diferencia":  193,
+                                                                  "expertos_distintos":  {
+                                                                                             "n1":  188,
+                                                                                             "n2":  1,
+                                                                                             "n3_o_mas":  4
+                                                                                         },
+                                                                  "posicion_en_top8_del_que_sale_en_A":  {
+                                                                                                             "0":  0,
+                                                                                                             "1":  2,
+                                                                                                             "2":  1,
+                                                                                                             "3":  1,
+                                                                                                             "4":  3,
+                                                                                                             "5":  5,
+                                                                                                             "6":  10,
+                                                                                                             "7":  182
+                                                                                                         },
+                                                                  "peso_del_que_sale_en_A":  {
+                                                                                                 "n":  204,
+                                                                                                 "min":  0.0167,
+                                                                                                 "mediana":  0.02245,
+                                                                                                 "media":  0.02394,
+                                                                                                 "max":  0.06389
+                                                                                             },
+                                                                  "dif_abs_peso_sale_vs_entra":  {
+                                                                                                     "n":  204,
+                                                                                                     "min":  0,
+                                                                                                     "mediana":  0.00013,
+                                                                                                     "media":  0.00083,
+                                                                                                     "max":  0.04277
+                                                                                                 },
+                                                                  "capas":  [
+                                                                                {
+                                                                                    "capa":  0,
+                                                                                    "tokens":  11
+                                                                                },
+                                                                                {
+                                                                                    "capa":  1,
+                                                                                    "tokens":  28
+                                                                                },
+                                                                                {
+                                                                                    "capa":  2,
+                                                                                    "tokens":  11
+                                                                                },
+                                                                                {
+                                                                                    "capa":  3,
+                                                                                    "tokens":  21
+                                                                                },
+                                                                                {
+                                                                                    "capa":  4,
+                                                                                    "tokens":  14
+                                                                                },
+                                                                                {
+                                                                                    "capa":  5,
+                                                                                    "tokens":  11
+                                                                                },
+                                                                                {
+                                                                                    "capa":  6,
+                                                                                    "tokens":  18
+                                                                                },
+                                                                                {
+                                                                                    "capa":  7,
+                                                                                    "tokens":  13
+                                                                                },
+                                                                                {
+                                                                                    "capa":  8,
+                                                                                    "tokens":  9
+                                                                                },
+                                                                                {
+                                                                                    "capa":  9,
+                                                                                    "tokens":  14
+                                                                                },
+                                                                                {
+                                                                                    "capa":  10,
+                                                                                    "tokens":  10
+                                                                                },
+                                                                                {
+                                                                                    "capa":  11,
+                                                                                    "tokens":  8
+                                                                                },
+                                                                                {
+                                                                                    "capa":  12,
+                                                                                    "tokens":  9
+                                                                                },
+                                                                                {
+                                                                                    "capa":  13,
+                                                                                    "tokens":  7
+                                                                                },
+                                                                                {
+                                                                                    "capa":  14,
+                                                                                    "tokens":  9
+                                                                                }
+                                                                            ]
+                                                              },
+                                   "por_prompt":  [
+                                                      {
+                                                          "prompt":  "codigo-rust",
+                                                          "pares":  133
+                                                      },
+                                                      {
+                                                          "prompt":  "datos",
+                                                          "pares":  53
+                                                      },
+                                                      {
+                                                          "prompt":  "dialogo",
+                                                          "pares":  32
+                                                      },
+                                                      {
+                                                          "prompt":  "matematica",
+                                                          "pares":  187
+                                                      },
+                                                      {
+                                                          "prompt":  "prosa-en",
+                                                          "pares":  36
+                                                      },
+                                                      {
+                                                          "prompt":  "prosa-es",
+                                                          "pares":  38
+                                                      }
+                                                  ],
+                                   "por_fase":  [
+                                                    {
+                                                        "fase":  "generado",
+                                                        "pares":  479
+                                                    }
+                                                ],
+                                   "expertos_distintos_por_par":  {
+                                                                      "n1":  405,
+                                                                      "n2":  15,
+                                                                      "n3_o_mas":  59
+                                                                  },
+                                   "posicion_en_top8_del_que_sale_en_A":  {
+                                                                              "0":  18,
+                                                                              "1":  29,
+                                                                              "2":  33,
+                                                                              "3":  38,
+                                                                              "4":  41,
+                                                                              "5":  54,
+                                                                              "6":  83,
+                                                                              "7":  416
+                                                                          },
+                                   "posicion_en_top8_del_que_entra_en_B":  {
+                                                                               "0":  21,
+                                                                               "1":  34,
+                                                                               "2":  29,
+                                                                               "3":  36,
+                                                                               "4":  37,
+                                                                               "5":  45,
+                                                                               "6":  94,
+                                                                               "7":  416
+                                                                           },
+                                   "peso_del_que_sale_en_A":  {
+                                                                  "n":  712,
+                                                                  "min":  0.0167,
+                                                                  "mediana":  0.02671,
+                                                                  "media":  0.03397,
+                                                                  "max":  0.17954
+                                                              },
+                                   "peso_del_que_entra_en_B":  {
+                                                                   "n":  712,
+                                                                   "min":  0.0145,
+                                                                   "mediana":  0.0264,
+                                                                   "media":  0.03603,
+                                                                   "max":  0.55974
+                                                               },
+                                   "dif_abs_peso_sale_vs_entra":  {
+                                                                      "n":  712,
+                                                                      "min":  0,
+                                                                      "mediana":  0.00056,
+                                                                      "media":  0.00652,
+                                                                      "max":  0.48044
+                                                                  },
+                                   "peso_del_que_sale_sobre_el_top1_de_A":  {
+                                                                                "n":  712,
+                                                                                "min":  0.09025,
+                                                                                "mediana":  0.34329,
+                                                                                "media":  0.39668,
+                                                                                "max":  1
+                                                                            }
+                               },
+                   "totales":  {
+                                   "pares_prompt":  31232,
+                                   "prompt_conjunto_distinto":  0,
+                                   "prompt_solo_orden_distinto":  0,
+                                   "pares_generado":  5184,
+                                   "generado_conjunto_distinto":  479,
+                                   "generado_solo_orden_distinto":  968,
+                                   "pesos_prompt":  249856,
+                                   "pesos_prompt_iguales":  249856,
+                                   "pesos_generado":  40760,
+                                   "pesos_generado_iguales":  0,
+                                   "tokens_generados_comparados":  324
+                               }
+               },
+    "sobrecarga_traza":  {
+                             "MELINA":  [
+                                            {
+                                                "modo":  "sin traza",
+                                                "tg_tps_media":  22.35,
+                                                "tg_tps_desvio":  1.20,
+                                                "diferencia_pct_contra_sin_traza_mas_es_mas_rapido":  0.0
+                                            },
+                                            {
+                                                "modo":  "solo tiempos",
+                                                "tg_tps_media":  23.69,
+                                                "tg_tps_desvio":  0.51,
+                                                "diferencia_pct_contra_sin_traza_mas_es_mas_rapido":  6.0
+                                            },
+                                            {
+                                                "modo":  "solo ruteo",
+                                                "tg_tps_media":  23.86,
+                                                "tg_tps_desvio":  0.10,
+                                                "diferencia_pct_contra_sin_traza_mas_es_mas_rapido":  6.7
+                                            },
+                                            {
+                                                "modo":  "tiempos y ruteo",
+                                                "tg_tps_media":  23.91,
+                                                "tg_tps_desvio":  0.06,
+                                                "diferencia_pct_contra_sin_traza_mas_es_mas_rapido":  6.9
+                                            }
+                                        ],
+                             "principal":  [
+                                               {
+                                                   "modo":  "sin traza",
+                                                   "tg_tps_media":  23.35,
+                                                   "tg_tps_desvio":  0.98,
+                                                   "diferencia_pct_contra_sin_traza_mas_es_mas_rapido":  0.0
+                                               },
+                                               {
+                                                   "modo":  "solo tiempos",
+                                                   "tg_tps_media":  23.86,
+                                                   "tg_tps_desvio":  0.42,
+                                                   "diferencia_pct_contra_sin_traza_mas_es_mas_rapido":  2.2
+                                               },
+                                               {
+                                                   "modo":  "solo ruteo",
+                                                   "tg_tps_media":  22.77,
+                                                   "tg_tps_desvio":  2.20,
+                                                   "diferencia_pct_contra_sin_traza_mas_es_mas_rapido":  -2.5
+                                               },
+                                               {
+                                                   "modo":  "tiempos y ruteo",
+                                                   "tg_tps_media":  23.77,
+                                                   "tg_tps_desvio":  0.33,
+                                                   "diferencia_pct_contra_sin_traza_mas_es_mas_rapido":  1.8
+                                               }
+                                           ]
+                         },
+    "estimacion":  {
+                       "ms_por_token":  {
+                                            "A":  41.106543763033600447765359902,
+                                            "D":  42.362900943675981421326162141,
+                                            "C":  53.416997170982412827600434237,
+                                            "B_a":  66.902054856473683675309876938,
+                                            "B_b":  59.51118110948480277845802364
+                                        },
+                       "fracciones_de_capas_B":  {
+                                                     "f_A_local":  0.47058823529411764,
+                                                     "f_D_remota":  0.52941176470588236,
+                                                     "fuente":  "principal-reparto-capas.txt: 8 entradas en CPU (0-7), 9 en RPC0 (8-16, la 16 es la salida)"
+                                                 },
+                       "costo_red_simple_B_a":  25.795511093440083227544517036,
+                       "costo_red_simple_B_b":  18.404637346451202330692663738,
+                       "referencia_B_tA_fA_mas_tD_fD":  41.771674035138389931524426743,
+                       "costo_red_B_a":  25.130380821335293743785450195,
+                       "costo_red_B_b":  17.739507074346412846933596897,
+                       "costo_red_C":  11.054096227306431406274272096,
+                       "equivalencia_en_rtt":  {
+                                                   "B_a_con_rtt_a":  {
+                                                                         "caliente_mediana":  4.1883968035558822906309083658,
+                                                                         "caliente_p95":  2.0941984017779411453154541829,
+                                                                         "frio_mediana":  0.3350717442844705832504726693,
+                                                                         "frio_p95":  0.1782296512151439272608897177
+                                                                     },
+                                                   "B_b_con_rtt_b":  {
+                                                                         "caliente_mediana":  3.5479014148692825693867193794,
+                                                                         "caliente_p95":  1.7739507074346412846933596897,
+                                                                         "frio_mediana":  2.9565845123910688078222661495,
+                                                                         "frio_p95":  1.9710563415940458718815107663
+                                                                     },
+                                                   "C_con_rtt_a":  {
+                                                                       "caliente_mediana":  1.8423493712177385677123786827,
+                                                                       "caliente_p95":  0.9211746856088692838561893413,
+                                                                       "frio_mediana":  0.1473879496974190854169902946,
+                                                                       "frio_p95":  0.078397845583733556072867178
+                                                                   }
+                                               },
+                       "proyeccion_por_expertos_16_rtt":  {
+                                                              "a":  {
+                                                                        "caliente_mediana":  {
+                                                                                                 "rtt_ms":  6,
+                                                                                                 "ms_por_token":  137.10654376303360044776535990,
+                                                                                                 "tok_s":  7.2935979024337279971220868371
+                                                                                             },
+                                                                        "caliente_p95":  {
+                                                                                             "rtt_ms":  12,
+                                                                                             "ms_por_token":  233.10654376303360044776535990,
+                                                                                             "tok_s":  4.2898838610749526322013948456
+                                                                                         },
+                                                                        "frio_mediana":  {
+                                                                                             "rtt_ms":  75,
+                                                                                             "ms_por_token":  1241.1065437630336004477653599,
+                                                                                             "tok_s":  0.8057325980797757785159436177
+                                                                                         }
+                                                                    },
+                                                              "b":  {
+                                                                        "caliente_mediana":  {
+                                                                                                 "rtt_ms":  5,
+                                                                                                 "ms_por_token":  121.10654376303360044776535990,
+                                                                                                 "tok_s":  8.257192129573750278565793541
+                                                                                             },
+                                                                        "caliente_p95":  {
+                                                                                             "rtt_ms":  10,
+                                                                                             "ms_por_token":  201.10654376303360044776535990,
+                                                                                             "tok_s":  4.9724886186613237447839516903
+                                                                                         },
+                                                                        "frio_mediana":  {
+                                                                                             "rtt_ms":  6,
+                                                                                             "ms_por_token":  137.10654376303360044776535990,
+                                                                                             "tok_s":  7.2935979024337279971220868371
+                                                                                         }
+                                                                    },
+                                                              "nota":  "ESTIMACIÓN: tiempo de A + 16 x RTT por token, con el RTT principal-\u003eMELINA. No es una medida."
+                                                          }
+                   }
+}
