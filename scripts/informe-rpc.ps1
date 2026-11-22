@@ -57,6 +57,20 @@ $res = [ordered]@{
     D = Conf @($dpp.avg_ts, $dpp.stddev_ts, $dtg.avg_ts, $dtg.stddev_ts) 'D' 'n/a' 'llama-bench.exe -v -m C:\dei-nodo\OLMoE-1B-7B-0924-Q4_K_M.gguf -t 6 -p 512 -n 128 -r 5 -o json -ngl 0 (en MELINA, rpc-server apagado)' $null
 }
 
+# ---------- fuente de cada fila: el crudo de llama-bench (si existe y coincide con el resumen del script) o solo el resumen
+function Igual($archivo, $x) {
+    $p = Join-Path $cr $archivo; if (-not (Test-Path $p)) { return $false }
+    $raw = J $archivo; $pp = ($raw | Where-Object n_prompt -eq 512).avg_ts; $tg = ($raw | Where-Object n_gen -eq 128).avg_ts
+    ([Math]::Abs($pp - $x.pp512_ts) -lt 1e-9) -and ([Math]::Abs($tg - $x.tg128_ts) -lt 1e-9)
+}
+$fuente = [ordered]@{
+    A = $(if (Igual 'principal-A.json' $res.A) { 'crudo `principal-A.json` (coincide con el resumen del script)' } else { 'resumen del script' })
+    B_a = $(if (Igual 'principal-B-a.json' $res.B_a) { 'crudo' } else { 'resumen del script (`principal-resumen-a.json`); crudo perdido (ver errores-T0.7.md, punto 2)' })
+    B_b = $(if (Igual 'principal-B-b.json' $res.B_b) { 'crudo `principal-B-b.json` (coincide con el resumen del script)' } else { 'resumen del script' })
+    C = $(if (Igual 'principal-C.json' $res.C) { 'crudo `principal-C.json` (coincide con el resumen del script)' } else { 'resumen del script' })
+    D = 'crudo `melina-D.json`'
+}
+foreach ($k in $res.Keys) { $res[$k] | Add-Member -NotePropertyName fuente -NotePropertyValue $fuente[$k] }
 # ---------- RAM de MELINA con código: nodo en (b) durante B(b); D desde ram-D.csv
 $ramNodo = Import-Csv (Join-Path $cr 'melina-ram-nodo-b.csv') -Header t, usado_mb, rpc_mb
 $ini = [datetimeoffset]$cBb.inicio; $fin = [datetimeoffset]$cBb.fin
@@ -200,8 +214,8 @@ A (PingFila '(a) frío' $pm.a_frio); A (PingFila '(a) caliente' $pm.a_caliente);
 A; A 'Notas: el archivo de (a) frío MELINA→principal tiene 100 enviados y 1 perdido. El de (a) caliente MELINA→principal tiene una ráfaga de 15 muestras seguidas con 259, 36, 5, 44, 45, 51, 127, 67, 27, 110, 42, 28, 19, 81 y 22 ms. Los ping calientes de MELINA solo traen líneas `Success N`: el total de enviados se toma igual a las respuestas.'
 A; A '## 4. Rendimiento (llama-bench, 5 repeticiones, media ± desvío)'
 A; A '4 hilos en la principal, 6 en MELINA. B reparte con `-ngl 9`. B se midió en las dos condiciones de Wi-Fi; C solo en (a).'
-A; A (Fila @('Config', 'Wi-Fi', 'pp512 (t/s)', 'tg128 (t/s)', 'ms/token (tg)')); A (Fila @('---', '---', '---:', '---:', '---:'))
-foreach ($k in 'A', 'B_a', 'B_b', 'C', 'D') { $r = $res[$k]; A (Fila @($r.config, $r.condicion_wifi, ((F $r.pp512_ts 1) + ' ± ' + (F $r.pp512_desvio 1)), ((F $r.tg128_ts 2) + ' ± ' + (F $r.tg128_desvio 2)), (F (1000 / $r.tg128_ts) 2))) }
+A; A (Fila @('Config', 'Wi-Fi', 'pp512 (t/s)', 'tg128 (t/s)', 'ms/token (tg)', 'Fuente')); A (Fila @('---', '---', '---:', '---:', '---:', '---'))
+foreach ($k in 'A', 'B_a', 'B_b', 'C', 'D') { $r = $res[$k]; A (Fila @($r.config, $r.condicion_wifi, ((F $r.pp512_ts 1) + ' ± ' + (F $r.pp512_desvio 1)), ((F $r.tg128_ts 2) + ' ± ' + (F $r.tg128_desvio 2)), (F (1000 / $r.tg128_ts) 2), $r.fuente)) }
 A; A '- A: solo local con este build. T0.4 (llama-cpp-2) dio pp512 85,5 y tg128 24,2.'
 A '- C: todo en MELINA vía RPC (todas las capas y la salida). D: `llama-bench` local en MELINA con `rpc-server` apagado y el modelo copiado en `C:\dei-nodo`.'
 A '- Una primera corrida de A dio 74,7 y 20,8 con unos 8 GB de RAM ocupados por otras aplicaciones; se descartó y se repitió con el equipo quieto (la de la tabla).'
@@ -246,7 +260,12 @@ A ('- Diferencia absoluta máxima de pesos en la fase generada, por prompt (incl
 $dt = $det
 A; A '### Detalle de los pares con conjunto distinto'
 A; A 'Los expertos de las trazas vienen ordenados de mayor a menor peso (verificado en 14 816 filas), así que la posición es el ranking en el top-8. "Sale" = está en la principal y no en MELINA; "entra" = al revés. Con más de un experto distinto se emparejan por orden de peso.'
-A; A ('**Los ' + $dt.pares_con_conjunto_distinto + ' pares** (no son independientes: las capas siguientes de un token con una diferencia reciben un estado ya distinto).')
+$pcx = $dt.primera_capa_por_token
+$hecho1 = [int]$dt.expertos_distintos_por_par.n1; $hecho2 = [int]$pcx.posicion_en_top8_del_que_sale_en_A.'7'; $hecho2n = [int]$pcx.peso_del_que_sale_en_A.n
+A; A '**Tres cifras, como hechos (sin interpretar):**'
+A ('- ' + $hecho1 + ' de ' + $dt.pares_con_conjunto_distinto + ' pares con conjunto distinto (' + (F (100.0 * $hecho1 / $dt.pares_con_conjunto_distinto) 1) + ' %) difieren en un solo experto.')
+A ('- En la primera capa con diferencia de cada token, el experto que sale era el 8.º del top-8 de la principal (posición 7) en ' + $hecho2 + ' de ' + $hecho2n + ' expertos que salen (' + (F (100.0 * $hecho2 / $hecho2n) 1) + ' %).')
+A ('- Mediana de la diferencia absoluta de peso entre el experto que sale y el que entra: ' + (F $pcx.dif_abs_peso_sale_vs_entra.mediana 5) + ' en la primera capa de cada token, y ' + (F $dt.dif_abs_peso_sale_vs_entra.mediana 5) + ' en los ' + $dt.pares_con_conjunto_distinto + ' pares.')A; A ('**Los ' + $dt.pares_con_conjunto_distinto + ' pares** (no son independientes: las capas siguientes de un token con una diferencia reciben un estado ya distinto).')
 A; A ('- (a) Expertos distintos por par: 1 → ' + $dt.expertos_distintos_por_par.n1 + '; 2 → ' + $dt.expertos_distintos_por_par.n2 + '; 3 o más → ' + $dt.expertos_distintos_por_par.n3_o_mas + '.')
 A ('- (b) Posición en el top-8 de la principal del experto que sale (0 = el de mayor peso): ' + (($dt.posicion_en_top8_del_que_sale_en_A.PSObject.Properties | ForEach-Object { $_.Name + '=' + $_.Value }) -join ', ') + '.')
 A ('- (c) Peso del que sale (principal): mediana ' + (F $dt.peso_del_que_sale_en_A.mediana 5) + ', media ' + (F $dt.peso_del_que_sale_en_A.media 5) + ', máximo ' + (F $dt.peso_del_que_sale_en_A.max 5) + '. Peso del que entra (MELINA): mediana ' + (F $dt.peso_del_que_entra_en_B.mediana 5) + ', máximo ' + (F $dt.peso_del_que_entra_en_B.max 5) + '. Diferencia absoluta entre ambos: mediana ' + (F $dt.dif_abs_peso_sale_vs_entra.mediana 5) + ', media ' + (F $dt.dif_abs_peso_sale_vs_entra.media 5) + ', máximo ' + (F $dt.dif_abs_peso_sale_vs_entra.max 5) + '. Peso del que sale sobre el top-1 de la principal: mediana ' + (F $dt.peso_del_que_sale_sobre_el_top1_de_A.mediana 3) + '.')

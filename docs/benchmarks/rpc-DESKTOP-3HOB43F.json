@@ -114,7 +114,8 @@
                                   "ram":  {
                                               "sistema_principal_base_mb":  7702.6,
                                               "sistema_principal_pico_mb":  14403.1
-                                          }
+                                          },
+                                  "fuente":  "crudo `principal-A.json` (coincide con el resumen del script)"
                               },
                         "B_a":  {
                                     "config":  "B",
@@ -127,7 +128,8 @@
                                     "ram":  {
                                                 "sistema_principal_base_mb":  7378.9,
                                                 "sistema_principal_pico_mb":  12729.7
-                                            }
+                                            },
+                                    "fuente":  "resumen del script (`principal-resumen-a.json`); crudo perdido (ver errores-T0.7.md, punto 2)"
                                 },
                         "B_b":  {
                                     "config":  "B",
@@ -140,7 +142,8 @@
                                     "ram":  {
                                                 "sistema_principal_base_mb":  8124.2,
                                                 "sistema_principal_pico_mb":  13312.2
-                                            }
+                                            },
+                                    "fuente":  "crudo `principal-B-b.json` (coincide con el resumen del script)"
                                 },
                         "C":  {
                                   "config":  "C",
@@ -153,7 +156,8 @@
                                   "ram":  {
                                               "sistema_principal_base_mb":  6986.8,
                                               "sistema_principal_pico_mb":  11114.7
-                                          }
+                                          },
+                                  "fuente":  "crudo `principal-C.json` (coincide con el resumen del script)"
                               },
                         "D":  {
                                   "config":  "D",
@@ -163,7 +167,8 @@
                                   "pp512_desvio":  1.437996,
                                   "tg128_ts":  23.605560,
                                   "tg128_desvio":  0.276985,
-                                  "ram":  null
+                                  "ram":  null,
+                                  "fuente":  "crudo `melina-D.json`"
                               }
                     },
     "ram_melina_B_b":  {

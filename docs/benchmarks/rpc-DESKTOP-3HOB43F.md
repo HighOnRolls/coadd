@@ -58,13 +58,13 @@ Notas: el archivo de (a) frío MELINA→principal tiene 100 enviados y 1 perdido
 
 4 hilos en la principal, 6 en MELINA. B reparte con `-ngl 9`. B se midió en las dos condiciones de Wi-Fi; C solo en (a).
 
-| Config | Wi-Fi | pp512 (t/s) | tg128 (t/s) | ms/token (tg) |
-| --- | --- | ---: | ---: | ---: |
-| A | n/a | 85,3 ± 1,1 | 24,33 ± 0,21 | 41,11 |
-| B | a | 76,2 ± 1,2 | 14,95 ± 0,40 | 66,90 |
-| B | b | 76,2 ± 2,6 | 16,80 ± 0,16 | 59,51 |
-| C | a | 134,0 ± 6,1 | 18,72 ± 0,36 | 53,42 |
-| D | n/a | 136,2 ± 1,4 | 23,61 ± 0,28 | 42,36 |
+| Config | Wi-Fi | pp512 (t/s) | tg128 (t/s) | ms/token (tg) | Fuente |
+| --- | --- | ---: | ---: | ---: | --- |
+| A | n/a | 85,3 ± 1,1 | 24,33 ± 0,21 | 41,11 | crudo `principal-A.json` (coincide con el resumen del script) |
+| B | a | 76,2 ± 1,2 | 14,95 ± 0,40 | 66,90 | resumen del script (`principal-resumen-a.json`); crudo perdido (ver errores-T0.7.md, punto 2) |
+| B | b | 76,2 ± 2,6 | 16,80 ± 0,16 | 59,51 | crudo `principal-B-b.json` (coincide con el resumen del script) |
+| C | a | 134,0 ± 6,1 | 18,72 ± 0,36 | 53,42 | crudo `principal-C.json` (coincide con el resumen del script) |
+| D | n/a | 136,2 ± 1,4 | 23,61 ± 0,28 | 42,36 | crudo `melina-D.json` |
 
 - A: solo local con este build. T0.4 (llama-cpp-2) dio pp512 85,5 y tg128 24,2.
 - C: todo en MELINA vía RPC (todas las capas y la salida). D: `llama-bench` local en MELINA con `rpc-server` apagado y el modelo copiado en `C:\dei-nodo`.
@@ -158,6 +158,10 @@ Dos cosas distintas, en columnas distintas: el **primer token generado distinto*
 
 Los expertos de las trazas vienen ordenados de mayor a menor peso (verificado en 14 816 filas), así que la posición es el ranking en el top-8. "Sale" = está en la principal y no en MELINA; "entra" = al revés. Con más de un experto distinto se emparejan por orden de peso.
 
+**Tres cifras, como hechos (sin interpretar):**
+- 405 de 479 pares con conjunto distinto (84,6 %) difieren en un solo experto.
+- En la primera capa con diferencia de cada token, el experto que sale era el 8.º del top-8 de la principal (posición 7) en 182 de 204 expertos que salen (89,2 %).
+- Mediana de la diferencia absoluta de peso entre el experto que sale y el que entra: 0,00013 en la primera capa de cada token, y 0,00056 en los 479 pares.
 **Los 479 pares** (no son independientes: las capas siguientes de un token con una diferencia reciben un estado ya distinto).
 
 - (a) Expertos distintos por par: 1 → 405; 2 → 15; 3 o más → 59.
