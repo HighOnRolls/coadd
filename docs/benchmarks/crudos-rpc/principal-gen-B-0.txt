@@ -1,0 +1,16 @@
+:
+
+  1. The network is unreliable.
+  2. The network is slow.
+  3. The network is uncertain.
+
+The first two are obvious. The third is not.
+
+The network is unreliable.
+
+The network is unreliable.
+
+The network is unreliable.
+
+
+

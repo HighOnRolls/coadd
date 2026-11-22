@@ -1,0 +1,182 @@
+{
+    "pares_con_conjunto_distinto":  479,
+    "primera_capa_por_token":  {
+                                   "tokens_con_diferencia":  193,
+                                   "expertos_distintos":  {
+                                                              "n1":  188,
+                                                              "n2":  1,
+                                                              "n3_o_mas":  4
+                                                          },
+                                   "posicion_en_top8_del_que_sale_en_A":  {
+                                                                              "0":  0,
+                                                                              "1":  2,
+                                                                              "2":  1,
+                                                                              "3":  1,
+                                                                              "4":  3,
+                                                                              "5":  5,
+                                                                              "6":  10,
+                                                                              "7":  182
+                                                                          },
+                                   "peso_del_que_sale_en_A":  {
+                                                                  "n":  204,
+                                                                  "min":  0.0167,
+                                                                  "mediana":  0.02245,
+                                                                  "media":  0.02394,
+                                                                  "max":  0.06389
+                                                              },
+                                   "dif_abs_peso_sale_vs_entra":  {
+                                                                      "n":  204,
+                                                                      "min":  0,
+                                                                      "mediana":  0.00013,
+                                                                      "media":  0.00083,
+                                                                      "max":  0.04277
+                                                                  },
+                                   "capas":  [
+                                                 {
+                                                     "capa":  0,
+                                                     "tokens":  11
+                                                 },
+                                                 {
+                                                     "capa":  1,
+                                                     "tokens":  28
+                                                 },
+                                                 {
+                                                     "capa":  2,
+                                                     "tokens":  11
+                                                 },
+                                                 {
+                                                     "capa":  3,
+                                                     "tokens":  21
+                                                 },
+                                                 {
+                                                     "capa":  4,
+                                                     "tokens":  14
+                                                 },
+                                                 {
+                                                     "capa":  5,
+                                                     "tokens":  11
+                                                 },
+                                                 {
+                                                     "capa":  6,
+                                                     "tokens":  18
+                                                 },
+                                                 {
+                                                     "capa":  7,
+                                                     "tokens":  13
+                                                 },
+                                                 {
+                                                     "capa":  8,
+                                                     "tokens":  9
+                                                 },
+                                                 {
+                                                     "capa":  9,
+                                                     "tokens":  14
+                                                 },
+                                                 {
+                                                     "capa":  10,
+                                                     "tokens":  10
+                                                 },
+                                                 {
+                                                     "capa":  11,
+                                                     "tokens":  8
+                                                 },
+                                                 {
+                                                     "capa":  12,
+                                                     "tokens":  9
+                                                 },
+                                                 {
+                                                     "capa":  13,
+                                                     "tokens":  7
+                                                 },
+                                                 {
+                                                     "capa":  14,
+                                                     "tokens":  9
+                                                 }
+                                             ]
+                               },
+    "por_prompt":  [
+                       {
+                           "prompt":  "codigo-rust",
+                           "pares":  133
+                       },
+                       {
+                           "prompt":  "datos",
+                           "pares":  53
+                       },
+                       {
+                           "prompt":  "dialogo",
+                           "pares":  32
+                       },
+                       {
+                           "prompt":  "matematica",
+                           "pares":  187
+                       },
+                       {
+                           "prompt":  "prosa-en",
+                           "pares":  36
+                       },
+                       {
+                           "prompt":  "prosa-es",
+                           "pares":  38
+                       }
+                   ],
+    "por_fase":  [
+                     {
+                         "fase":  "generado",
+                         "pares":  479
+                     }
+                 ],
+    "expertos_distintos_por_par":  {
+                                       "n1":  405,
+                                       "n2":  15,
+                                       "n3_o_mas":  59
+                                   },
+    "posicion_en_top8_del_que_sale_en_A":  {
+                                               "0":  18,
+                                               "1":  29,
+                                               "2":  33,
+                                               "3":  38,
+                                               "4":  41,
+                                               "5":  54,
+                                               "6":  83,
+                                               "7":  416
+                                           },
+    "posicion_en_top8_del_que_entra_en_B":  {
+                                                "0":  21,
+                                                "1":  34,
+                                                "2":  29,
+                                                "3":  36,
+                                                "4":  37,
+                                                "5":  45,
+                                                "6":  94,
+                                                "7":  416
+                                            },
+    "peso_del_que_sale_en_A":  {
+                                   "n":  712,
+                                   "min":  0.0167,
+                                   "mediana":  0.02671,
+                                   "media":  0.03397,
+                                   "max":  0.17954
+                               },
+    "peso_del_que_entra_en_B":  {
+                                    "n":  712,
+                                    "min":  0.0145,
+                                    "mediana":  0.0264,
+                                    "media":  0.03603,
+                                    "max":  0.55974
+                                },
+    "dif_abs_peso_sale_vs_entra":  {
+                                       "n":  712,
+                                       "min":  0,
+                                       "mediana":  0.00056,
+                                       "media":  0.00652,
+                                       "max":  0.48044
+                                   },
+    "peso_del_que_sale_sobre_el_top1_de_A":  {
+                                                 "n":  712,
+                                                 "min":  0.09025,
+                                                 "mediana":  0.34329,
+                                                 "media":  0.39668,
+                                                 "max":  1
+                                             }
+}

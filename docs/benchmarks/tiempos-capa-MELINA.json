@@ -1,0 +1,304 @@
+{
+  "fecha": "2026-11-22T14:16:05Z",
+  "equipo": "MELINA",
+  "cpu": "CPU : SSE3 = 1 | SSSE3 = 1 | AVX = 1 | AVX2 = 1 | F16C = 1 | FMA = 1 | BMI2 = 1 | LLAMAFILE = 1 | OPENMP = 1 | REPACK = 1 |",
+  "hilos": 6,
+  "hilos_pedidos": 6,
+  "modelo": "OLMoE-1B-7B-0924-Q4_K_M.gguf",
+  "sha256": "e8c15d00c56c053c4de0154bd7102adc68d9f197890a9fd26cb1f60059ca458f",
+  "llama_cpp_2": "0.1.161",
+  "llama_cpp_commit": "d81235049384534c167caea52b85a694f6103d14",
+  "max_tokens": 128,
+  "prompts": [
+    {
+      "id": "prosa-en",
+      "origen": "Jane Austen, Pride and Prejudice (1813), capitulo 1, edicion de Project Gutenberg n.o 1342 (texto de la edicion de 1894); dominio publico. Lineas 678-698 y 706-713 del archivo 1342-0.txt, sin la leyenda de la ilustracion.",
+      "tokens_prompt": 303,
+      "tokens_generados": 128
+    },
+    {
+      "id": "prosa-es",
+      "origen": "Miguel de Cervantes, Don Quijote de la Mancha (1605), capitulo primero, edicion de Project Gutenberg n.o 2000; dominio publico. Lineas 1046-1058 del archivo 2000-0.txt, cortado despues de \"amigo de la caza.\".",
+      "tokens_prompt": 306,
+      "tokens_generados": 128
+    },
+    {
+      "id": "codigo-rust",
+      "origen": "Codigo propio de DEI: crates/dei-cli/src/bench.rs en main (fb55fe1), lineas 41-67: la funcion estadistica, ram_bytes, mb y la estructura MuestreoRam.",
+      "tokens_prompt": 318,
+      "tokens_generados": 128
+    },
+    {
+      "id": "matematica",
+      "origen": "Texto original escrito para T0.5 (un ejercicio de calculo y una prueba por induccion).",
+      "tokens_prompt": 359,
+      "tokens_generados": 128
+    },
+    {
+      "id": "dialogo",
+      "origen": "Texto original escrito para T0.5 (dialogo coloquial en ingles).",
+      "tokens_prompt": 299,
+      "tokens_generados": 128
+    },
+    {
+      "id": "datos",
+      "origen": "Texto original escrito para T0.5 (JSON con lecturas de una estacion meteorologica inventada).",
+      "tokens_prompt": 367,
+      "tokens_generados": 128
+    }
+  ],
+  "fase_generada": {
+    "decodes": 768,
+    "tokens": 768,
+    "entrada_ms": 0.1033273437499999,
+    "capas": [
+      {
+        "capa": 0,
+        "atencion_ms": 0.9230816406249996,
+        "router_ms": 0.0464463541666667,
+        "expertos_ms": 1.8092389322916655
+      },
+      {
+        "capa": 1,
+        "atencion_ms": 0.8731200520833333,
+        "router_ms": 0.04441575520833336,
+        "expertos_ms": 1.7811610677083347
+      },
+      {
+        "capa": 2,
+        "atencion_ms": 0.8184182291666673,
+        "router_ms": 0.043373958333333344,
+        "expertos_ms": 1.5807261718749999
+      },
+      {
+        "capa": 3,
+        "atencion_ms": 0.8274911458333336,
+        "router_ms": 0.0432625,
+        "expertos_ms": 1.5541233072916665
+      },
+      {
+        "capa": 4,
+        "atencion_ms": 0.8559739583333336,
+        "router_ms": 0.04318971354166668,
+        "expertos_ms": 1.7589891927083323
+      },
+      {
+        "capa": 5,
+        "atencion_ms": 0.8094846354166666,
+        "router_ms": 0.043494921874999946,
+        "expertos_ms": 1.5590722656250007
+      },
+      {
+        "capa": 6,
+        "atencion_ms": 0.8114363281249997,
+        "router_ms": 0.042425130208333335,
+        "expertos_ms": 1.548276692708333
+      },
+      {
+        "capa": 7,
+        "atencion_ms": 0.8075805989583333,
+        "router_ms": 0.04213789062499998,
+        "expertos_ms": 1.7614209635416669
+      },
+      {
+        "capa": 8,
+        "atencion_ms": 0.8634257812500009,
+        "router_ms": 0.04344986979166665,
+        "expertos_ms": 1.556256770833332
+      },
+      {
+        "capa": 9,
+        "atencion_ms": 0.813727083333334,
+        "router_ms": 0.042444010416666705,
+        "expertos_ms": 1.553089713541669
+      },
+      {
+        "capa": 10,
+        "atencion_ms": 0.8039524739583328,
+        "router_ms": 0.042020442708333335,
+        "expertos_ms": 1.7426132812500006
+      },
+      {
+        "capa": 11,
+        "atencion_ms": 0.8607886718750009,
+        "router_ms": 0.042587109374999994,
+        "expertos_ms": 1.5439781250000006
+      },
+      {
+        "capa": 12,
+        "atencion_ms": 0.811080208333334,
+        "router_ms": 0.043053385416666666,
+        "expertos_ms": 1.5515921875000018
+      },
+      {
+        "capa": 13,
+        "atencion_ms": 0.8663071614583334,
+        "router_ms": 0.04358164062500003,
+        "expertos_ms": 1.7630358072916679
+      },
+      {
+        "capa": 14,
+        "atencion_ms": 0.8626292968749998,
+        "router_ms": 0.04232005208333333,
+        "expertos_ms": 1.7523013020833311
+      },
+      {
+        "capa": 15,
+        "atencion_ms": 0.8486912760416669,
+        "router_ms": 0.042929947916666635,
+        "expertos_ms": 1.7500714843749983
+      }
+    ],
+    "salida_ms": 4.382531510416668,
+    "fuera_ms": 0.05216927083333351,
+    "total_ms": 45.25229661458334,
+    "atencion_pct": 29.738133859331807,
+    "router_pct": 1.527287527919494,
+    "expertos_pct": 58.70629615086468,
+    "resto_pct": 10.028282461884032
+  },
+  "fase_prompt": {
+    "decodes": 6,
+    "tokens": 1952,
+    "entrada_ms": 17.899649999999998,
+    "capas": [
+      {
+        "capa": 0,
+        "atencion_ms": 38.38181666666666,
+        "router_ms": 0.9386166666666668,
+        "expertos_ms": 185.58331666666666
+      },
+      {
+        "capa": 1,
+        "atencion_ms": 36.96661666666666,
+        "router_ms": 0.8245666666666667,
+        "expertos_ms": 196.18589999999998
+      },
+      {
+        "capa": 2,
+        "atencion_ms": 35.75033333333334,
+        "router_ms": 0.80825,
+        "expertos_ms": 179.10336666666663
+      },
+      {
+        "capa": 3,
+        "atencion_ms": 32.082499999999996,
+        "router_ms": 0.7638166666666666,
+        "expertos_ms": 185.16100000000003
+      },
+      {
+        "capa": 4,
+        "atencion_ms": 35.93493333333333,
+        "router_ms": 0.8251666666666667,
+        "expertos_ms": 180.53104999999996
+      },
+      {
+        "capa": 5,
+        "atencion_ms": 35.87903333333334,
+        "router_ms": 0.8163499999999999,
+        "expertos_ms": 181.366
+      },
+      {
+        "capa": 6,
+        "atencion_ms": 31.99645,
+        "router_ms": 0.7541166666666667,
+        "expertos_ms": 169.00396666666666
+      },
+      {
+        "capa": 7,
+        "atencion_ms": 31.89491666666667,
+        "router_ms": 0.7516166666666667,
+        "expertos_ms": 156.78255
+      },
+      {
+        "capa": 8,
+        "atencion_ms": 28.70228333333333,
+        "router_ms": 0.6801666666666666,
+        "expertos_ms": 136.61201666666665
+      },
+      {
+        "capa": 9,
+        "atencion_ms": 26.34658333333333,
+        "router_ms": 0.6524333333333333,
+        "expertos_ms": 138.60081666666667
+      },
+      {
+        "capa": 10,
+        "atencion_ms": 25.9795,
+        "router_ms": 0.6370666666666667,
+        "expertos_ms": 128.19778333333332
+      },
+      {
+        "capa": 11,
+        "atencion_ms": 25.476366666666667,
+        "router_ms": 0.6421833333333332,
+        "expertos_ms": 129.51648333333333
+      },
+      {
+        "capa": 12,
+        "atencion_ms": 27.206566666666664,
+        "router_ms": 0.8112166666666667,
+        "expertos_ms": 140.6283
+      },
+      {
+        "capa": 13,
+        "atencion_ms": 27.533033333333336,
+        "router_ms": 0.6558999999999999,
+        "expertos_ms": 124.55183333333332
+      },
+      {
+        "capa": 14,
+        "atencion_ms": 28.82258333333333,
+        "router_ms": 0.6750666666666666,
+        "expertos_ms": 142.44146666666668
+      },
+      {
+        "capa": 15,
+        "atencion_ms": 28.81595,
+        "router_ms": 0.6360666666666667,
+        "expertos_ms": 127.20086666666667
+      }
+    ],
+    "salida_ms": 143.05508333333333,
+    "fuera_ms": 9.718899999999849,
+    "total_ms": 3181.782416666667,
+    "atencion_pct": 15.644359088141083,
+    "router_pct": 0.37314305144844256,
+    "expertos_pct": 78.61840908930789,
+    "resto_pct": 5.364088771102586
+  },
+  "sobrecarga": [
+    {
+      "modo": "sin traza",
+      "tg_tps": {
+        "media": 22.354570847317564,
+        "desvio": 1.1985810291825783
+      },
+      "caida_pct": 0.0
+    },
+    {
+      "modo": "solo tiempos",
+      "tg_tps": {
+        "media": 23.689453952202978,
+        "desvio": 0.507562624875575
+      },
+      "caida_pct": -5.971410115643499
+    },
+    {
+      "modo": "solo ruteo",
+      "tg_tps": {
+        "media": 23.859494642765174,
+        "desvio": 0.09848974674855988
+      },
+      "caida_pct": -6.732063011749532
+    },
+    {
+      "modo": "tiempos y ruteo",
+      "tg_tps": {
+        "media": 23.907040512540405,
+        "desvio": 0.059911521460453525
+      },
+      "caida_pct": -6.944752712213795
+    }
+  ]
+}

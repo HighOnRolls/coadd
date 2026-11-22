@@ -1,0 +1,56 @@
+{
+    "equipo":  "DESKTOP-3HOB43F",
+    "remota":  "192.168.1.166:50052",
+    "hilos_locales":  4,
+    "repeticiones":  5,
+    "condicion_ping":  "actual",
+    "ping_principal":  {
+                           "enviados":  100,
+                           "respuestas":  100,
+                           "perdidos":  0,
+                           "min_ms":  7,
+                           "mediana_ms":  75,
+                           "p95_ms":  141,
+                           "max_ms":  220,
+                           "media_ms":  75.79,
+                           "pct_mayor_50ms":  71
+                       },
+    "configs":  [
+                    {
+                        "config":  "A",
+                        "comando":  "llama-bench -m D:\\dev\\modelos\\OLMoE-1B-7B-0924-Q4_K_M.gguf -t 4 -p 512 -n 128 -r 5 -o json -ngl 0",
+                        "inicio":  "2026-11-22T12:21:23.5820284+00:00",
+                        "fin":  "2026-11-22T12:22:34.1417200+00:00",
+                        "pp512_ts":  85.288477,
+                        "pp512_desvio":  1.125829,
+                        "tg128_ts":  24.327027,
+                        "tg128_desvio":  0.206151,
+                        "ram_sistema_base_mb":  7702.6,
+                        "ram_sistema_pico_mb":  14403.1
+                    },
+                    {
+                        "config":  "B",
+                        "comando":  "llama-bench -m D:\\dev\\modelos\\OLMoE-1B-7B-0924-Q4_K_M.gguf -t 4 -p 512 -n 128 -r 5 -o json --rpc 192.168.1.166:50052 -ngl 9",
+                        "inicio":  "2026-11-22T12:22:34.2648952+00:00",
+                        "fin":  "2026-11-22T12:25:55.5685638+00:00",
+                        "pp512_ts":  76.203776,
+                        "pp512_desvio":  1.201609,
+                        "tg128_ts":  14.947224,
+                        "tg128_desvio":  0.401512,
+                        "ram_sistema_base_mb":  7378.9,
+                        "ram_sistema_pico_mb":  12729.7
+                    },
+                    {
+                        "config":  "C",
+                        "comando":  "llama-bench -m D:\\dev\\modelos\\OLMoE-1B-7B-0924-Q4_K_M.gguf -t 4 -p 512 -n 128 -r 5 -o json --rpc 192.168.1.166:50052 -ngl 99",
+                        "inicio":  "2026-11-22T12:25:55.5954930+00:00",
+                        "fin":  "2026-11-22T12:28:54.8679464+00:00",
+                        "pp512_ts":  133.960378,
+                        "pp512_desvio":  6.148965,
+                        "tg128_ts":  18.720633,
+                        "tg128_desvio":  0.357931,
+                        "ram_sistema_base_mb":  6986.8,
+                        "ram_sistema_pico_mb":  11114.7
+                    }
+                ]
+}

@@ -1,0 +1,13 @@
+== D.log (llama-bench -v, config D en MELINA)
+load_tensors: offloading 0 repeating layers to GPU
+load_tensors: offloaded 0/17 layers to GPU
+load_tensors:   CPU_Mapped model buffer size =  4016.62 MiB
+load_tensors:   CPU_REPACK model buffer size =  3006.00 MiB
+set_n_threads: n_threads = 6, n_threads_batch = 6
+set_n_threads: n_threads = 6, n_threads_batch = 6
+set_n_threads: n_threads = 6, n_threads_batch = 6
+set_n_threads: n_threads = 6, n_threads_batch = 6
+set_n_threads: n_threads = 6, n_threads_batch = 6
+set_n_threads: n_threads = 6, n_threads_batch = 6
+llama_perf_context_print:        load time =    9880.83 ms
+set_n_threads: n_threads = 6, n_threads_batch = 6
