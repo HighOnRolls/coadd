@@ -57,6 +57,8 @@ pub struct InfoModelo {
     pub expertos_usados: Option<u32>,  // <arq>.expert_used_count
     pub contexto_entrenamiento: u32,
     pub vocabulario: u32,
+    /// `<arq>.embedding_length` (T0.8).
+    pub n_embd: u32,
 }
 
 pub struct OpcionesGeneracion { pub max_tokens: u32 /* 64 */, pub contexto: u32 /* 2048 */, pub hilos: u32 /* 0 = el 4 fijo de llama.cpp; dei-cli resuelve 0 a núcleos físicos antes de llamar */ }
@@ -132,3 +134,12 @@ pub fn sha256_archivo(ruta: &Path) -> Result<String, ErrorCarga>;
 - `--hilos 0` (en `generar`, `referencia`, `bench` y `trazar`) = núcleos físicos del equipo (`num_cpus`), calculado en `dei-cli` y pasado explícito a llama.cpp, que con 0 usa un 4 fijo. Los JSON guardan `hilos` (usados) y `hilos_pedidos`.
 - Opción global `--verbose`: muestra los logs de llama.cpp (por defecto se descartan).
 - Test contra la referencia (`#[ignore]`, en `dei-cli`): `cargo test --workspace -- --ignored` compara los tokens con `docs/benchmarks/referencia-greedy.json`; si el sha256 de `DEI_MODELO_PRUEBA` no coincide, falla antes de comparar. Con solo `tiempos` los tokens tienen que ser idénticos a la referencia; con `ruteo` (logits de todo el prompt) el test informa si difieren, sin fallar.
+- `dei simular` (T0.8, `crates/dei-cli/src/simulador/`, sin crate nuevo): simulador de dos nodos. `dei simular calibrar` lee los archivos de `docs/benchmarks/` (más el GGUF de `DEI_MODELO_PRUEBA` o `--modelo`) y escribe `sim/calibracion.json`: cada valor con `archivo` y `sha256` del archivo de origen, o `null` con `motivo` (los `null` se listan al terminar). `dei simular` (opciones `--escenario <archivo>`, `--docs <carpeta>`, `--semilla <n>`, por defecto 8) corre todos los `sim/escenarios/*.toml` y escribe `docs/benchmarks/simulacion-dos-nodos.json` y `.md` (con semilla, commit y sha256 de la calibración; sin fecha: misma semilla, mismo JSON). Módulos: `motor.rs` (lógica pura, sin archivos), `calibracion.rs`, `escenario.rs` (TOML → motor), `informe.rs` y `mod.rs` (ajustes y validación).
+
+### Fórmulas de `dei simular` (documentadas también en `simulador/motor.rs`)
+- Unidades: `capas + 1` (la salida cuenta como una); un bloque de `n` capas pesa `n / (capas + 1)` y el último suma la salida. Saltos por pasada: cambios de nodo en el anillo `origen → bloques → origen`; local = 0.
+- Generación, pasada de `b` tokens: `Σ frac · t_nodo(b) + viajes · RTT + saltos · bytes/ancho_banda`, con `t_nodo(1) = ms_token_tg` y `t_nodo(b>1) = t_lote(b)`; bytes por salto = `n_embd · bytes_por_valor · b`. Adivinar: `b = D + 1`, pasadas = `ceil(respuesta / tokens_por_pasada)`.
+- Prefill sin pipeline (RPC): por trozo de `ubatch` (512) tokens, `Σ frac · ms_token_pp · n + viajes · RTT + saltos · bytes(n)/ancho_banda`. Prefill en pipeline por trozos de `u` (64): cada salto y cada bloque es una etapa; tiempo = llenado + (trozos − 1) · etapa más lenta (con un trozo da lo mismo que sin pipeline).
+- RTT por viaje: despierto (lista caliente, o lognormal con mediana y p95) o dormido (lista fría). Sin latido: cada viaje paga el despertar con probabilidad `p_despertar` y el primer viaje de la consulta también si `pausa_s > 0`. Con latido, nunca. Ráfagas: Poisson sobre el tiempo simulado; durante la ráfaga el RTT repite las muestras observadas.
+- Monte Carlo: 2000 corridas por escenario con `StdRng::seed_from_u64(semilla)`; p95 = valor ordenado en la posición `round(0,95·(n−1))`. Ajustes por bisección sobre la media de ms/token: `viajes_por_token` del RPC (B con Wi-Fi en máximo) y `p_despertar` (B con Wi-Fi original).
+

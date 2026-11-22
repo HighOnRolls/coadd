@@ -60,6 +60,8 @@ pub struct InfoModelo {
     pub expertos_usados: Option<u32>,
     pub contexto_entrenamiento: u32,
     pub vocabulario: u32,
+    /// `<arq>.embedding_length` (ancho del estado oculto).
+    pub n_embd: u32,
 }
 
 #[derive(Debug, Clone)]
@@ -629,6 +631,9 @@ impl Modelo {
             expertos_usados: self.meta_u32(&format!("{arquitectura}.expert_used_count")),
             contexto_entrenamiento: self.modelo.n_ctx_train(),
             vocabulario: u32::try_from(self.modelo.n_vocab()).unwrap_or(0),
+            n_embd: self
+                .meta_u32(&format!("{arquitectura}.embedding_length"))
+                .unwrap_or(0),
             arquitectura,
         }
     }

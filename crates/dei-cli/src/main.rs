@@ -6,6 +6,7 @@ mod analisis;
 mod bench;
 mod referencia;
 mod rutas;
+mod simulador;
 mod trazar;
 
 use std::path::{Path, PathBuf};
@@ -102,6 +103,31 @@ enum Comando {
         /// Cantidad de expertos por capa; si no se da, sale de los datos (mayor id + 1).
         #[arg(long)]
         expertos: Option<usize>,
+    },
+    /// Simula el reparto entre dos nodos (T0.8). Sin subcomando corre todos los escenarios de
+    /// sim/escenarios/ y escribe simulacion-dos-nodos.json y .md.
+    Simular {
+        #[command(subcommand)]
+        accion: Option<AccionSimular>,
+        /// Un archivo de escenarios en vez de todos los de sim/escenarios/.
+        #[arg(long)]
+        escenario: Option<PathBuf>,
+        /// Carpeta de salida (por defecto, docs/benchmarks/ en la raiz del repo).
+        #[arg(long)]
+        docs: Option<PathBuf>,
+        #[arg(long, default_value_t = simulador::SEMILLA_POR_DEFECTO)]
+        semilla: u64,
+    },
+}
+
+#[derive(Subcommand)]
+enum AccionSimular {
+    /// Lee los archivos de benchmark del repo y escribe sim/calibracion.json (ruta y sha256 por
+    /// valor; lo que falta queda null con el motivo).
+    Calibrar {
+        /// GGUF del que salen capas, n_embd y expertos (por defecto, DEI_MODELO_PRUEBA).
+        #[arg(long)]
+        modelo: Option<PathBuf>,
     },
 }
 
@@ -231,6 +257,23 @@ fn ejecutar(comando: Comando, verbose: bool) -> Result<(), String> {
             trazas,
             docs,
             expertos,
+        })?,
+        Comando::Simular {
+            accion: Some(AccionSimular::Calibrar { modelo }),
+            ..
+        } => {
+            let motor = iniciar_motor(verbose)?;
+            simulador::calibrar_comando(&motor, modelo)?;
+        }
+        Comando::Simular {
+            accion: None,
+            escenario,
+            docs,
+            semilla,
+        } => simulador::simular_comando(&simulador::Opciones {
+            escenario,
+            docs,
+            semilla,
         })?,
     }
     Ok(())

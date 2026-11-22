@@ -1,0 +1,1771 @@
+{
+  "tarea": "T0.8",
+  "semilla": 8,
+  "corridas": 2000,
+  "commit": "a9de8b0213dedcda40863d85a365694c25e7d666",
+  "calibracion_sha256": "06e5abc5878a8513b03066abb1cc2c8740cf2bea17a98c39b9bc91db2b7763e9",
+  "ajustes": {
+    "viajes_por_token_rpc": 2.4975395931594973,
+    "p_despertar": 0.03235304300750408
+  },
+  "calibracion_y_validacion": [
+    {
+      "escenario": "cal-B-maximo",
+      "config": "B_maximo",
+      "metrica": "tg128 (tok/s)",
+      "tipo": "ajuste",
+      "medido": 16.803565,
+      "origen_medido": "crudo",
+      "predicho": 16.803711884665976,
+      "error_rel_pct": 0.000874127995915739,
+      "criterio_pct": null,
+      "dentro_del_criterio": null,
+      "red_medida_ms": 17.739507074347586,
+      "red_predicha_ms": 17.73898687500001
+    },
+    {
+      "escenario": "cal-B-maximo",
+      "config": "B_maximo",
+      "metrica": "pp512 (tok/s)",
+      "tipo": "validacion",
+      "medido": 76.156057,
+      "origen_medido": "crudo",
+      "predicho": 82.95709128654,
+      "error_rel_pct": 8.930391822333975,
+      "criterio_pct": null,
+      "dentro_del_criterio": null,
+      "red_medida_ms": 1908.5305414638897,
+      "red_predicha_ms": 1357.3587799996749
+    },
+    {
+      "escenario": "cal-B-original",
+      "config": "B_original",
+      "metrica": "tg128 (tok/s)",
+      "tipo": "ajuste",
+      "medido": 14.947224,
+      "origen_medido": "resumen",
+      "predicho": 14.947254415016351,
+      "error_rel_pct": 0.0002034827092362799,
+      "criterio_pct": null,
+      "dentro_del_criterio": null,
+      "red_medida_ms": 25.13038082133646,
+      "red_predicha_ms": 25.13024468749971
+    },
+    {
+      "escenario": "cal-B-original",
+      "config": "B_original",
+      "metrica": "pp512 (tok/s)",
+      "tipo": "validacion",
+      "medido": 76.203776,
+      "origen_medido": "resumen",
+      "predicho": 82.8576049492083,
+      "error_rel_pct": 8.731626303148401,
+      "criterio_pct": null,
+      "dentro_del_criterio": null,
+      "red_medida_ms": 1904.3205583587896,
+      "red_predicha_ms": 1364.7692799996748
+    },
+    {
+      "escenario": "val-C",
+      "config": "C",
+      "metrica": "tg128 (tok/s)",
+      "tipo": "validacion",
+      "medido": 18.720633,
+      "origen_medido": "crudo",
+      "predicho": 14.816319355814967,
+      "error_rel_pct": -20.85567108860599,
+      "criterio_pct": 15.0,
+      "dentro_del_criterio": false,
+      "red_medida_ms": 11.054096227307092,
+      "red_predicha_ms": 25.130244687498568
+    },
+    {
+      "escenario": "val-C",
+      "config": "C",
+      "metrica": "pp512 (tok/s)",
+      "tipo": "validacion",
+      "medido": 133.960378,
+      "origen_medido": "crudo",
+      "predicho": 99.94731332871238,
+      "error_rel_pct": -25.390391680805507,
+      "criterio_pct": 15.0,
+      "dentro_del_criterio": false,
+      "red_medida_ms": 64.0959444578657,
+      "red_predicha_ms": 1364.7692799999304
+    }
+  ],
+  "escenarios": [
+    {
+      "numero": 1,
+      "id": "principal-sola",
+      "descripcion": "Todo en la principal (config A)",
+      "medido_ms_por_token": 41.1065437630336,
+      "variantes": [
+        {
+          "etiqueta": "principal-sola",
+          "parametros": {
+            "ancho_banda_mbps": 50.0,
+            "latido_ms": 0.0,
+            "p_despertar": 0.0,
+            "viajes_por_token": 0.0
+          },
+          "resumen": {
+            "corridas": 2000,
+            "ms_por_token": {
+              "media": 41.10654376303246,
+              "p50": 41.106543763033244,
+              "p95": 41.106543763033244
+            },
+            "prefill_ms": {
+              "media": 3517.4739959304466,
+              "p50": 3517.4739959303065,
+              "p95": 3517.4739959303065
+            },
+            "consulta_ms": {
+              "media": 8779.111597598936,
+              "p50": 8779.111597598561,
+              "p95": 8779.111597598561
+            },
+            "tok_s_p50": 24.32702700000021,
+            "tok_s_p95": 24.32702700000021,
+            "viajes_por_pasada": 0.0,
+            "pasadas_generacion": 128,
+            "texto_por_viaje": null
+          },
+          "margen_p50_tok_s": 22.32702700000021,
+          "margen_p95_tok_s": 22.32702700000021,
+          "extra": {}
+        }
+      ],
+      "notas": []
+    },
+    {
+      "numero": 1,
+      "id": "melina-sola",
+      "descripcion": "Todo en MELINA (config D)",
+      "medido_ms_por_token": 42.36290094367598,
+      "variantes": [
+        {
+          "etiqueta": "melina-sola",
+          "parametros": {
+            "ancho_banda_mbps": 50.0,
+            "latido_ms": 0.0,
+            "p_despertar": 0.0,
+            "viajes_por_token": 0.0
+          },
+          "resumen": {
+            "corridas": 2000,
+            "ms_por_token": {
+              "media": 42.36290094367532,
+              "p50": 42.362900943676166,
+              "p95": 42.362900943676166
+            },
+            "prefill_ms": {
+              "media": 2201.911933343264,
+              "p50": 2201.9119333431936,
+              "p95": 2201.9119333431936
+            },
+            "consulta_ms": {
+              "media": 7624.3632541336365,
+              "p50": 7624.363254133743,
+              "p95": 7624.363254133743
+            },
+            "tok_s_p50": 23.605559999999898,
+            "tok_s_p95": 23.605559999999898,
+            "viajes_por_pasada": 0.0,
+            "pasadas_generacion": 128,
+            "texto_por_viaje": null
+          },
+          "margen_p50_tok_s": 21.605559999999898,
+          "margen_p95_tok_s": 21.605559999999898,
+          "extra": {}
+        }
+      ],
+      "notas": []
+    },
+    {
+      "numero": 2,
+      "id": "rpc-wifi-original",
+      "descripcion": "RPC por capas, Wi-Fi original (reproduce B por construccion: es el ajuste)",
+      "medido_ms_por_token": 66.90205485647368,
+      "variantes": [
+        {
+          "etiqueta": "rpc-wifi-original",
+          "parametros": {
+            "ancho_banda_mbps": 50.0,
+            "latido_ms": 0.0,
+            "p_despertar": 0.03235304300750408,
+            "viajes_por_token": 2.4975395931594973
+          },
+          "resumen": {
+            "corridas": 2000,
+            "ms_por_token": {
+              "media": 66.91237575388698,
+              "p50": 66.73686403513831,
+              "p95": 70.8540515351383
+            },
+            "prefill_ms": {
+              "media": 3696.4114627958093,
+              "p50": 3695.431962795952,
+              "p95": 3762.431962795952
+            },
+            "consulta_ms": {
+              "media": 12261.195559293059,
+              "p50": 12245.750559293656,
+              "p95": 12761.750559293654
+            },
+            "tok_s_p50": 14.984222205488704,
+            "tok_s_p95": 14.113518963754316,
+            "viajes_por_pasada": 2.4975395931594973,
+            "pasadas_generacion": 128,
+            "texto_por_viaje": 0.4003940529066673
+          },
+          "margen_p50_tok_s": 12.984222205488704,
+          "margen_p95_tok_s": 12.113518963754316,
+          "extra": {}
+        }
+      ],
+      "notas": []
+    },
+    {
+      "numero": 2,
+      "id": "rpc-wifi-original-con-rafagas",
+      "descripcion": "Ídem pero sin p_despertar y con las rafagas de Poisson de los datos (1 rafaga en 200 pings: la tasa es solo indicativa). Muestra que esa tasa no es compatible con B medido",
+      "medido_ms_por_token": 66.90205485647368,
+      "variantes": [
+        {
+          "etiqueta": "rpc-wifi-original-con-rafagas",
+          "parametros": {
+            "ancho_banda_mbps": 50.0,
+            "latido_ms": 0.0,
+            "p_despertar": 0.0,
+            "viajes_por_token": 2.4975395931594973
+          },
+          "resumen": {
+            "corridas": 2000,
+            "ms_por_token": {
+              "media": 87.80914137888648,
+              "p50": 86.33061403513815,
+              "p95": 106.36186403513807
+            },
+            "prefill_ms": {
+              "media": 3875.7674627957967,
+              "p50": 3902.431962795952,
+              "p95": 3907.431962795952
+            },
+            "consulta_ms": {
+              "media": 15115.337559293022,
+              "p50": 14945.750559293629,
+              "p95": 17512.750559293625
+            },
+            "tok_s_p50": 11.58337643229297,
+            "tok_s_p95": 9.401866064228026,
+            "viajes_por_pasada": 2.4975395931594973,
+            "pasadas_generacion": 128,
+            "texto_por_viaje": 0.4003940529066673
+          },
+          "margen_p50_tok_s": 9.58337643229297,
+          "margen_p95_tok_s": 7.401866064228026,
+          "extra": {}
+        }
+      ],
+      "notas": []
+    },
+    {
+      "numero": 3,
+      "id": "rpc-latido",
+      "descripcion": "RPC por capas con latido (sin despertares)",
+      "medido_ms_por_token": 66.90205485647368,
+      "variantes": [
+        {
+          "etiqueta": "rpc-latido",
+          "parametros": {
+            "ancho_banda_mbps": 50.0,
+            "latido_ms": 100.0,
+            "p_despertar": 0.0,
+            "viajes_por_token": 2.4975395931594973
+          },
+          "resumen": {
+            "corridas": 2000,
+            "ms_por_token": {
+              "media": 61.32173903513718,
+              "p50": 61.29936403513834,
+              "p95": 62.15092653513834
+            },
+            "prefill_ms": {
+              "media": 3624.5624627958123,
+              "p50": 3623.431962795952,
+              "p95": 3635.431962795952
+            },
+            "consulta_ms": {
+              "media": 11473.745059293076,
+              "p50": 11471.75055929366,
+              "p95": 11579.750559293658
+            },
+            "tok_s_p50": 16.313382948423,
+            "tok_s_p95": 16.089864717215903,
+            "viajes_por_pasada": 2.4975395931594973,
+            "pasadas_generacion": 128,
+            "texto_por_viaje": 0.4003940529066673
+          },
+          "margen_p50_tok_s": 14.313382948423001,
+          "margen_p95_tok_s": 14.089864717215903,
+          "extra": {}
+        }
+      ],
+      "notas": []
+    },
+    {
+      "numero": 4,
+      "id": "propio-latido",
+      "descripcion": "Protocolo propio (1 viaje por pasada) con latido, prefill sin pipeline",
+      "medido_ms_por_token": null,
+      "variantes": [
+        {
+          "etiqueta": "propio-latido",
+          "parametros": {
+            "ancho_banda_mbps": 50.0,
+            "latido_ms": 100.0,
+            "p_despertar": 0.0,
+            "viajes_por_token": 1.0
+          },
+          "resumen": {
+            "corridas": 2000,
+            "ms_por_token": {
+              "media": 51.16983278513777,
+              "p50": 51.15873903513844,
+              "p95": 51.58842653513844
+            },
+            "prefill_ms": {
+              "media": 3614.2789627958127,
+              "p50": 3613.431962795952,
+              "p95": 3619.431962795952
+            },
+            "consulta_ms": {
+              "media": 10164.017559293889,
+              "p50": 10162.750559293672,
+              "p95": 10216.750559293672
+            },
+            "tok_s_p50": 19.54700250358299,
+            "tok_s_p95": 19.384192679706363,
+            "viajes_por_pasada": 1.0,
+            "pasadas_generacion": 128,
+            "texto_por_viaje": 1.0
+          },
+          "margen_p50_tok_s": 17.54700250358299,
+          "margen_p95_tok_s": 17.384192679706363,
+          "extra": {}
+        }
+      ],
+      "notas": []
+    },
+    {
+      "numero": 5,
+      "id": "propio-latido-pipeline",
+      "descripcion": "Ídem + prefill en pipeline (trozos de 64 tokens)",
+      "medido_ms_por_token": null,
+      "variantes": [
+        {
+          "etiqueta": "propio-latido-pipeline",
+          "parametros": {
+            "ancho_banda_mbps": 50.0,
+            "latido_ms": 100.0,
+            "p_despertar": 0.0,
+            "viajes_por_token": 1.0
+          },
+          "resumen": {
+            "corridas": 2000,
+            "ms_por_token": {
+              "media": 51.16983278513778,
+              "p50": 51.15873903513855,
+              "p95": 51.58842653513855
+            },
+            "prefill_ms": {
+              "media": 1980.5704742892601,
+              "p50": 1979.7234742891867,
+              "p95": 1985.7234742891867
+            },
+            "consulta_ms": {
+              "media": 8530.309070787056,
+              "p50": 8529.042070786922,
+              "p95": 8583.042070786922
+            },
+            "tok_s_p50": 19.54700250358295,
+            "tok_s_p95": 19.38419267970632,
+            "viajes_por_pasada": 1.0,
+            "pasadas_generacion": 128,
+            "texto_por_viaje": 1.0
+          },
+          "margen_p50_tok_s": 17.54700250358295,
+          "margen_p95_tok_s": 17.38419267970632,
+          "extra": {}
+        }
+      ],
+      "notas": []
+    },
+    {
+      "numero": 6,
+      "id": "propio-adivinar",
+      "descripcion": "Ídem + adivinar tokens (tokens por pasada x D)",
+      "medido_ms_por_token": null,
+      "variantes": [
+        {
+          "etiqueta": "tokens/pasada 1, D 2",
+          "parametros": {
+            "ancho_banda_mbps": 50.0,
+            "d": 2.0,
+            "latido_ms": 100.0,
+            "p_despertar": 0.0,
+            "tokens_por_pasada": 1.0,
+            "viajes_por_token": 1.0
+          },
+          "resumen": {
+            "corridas": 2000,
+            "ms_por_token": {
+              "media": 108.30580765357655,
+              "p50": 108.29471390358229,
+              "p95": 108.72440140358229
+            },
+            "prefill_ms": {
+              "media": 1980.5704742892601,
+              "p50": 1979.7234742891867,
+              "p95": 1985.7234742891867
+            },
+            "consulta_ms": {
+              "media": 15843.713853947138,
+              "p50": 15842.44685394772,
+              "p95": 15896.44685394772
+            },
+            "tok_s_p50": 9.234061053897118,
+            "tok_s_p95": 9.197567308630422,
+            "viajes_por_pasada": 1.0,
+            "pasadas_generacion": 128,
+            "texto_por_viaje": 1.0
+          },
+          "margen_p50_tok_s": 7.234061053897118,
+          "margen_p95_tok_s": 7.197567308630422,
+          "extra": {}
+        },
+        {
+          "etiqueta": "tokens/pasada 1, D 4",
+          "parametros": {
+            "ancho_banda_mbps": 50.0,
+            "d": 4.0,
+            "latido_ms": 100.0,
+            "p_despertar": 0.0,
+            "tokens_por_pasada": 1.0,
+            "viajes_por_token": 1.0
+          },
+          "resumen": {
+            "corridas": 2000,
+            "ms_por_token": {
+              "media": 121.51027511410996,
+              "p50": 121.49918136410965,
+              "p95": 121.92886886410965
+            },
+            "prefill_ms": {
+              "media": 1980.5704742892601,
+              "p50": 1979.7234742891867,
+              "p95": 1985.7234742891867
+            },
+            "consulta_ms": {
+              "media": 17533.885688895618,
+              "p50": 17532.61868889522,
+              "p95": 17586.618688895225
+            },
+            "tok_s_p50": 8.230508129953506,
+            "tok_s_p95": 8.201503133064453,
+            "viajes_por_pasada": 1.0,
+            "pasadas_generacion": 128,
+            "texto_por_viaje": 1.0
+          },
+          "margen_p50_tok_s": 6.230508129953506,
+          "margen_p95_tok_s": 6.2015031330644526,
+          "extra": {}
+        },
+        {
+          "etiqueta": "tokens/pasada 1.3, D 2",
+          "parametros": {
+            "ancho_banda_mbps": 50.0,
+            "d": 2.0,
+            "latido_ms": 100.0,
+            "p_despertar": 0.0,
+            "tokens_por_pasada": 1.3,
+            "viajes_por_token": 1.0
+          },
+          "resumen": {
+            "corridas": 2000,
+            "ms_por_token": {
+              "media": 83.76774454261499,
+              "p50": 83.76077969886443,
+              "p95": 84.12796719886443
+            },
+            "prefill_ms": {
+              "media": 1980.42647428926,
+              "p50": 1979.7234742891867,
+              "p95": 1985.7234742891867
+            },
+            "consulta_ms": {
+              "media": 12702.697775743536,
+              "p50": 12702.103275743833,
+              "p95": 12750.103275743833
+            },
+            "tok_s_p50": 11.938761835732498,
+            "tok_s_p95": 11.88665355049133,
+            "viajes_por_pasada": 1.0,
+            "pasadas_generacion": 99,
+            "texto_por_viaje": 1.3
+          },
+          "margen_p50_tok_s": 9.938761835732498,
+          "margen_p95_tok_s": 9.88665355049133,
+          "extra": {}
+        },
+        {
+          "etiqueta": "tokens/pasada 1.3, D 4",
+          "parametros": {
+            "ancho_banda_mbps": 50.0,
+            "d": 4.0,
+            "latido_ms": 100.0,
+            "p_despertar": 0.0,
+            "tokens_por_pasada": 1.3,
+            "viajes_por_token": 1.0
+          },
+          "resumen": {
+            "corridas": 2000,
+            "ms_por_token": {
+              "media": 93.98057484411484,
+              "p50": 93.97361000036601,
+              "p95": 94.34079750036601
+            },
+            "prefill_ms": {
+              "media": 1980.42647428926,
+              "p50": 1979.7234742891867,
+              "p95": 1985.7234742891867
+            },
+            "consulta_ms": {
+              "media": 14009.94005433663,
+              "p50": 14009.345554336034,
+              "p95": 14057.345554336036
+            },
+            "tok_s_p50": 10.641285356560264,
+            "tok_s_p95": 10.599867994502807,
+            "viajes_por_pasada": 1.0,
+            "pasadas_generacion": 99,
+            "texto_por_viaje": 1.3
+          },
+          "margen_p50_tok_s": 8.641285356560264,
+          "margen_p95_tok_s": 8.599867994502807,
+          "extra": {}
+        },
+        {
+          "etiqueta": "tokens/pasada 1.7, D 2",
+          "parametros": {
+            "ancho_banda_mbps": 50.0,
+            "d": 2.0,
+            "latido_ms": 100.0,
+            "p_despertar": 0.0,
+            "tokens_por_pasada": 1.7,
+            "viajes_por_token": 1.0
+          },
+          "resumen": {
+            "corridas": 2000,
+            "ms_por_token": {
+              "media": 64.30682231775353,
+              "p50": 64.30633403650198,
+              "p95": 64.61883403650198
+            },
+            "prefill_ms": {
+              "media": 1980.57247428926,
+              "p50": 1979.7234742891867,
+              "p95": 1985.7234742891867
+            },
+            "consulta_ms": {
+              "media": 10211.845730961199,
+              "p50": 10210.93423096144,
+              "p95": 10250.93423096144
+            },
+            "tok_s_p50": 15.550567684862482,
+            "tok_s_p95": 15.475364340915197,
+            "viajes_por_pasada": 1.0,
+            "pasadas_generacion": 76,
+            "texto_por_viaje": 1.7
+          },
+          "margen_p50_tok_s": 13.550567684862482,
+          "margen_p95_tok_s": 13.475364340915197,
+          "extra": {}
+        },
+        {
+          "etiqueta": "tokens/pasada 1.7, D 4",
+          "parametros": {
+            "ancho_banda_mbps": 50.0,
+            "d": 4.0,
+            "latido_ms": 100.0,
+            "p_despertar": 0.0,
+            "tokens_por_pasada": 1.7,
+            "viajes_por_token": 1.0
+          },
+          "resumen": {
+            "corridas": 2000,
+            "ms_por_token": {
+              "media": 72.14697487243839,
+              "p50": 72.14648659118998,
+              "p95": 72.45898659118998
+            },
+            "prefill_ms": {
+              "media": 1980.57247428926,
+              "p50": 1979.7234742891867,
+              "p95": 1985.7234742891867
+            },
+            "consulta_ms": {
+              "media": 11215.38525796123,
+              "p50": 11214.473757961505,
+              "p95": 11254.473757961507
+            },
+            "tok_s_p50": 13.860688818658467,
+            "tok_s_p95": 13.8009106536633,
+            "viajes_por_pasada": 1.0,
+            "pasadas_generacion": 76,
+            "texto_por_viaje": 1.7
+          },
+          "margen_p50_tok_s": 11.860688818658467,
+          "margen_p95_tok_s": 11.8009106536633,
+          "extra": {}
+        },
+        {
+          "etiqueta": "tokens/pasada 2.2, D 2",
+          "parametros": {
+            "ancho_banda_mbps": 50.0,
+            "d": 2.0,
+            "latido_ms": 100.0,
+            "p_despertar": 0.0,
+            "tokens_por_pasada": 2.2,
+            "viajes_por_token": 1.0
+          },
+          "resumen": {
+            "corridas": 2000,
+            "ms_por_token": {
+              "media": 49.92193941649714,
+              "p50": 49.915751916494955,
+              "p95": 50.189189416494955
+            },
+            "prefill_ms": {
+              "media": 1980.49447428926,
+              "p50": 1979.7234742891867,
+              "p95": 1985.7234742891867
+            },
+            "consulta_ms": {
+              "media": 8370.502719600598,
+              "p50": 8369.939719600541,
+              "p95": 8404.939719600541
+            },
+            "tok_s_p50": 20.033756111155448,
+            "tok_s_p95": 19.924609495114588,
+            "viajes_por_pasada": 1.0,
+            "pasadas_generacion": 59,
+            "texto_por_viaje": 2.2
+          },
+          "margen_p50_tok_s": 18.033756111155448,
+          "margen_p95_tok_s": 17.924609495114588,
+          "extra": {}
+        },
+        {
+          "etiqueta": "tokens/pasada 2.2, D 4",
+          "parametros": {
+            "ancho_banda_mbps": 50.0,
+            "d": 4.0,
+            "latido_ms": 100.0,
+            "p_despertar": 0.0,
+            "tokens_por_pasada": 2.2,
+            "viajes_por_token": 1.0
+          },
+          "resumen": {
+            "corridas": 2000,
+            "ms_por_token": {
+              "media": 56.008373636582114,
+              "p50": 56.00218613658163,
+              "p95": 56.27562363658164
+            },
+            "prefill_ms": {
+              "media": 1980.49447428926,
+              "p50": 1979.7234742891867,
+              "p95": 1985.7234742891867
+            },
+            "consulta_ms": {
+              "media": 9149.566299771437,
+              "p50": 9149.003299771635,
+              "p95": 9184.003299771637
+            },
+            "tok_s_p50": 17.85644577447633,
+            "tok_s_p95": 17.76968313061849,
+            "viajes_por_pasada": 1.0,
+            "pasadas_generacion": 59,
+            "texto_por_viaje": 2.2
+          },
+          "margen_p50_tok_s": 15.856445774476331,
+          "margen_p95_tok_s": 15.769683130618489,
+          "extra": {}
+        }
+      ],
+      "notas": []
+    },
+    {
+      "numero": 7,
+      "id": "cortes",
+      "descripcion": "Todos los cortes de capas 1..15 (primeras k capas en la principal, el resto y la salida en MELINA), protocolo propio con latido",
+      "medido_ms_por_token": null,
+      "variantes": [
+        {
+          "etiqueta": "1 capas en principal",
+          "parametros": {
+            "capas_principal": 1.0,
+            "latido_ms": 100.0,
+            "p_despertar": 0.0,
+            "viajes_por_token": 1.0
+          },
+          "resumen": {
+            "corridas": 2000,
+            "ms_por_token": {
+              "media": 51.68715633011045,
+              "p50": 51.67606258010892,
+              "p95": 52.10575008010892
+            },
+            "prefill_ms": {
+              "media": 2264.933312115111,
+              "p50": 2264.086312115073,
+              "p95": 2270.086312115073
+            },
+            "consulta_ms": {
+              "media": 8880.889322369263,
+              "p50": 8879.622322369014,
+              "p95": 8933.622322369014
+            },
+            "tok_s_p50": 19.351319548577965,
+            "tok_s_p95": 19.191739845651785,
+            "viajes_por_pasada": 1.0,
+            "pasadas_generacion": 128,
+            "texto_por_viaje": 1.0
+          },
+          "margen_p50_tok_s": 17.351319548577965,
+          "margen_p95_tok_s": 17.191739845651785,
+          "extra": {
+            "prefill_pipeline_p50_ms": 2264.086312115073,
+            "prefill_sin_pipeline_p50_ms": 3071.7299370247883
+          }
+        },
+        {
+          "etiqueta": "2 capas en principal",
+          "parametros": {
+            "capas_principal": 2.0,
+            "latido_ms": 100.0,
+            "p_despertar": 0.0,
+            "viajes_por_token": 1.0
+          },
+          "resumen": {
+            "corridas": 2000,
+            "ms_por_token": {
+              "media": 51.61325296653899,
+              "p50": 51.60215921654161,
+              "p95": 52.03184671654161
+            },
+            "prefill_ms": {
+              "media": 2179.549930886887,
+              "p50": 2178.702930886951,
+              "p95": 2184.702930886951
+            },
+            "consulta_ms": {
+              "media": 8786.046310604388,
+              "p50": 8784.779310604277,
+              "p95": 8838.779310604277
+            },
+            "tok_s_p50": 19.37903404009962,
+            "tok_s_p95": 19.21899880755312,
+            "viajes_por_pasada": 1.0,
+            "pasadas_generacion": 128,
+            "texto_por_viaje": 1.0
+          },
+          "margen_p50_tok_s": 17.37903404009962,
+          "margen_p95_tok_s": 17.21899880755312,
+          "extra": {
+            "prefill_pipeline_p50_ms": 2178.702930886951,
+            "prefill_sin_pipeline_p50_ms": 3149.1159407063833
+          }
+        },
+        {
+          "etiqueta": "3 capas en principal",
+          "parametros": {
+            "capas_principal": 3.0,
+            "latido_ms": 100.0,
+            "p_despertar": 0.0,
+            "viajes_por_token": 1.0
+          },
+          "resumen": {
+            "corridas": 2000,
+            "ms_por_token": {
+              "media": 51.5393496029728,
+              "p50": 51.528255852974326,
+              "p95": 51.957943352974326
+            },
+            "prefill_ms": {
+              "media": 2094.1665496588034,
+              "p50": 2093.31954965883,
+              "p95": 2099.31954965883
+            },
+            "consulta_ms": {
+              "media": 8691.20329883972,
+              "p50": 8689.936298839544,
+              "p95": 8743.936298839544
+            },
+            "tok_s_p50": 19.406828029524267,
+            "tok_s_p95": 19.246335314054633,
+            "viajes_por_pasada": 1.0,
+            "pasadas_generacion": 128,
+            "texto_por_viaje": 1.0
+          },
+          "margen_p50_tok_s": 17.406828029524267,
+          "margen_p95_tok_s": 17.246335314054633,
+          "extra": {
+            "prefill_pipeline_p50_ms": 2093.31954965883,
+            "prefill_sin_pipeline_p50_ms": 3226.5019443879783
+          }
+        },
+        {
+          "etiqueta": "4 capas en principal",
+          "parametros": {
+            "capas_principal": 4.0,
+            "latido_ms": 100.0,
+            "p_despertar": 0.0,
+            "viajes_por_token": 1.0
+          },
+          "resumen": {
+            "corridas": 2000,
+            "ms_por_token": {
+              "media": 51.4654462394095,
+              "p50": 51.45435248940704,
+              "p95": 51.88403998940704
+            },
+            "prefill_ms": {
+              "media": 2008.783168430747,
+              "p50": 2007.9361684307082,
+              "p95": 2013.9361684307082
+            },
+            "consulta_ms": {
+              "media": 8596.360287074871,
+              "p50": 8595.09328707481,
+              "p95": 8649.09328707481
+            },
+            "tok_s_p50": 19.434701859398015,
+            "tok_s_p95": 19.27374969651874,
+            "viajes_por_pasada": 1.0,
+            "pasadas_generacion": 128,
+            "texto_por_viaje": 1.0
+          },
+          "margen_p50_tok_s": 17.434701859398015,
+          "margen_p95_tok_s": 17.27374969651874,
+          "extra": {
+            "prefill_pipeline_p50_ms": 2007.9361684307082,
+            "prefill_sin_pipeline_p50_ms": 3303.887948069573
+          }
+        },
+        {
+          "etiqueta": "5 capas en principal",
+          "parametros": {
+            "capas_principal": 5.0,
+            "latido_ms": 100.0,
+            "p_despertar": 0.0,
+            "viajes_por_token": 1.0
+          },
+          "resumen": {
+            "corridas": 2000,
+            "ms_por_token": {
+              "media": 51.39154287583864,
+              "p50": 51.38044912583988,
+              "p95": 51.81013662583987
+            },
+            "prefill_ms": {
+              "media": 1923.3997872025295,
+              "p50": 1922.5527872025875,
+              "p95": 1928.5527872025875
+            },
+            "consulta_ms": {
+              "media": 8501.517275310127,
+              "p50": 8500.250275310093,
+              "p95": 8554.250275310093
+            },
+            "tok_s_p50": 19.462655874237722,
+            "tok_s_p95": 19.301242288198456,
+            "viajes_por_pasada": 1.0,
+            "pasadas_generacion": 128,
+            "texto_por_viaje": 1.0
+          },
+          "margen_p50_tok_s": 17.462655874237722,
+          "margen_p95_tok_s": 17.301242288198456,
+          "extra": {
+            "prefill_pipeline_p50_ms": 1922.5527872025875,
+            "prefill_sin_pipeline_p50_ms": 3381.273951751168
+          }
+        },
+        {
+          "etiqueta": "6 capas en principal",
+          "parametros": {
+            "capas_principal": 6.0,
+            "latido_ms": 100.0,
+            "p_despertar": 0.0,
+            "viajes_por_token": 1.0
+          },
+          "resumen": {
+            "corridas": 2000,
+            "ms_por_token": {
+              "media": 51.31763951227244,
+              "p50": 51.30654576227259,
+              "p95": 51.73623326227259
+            },
+            "prefill_ms": {
+              "media": 1838.0164059744495,
+              "p50": 1837.1694059744661,
+              "p95": 1843.1694059744661
+            },
+            "consulta_ms": {
+              "media": 8406.674263545325,
+              "p50": 8405.407263545358,
+              "p95": 8459.407263545358
+            },
+            "tok_s_p50": 19.490690420545388,
+            "tok_s_p95": 19.328813424251084,
+            "viajes_por_pasada": 1.0,
+            "pasadas_generacion": 128,
+            "texto_por_viaje": 1.0
+          },
+          "margen_p50_tok_s": 17.490690420545388,
+          "margen_p95_tok_s": 17.328813424251084,
+          "extra": {
+            "prefill_pipeline_p50_ms": 1837.1694059744661,
+            "prefill_sin_pipeline_p50_ms": 3458.659955432763
+          }
+        },
+        {
+          "etiqueta": "7 capas en principal",
+          "parametros": {
+            "capas_principal": 7.0,
+            "latido_ms": 100.0,
+            "p_despertar": 0.0,
+            "viajes_por_token": 1.0
+          },
+          "resumen": {
+            "corridas": 2000,
+            "ms_por_token": {
+              "media": 51.24373614870681,
+              "p50": 51.2326423987053,
+              "p95": 51.6623298987053
+            },
+            "prefill_ms": {
+              "media": 1850.635797003557,
+              "p50": 1849.788797003482,
+              "p95": 1855.788797003482
+            },
+            "consulta_ms": {
+              "media": 8409.834024037595,
+              "p50": 8408.56702403776,
+              "p95": 8462.56702403776
+            },
+            "tok_s_p50": 19.5188058468222,
+            "tok_s_p95": 19.356463441751604,
+            "viajes_por_pasada": 1.0,
+            "pasadas_generacion": 128,
+            "texto_por_viaje": 1.0
+          },
+          "margen_p50_tok_s": 17.5188058468222,
+          "margen_p95_tok_s": 17.356463441751604,
+          "extra": {
+            "prefill_pipeline_p50_ms": 1849.788797003482,
+            "prefill_sin_pipeline_p50_ms": 3536.045959114358
+          }
+        },
+        {
+          "etiqueta": "8 capas en principal",
+          "parametros": {
+            "capas_principal": 8.0,
+            "latido_ms": 100.0,
+            "p_despertar": 0.0,
+            "viajes_por_token": 1.0
+          },
+          "resumen": {
+            "corridas": 2000,
+            "ms_por_token": {
+              "media": 51.16983278513778,
+              "p50": 51.15873903513855,
+              "p95": 51.58842653513855
+            },
+            "prefill_ms": {
+              "media": 1980.5704742892601,
+              "p50": 1979.7234742891867,
+              "p95": 1985.7234742891867
+            },
+            "consulta_ms": {
+              "media": 8530.309070787056,
+              "p50": 8529.042070786922,
+              "p95": 8583.042070786922
+            },
+            "tok_s_p50": 19.54700250358295,
+            "tok_s_p95": 19.38419267970632,
+            "viajes_por_pasada": 1.0,
+            "pasadas_generacion": 128,
+            "texto_por_viaje": 1.0
+          },
+          "margen_p50_tok_s": 17.54700250358295,
+          "margen_p95_tok_s": 17.38419267970632,
+          "extra": {
+            "prefill_pipeline_p50_ms": 1979.7234742891867,
+            "prefill_sin_pipeline_p50_ms": 3613.431962795952
+          }
+        },
+        {
+          "etiqueta": "9 capas en principal",
+          "parametros": {
+            "capas_principal": 9.0,
+            "latido_ms": 100.0,
+            "p_despertar": 0.0,
+            "viajes_por_token": 1.0
+          },
+          "resumen": {
+            "corridas": 2000,
+            "ms_por_token": {
+              "media": 51.09592942157214,
+              "p50": 51.084835671571255,
+              "p95": 51.51452317157124
+            },
+            "prefill_ms": {
+              "media": 2136.3575736370835,
+              "p50": 2135.5105736369865,
+              "p95": 2141.5105736369865
+            },
+            "consulta_ms": {
+              "media": 8676.636539598072,
+              "p50": 8675.369539598107,
+              "p95": 8729.369539598107
+            },
+            "tok_s_p50": 19.575280743371376,
+            "tok_s_p95": 19.41200147906754,
+            "viajes_por_pasada": 1.0,
+            "pasadas_generacion": 128,
+            "texto_por_viaje": 1.0
+          },
+          "margen_p50_tok_s": 17.575280743371376,
+          "margen_p95_tok_s": 17.41200147906754,
+          "extra": {
+            "prefill_pipeline_p50_ms": 2135.5105736369865,
+            "prefill_sin_pipeline_p50_ms": 3690.817966477547
+          }
+        },
+        {
+          "etiqueta": "10 capas en principal",
+          "parametros": {
+            "capas_principal": 10.0,
+            "latido_ms": 100.0,
+            "p_despertar": 0.0,
+            "viajes_por_token": 1.0
+          },
+          "resumen": {
+            "corridas": 2000,
+            "ms_por_token": {
+              "media": 51.02202605800591,
+              "p50": 51.01093230800406,
+              "p95": 51.44061980800406
+            },
+            "prefill_ms": {
+              "media": 2324.270921423628,
+              "p50": 2323.423921423652,
+              "p95": 2329.423921423652
+            },
+            "consulta_ms": {
+              "media": 8855.090256848254,
+              "p50": 8853.823256848173,
+              "p95": 8907.82325684817
+            },
+            "tok_s_p50": 19.60364092077359,
+            "tok_s_p95": 19.439890182746243,
+            "viajes_por_pasada": 1.0,
+            "pasadas_generacion": 128,
+            "texto_por_viaje": 1.0
+          },
+          "margen_p50_tok_s": 17.60364092077359,
+          "margen_p95_tok_s": 17.439890182746243,
+          "extra": {
+            "prefill_pipeline_p50_ms": 2323.423921423652,
+            "prefill_sin_pipeline_p50_ms": 3768.203970159143
+          }
+        },
+        {
+          "etiqueta": "11 capas en principal",
+          "parametros": {
+            "capas_principal": 11.0,
+            "latido_ms": 100.0,
+            "p_despertar": 0.0,
+            "viajes_por_token": 1.0
+          },
+          "resumen": {
+            "corridas": 2000,
+            "ms_por_token": {
+              "media": 50.948122694435085,
+              "p50": 50.93702894443675,
+              "p95": 51.36671644443673
+            },
+            "prefill_ms": {
+              "media": 2512.1842692102755,
+              "p50": 2511.3372692103167,
+              "p95": 2517.3372692103167
+            },
+            "consulta_ms": {
+              "media": 9033.543974098295,
+              "p50": 9032.27697409822,
+              "p95": 9086.27697409822
+            },
+            "tok_s_p50": 19.63208339243387,
+            "tok_s_p95": 19.467859135627208,
+            "viajes_por_pasada": 1.0,
+            "pasadas_generacion": 128,
+            "texto_por_viaje": 1.0
+          },
+          "margen_p50_tok_s": 17.63208339243387,
+          "margen_p95_tok_s": 17.467859135627208,
+          "extra": {
+            "prefill_pipeline_p50_ms": 2511.3372692103167,
+            "prefill_sin_pipeline_p50_ms": 3845.589973840737
+          }
+        },
+        {
+          "etiqueta": "12 capas en principal",
+          "parametros": {
+            "capas_principal": 12.0,
+            "latido_ms": 100.0,
+            "p_despertar": 0.0,
+            "viajes_por_token": 1.0
+          },
+          "resumen": {
+            "corridas": 2000,
+            "ms_por_token": {
+              "media": 50.87421933087134,
+              "p50": 50.863125580869706,
+              "p95": 51.29281308086972
+            },
+            "prefill_ms": {
+              "media": 2700.0976169969067,
+              "p50": 2699.2506169969815,
+              "p95": 2705.2506169969815
+            },
+            "consulta_ms": {
+              "media": 9211.99769134855,
+              "p50": 9210.730691348304,
+              "p95": 9264.730691348306
+            },
+            "tok_s_p50": 19.660608517069058,
+            "tok_s_p95": 19.495908684582602,
+            "viajes_por_pasada": 1.0,
+            "pasadas_generacion": 128,
+            "texto_por_viaje": 1.0
+          },
+          "margen_p50_tok_s": 17.660608517069058,
+          "margen_p95_tok_s": 17.495908684582602,
+          "extra": {
+            "prefill_pipeline_p50_ms": 2699.2506169969815,
+            "prefill_sin_pipeline_p50_ms": 3922.975977522333
+          }
+        },
+        {
+          "etiqueta": "13 capas en principal",
+          "parametros": {
+            "capas_principal": 13.0,
+            "latido_ms": 100.0,
+            "p_despertar": 0.0,
+            "viajes_por_token": 1.0
+          },
+          "resumen": {
+            "corridas": 2000,
+            "ms_por_token": {
+              "media": 50.800315967300534,
+              "p50": 50.78922221730244,
+              "p95": 51.21890971730245
+            },
+            "prefill_ms": {
+              "media": 2888.010964783709,
+              "p50": 2887.163964783646,
+              "p95": 2893.163964783646
+            },
+            "consulta_ms": {
+              "media": 9390.451408598039,
+              "p50": 9389.184408598358,
+              "p95": 9443.18440859836
+            },
+            "tok_s_p50": 19.689216655484213,
+            "tok_s_p95": 19.52403917848697,
+            "viajes_por_pasada": 1.0,
+            "pasadas_generacion": 128,
+            "texto_por_viaje": 1.0
+          },
+          "margen_p50_tok_s": 17.689216655484213,
+          "margen_p95_tok_s": 17.52403917848697,
+          "extra": {
+            "prefill_pipeline_p50_ms": 2887.163964783646,
+            "prefill_sin_pipeline_p50_ms": 4000.361981203927
+          }
+        },
+        {
+          "etiqueta": "14 capas en principal",
+          "parametros": {
+            "capas_principal": 14.0,
+            "latido_ms": 100.0,
+            "p_despertar": 0.0,
+            "viajes_por_token": 1.0
+          },
+          "resumen": {
+            "corridas": 2000,
+            "ms_por_token": {
+              "media": 50.726412603734296,
+              "p50": 50.71531885373517,
+              "p95": 51.14500635373517
+            },
+            "prefill_ms": {
+              "media": 3075.9243125703038,
+              "p50": 3075.0773125703113,
+              "p95": 3081.0773125703113
+            },
+            "consulta_ms": {
+              "media": 9568.905125848123,
+              "p50": 9567.638125848413,
+              "p95": 9621.638125848414
+            },
+            "tok_s_p50": 19.717908170587204,
+            "tok_s_p95": 19.552250968231018,
+            "viajes_por_pasada": 1.0,
+            "pasadas_generacion": 128,
+            "texto_por_viaje": 1.0
+          },
+          "margen_p50_tok_s": 17.717908170587204,
+          "margen_p95_tok_s": 17.552250968231018,
+          "extra": {
+            "prefill_pipeline_p50_ms": 3075.0773125703113,
+            "prefill_sin_pipeline_p50_ms": 4077.747984885522
+          }
+        },
+        {
+          "etiqueta": "15 capas en principal",
+          "parametros": {
+            "capas_principal": 15.0,
+            "latido_ms": 100.0,
+            "p_despertar": 0.0,
+            "viajes_por_token": 1.0
+          },
+          "resumen": {
+            "corridas": 2000,
+            "ms_por_token": {
+              "media": 50.65250924016863,
+              "p50": 50.64141549016796,
+              "p95": 51.07110299016796
+            },
+            "prefill_ms": {
+              "media": 3263.8376603570496,
+              "p50": 3262.9906603569766,
+              "p95": 3268.9906603569766
+            },
+            "consulta_ms": {
+              "media": 9747.358843098407,
+              "p50": 9746.091843098475,
+              "p95": 9800.091843098475
+            },
+            "tok_s_p50": 19.7466834274044,
+            "tok_s_p95": 19.58054440673656,
+            "viajes_por_pasada": 1.0,
+            "pasadas_generacion": 128,
+            "texto_por_viaje": 1.0
+          },
+          "margen_p50_tok_s": 17.7466834274044,
+          "margen_p95_tok_s": 17.58054440673656,
+          "extra": {
+            "prefill_pipeline_p50_ms": 3262.9906603569766,
+            "prefill_sin_pipeline_p50_ms": 4155.133988567117
+          }
+        }
+      ],
+      "notas": [
+        "Corte con menos ms/token (p50): 15 capas en principal",
+        "Corte con menos tiempo de prefill en pipeline (p50): 6 capas en principal",
+        "Corte con menos tiempo de prefill sin pipeline (p50): 1 capas en principal"
+      ]
+    },
+    {
+      "numero": 8,
+      "id": "sensibilidad-red",
+      "descripcion": "Sensibilidad del escenario 6 (D = 4, 1,7 tokens por pasada): RTT despierto x {0,5; 1; 2; 4} y ancho de banda 20/50/100 Mbps",
+      "medido_ms_por_token": null,
+      "variantes": [
+        {
+          "etiqueta": "tokens/pasada 1.7, D 4, RTT x0.5, 20 Mbps",
+          "parametros": {
+            "ancho_banda_mbps": 20.0,
+            "d": 4.0,
+            "escala_rtt": 0.5,
+            "latido_ms": 100.0,
+            "p_despertar": 0.0,
+            "tokens_por_pasada": 1.7,
+            "viajes_por_token": 1.0
+          },
+          "resumen": {
+            "corridas": 2000,
+            "ms_por_token": {
+              "media": 81.80861198181451,
+              "p50": 81.80836784119003,
+              "p95": 81.96461784119003
+            },
+            "prefill_ms": {
+              "media": 2228.227828876718,
+              "p50": 2227.8033288766565,
+              "p95": 2230.8033288766565
+            },
+            "consulta_ms": {
+              "media": 12699.730162549095,
+              "p50": 12699.27441254898,
+              "p95": 12719.27441254898
+            },
+            "tok_s_p50": 12.223688436630878,
+            "tok_s_p95": 12.200386292748206,
+            "viajes_por_pasada": 1.0,
+            "pasadas_generacion": 76,
+            "texto_por_viaje": 1.7
+          },
+          "margen_p50_tok_s": 10.223688436630878,
+          "margen_p95_tok_s": 10.200386292748206,
+          "extra": {}
+        },
+        {
+          "etiqueta": "tokens/pasada 1.7, D 4, RTT x0.5, 50 Mbps",
+          "parametros": {
+            "ancho_banda_mbps": 50.0,
+            "d": 4.0,
+            "escala_rtt": 0.5,
+            "latido_ms": 100.0,
+            "p_despertar": 0.0,
+            "tokens_por_pasada": 1.7,
+            "viajes_por_token": 1.0
+          },
+          "resumen": {
+            "corridas": 2000,
+            "ms_por_token": {
+              "media": 70.13501198181311,
+              "p50": 70.13476784118998,
+              "p95": 70.29101784118998
+            },
+            "prefill_ms": {
+              "media": 1977.1479742892602,
+              "p50": 1976.7234742891867,
+              "p95": 1979.7234742891867
+            },
+            "consulta_ms": {
+              "media": 10954.429507961262,
+              "p50": 10953.973757961505,
+              "p95": 10973.973757961505
+            },
+            "tok_s_p50": 14.258263494424835,
+            "tok_s_p95": 14.226568780940427,
+            "viajes_por_pasada": 1.0,
+            "pasadas_generacion": 76,
+            "texto_por_viaje": 1.7
+          },
+          "margen_p50_tok_s": 12.258263494424835,
+          "margen_p95_tok_s": 12.226568780940427,
+          "extra": {}
+        },
+        {
+          "etiqueta": "tokens/pasada 1.7, D 4, RTT x0.5, 100 Mbps",
+          "parametros": {
+            "ancho_banda_mbps": 100.0,
+            "d": 4.0,
+            "escala_rtt": 0.5,
+            "latido_ms": 100.0,
+            "p_despertar": 0.0,
+            "tokens_por_pasada": 1.7,
+            "viajes_por_token": 1.0
+          },
+          "resumen": {
+            "corridas": 2000,
+            "ms_por_token": {
+              "media": 66.24381198181348,
+              "p50": 66.24356784118997,
+              "p95": 66.39981784118997
+            },
+            "prefill_ms": {
+              "media": 1906.3690942891767,
+              "p50": 1905.9445942891866,
+              "p95": 1908.9445942891866
+            },
+            "consulta_ms": {
+              "media": 10385.57702796179,
+              "p50": 10385.121277961503,
+              "p95": 10405.121277961503
+            },
+            "tok_s_p50": 15.095805262140548,
+            "tok_s_p95": 15.06028227956474,
+            "viajes_por_pasada": 1.0,
+            "pasadas_generacion": 76,
+            "texto_por_viaje": 1.7
+          },
+          "margen_p50_tok_s": 13.095805262140548,
+          "margen_p95_tok_s": 13.06028227956474,
+          "extra": {}
+        },
+        {
+          "etiqueta": "tokens/pasada 1.7, D 4, RTT x1, 20 Mbps",
+          "parametros": {
+            "ancho_banda_mbps": 20.0,
+            "d": 4.0,
+            "escala_rtt": 1.0,
+            "latido_ms": 100.0,
+            "p_despertar": 0.0,
+            "tokens_por_pasada": 1.7,
+            "viajes_por_token": 1.0
+          },
+          "resumen": {
+            "corridas": 2000,
+            "ms_por_token": {
+              "media": 83.82057487243927,
+              "p50": 83.82008659119003,
+              "p95": 84.13258659119003
+            },
+            "prefill_ms": {
+              "media": 2231.6523288767175,
+              "p50": 2230.8033288766565,
+              "p95": 2236.8033288766565
+            },
+            "consulta_ms": {
+              "media": 12960.685912549114,
+              "p50": 12959.77441254898,
+              "p95": 12999.77441254898
+            },
+            "tok_s_p50": 11.930314566211695,
+            "tok_s_p95": 11.88600090068686,
+            "viajes_por_pasada": 1.0,
+            "pasadas_generacion": 76,
+            "texto_por_viaje": 1.7
+          },
+          "margen_p50_tok_s": 9.930314566211695,
+          "margen_p95_tok_s": 9.88600090068686,
+          "extra": {}
+        },
+        {
+          "etiqueta": "tokens/pasada 1.7, D 4, RTT x1, 50 Mbps",
+          "parametros": {
+            "ancho_banda_mbps": 50.0,
+            "d": 4.0,
+            "escala_rtt": 1.0,
+            "latido_ms": 100.0,
+            "p_despertar": 0.0,
+            "tokens_por_pasada": 1.7,
+            "viajes_por_token": 1.0
+          },
+          "resumen": {
+            "corridas": 2000,
+            "ms_por_token": {
+              "media": 72.14697487243839,
+              "p50": 72.14648659118998,
+              "p95": 72.45898659118998
+            },
+            "prefill_ms": {
+              "media": 1980.57247428926,
+              "p50": 1979.7234742891867,
+              "p95": 1985.7234742891867
+            },
+            "consulta_ms": {
+              "media": 11215.38525796123,
+              "p50": 11214.473757961505,
+              "p95": 11254.473757961507
+            },
+            "tok_s_p50": 13.860688818658467,
+            "tok_s_p95": 13.8009106536633,
+            "viajes_por_pasada": 1.0,
+            "pasadas_generacion": 76,
+            "texto_por_viaje": 1.7
+          },
+          "margen_p50_tok_s": 11.860688818658467,
+          "margen_p95_tok_s": 11.8009106536633,
+          "extra": {}
+        },
+        {
+          "etiqueta": "tokens/pasada 1.7, D 4, RTT x1, 100 Mbps",
+          "parametros": {
+            "ancho_banda_mbps": 100.0,
+            "d": 4.0,
+            "escala_rtt": 1.0,
+            "latido_ms": 100.0,
+            "p_despertar": 0.0,
+            "tokens_por_pasada": 1.7,
+            "viajes_por_token": 1.0
+          },
+          "resumen": {
+            "corridas": 2000,
+            "ms_por_token": {
+              "media": 68.2557748724384,
+              "p50": 68.25528659118996,
+              "p95": 68.56778659118996
+            },
+            "prefill_ms": {
+              "media": 1909.7935942891766,
+              "p50": 1908.9445942891866,
+              "p95": 1914.9445942891866
+            },
+            "consulta_ms": {
+              "media": 10646.532777961793,
+              "p50": 10645.621277961502,
+              "p95": 10685.621277961502
+            },
+            "tok_s_p50": 14.650879806415976,
+            "tok_s_p95": 14.584107927562687,
+            "viajes_por_pasada": 1.0,
+            "pasadas_generacion": 76,
+            "texto_por_viaje": 1.7
+          },
+          "margen_p50_tok_s": 12.650879806415976,
+          "margen_p95_tok_s": 12.584107927562687,
+          "extra": {}
+        },
+        {
+          "etiqueta": "tokens/pasada 1.7, D 4, RTT x2, 20 Mbps",
+          "parametros": {
+            "ancho_banda_mbps": 20.0,
+            "d": 4.0,
+            "escala_rtt": 2.0,
+            "latido_ms": 100.0,
+            "p_despertar": 0.0,
+            "tokens_por_pasada": 1.7,
+            "viajes_por_token": 1.0
+          },
+          "resumen": {
+            "corridas": 2000,
+            "ms_por_token": {
+              "media": 87.84450065368878,
+              "p50": 87.84352409119005,
+              "p95": 88.46852409119005
+            },
+            "prefill_ms": {
+              "media": 2238.5013288767163,
+              "p50": 2236.8033288766565,
+              "p95": 2248.8033288766565
+            },
+            "consulta_ms": {
+              "media": 13482.597412549147,
+              "p50": 13480.774412548983,
+              "p95": 13560.774412548983
+            },
+            "tok_s_p50": 11.383878440053287,
+            "tok_s_p95": 11.303455214978351,
+            "viajes_por_pasada": 1.0,
+            "pasadas_generacion": 76,
+            "texto_por_viaje": 1.7
+          },
+          "margen_p50_tok_s": 9.383878440053287,
+          "margen_p95_tok_s": 9.303455214978351,
+          "extra": {}
+        },
+        {
+          "etiqueta": "tokens/pasada 1.7, D 4, RTT x2, 50 Mbps",
+          "parametros": {
+            "ancho_banda_mbps": 50.0,
+            "d": 4.0,
+            "escala_rtt": 2.0,
+            "latido_ms": 100.0,
+            "p_despertar": 0.0,
+            "tokens_por_pasada": 1.7,
+            "viajes_por_token": 1.0
+          },
+          "resumen": {
+            "corridas": 2000,
+            "ms_por_token": {
+              "media": 76.17090065368893,
+              "p50": 76.16992409119001,
+              "p95": 76.79492409119001
+            },
+            "prefill_ms": {
+              "media": 1987.4214742892602,
+              "p50": 1985.7234742891867,
+              "p95": 1997.7234742891867
+            },
+            "consulta_ms": {
+              "media": 11737.296757961172,
+              "p50": 11735.473757961508,
+              "p95": 11815.473757961508
+            },
+            "tok_s_p50": 13.128541375501545,
+            "tok_s_p95": 13.021693970457624,
+            "viajes_por_pasada": 1.0,
+            "pasadas_generacion": 76,
+            "texto_por_viaje": 1.7
+          },
+          "margen_p50_tok_s": 11.128541375501545,
+          "margen_p95_tok_s": 11.021693970457624,
+          "extra": {}
+        },
+        {
+          "etiqueta": "tokens/pasada 1.7, D 4, RTT x2, 100 Mbps",
+          "parametros": {
+            "ancho_banda_mbps": 100.0,
+            "d": 4.0,
+            "escala_rtt": 2.0,
+            "latido_ms": 100.0,
+            "p_despertar": 0.0,
+            "tokens_por_pasada": 1.7,
+            "viajes_por_token": 1.0
+          },
+          "resumen": {
+            "corridas": 2000,
+            "ms_por_token": {
+              "media": 72.27970065368825,
+              "p50": 72.27872409118994,
+              "p95": 72.90372409118994
+            },
+            "prefill_ms": {
+              "media": 1916.6425942891767,
+              "p50": 1914.9445942891866,
+              "p95": 1926.9445942891866
+            },
+            "consulta_ms": {
+              "media": 11168.444277961797,
+              "p50": 11166.6212779615,
+              "p95": 11246.6212779615
+            },
+            "tok_s_p50": 13.835330003035985,
+            "tok_s_p95": 13.716720407165662,
+            "viajes_por_pasada": 1.0,
+            "pasadas_generacion": 76,
+            "texto_por_viaje": 1.7
+          },
+          "margen_p50_tok_s": 11.835330003035985,
+          "margen_p95_tok_s": 11.716720407165662,
+          "extra": {}
+        },
+        {
+          "etiqueta": "tokens/pasada 1.7, D 4, RTT x4, 20 Mbps",
+          "parametros": {
+            "ancho_banda_mbps": 20.0,
+            "d": 4.0,
+            "escala_rtt": 4.0,
+            "latido_ms": 100.0,
+            "p_despertar": 0.0,
+            "tokens_por_pasada": 1.7,
+            "viajes_por_token": 1.0
+          },
+          "resumen": {
+            "corridas": 2000,
+            "ms_por_token": {
+              "media": 95.89235221618793,
+              "p50": 95.89039909119005,
+              "p95": 97.14039909119005
+            },
+            "prefill_ms": {
+              "media": 2252.199328876715,
+              "p50": 2248.8033288766565,
+              "p95": 2272.8033288766565
+            },
+            "consulta_ms": {
+              "media": 14526.42041254921,
+              "p50": 14522.774412548983,
+              "p95": 14682.774412548983
+            },
+            "tok_s_p50": 10.428572719246041,
+            "tok_s_p95": 10.294378130578352,
+            "viajes_por_pasada": 1.0,
+            "pasadas_generacion": 76,
+            "texto_por_viaje": 1.7
+          },
+          "margen_p50_tok_s": 8.428572719246041,
+          "margen_p95_tok_s": 8.294378130578352,
+          "extra": {}
+        },
+        {
+          "etiqueta": "tokens/pasada 1.7, D 4, RTT x4, 50 Mbps",
+          "parametros": {
+            "ancho_banda_mbps": 50.0,
+            "d": 4.0,
+            "escala_rtt": 4.0,
+            "latido_ms": 100.0,
+            "p_despertar": 0.0,
+            "tokens_por_pasada": 1.7,
+            "viajes_por_token": 1.0
+          },
+          "resumen": {
+            "corridas": 2000,
+            "ms_por_token": {
+              "media": 84.21875221618983,
+              "p50": 84.21679909119003,
+              "p95": 85.46679909119004
+            },
+            "prefill_ms": {
+              "media": 2001.1194742892603,
+              "p50": 1997.7234742891867,
+              "p95": 2021.7234742891867
+            },
+            "consulta_ms": {
+              "media": 12781.119757961073,
+              "p50": 12777.473757961512,
+              "p95": 12937.473757961512
+            },
+            "tok_s_p50": 11.874115506541624,
+            "tok_s_p95": 11.70044988970554,
+            "viajes_por_pasada": 1.0,
+            "pasadas_generacion": 76,
+            "texto_por_viaje": 1.7
+          },
+          "margen_p50_tok_s": 9.874115506541624,
+          "margen_p95_tok_s": 9.70044988970554,
+          "extra": {}
+        },
+        {
+          "etiqueta": "tokens/pasada 1.7, D 4, RTT x4, 100 Mbps",
+          "parametros": {
+            "ancho_banda_mbps": 100.0,
+            "d": 4.0,
+            "escala_rtt": 4.0,
+            "latido_ms": 100.0,
+            "p_despertar": 0.0,
+            "tokens_por_pasada": 1.7,
+            "viajes_por_token": 1.0
+          },
+          "resumen": {
+            "corridas": 2000,
+            "ms_por_token": {
+              "media": 80.32755221618801,
+              "p50": 80.3255990911899,
+              "p95": 81.57559909118991
+            },
+            "prefill_ms": {
+              "media": 1930.3405942891766,
+              "p50": 1926.9445942891866,
+              "p95": 1950.9445942891866
+            },
+            "consulta_ms": {
+              "media": 12212.267277961802,
+              "p50": 12208.621277961496,
+              "p95": 12368.621277961496
+            },
+            "tok_s_p50": 12.449331362779464,
+            "tok_s_p95": 12.258567649403865,
+            "viajes_por_pasada": 1.0,
+            "pasadas_generacion": 76,
+            "texto_por_viaje": 1.7
+          },
+          "margen_p50_tok_s": 10.449331362779464,
+          "margen_p95_tok_s": 10.258567649403865,
+          "extra": {}
+        }
+      ],
+      "notas": []
+    }
+  ],
+  "supuestos": [
+    "Ancho de banda por defecto 50 Mbps: no se midio (el enlace nominal del Wi-Fi era 433,3 Mbps); se barre 20/50/100.",
+    "Bytes por salto = n_embd x 4 (f32) x tokens de la pasada; la vuelta al origen se cuenta como un salto mas. El RPC de llama.cpp tambien devuelve los logits al cliente: no esta modelado.",
+    "t_lote de MELINA: no se midio; se aplica la proporcion t_lote(b) / t_lote(1) de la principal a ms_token_tg de MELINA (SUPUESTO). t_lote(1) de la principal (llama-bench -p 1) difiere de su tg128; con b = 1 el simulador usa siempre ms_token_tg.",
+    "t_lote se midio con el contexto vacio; con 300 tokens de contexto la atencion cuesta algo mas.",
+    "tokens_por_pasada = 1,70 es el valor simulado de T0.6, no medido en una generacion real.",
+    "El latido no tiene costo propio en el simulador (ni tiempo ni bytes).",
+    "RTT: se usan los pings principal -> MELINA de T0.7 como RTT por viaje; despierto = ping en caliente, dormido = ping en frio de la misma condicion de Wi-Fi.",
+    "La salida cuenta como 1/17 del modelo; en T0.5 la salida pesaba 8,8 % del tiempo de la generacion (tiempos-capa-DESKTOP-3HOB43F.json).",
+    "Prefill en pipeline: los RTT del anillo se pagan una sola vez; el enlace es una etapa propia."
+  ]
+}
