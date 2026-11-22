@@ -1,0 +1,8 @@
+# Perfil de modelo (T0.8b). Cada campo sale del config.json guardado en fuentes/ (ver el sha256);
+# nada viene de memoria. Un campo que falta queda null con el motivo en el informe.
+nombre = "Qwen3-30B-A3B"
+fuente = "fuentes/qwen3-30b-a3b.config.json"
+url = "https://huggingface.co/Qwen/Qwen3-30B-A3B/resolve/main/config.json"
+sha256 = "2850ddb3bf7aecad20b611e2d44f3077fc8193f4827c93beddd4c02ad63c2297"
+atencion = "gqa"
+nota = "Todas las capas son MoE (mlp_only_layers vacio); sin experto compartido en el config.json."

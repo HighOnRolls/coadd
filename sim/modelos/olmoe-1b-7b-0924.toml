@@ -1,0 +1,8 @@
+# Perfil de modelo (T0.8b). Cada campo sale del config.json guardado en fuentes/ (ver el sha256);
+# nada viene de memoria. Un campo que falta queda null con el motivo en el informe.
+nombre = "OLMoE-1B-7B-0924"
+fuente = "fuentes/olmoe-1b-7b-0924.config.json"
+url = "https://huggingface.co/allenai/OLMoE-1B-7B-0924/resolve/main/config.json"
+sha256 = "3643aa880d2f1c9b418156269ae791c73e5612d6b6b6fde0724d927cf89b6335"
+atencion = "gqa"
+nota = "Modelo de la medicion local (T0.4 a T0.7); sirve para probar la formula de parametros contra su GGUF."

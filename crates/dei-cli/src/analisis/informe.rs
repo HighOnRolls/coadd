@@ -196,6 +196,30 @@ fn pesos(m: &mut String, f: &MetricasFase) {
         fila(m, c.to_string(), p);
     }
     let _ = writeln!(m);
+    if let Some(c) = &f.pesos.cola {
+        let _ = writeln!(
+            m,
+            "Fragilidad: parte del total (renormalizado) del 7.º y 8.º experto, sobre todos los pares token-capa.\n\n| expertos | media | p50 | p95 | máximo | < 2 % | < 5 % | < 10 % |\n|---|---|---|---|---|---|---|---|"
+        );
+        for (n, d) in [
+            ("7.º", &c.septimo),
+            ("8.º", &c.octavo),
+            ("7.º + 8.º", &c.septimo_y_octavo),
+        ] {
+            let _ = writeln!(
+                m,
+                "| {n} | {} | {} | {} | {} | {} | {} | {} |",
+                pct(d.media),
+                pct(d.p50),
+                pct(d.p95),
+                pct(d.maximo),
+                pct(d.bajo_2pct),
+                pct(d.bajo_5pct),
+                pct(d.bajo_10pct)
+            );
+        }
+        let _ = writeln!(m);
+    }
 }
 
 pub fn markdown(i: &Informe) -> String {

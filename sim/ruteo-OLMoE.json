@@ -1,0 +1,195 @@
+{
+  "equipo": "DESKTOP-3HOB43F",
+  "trazas": [
+    {
+      "ruta": "trazas/DESKTOP-3HOB43F/codigo-rust.jsonl",
+      "sha256": "c0d112ae267e0ec2b6e4f8d75a7ed42a4d4396f668beb5ccb795fa7871a770b9"
+    },
+    {
+      "ruta": "trazas/DESKTOP-3HOB43F/datos.jsonl",
+      "sha256": "27204f3e3358de6cc1bbe4857dd78ddb97fe4e9a9c58e551ddf0328274f3c08e"
+    },
+    {
+      "ruta": "trazas/DESKTOP-3HOB43F/dialogo.jsonl",
+      "sha256": "8fafb230ec4281f2e633ae57aa7a08aeebdcb4392a6569a306df734bd112b9c7"
+    },
+    {
+      "ruta": "trazas/DESKTOP-3HOB43F/matematica.jsonl",
+      "sha256": "82551c5a004b490826309eab156fe76fa51f1482091aa0fb65f0038be979530b"
+    },
+    {
+      "ruta": "trazas/DESKTOP-3HOB43F/prosa-en.jsonl",
+      "sha256": "c63213abd023c4d4668ed9e339002f7abcc111840aef2cb13b2c5be550a4f11a"
+    },
+    {
+      "ruta": "trazas/DESKTOP-3HOB43F/prosa-es.jsonl",
+      "sha256": "6d76d3136cdefc0300f0130c20225ff8c3012750122459c9b5c3c7c465da10c3"
+    }
+  ],
+  "expertos": 64,
+  "usados": 8,
+  "fase": "generado",
+  "colocacion": "experto id en el nodo id*m/E; la cabeza rota entre los m nodos",
+  "filas": [
+    {
+      "m": 2,
+      "u": 0.0,
+      "p_viaje": 0.9977620442708334,
+      "p_remoto": 0.9977620442708334,
+      "viajes_evitados": 0.0,
+      "peso_perdido_si_saltea": 0.0,
+      "peso_perdido_medio": 0.0,
+      "pares": 24576
+    },
+    {
+      "m": 2,
+      "u": 0.02,
+      "p_viaje": 0.9977620442708334,
+      "p_remoto": 0.9977620442708334,
+      "viajes_evitados": 0.0,
+      "peso_perdido_si_saltea": 0.0,
+      "peso_perdido_medio": 0.0,
+      "pares": 24576
+    },
+    {
+      "m": 2,
+      "u": 0.05,
+      "p_viaje": 0.997314453125,
+      "p_remoto": 0.9977620442708334,
+      "viajes_evitados": 0.0004485950817666451,
+      "peso_perdido_si_saltea": 0.03843850145346366,
+      "peso_perdido_medio": 0.00001720473290967205,
+      "pares": 24576
+    },
+    {
+      "m": 2,
+      "u": 0.1,
+      "p_viaje": 0.9874674479166666,
+      "p_remoto": 0.9977620442708334,
+      "viajes_evitados": 0.010317686880632948,
+      "peso_perdido_si_saltea": 0.0774007600315134,
+      "peso_perdido_medio": 0.0007968095820301469,
+      "pares": 24576
+    },
+    {
+      "m": 4,
+      "u": 0.0,
+      "p_viaje": 1.0,
+      "p_remoto": 1.0,
+      "viajes_evitados": 0.0,
+      "peso_perdido_si_saltea": 0.0,
+      "peso_perdido_medio": 0.0,
+      "pares": 49152
+    },
+    {
+      "m": 4,
+      "u": 0.02,
+      "p_viaje": 1.0,
+      "p_remoto": 1.0,
+      "viajes_evitados": 0.0,
+      "peso_perdido_si_saltea": 0.0,
+      "peso_perdido_medio": 0.0,
+      "pares": 49152
+    },
+    {
+      "m": 4,
+      "u": 0.05,
+      "p_viaje": 1.0,
+      "p_remoto": 1.0,
+      "viajes_evitados": 0.0,
+      "peso_perdido_si_saltea": 0.0,
+      "peso_perdido_medio": 0.0,
+      "pares": 49152
+    },
+    {
+      "m": 4,
+      "u": 0.1,
+      "p_viaje": 0.9999593098958334,
+      "p_remoto": 1.0,
+      "viajes_evitados": 0.00004069010416662966,
+      "peso_perdido_si_saltea": 0.06939416239624675,
+      "peso_perdido_medio": 2.8236556964618633e-6,
+      "pares": 49152
+    },
+    {
+      "m": 8,
+      "u": 0.0,
+      "p_viaje": 1.0,
+      "p_remoto": 1.0,
+      "viajes_evitados": 0.0,
+      "peso_perdido_si_saltea": 0.0,
+      "peso_perdido_medio": 0.0,
+      "pares": 98304
+    },
+    {
+      "m": 8,
+      "u": 0.02,
+      "p_viaje": 1.0,
+      "p_remoto": 1.0,
+      "viajes_evitados": 0.0,
+      "peso_perdido_si_saltea": 0.0,
+      "peso_perdido_medio": 0.0,
+      "pares": 98304
+    },
+    {
+      "m": 8,
+      "u": 0.05,
+      "p_viaje": 1.0,
+      "p_remoto": 1.0,
+      "viajes_evitados": 0.0,
+      "peso_perdido_si_saltea": 0.0,
+      "peso_perdido_medio": 0.0,
+      "pares": 98304
+    },
+    {
+      "m": 8,
+      "u": 0.1,
+      "p_viaje": 1.0,
+      "p_remoto": 1.0,
+      "viajes_evitados": 0.0,
+      "peso_perdido_si_saltea": 0.0,
+      "peso_perdido_medio": 0.0,
+      "pares": 98304
+    },
+    {
+      "m": 16,
+      "u": 0.0,
+      "p_viaje": 1.0,
+      "p_remoto": 1.0,
+      "viajes_evitados": 0.0,
+      "peso_perdido_si_saltea": 0.0,
+      "peso_perdido_medio": 0.0,
+      "pares": 196608
+    },
+    {
+      "m": 16,
+      "u": 0.02,
+      "p_viaje": 1.0,
+      "p_remoto": 1.0,
+      "viajes_evitados": 0.0,
+      "peso_perdido_si_saltea": 0.0,
+      "peso_perdido_medio": 0.0,
+      "pares": 196608
+    },
+    {
+      "m": 16,
+      "u": 0.05,
+      "p_viaje": 1.0,
+      "p_remoto": 1.0,
+      "viajes_evitados": 0.0,
+      "peso_perdido_si_saltea": 0.0,
+      "peso_perdido_medio": 0.0,
+      "pares": 196608
+    },
+    {
+      "m": 16,
+      "u": 0.1,
+      "p_viaje": 1.0,
+      "p_remoto": 1.0,
+      "viajes_evitados": 0.0,
+      "peso_perdido_si_saltea": 0.0,
+      "peso_perdido_medio": 0.0,
+      "pares": 196608
+    }
+  ]
+}

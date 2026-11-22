@@ -7,8 +7,13 @@
 
 pub mod calibracion;
 pub mod escenario;
+pub mod gguf;
+pub mod grande;
+pub mod grande_cmd;
 mod informe;
 pub mod motor;
+pub mod perfil;
+pub mod ruteo;
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -106,6 +111,8 @@ fn listar_escenarios(carpeta: &Path) -> Result<Vec<PathBuf>, String> {
         .map_err(|e| format!("{}: {e}", carpeta.display()))?
         .filter_map(|e| e.ok().map(|e| e.path()))
         .filter(|p| p.extension().is_some_and(|x| x == "toml"))
+        // grande.toml es de otro modo (T0.8b) y lo corre `dei simular grande`.
+        .filter(|p| p.file_stem().is_some_and(|x| x != "grande"))
         .collect();
     v.sort();
     if v.is_empty() {
@@ -595,6 +602,35 @@ cortes = ["principal", "melina"]
             generar(&cal, &e, 8, "abc", "sha")
                 .unwrap_err()
                 .contains("repetido")
+        );
+    }
+
+    /// T0.8b: el modo «fracciones» (con N = 2 nodos) sigue dando, byte a byte, el JSON de T0.8
+    /// que esta commiteado, con su misma semilla, commit y sha256 de la calibracion.
+    #[test]
+    fn fracciones_con_dos_nodos_reproduce_el_json_de_dos_nodos() {
+        let raiz = rutas::raiz_repo().unwrap();
+        let commiteado =
+            std::fs::read_to_string(raiz.join("docs/benchmarks/simulacion-dos-nodos.json"))
+                .unwrap();
+        let j: serde_json::Value = serde_json::from_str(&commiteado).unwrap();
+        let cal = calibracion::leer_calibracion(&calibracion::ruta_por_defecto(&raiz)).unwrap();
+        let mut esc = Vec::new();
+        for a in listar_escenarios(&raiz.join("sim").join("escenarios")).unwrap() {
+            assert!(!a.ends_with("grande.toml"));
+            esc.extend(escenario::leer_archivo(&a).unwrap());
+        }
+        let i = generar(
+            &cal,
+            &esc,
+            j["semilla"].as_u64().unwrap(),
+            j["commit"].as_str().unwrap(),
+            j["calibracion_sha256"].as_str().unwrap(),
+        )
+        .unwrap();
+        assert!(
+            informe::a_json(&i).unwrap() == commiteado,
+            "el JSON de dos nodos cambio"
         );
     }
 

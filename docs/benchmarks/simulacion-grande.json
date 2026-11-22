@@ -1,0 +1,3525 @@
+{
+  "tarea": "T0.8b",
+  "semilla": 8,
+  "corridas": 300,
+  "commit": "41ac0dc68f328e5d6bd92bad629aa48ab92efabf",
+  "entradas": [
+    {
+      "ruta": "sim/escenarios/grande.toml",
+      "sha256": "a8a5c588b4759f7a2dc98bd907d26155c9dfe29969b377f03e4d317c5acc7450"
+    },
+    {
+      "ruta": "sim/calibracion.json",
+      "sha256": "06e5abc5878a8513b03066abb1cc2c8740cf2bea17a98c39b9bc91db2b7763e9"
+    },
+    {
+      "ruta": "sim/modelos/olmoe-gguf.json",
+      "sha256": "6b4bcf864bcba755c633e0af094311c8409684d215f046454c167a6a441fbf3d"
+    },
+    {
+      "ruta": "sim/ruteo-OLMoE.json",
+      "sha256": "f36cd8fadd24378fa2e6a8b00f3b4f10f1b3d53c719bdb7919be5a1e6abb8fc6"
+    },
+    {
+      "ruta": "docs/benchmarks/lote-DESKTOP-3HOB43F.json",
+      "sha256": "f72371a441b2d5e53b5218b2967161d61d88803ca16abbec1d8ac8d6c3092324"
+    },
+    {
+      "ruta": "docs/benchmarks/tiempos-capa-DESKTOP-3HOB43F.json",
+      "sha256": "04d741b2259cf01e7da9678a9e437597637cf61d0a033998e64cde3a34609969"
+    },
+    {
+      "ruta": "docs/benchmarks/expertos-usados-DESKTOP-3HOB43F.json",
+      "sha256": "247f6ac138cf46607d7c4f04259591e84d8c7f44a16153abccb1133c0c526f26"
+    },
+    {
+      "ruta": "sim/modelos/qwen3-30b-a3b.toml",
+      "sha256": "faaee514a7b6b08012ee48d821dd80e03fc9b7b6c5ebf7a209f615a18bbccadc"
+    },
+    {
+      "ruta": "sim/modelos/fuentes/qwen3-30b-a3b.config.json",
+      "sha256": "2850ddb3bf7aecad20b611e2d44f3077fc8193f4827c93beddd4c02ad63c2297"
+    },
+    {
+      "ruta": "sim/modelos/glm-4.5-air.toml",
+      "sha256": "ffa41785b3a65dfa8b0600354a479d7af9dbe198ae7ed448319213ad203b268c"
+    },
+    {
+      "ruta": "sim/modelos/fuentes/glm-4.5-air.config.json",
+      "sha256": "e59f21d7be4b4b917d80bb3a2d1211356d29cf3aeff93372523daf7d0ffb839d"
+    },
+    {
+      "ruta": "sim/modelos/qwen3-235b-a22b.toml",
+      "sha256": "696b7fe786ace2dd9726774ce172f3c02b4080a39ee91da55183b01c36806a7b"
+    },
+    {
+      "ruta": "sim/modelos/fuentes/qwen3-235b-a22b.config.json",
+      "sha256": "0ecd5d6fe6f2db6739e4e36ab06b88ebe7bd013ef31b9583f43796059a2b23a4"
+    },
+    {
+      "ruta": "sim/modelos/deepseek-v3.toml",
+      "sha256": "e5a4f99eaae2b9c8b0d3b5a503d76c5e9f46b5aa65a7d9540b68645e5c41445f"
+    },
+    {
+      "ruta": "sim/modelos/fuentes/deepseek-v3.config.json",
+      "sha256": "cbf0b95dc614de208a109bb5fd4e7eed11385e9c68411d2c17db5319443035d9"
+    }
+  ],
+  "meta_tok_s": 2.0,
+  "nodos": [
+    {
+      "nombre": "principal",
+      "bw_bytes_ms": 18005232.16611533,
+      "flops_ms": 201086615.45710385,
+      "ram_util_bytes": 11000000000.0,
+      "origen": "medido"
+    },
+    {
+      "nombre": "melina",
+      "bw_bytes_ms": 17471250.72912384,
+      "flops_ms": 321228533.2983644,
+      "ram_util_bytes": 11000000000.0,
+      "origen": "medido"
+    },
+    {
+      "nombre": "chico",
+      "bw_bytes_ms": 8735625.36456192,
+      "flops_ms": 160614266.6491822,
+      "ram_util_bytes": 5500000000.0,
+      "origen": "supuesto"
+    }
+  ],
+  "dispersion_rtt_p95_sobre_mediana": 2.0,
+  "validacion_expertos": {
+    "archivo": "docs/benchmarks/expertos-usados-DESKTOP-3HOB43F.json",
+    "filas": [
+      {
+        "expertos_usados": 2,
+        "tg128_medido_ts": 45.11998790434345,
+        "tg128_predicho_ts": 48.085505727144444,
+        "error_pct": 6.572514667087302,
+        "dentro_de_15": true,
+        "rol": "validacion",
+        "pp_medido_ts": 198.7390643083478,
+        "pp_predicho_ts": 174.89388101641586,
+        "pp_error_pct": -11.998236670237933,
+        "tg_con_contexto_medido_ts": 36.28616020207182
+      },
+      {
+        "expertos_usados": 4,
+        "tg128_medido_ts": 30.9453668394517,
+        "tg128_predicho_ts": 36.27608186657892,
+        "error_pct": 17.226213716526974,
+        "dentro_de_15": false,
+        "rol": "validacion",
+        "pp_medido_ts": 137.26972664249288,
+        "pp_predicho_ts": 129.53133436980747,
+        "pp_error_pct": -5.637362630465048,
+        "tg_con_contexto_medido_ts": 26.54572544339088
+      },
+      {
+        "expertos_usados": 8,
+        "tg128_medido_ts": 22.061169283001146,
+        "tg128_predicho_ts": 24.327027,
+        "error_pct": 10.270796112084472,
+        "dentro_de_15": true,
+        "rol": "control",
+        "pp_medido_ts": 81.88589317198344,
+        "pp_predicho_ts": 85.28847699999999,
+        "pp_error_pct": 4.15527473196166,
+        "tg_con_contexto_medido_ts": 20.10752381727112
+      },
+      {
+        "expertos_usados": 16,
+        "tg128_medido_ts": 14.353041210542653,
+        "tg128_predicho_ts": 14.665576712564203,
+        "error_pct": 2.1774862723308095,
+        "dentro_de_15": true,
+        "rol": "validacion",
+        "pp_medido_ts": 48.555188284744304,
+        "pp_predicho_ts": 50.672781221957976,
+        "pp_error_pct": 4.361208373439682,
+        "tg_con_contexto_medido_ts": 13.41739997274964
+      }
+    ],
+    "criterio_pct": 15.0,
+    "cumple": false,
+    "fracciones_predichas_k8": {
+      "expertos": 65.87842044533237,
+      "atencion": 21.569869920003985,
+      "router": 1.133392179704643,
+      "salida": 11.418317454959006
+    },
+    "fracciones_t05": {
+      "expertos": 58.59269164952908,
+      "atencion": 30.3737363809925,
+      "router": 1.9597850150668303,
+      "salida": 8.799308673494401
+    },
+    "ajuste_libre": {
+      "a_ms": 3.907938717186532,
+      "bw_gb_s": 18.45107725533964,
+      "filas": [
+        [
+          2,
+          41.319390463150995,
+          -8.4233121898213
+        ],
+        [
+          4,
+          32.4588825418425,
+          4.890928293864151
+        ],
+        [
+          8,
+          22.716328116002774,
+          2.969737571917596
+        ],
+        [
+          16,
+          14.195032116674128,
+          -1.100875358404627
+        ]
+      ]
+    }
+  },
+  "perfiles": [
+    {
+      "perfil": {
+        "nombre": "Qwen3-30B-A3B",
+        "fuente": "fuentes/qwen3-30b-a3b.config.json",
+        "url": "https://huggingface.co/Qwen/Qwen3-30B-A3B/resolve/main/config.json",
+        "sha256": "2850ddb3bf7aecad20b611e2d44f3077fc8193f4827c93beddd4c02ad63c2297",
+        "atencion_mla": false,
+        "nota": "Todas las capas son MoE (mlp_only_layers vacio); sin experto compartido en el config.json.",
+        "capas": 48,
+        "hidden": 2048,
+        "vocab": 151936,
+        "heads": 32,
+        "kv_heads": 4,
+        "head_dim": 128,
+        "expertos": 128,
+        "usados": 8,
+        "moe_inter": 768,
+        "dense_inter": 6144,
+        "compartidos": 0,
+        "densas": 0,
+        "tied": false,
+        "mla": null,
+        "campos": {
+          "capas": {
+            "valor": 48.0,
+            "clave_hf": "num_hidden_layers",
+            "origen": "config.json",
+            "motivo": null
+          },
+          "compartidos": {
+            "valor": 0.0,
+            "clave_hf": "n_shared_experts",
+            "origen": "supuesto",
+            "motivo": "n_shared_experts no esta en el config.json: se supone 0"
+          },
+          "densas_iniciales": {
+            "valor": 0.0,
+            "clave_hf": "first_k_dense_replace / mlp_only_layers",
+            "origen": "derivado",
+            "motivo": "cantidad de elementos de mlp_only_layers (first_k_dense_replace no esta)"
+          },
+          "dense_inter": {
+            "valor": 6144.0,
+            "clave_hf": "intermediate_size",
+            "origen": "config.json",
+            "motivo": null
+          },
+          "expertos": {
+            "valor": 128.0,
+            "clave_hf": "num_experts",
+            "origen": "config.json",
+            "motivo": null
+          },
+          "expertos_n_routed": {
+            "valor": null,
+            "clave_hf": "n_routed_experts",
+            "origen": "config.json",
+            "motivo": "`n_routed_experts` no esta en el config.json"
+          },
+          "head_dim": {
+            "valor": 128.0,
+            "clave_hf": "head_dim",
+            "origen": "config.json",
+            "motivo": null
+          },
+          "heads": {
+            "valor": 32.0,
+            "clave_hf": "num_attention_heads",
+            "origen": "config.json",
+            "motivo": null
+          },
+          "hidden": {
+            "valor": 2048.0,
+            "clave_hf": "hidden_size",
+            "origen": "config.json",
+            "motivo": null
+          },
+          "kv_heads": {
+            "valor": 4.0,
+            "clave_hf": "num_key_value_heads",
+            "origen": "config.json",
+            "motivo": null
+          },
+          "kv_lora": {
+            "valor": null,
+            "clave_hf": "kv_lora_rank",
+            "origen": "config.json",
+            "motivo": "`kv_lora_rank` no esta en el config.json"
+          },
+          "moe_inter": {
+            "valor": 768.0,
+            "clave_hf": "moe_intermediate_size",
+            "origen": "config.json",
+            "motivo": null
+          },
+          "q_lora": {
+            "valor": null,
+            "clave_hf": "q_lora_rank",
+            "origen": "config.json",
+            "motivo": "`q_lora_rank` no esta en el config.json"
+          },
+          "qk_nope": {
+            "valor": null,
+            "clave_hf": "qk_nope_head_dim",
+            "origen": "config.json",
+            "motivo": "`qk_nope_head_dim` no esta en el config.json"
+          },
+          "qk_rope": {
+            "valor": null,
+            "clave_hf": "qk_rope_head_dim",
+            "origen": "config.json",
+            "motivo": "`qk_rope_head_dim` no esta en el config.json"
+          },
+          "usados": {
+            "valor": 8.0,
+            "clave_hf": "num_experts_per_tok",
+            "origen": "config.json",
+            "motivo": null
+          },
+          "v_head": {
+            "valor": null,
+            "clave_hf": "v_head_dim",
+            "origen": "config.json",
+            "motivo": "`v_head_dim` no esta en el config.json"
+          },
+          "vocab": {
+            "valor": 151936.0,
+            "clave_hf": "vocab_size",
+            "origen": "config.json",
+            "motivo": null
+          }
+        }
+      },
+      "parametros": 30532110336.0,
+      "parametros_activos": 3041656832.0,
+      "bytes_q4": 18585057111.187916,
+      "bits_por_peso": 4.86964232911854,
+      "nodos_minimos": 2,
+      "entra_en_n_maximo": true,
+      "nodos_minimos_por_ram": 2,
+      "capa_mayor_bytes": 379296674.7578749,
+      "kv_por_pedido_bytes": 42074112.0
+    },
+    {
+      "perfil": {
+        "nombre": "GLM-4.5-Air",
+        "fuente": "fuentes/glm-4.5-air.config.json",
+        "url": "https://huggingface.co/zai-org/GLM-4.5-Air/resolve/main/config.json",
+        "sha256": "e59f21d7be4b4b917d80bb3a2d1211356d29cf3aeff93372523daf7d0ffb839d",
+        "atencion_mla": false,
+        "nota": "Una capa densa inicial y un experto compartido; sin la capa de prediccion multi-token (num_nextn_predict_layers = 1); los sesgos de atencion (attention_bias) no se cuentan.",
+        "capas": 46,
+        "hidden": 4096,
+        "vocab": 151552,
+        "heads": 96,
+        "kv_heads": 8,
+        "head_dim": 128,
+        "expertos": 128,
+        "usados": 8,
+        "moe_inter": 1408,
+        "dense_inter": 10944,
+        "compartidos": 1,
+        "densas": 1,
+        "tied": false,
+        "mla": null,
+        "campos": {
+          "capas": {
+            "valor": 46.0,
+            "clave_hf": "num_hidden_layers",
+            "origen": "config.json",
+            "motivo": null
+          },
+          "compartidos": {
+            "valor": 1.0,
+            "clave_hf": "n_shared_experts",
+            "origen": "config.json",
+            "motivo": null
+          },
+          "densas_iniciales": {
+            "valor": 1.0,
+            "clave_hf": "first_k_dense_replace",
+            "origen": "config.json",
+            "motivo": null
+          },
+          "dense_inter": {
+            "valor": 10944.0,
+            "clave_hf": "intermediate_size",
+            "origen": "config.json",
+            "motivo": null
+          },
+          "expertos": {
+            "valor": null,
+            "clave_hf": "num_experts",
+            "origen": "config.json",
+            "motivo": "`num_experts` no esta en el config.json"
+          },
+          "expertos_n_routed": {
+            "valor": 128.0,
+            "clave_hf": "n_routed_experts",
+            "origen": "config.json",
+            "motivo": null
+          },
+          "head_dim": {
+            "valor": 128.0,
+            "clave_hf": "head_dim",
+            "origen": "config.json",
+            "motivo": null
+          },
+          "heads": {
+            "valor": 96.0,
+            "clave_hf": "num_attention_heads",
+            "origen": "config.json",
+            "motivo": null
+          },
+          "hidden": {
+            "valor": 4096.0,
+            "clave_hf": "hidden_size",
+            "origen": "config.json",
+            "motivo": null
+          },
+          "kv_heads": {
+            "valor": 8.0,
+            "clave_hf": "num_key_value_heads",
+            "origen": "config.json",
+            "motivo": null
+          },
+          "kv_lora": {
+            "valor": null,
+            "clave_hf": "kv_lora_rank",
+            "origen": "config.json",
+            "motivo": "`kv_lora_rank` no esta en el config.json"
+          },
+          "moe_inter": {
+            "valor": 1408.0,
+            "clave_hf": "moe_intermediate_size",
+            "origen": "config.json",
+            "motivo": null
+          },
+          "q_lora": {
+            "valor": null,
+            "clave_hf": "q_lora_rank",
+            "origen": "config.json",
+            "motivo": "`q_lora_rank` no esta en el config.json"
+          },
+          "qk_nope": {
+            "valor": null,
+            "clave_hf": "qk_nope_head_dim",
+            "origen": "config.json",
+            "motivo": "`qk_nope_head_dim` no esta en el config.json"
+          },
+          "qk_rope": {
+            "valor": null,
+            "clave_hf": "qk_rope_head_dim",
+            "origen": "config.json",
+            "motivo": "`qk_rope_head_dim` no esta en el config.json"
+          },
+          "usados": {
+            "valor": 8.0,
+            "clave_hf": "num_experts_per_tok",
+            "origen": "config.json",
+            "motivo": null
+          },
+          "v_head": {
+            "valor": null,
+            "clave_hf": "v_head_dim",
+            "origen": "config.json",
+            "motivo": "`v_head_dim` no esta en el config.json"
+          },
+          "vocab": {
+            "valor": 151552.0,
+            "clave_hf": "vocab_size",
+            "origen": "config.json",
+            "motivo": null
+          }
+        }
+      },
+      "parametros": 106851586048.0,
+      "parametros_activos": 12802326528.0,
+      "bytes_q4": 65041125794.09909,
+      "bits_por_peso": 4.86964232911854,
+      "nodos_minimos": 13,
+      "entra_en_n_maximo": false,
+      "nodos_minimos_por_ram": 10,
+      "capa_mayor_bytes": 1425270291.169594,
+      "kv_por_pedido_bytes": 80642048.0
+    },
+    {
+      "perfil": {
+        "nombre": "Qwen3-235B-A22B",
+        "fuente": "fuentes/qwen3-235b-a22b.config.json",
+        "url": "https://huggingface.co/Qwen/Qwen3-235B-A22B/resolve/main/config.json",
+        "sha256": "0ecd5d6fe6f2db6739e4e36ab06b88ebe7bd013ef31b9583f43796059a2b23a4",
+        "atencion_mla": false,
+        "nota": "Todas las capas son MoE (mlp_only_layers vacio); sin experto compartido en el config.json.",
+        "capas": 94,
+        "hidden": 4096,
+        "vocab": 151936,
+        "heads": 64,
+        "kv_heads": 4,
+        "head_dim": 128,
+        "expertos": 128,
+        "usados": 8,
+        "moe_inter": 1536,
+        "dense_inter": 12288,
+        "compartidos": 0,
+        "densas": 0,
+        "tied": false,
+        "mla": null,
+        "campos": {
+          "capas": {
+            "valor": 94.0,
+            "clave_hf": "num_hidden_layers",
+            "origen": "config.json",
+            "motivo": null
+          },
+          "compartidos": {
+            "valor": 0.0,
+            "clave_hf": "n_shared_experts",
+            "origen": "supuesto",
+            "motivo": "n_shared_experts no esta en el config.json: se supone 0"
+          },
+          "densas_iniciales": {
+            "valor": 0.0,
+            "clave_hf": "first_k_dense_replace / mlp_only_layers",
+            "origen": "derivado",
+            "motivo": "cantidad de elementos de mlp_only_layers (first_k_dense_replace no esta)"
+          },
+          "dense_inter": {
+            "valor": 12288.0,
+            "clave_hf": "intermediate_size",
+            "origen": "config.json",
+            "motivo": null
+          },
+          "expertos": {
+            "valor": 128.0,
+            "clave_hf": "num_experts",
+            "origen": "config.json",
+            "motivo": null
+          },
+          "expertos_n_routed": {
+            "valor": null,
+            "clave_hf": "n_routed_experts",
+            "origen": "config.json",
+            "motivo": "`n_routed_experts` no esta en el config.json"
+          },
+          "head_dim": {
+            "valor": 128.0,
+            "clave_hf": "head_dim",
+            "origen": "config.json",
+            "motivo": null
+          },
+          "heads": {
+            "valor": 64.0,
+            "clave_hf": "num_attention_heads",
+            "origen": "config.json",
+            "motivo": null
+          },
+          "hidden": {
+            "valor": 4096.0,
+            "clave_hf": "hidden_size",
+            "origen": "config.json",
+            "motivo": null
+          },
+          "kv_heads": {
+            "valor": 4.0,
+            "clave_hf": "num_key_value_heads",
+            "origen": "config.json",
+            "motivo": null
+          },
+          "kv_lora": {
+            "valor": null,
+            "clave_hf": "kv_lora_rank",
+            "origen": "config.json",
+            "motivo": "`kv_lora_rank` no esta en el config.json"
+          },
+          "moe_inter": {
+            "valor": 1536.0,
+            "clave_hf": "moe_intermediate_size",
+            "origen": "config.json",
+            "motivo": null
+          },
+          "q_lora": {
+            "valor": null,
+            "clave_hf": "q_lora_rank",
+            "origen": "config.json",
+            "motivo": "`q_lora_rank` no esta en el config.json"
+          },
+          "qk_nope": {
+            "valor": null,
+            "clave_hf": "qk_nope_head_dim",
+            "origen": "config.json",
+            "motivo": "`qk_nope_head_dim` no esta en el config.json"
+          },
+          "qk_rope": {
+            "valor": null,
+            "clave_hf": "qk_rope_head_dim",
+            "origen": "config.json",
+            "motivo": "`qk_rope_head_dim` no esta en el config.json"
+          },
+          "usados": {
+            "valor": 8.0,
+            "clave_hf": "num_experts_per_tok",
+            "origen": "config.json",
+            "motivo": null
+          },
+          "v_head": {
+            "valor": null,
+            "clave_hf": "v_head_dim",
+            "origen": "config.json",
+            "motivo": "`v_head_dim` no esta en el config.json"
+          },
+          "vocab": {
+            "valor": 151936.0,
+            "clave_hf": "vocab_size",
+            "origen": "config.json",
+            "motivo": null
+          }
+        }
+      },
+      "parametros": 235093610496.0,
+      "parametros_activos": 21567635456.0,
+      "bytes_q4": 143102724622.07883,
+      "bits_por_peso": 4.86964232911854,
+      "nodos_minimos": 30,
+      "entra_en_n_maximo": false,
+      "nodos_minimos_por_ram": 25,
+      "capa_mayor_bytes": 1514309480.6006246,
+      "kv_por_pedido_bytes": 82395136.0
+    },
+    {
+      "perfil": {
+        "nombre": "DeepSeek-V3",
+        "fuente": "fuentes/deepseek-v3.config.json",
+        "url": "https://huggingface.co/deepseek-ai/DeepSeek-V3/resolve/main/config.json",
+        "sha256": "cbf0b95dc614de208a109bb5fd4e7eed11385e9c68411d2c17db5319443035d9",
+        "atencion_mla": true,
+        "nota": "APROXIMACION: atencion MLA modelada con los parametros de sus matrices (q_a, q_b, kv_a, kv_b, o); tres capas densas iniciales; sin la capa de prediccion multi-token (num_nextn_predict_layers = 1); el checkpoint original esta en FP8, aca solo importa el conteo.",
+        "capas": 61,
+        "hidden": 7168,
+        "vocab": 129280,
+        "heads": 128,
+        "kv_heads": 128,
+        "head_dim": 56,
+        "expertos": 256,
+        "usados": 8,
+        "moe_inter": 2048,
+        "dense_inter": 18432,
+        "compartidos": 1,
+        "densas": 3,
+        "tied": false,
+        "mla": {
+          "q_lora": 1536,
+          "kv_lora": 512,
+          "nope": 128,
+          "rope": 64,
+          "v_dim": 128
+        },
+        "campos": {
+          "capas": {
+            "valor": 61.0,
+            "clave_hf": "num_hidden_layers",
+            "origen": "config.json",
+            "motivo": null
+          },
+          "compartidos": {
+            "valor": 1.0,
+            "clave_hf": "n_shared_experts",
+            "origen": "config.json",
+            "motivo": null
+          },
+          "densas_iniciales": {
+            "valor": 3.0,
+            "clave_hf": "first_k_dense_replace",
+            "origen": "config.json",
+            "motivo": null
+          },
+          "dense_inter": {
+            "valor": 18432.0,
+            "clave_hf": "intermediate_size",
+            "origen": "config.json",
+            "motivo": null
+          },
+          "expertos": {
+            "valor": null,
+            "clave_hf": "num_experts",
+            "origen": "config.json",
+            "motivo": "`num_experts` no esta en el config.json"
+          },
+          "expertos_n_routed": {
+            "valor": 256.0,
+            "clave_hf": "n_routed_experts",
+            "origen": "config.json",
+            "motivo": null
+          },
+          "head_dim": {
+            "valor": 56.0,
+            "clave_hf": "head_dim",
+            "origen": "derivado",
+            "motivo": "hidden_size / num_attention_heads (head_dim no esta en el config.json)"
+          },
+          "heads": {
+            "valor": 128.0,
+            "clave_hf": "num_attention_heads",
+            "origen": "config.json",
+            "motivo": null
+          },
+          "hidden": {
+            "valor": 7168.0,
+            "clave_hf": "hidden_size",
+            "origen": "config.json",
+            "motivo": null
+          },
+          "kv_heads": {
+            "valor": 128.0,
+            "clave_hf": "num_key_value_heads",
+            "origen": "config.json",
+            "motivo": null
+          },
+          "kv_lora": {
+            "valor": 512.0,
+            "clave_hf": "kv_lora_rank",
+            "origen": "config.json",
+            "motivo": null
+          },
+          "moe_inter": {
+            "valor": 2048.0,
+            "clave_hf": "moe_intermediate_size",
+            "origen": "config.json",
+            "motivo": null
+          },
+          "q_lora": {
+            "valor": 1536.0,
+            "clave_hf": "q_lora_rank",
+            "origen": "config.json",
+            "motivo": null
+          },
+          "qk_nope": {
+            "valor": 128.0,
+            "clave_hf": "qk_nope_head_dim",
+            "origen": "config.json",
+            "motivo": null
+          },
+          "qk_rope": {
+            "valor": 64.0,
+            "clave_hf": "qk_rope_head_dim",
+            "origen": "config.json",
+            "motivo": null
+          },
+          "usados": {
+            "valor": 8.0,
+            "clave_hf": "num_experts_per_tok",
+            "origen": "config.json",
+            "motivo": null
+          },
+          "v_head": {
+            "valor": 128.0,
+            "clave_hf": "v_head_dim",
+            "origen": "config.json",
+            "motivo": null
+          },
+          "vocab": {
+            "valor": 129280.0,
+            "clave_hf": "vocab_size",
+            "origen": "config.json",
+            "motivo": null
+          }
+        }
+      },
+      "parametros": 671026279424.0,
+      "parametros_activos": 36624596992.0,
+      "bytes_q4": 408457246779.2542,
+      "bits_por_peso": 4.86964232911854,
+      "nodos_minimos": null,
+      "entra_en_n_maximo": false,
+      "nodos_minimos_por_ram": 73,
+      "capa_mayor_bytes": 7004544637.969995,
+      "kv_por_pedido_bytes": 30076416.0
+    }
+  ],
+  "anillo": [
+    {
+      "modelo": "Qwen3-30B-A3B",
+      "n": 3,
+      "n_minimo": 2,
+      "dentro_de_3_a_10": true,
+      "rtt_ms": 6.0,
+      "ancho_banda_mbps": 20.0,
+      "resultado": {
+        "ms_por_token": {
+          "media": 155.1864610676072,
+          "p50": 155.1831704828417,
+          "p95": 155.5498928944817
+        },
+        "tok_s_p50": 6.443997740789605,
+        "tok_s_p95": 6.4288054552268745,
+        "prefill_ms": 11489.288536104257,
+        "consulta_ms": 31353.15555275798,
+        "margen_p50_tok_s": 4.443997740789605,
+        "margen_p95_tok_s": 4.4288054552268745,
+        "saltos": 3
+      },
+      "motivo": null
+    },
+    {
+      "modelo": "Qwen3-30B-A3B",
+      "n": 3,
+      "n_minimo": 2,
+      "dentro_de_3_a_10": true,
+      "rtt_ms": 6.0,
+      "ancho_banda_mbps": 50.0,
+      "resultado": {
+        "ms_por_token": {
+          "media": 149.28822106760722,
+          "p50": 149.2849304828418,
+          "p95": 149.65165289448169
+        },
+        "tok_s_p50": 6.698599763322635,
+        "tok_s_p95": 6.682184798219989,
+        "prefill_ms": 9719.816536104256,
+        "consulta_ms": 28828.70883275798,
+        "margen_p50_tok_s": 4.698599763322635,
+        "margen_p95_tok_s": 4.682184798219989,
+        "saltos": 3
+      },
+      "motivo": null
+    },
+    {
+      "modelo": "Qwen3-30B-A3B",
+      "n": 3,
+      "n_minimo": 2,
+      "dentro_de_3_a_10": true,
+      "rtt_ms": 6.0,
+      "ancho_banda_mbps": 100.0,
+      "resultado": {
+        "ms_por_token": {
+          "media": 147.3221410676072,
+          "p50": 147.31885048284167,
+          "p95": 147.68557289448168
+        },
+        "tok_s_p50": 6.787997576158597,
+        "tok_s_p95": 6.77114209872402,
+        "prefill_ms": 9129.992536104257,
+        "consulta_ms": 27987.22659275798,
+        "margen_p50_tok_s": 4.787997576158597,
+        "margen_p95_tok_s": 4.77114209872402,
+        "saltos": 3
+      },
+      "motivo": null
+    },
+    {
+      "modelo": "Qwen3-30B-A3B",
+      "n": 3,
+      "n_minimo": 2,
+      "dentro_de_3_a_10": true,
+      "rtt_ms": 20.0,
+      "ancho_banda_mbps": 20.0,
+      "resultado": {
+        "ms_por_token": {
+          "media": 178.14680708339614,
+          "p50": 178.13583846751118,
+          "p95": 179.35824650631102
+        },
+        "tok_s_p50": 5.61369350829638,
+        "tok_s_p95": 5.5754336334059404,
+        "prefill_ms": 11510.288536104257,
+        "consulta_ms": 34313.07984277896,
+        "margen_p50_tok_s": 3.6136935082963797,
+        "margen_p95_tok_s": 3.5754336334059404,
+        "saltos": 3
+      },
+      "motivo": null
+    },
+    {
+      "modelo": "Qwen3-30B-A3B",
+      "n": 3,
+      "n_minimo": 2,
+      "dentro_de_3_a_10": true,
+      "rtt_ms": 20.0,
+      "ancho_banda_mbps": 50.0,
+      "resultado": {
+        "ms_por_token": {
+          "media": 172.2485670833961,
+          "p50": 172.2375984675111,
+          "p95": 173.4600065063109
+        },
+        "tok_s_p50": 5.805933250913437,
+        "tok_s_p95": 5.765017655315363,
+        "prefill_ms": 9740.816536104256,
+        "consulta_ms": 31788.633122778956,
+        "margen_p50_tok_s": 3.805933250913437,
+        "margen_p95_tok_s": 3.765017655315363,
+        "saltos": 3
+      },
+      "motivo": null
+    },
+    {
+      "modelo": "Qwen3-30B-A3B",
+      "n": 3,
+      "n_minimo": 2,
+      "dentro_de_3_a_10": true,
+      "rtt_ms": 20.0,
+      "ancho_banda_mbps": 100.0,
+      "resultado": {
+        "ms_por_token": {
+          "media": 170.28248708339618,
+          "p50": 170.2715184675112,
+          "p95": 171.49392650631103
+        },
+        "tok_s_p50": 5.872972820118508,
+        "tok_s_p95": 5.831110292778792,
+        "prefill_ms": 9150.992536104257,
+        "consulta_ms": 30947.150882778966,
+        "margen_p50_tok_s": 3.872972820118508,
+        "margen_p95_tok_s": 3.831110292778792,
+        "saltos": 3
+      },
+      "motivo": null
+    },
+    {
+      "modelo": "Qwen3-30B-A3B",
+      "n": 3,
+      "n_minimo": 2,
+      "dentro_de_3_a_10": true,
+      "rtt_ms": 40.0,
+      "ancho_banda_mbps": 20.0,
+      "resultado": {
+        "ms_por_token": {
+          "media": 210.94730139166614,
+          "p50": 210.9253641598961,
+          "p95": 213.37018023749565
+        },
+        "tok_s_p50": 4.7410135048619875,
+        "tok_s_p95": 4.686690515455025,
+        "prefill_ms": 11540.288536104257,
+        "consulta_ms": 38541.543114237524,
+        "margen_p50_tok_s": 2.7410135048619875,
+        "margen_p95_tok_s": 2.686690515455025,
+        "saltos": 3
+      },
+      "motivo": null
+    },
+    {
+      "modelo": "Qwen3-30B-A3B",
+      "n": 3,
+      "n_minimo": 2,
+      "dentro_de_3_a_10": true,
+      "rtt_ms": 40.0,
+      "ancho_banda_mbps": 50.0,
+      "resultado": {
+        "ms_por_token": {
+          "media": 205.04906139166607,
+          "p50": 205.02712415989606,
+          "p95": 207.47194023749572
+        },
+        "tok_s_p50": 4.877403436728315,
+        "tok_s_p95": 4.819928896675317,
+        "prefill_ms": 9770.816536104256,
+        "consulta_ms": 36017.09639423751,
+        "margen_p50_tok_s": 2.877403436728315,
+        "margen_p95_tok_s": 2.819928896675317,
+        "saltos": 3
+      },
+      "motivo": null
+    },
+    {
+      "modelo": "Qwen3-30B-A3B",
+      "n": 3,
+      "n_minimo": 2,
+      "dentro_de_3_a_10": true,
+      "rtt_ms": 40.0,
+      "ancho_banda_mbps": 100.0,
+      "resultado": {
+        "ms_por_token": {
+          "media": 203.08298139166607,
+          "p50": 203.0610441598961,
+          "p95": 205.50586023749557
+        },
+        "tok_s_p50": 4.9246274889267845,
+        "tok_s_p95": 4.8660412839046865,
+        "prefill_ms": 9180.992536104257,
+        "consulta_ms": 35175.61415423751,
+        "margen_p50_tok_s": 2.9246274889267845,
+        "margen_p95_tok_s": 2.8660412839046865,
+        "saltos": 3
+      },
+      "motivo": null
+    },
+    {
+      "modelo": "Qwen3-30B-A3B",
+      "n": 5,
+      "n_minimo": 2,
+      "dentro_de_3_a_10": true,
+      "rtt_ms": 6.0,
+      "ancho_banda_mbps": 20.0,
+      "resultado": {
+        "ms_por_token": {
+          "media": 188.39019173693626,
+          "p50": 188.3703604875626,
+          "p95": 188.8583286779952
+        },
+        "tok_s_p50": 5.308690801523556,
+        "tok_s_p95": 5.294974317521401,
+        "prefill_ms": 14206.479511743062,
+        "consulta_ms": 38320.4240540709,
+        "margen_p50_tok_s": 3.3086908015235563,
+        "margen_p95_tok_s": 3.294974317521401,
+        "saltos": 5
+      },
+      "motivo": null
+    },
+    {
+      "modelo": "Qwen3-30B-A3B",
+      "n": 5,
+      "n_minimo": 2,
+      "dentro_de_3_a_10": true,
+      "rtt_ms": 6.0,
+      "ancho_banda_mbps": 50.0,
+      "resultado": {
+        "ms_por_token": {
+          "media": 178.5597917369362,
+          "p50": 178.5399604875626,
+          "p95": 179.02792867799522
+        },
+        "tok_s_p50": 5.600987013042728,
+        "tok_s_p95": 5.585720660370421,
+        "prefill_ms": 11257.359511743063,
+        "consulta_ms": 34113.0128540709,
+        "margen_p50_tok_s": 3.6009870130427277,
+        "margen_p95_tok_s": 3.585720660370421,
+        "saltos": 5
+      },
+      "motivo": null
+    },
+    {
+      "modelo": "Qwen3-30B-A3B",
+      "n": 5,
+      "n_minimo": 2,
+      "dentro_de_3_a_10": true,
+      "rtt_ms": 6.0,
+      "ancho_banda_mbps": 100.0,
+      "resultado": {
+        "ms_por_token": {
+          "media": 175.2829917369362,
+          "p50": 175.26316048756257,
+          "p95": 175.75112867799533
+        },
+        "tok_s_p50": 5.705705621296064,
+        "tok_s_p95": 5.689863886064497,
+        "prefill_ms": 10274.319511743062,
+        "consulta_ms": 32710.542454070895,
+        "margen_p50_tok_s": 3.7057056212960644,
+        "margen_p95_tok_s": 3.6898638860644972,
+        "saltos": 5
+      },
+      "motivo": null
+    },
+    {
+      "modelo": "Qwen3-30B-A3B",
+      "n": 5,
+      "n_minimo": 2,
+      "dentro_de_3_a_10": true,
+      "rtt_ms": 20.0,
+      "ancho_banda_mbps": 20.0,
+      "resultado": {
+        "ms_por_token": {
+          "media": 226.60400028985046,
+          "p50": 226.53789612527171,
+          "p95": 228.16445676004713
+        },
+        "tok_s_p50": 4.414272477603555,
+        "tok_s_p95": 4.38280358913074,
+        "prefill_ms": 14241.479511743062,
+        "consulta_ms": 43246.79154884392,
+        "margen_p50_tok_s": 2.4142724776035553,
+        "margen_p95_tok_s": 2.3828035891307398,
+        "saltos": 5
+      },
+      "motivo": null
+    },
+    {
+      "modelo": "Qwen3-30B-A3B",
+      "n": 5,
+      "n_minimo": 2,
+      "dentro_de_3_a_10": true,
+      "rtt_ms": 20.0,
+      "ancho_banda_mbps": 50.0,
+      "resultado": {
+        "ms_por_token": {
+          "media": 216.77360028985055,
+          "p50": 216.70749612527166,
+          "p95": 218.33405676004708
+        },
+        "tok_s_p50": 4.614515039304095,
+        "tok_s_p95": 4.580137495906181,
+        "prefill_ms": 11292.359511743063,
+        "consulta_ms": 39039.38034884393,
+        "margen_p50_tok_s": 2.614515039304095,
+        "margen_p95_tok_s": 2.5801374959061807,
+        "saltos": 5
+      },
+      "motivo": null
+    },
+    {
+      "modelo": "Qwen3-30B-A3B",
+      "n": 5,
+      "n_minimo": 2,
+      "dentro_de_3_a_10": true,
+      "rtt_ms": 20.0,
+      "ancho_banda_mbps": 100.0,
+      "resultado": {
+        "ms_por_token": {
+          "media": 213.49680028985063,
+          "p50": 213.43069612527168,
+          "p95": 215.0572567600471
+        },
+        "tok_s_p50": 4.685361656755582,
+        "tok_s_p95": 4.649924466932836,
+        "prefill_ms": 10309.319511743062,
+        "consulta_ms": 37636.90994884394,
+        "margen_p50_tok_s": 2.685361656755582,
+        "margen_p95_tok_s": 2.649924466932836,
+        "saltos": 5
+      },
+      "motivo": null
+    },
+    {
+      "modelo": "Qwen3-30B-A3B",
+      "n": 5,
+      "n_minimo": 2,
+      "dentro_de_3_a_10": true,
+      "rtt_ms": 40.0,
+      "ancho_banda_mbps": 20.0,
+      "resultado": {
+        "ms_por_token": {
+          "media": 281.1951553654424,
+          "p50": 281.0629470362847,
+          "p95": 284.3160683058355
+        },
+        "tok_s_p50": 3.557921848271597,
+        "tok_s_p95": 3.5172123966075377,
+        "prefill_ms": 14291.479511743062,
+        "consulta_ms": 50284.45939851969,
+        "margen_p50_tok_s": 1.5579218482715969,
+        "margen_p95_tok_s": 1.5172123966075377,
+        "saltos": 5
+      },
+      "motivo": null
+    },
+    {
+      "modelo": "Qwen3-30B-A3B",
+      "n": 5,
+      "n_minimo": 2,
+      "dentro_de_3_a_10": true,
+      "rtt_ms": 40.0,
+      "ancho_banda_mbps": 50.0,
+      "resultado": {
+        "ms_por_token": {
+          "media": 271.36475536544236,
+          "p50": 271.2325470362846,
+          "p95": 274.48566830583553
+        },
+        "tok_s_p50": 3.6868731681608375,
+        "tok_s_p95": 3.643177460492352,
+        "prefill_ms": 11342.359511743063,
+        "consulta_ms": 46077.04819851968,
+        "margen_p50_tok_s": 1.6868731681608375,
+        "margen_p95_tok_s": 1.643177460492352,
+        "saltos": 5
+      },
+      "motivo": null
+    },
+    {
+      "modelo": "Qwen3-30B-A3B",
+      "n": 5,
+      "n_minimo": 2,
+      "dentro_de_3_a_10": true,
+      "rtt_ms": 40.0,
+      "ancho_banda_mbps": 100.0,
+      "resultado": {
+        "ms_por_token": {
+          "media": 268.08795536544227,
+          "p50": 267.9557470362846,
+          "p95": 271.2088683058355
+        },
+        "tok_s_p50": 3.731959515929275,
+        "tok_s_p95": 3.6871950620446707,
+        "prefill_ms": 10359.319511743062,
+        "consulta_ms": 44674.57779851968,
+        "margen_p50_tok_s": 1.731959515929275,
+        "margen_p95_tok_s": 1.6871950620446707,
+        "saltos": 5
+      },
+      "motivo": null
+    },
+    {
+      "modelo": "GLM-4.5-Air",
+      "n": 13,
+      "n_minimo": 13,
+      "dentro_de_3_a_10": false,
+      "rtt_ms": 6.0,
+      "ancho_banda_mbps": 20.0,
+      "resultado": {
+        "ms_por_token": {
+          "media": 898.5872536433304,
+          "p50": 898.6254352603843,
+          "p95": 899.3558317862663
+        },
+        "tok_s_p50": 1.1128107003895806,
+        "tok_s_p95": 1.1119069501265568,
+        "prefill_ms": 69070.17730774736,
+        "consulta_ms": 184089.34577409364,
+        "margen_p50_tok_s": -0.8871892996104194,
+        "margen_p95_tok_s": -0.8880930498734432,
+        "saltos": 13
+      },
+      "motivo": null
+    },
+    {
+      "modelo": "GLM-4.5-Air",
+      "n": 13,
+      "n_minimo": 13,
+      "dentro_de_3_a_10": false,
+      "rtt_ms": 6.0,
+      "ancho_banda_mbps": 50.0,
+      "resultado": {
+        "ms_por_token": {
+          "media": 847.4691736433291,
+          "p50": 847.5073552603842,
+          "p95": 848.2377517862666
+        },
+        "tok_s_p50": 1.179930762598237,
+        "tok_s_p95": 1.1789147534333906,
+        "prefill_ms": 53734.75330774736,
+        "consulta_ms": 162210.8075340935,
+        "margen_p50_tok_s": -0.8200692374017631,
+        "margen_p95_tok_s": -0.8210852465666094,
+        "saltos": 13
+      },
+      "motivo": null
+    },
+    {
+      "modelo": "GLM-4.5-Air",
+      "n": 13,
+      "n_minimo": 13,
+      "dentro_de_3_a_10": false,
+      "rtt_ms": 6.0,
+      "ancho_banda_mbps": 100.0,
+      "resultado": {
+        "ms_por_token": {
+          "media": 830.4298136433295,
+          "p50": 830.4679952603847,
+          "p95": 831.1983917862672
+        },
+        "tok_s_p50": 1.2041403229349739,
+        "tok_s_p95": 1.2030822122393352,
+        "prefill_ms": 48622.94530774736,
+        "consulta_ms": 154917.9614540935,
+        "margen_p50_tok_s": -0.7958596770650261,
+        "margen_p95_tok_s": -0.7969177877606648,
+        "saltos": 13
+      },
+      "motivo": null
+    },
+    {
+      "modelo": "GLM-4.5-Air",
+      "n": 13,
+      "n_minimo": 13,
+      "dentro_de_3_a_10": false,
+      "rtt_ms": 20.0,
+      "ancho_banda_mbps": 20.0,
+      "resultado": {
+        "ms_por_token": {
+          "media": 998.0079134067478,
+          "p50": 998.1351854635972,
+          "p95": 1000.5698405498716
+        },
+        "tok_s_p50": 1.0018682985667284,
+        "tok_s_p95": 0.9994304839834484,
+        "prefill_ms": 69161.17730774736,
+        "consulta_ms": 196906.19022381108,
+        "margen_p50_tok_s": -0.9981317014332716,
+        "margen_p95_tok_s": -1.0005695160165518,
+        "saltos": 13
+      },
+      "motivo": null
+    },
+    {
+      "modelo": "GLM-4.5-Air",
+      "n": 13,
+      "n_minimo": 13,
+      "dentro_de_3_a_10": false,
+      "rtt_ms": 20.0,
+      "ancho_banda_mbps": 50.0,
+      "resultado": {
+        "ms_por_token": {
+          "media": 946.8898334067486,
+          "p50": 947.0171054635972,
+          "p95": 949.4517605498716
+        },
+        "tok_s_p50": 1.0559471357283097,
+        "tok_s_p95": 1.0532393972505287,
+        "prefill_ms": 53825.75330774736,
+        "consulta_ms": 175027.65198381117,
+        "margen_p50_tok_s": -0.9440528642716903,
+        "margen_p95_tok_s": -0.9467606027494713,
+        "saltos": 13
+      },
+      "motivo": null
+    },
+    {
+      "modelo": "GLM-4.5-Air",
+      "n": 13,
+      "n_minimo": 13,
+      "dentro_de_3_a_10": false,
+      "rtt_ms": 20.0,
+      "ancho_banda_mbps": 100.0,
+      "resultado": {
+        "ms_por_token": {
+          "media": 929.8504734067485,
+          "p50": 929.9777454635974,
+          "p95": 932.4124005498719
+        },
+        "tok_s_p50": 1.075294548582446,
+        "tok_s_p95": 1.0724868088522521,
+        "prefill_ms": 48713.94530774736,
+        "consulta_ms": 167734.80590381118,
+        "margen_p50_tok_s": -0.9247054514175539,
+        "margen_p95_tok_s": -0.9275131911477479,
+        "saltos": 13
+      },
+      "motivo": null
+    },
+    {
+      "modelo": "GLM-4.5-Air",
+      "n": 13,
+      "n_minimo": 13,
+      "dentro_de_3_a_10": false,
+      "rtt_ms": 40.0,
+      "ancho_banda_mbps": 20.0,
+      "resultado": {
+        "ms_por_token": {
+          "media": 1140.0374273544896,
+          "p50": 1140.2919714681873,
+          "p95": 1145.161281640736
+        },
+        "tok_s_p50": 0.8769683774169226,
+        "tok_s_p95": 0.873239443240034,
+        "prefill_ms": 69291.17730774736,
+        "consulta_ms": 215215.96800912204,
+        "margen_p50_tok_s": -1.1230316225830774,
+        "margen_p95_tok_s": -1.1267605567599661,
+        "saltos": 13
+      },
+      "motivo": null
+    },
+    {
+      "modelo": "GLM-4.5-Air",
+      "n": 13,
+      "n_minimo": 13,
+      "dentro_de_3_a_10": false,
+      "rtt_ms": 40.0,
+      "ancho_banda_mbps": 50.0,
+      "resultado": {
+        "ms_por_token": {
+          "media": 1088.9193473544879,
+          "p50": 1089.173891468187,
+          "p95": 1094.0432016407358
+        },
+        "tok_s_p50": 0.918127039064458,
+        "tok_s_p95": 0.9140406873332797,
+        "prefill_ms": 53955.75330774736,
+        "consulta_ms": 193337.4297691218,
+        "margen_p50_tok_s": -1.081872960935542,
+        "margen_p95_tok_s": -1.0859593126667204,
+        "saltos": 13
+      },
+      "motivo": null
+    },
+    {
+      "modelo": "GLM-4.5-Air",
+      "n": 13,
+      "n_minimo": 13,
+      "dentro_de_3_a_10": false,
+      "rtt_ms": 40.0,
+      "ancho_banda_mbps": 100.0,
+      "resultado": {
+        "ms_por_token": {
+          "media": 1071.8799873544895,
+          "p50": 1072.134531468187,
+          "p95": 1077.0038416407358
+        },
+        "tok_s_p50": 0.9327187686330691,
+        "tok_s_p95": 0.928501794827931,
+        "prefill_ms": 48843.94530774736,
+        "consulta_ms": 186044.583689122,
+        "margen_p50_tok_s": -1.0672812313669309,
+        "margen_p95_tok_s": -1.071498205172069,
+        "saltos": 13
+      },
+      "motivo": null
+    },
+    {
+      "modelo": "GLM-4.5-Air",
+      "n": 15,
+      "n_minimo": 13,
+      "dentro_de_3_a_10": false,
+      "rtt_ms": 6.0,
+      "ancho_banda_mbps": 20.0,
+      "resultado": {
+        "ms_por_token": {
+          "media": 937.0166462279047,
+          "p50": 937.0189979967695,
+          "p95": 937.7543147540503
+        },
+        "tok_s_p50": 1.0672142209900504,
+        "tok_s_p95": 1.066377391462363,
+        "prefill_ms": 73703.31639285933,
+        "consulta_ms": 193641.44711003115,
+        "margen_p50_tok_s": -0.9327857790099496,
+        "margen_p95_tok_s": -0.9336226085376369,
+        "saltos": 15
+      },
+      "motivo": null
+    },
+    {
+      "modelo": "GLM-4.5-Air",
+      "n": 15,
+      "n_minimo": 13,
+      "dentro_de_3_a_10": false,
+      "rtt_ms": 6.0,
+      "ancho_banda_mbps": 50.0,
+      "resultado": {
+        "ms_por_token": {
+          "media": 878.0342462279046,
+          "p50": 878.0365979967701,
+          "p95": 878.7719147540504
+        },
+        "tok_s_p50": 1.1389046906262086,
+        "tok_s_p95": 1.1379517064787839,
+        "prefill_ms": 56008.59639285933,
+        "consulta_ms": 168396.97991003114,
+        "margen_p50_tok_s": -0.8610953093737914,
+        "margen_p95_tok_s": -0.8620482935212161,
+        "saltos": 15
+      },
+      "motivo": null
+    },
+    {
+      "modelo": "GLM-4.5-Air",
+      "n": 15,
+      "n_minimo": 13,
+      "dentro_de_3_a_10": false,
+      "rtt_ms": 6.0,
+      "ancho_banda_mbps": 100.0,
+      "resultado": {
+        "ms_por_token": {
+          "media": 858.3734462279049,
+          "p50": 858.3757979967698,
+          "p95": 859.1111147540507
+        },
+        "tok_s_p50": 1.1649909076347968,
+        "tok_s_p95": 1.1639937870973576,
+        "prefill_ms": 50110.35639285932,
+        "consulta_ms": 159982.15751003113,
+        "margen_p50_tok_s": -0.8350090923652032,
+        "margen_p95_tok_s": -0.8360062129026424,
+        "saltos": 15
+      },
+      "motivo": null
+    },
+    {
+      "modelo": "GLM-4.5-Air",
+      "n": 15,
+      "n_minimo": 13,
+      "dentro_de_3_a_10": false,
+      "rtt_ms": 20.0,
+      "ancho_banda_mbps": 20.0,
+      "resultado": {
+        "ms_por_token": {
+          "media": 1051.7497604555426,
+          "p50": 1051.7575996850921,
+          "p95": 1054.208655542694
+        },
+        "tok_s_p50": 0.9507894217255107,
+        "tok_s_p95": 0.9485788176205135,
+        "prefill_ms": 73808.31639285933,
+        "consulta_ms": 208432.28573116878,
+        "margen_p50_tok_s": -1.0492105782744892,
+        "margen_p95_tok_s": -1.0514211823794866,
+        "saltos": 15
+      },
+      "motivo": null
+    },
+    {
+      "modelo": "GLM-4.5-Air",
+      "n": 15,
+      "n_minimo": 13,
+      "dentro_de_3_a_10": false,
+      "rtt_ms": 20.0,
+      "ancho_banda_mbps": 50.0,
+      "resultado": {
+        "ms_por_token": {
+          "media": 992.7673604555416,
+          "p50": 992.7751996850914,
+          "p95": 995.2262555426934
+        },
+        "tok_s_p50": 1.0072773779171764,
+        "tok_s_p95": 1.0047966424023886,
+        "prefill_ms": 56113.59639285933,
+        "consulta_ms": 183187.81853116865,
+        "margen_p50_tok_s": -0.9927226220828236,
+        "margen_p95_tok_s": -0.9952033575976114,
+        "saltos": 15
+      },
+      "motivo": null
+    },
+    {
+      "modelo": "GLM-4.5-Air",
+      "n": 15,
+      "n_minimo": 13,
+      "dentro_de_3_a_10": false,
+      "rtt_ms": 20.0,
+      "ancho_banda_mbps": 100.0,
+      "resultado": {
+        "ms_por_token": {
+          "media": 973.106560455543,
+          "p50": 973.1143996850915,
+          "p95": 975.5654555426939
+        },
+        "tok_s_p50": 1.027628406612428,
+        "tok_s_p95": 1.0250465453839932,
+        "prefill_ms": 50215.35639285932,
+        "consulta_ms": 174772.99613116882,
+        "margen_p50_tok_s": -0.9723715933875721,
+        "margen_p95_tok_s": -0.9749534546160068,
+        "saltos": 15
+      },
+      "motivo": null
+    },
+    {
+      "modelo": "GLM-4.5-Air",
+      "n": 15,
+      "n_minimo": 13,
+      "dentro_de_3_a_10": false,
+      "rtt_ms": 40.0,
+      "ancho_banda_mbps": 20.0,
+      "resultado": {
+        "ms_por_token": {
+          "media": 1215.6542093521675,
+          "p50": 1215.6698878112659,
+          "p95": 1220.5719995264703
+        },
+        "tok_s_p50": 0.822591733188715,
+        "tok_s_p95": 0.8192880062691568,
+        "prefill_ms": 73958.31639285933,
+        "consulta_ms": 229562.05518993677,
+        "margen_p50_tok_s": -1.1774082668112849,
+        "margen_p95_tok_s": -1.1807119937308432,
+        "saltos": 15
+      },
+      "motivo": null
+    },
+    {
+      "modelo": "GLM-4.5-Air",
+      "n": 15,
+      "n_minimo": 13,
+      "dentro_de_3_a_10": false,
+      "rtt_ms": 40.0,
+      "ancho_banda_mbps": 50.0,
+      "resultado": {
+        "ms_por_token": {
+          "media": 1156.6718093521672,
+          "p50": 1156.687487811265,
+          "p95": 1161.5895995264702
+        },
+        "tok_s_p50": 0.8645377515859914,
+        "tok_s_p95": 0.8608892507367978,
+        "prefill_ms": 56263.59639285933,
+        "consulta_ms": 204317.58798993673,
+        "margen_p50_tok_s": -1.1354622484140084,
+        "margen_p95_tok_s": -1.1391107492632022,
+        "saltos": 15
+      },
+      "motivo": null
+    },
+    {
+      "modelo": "GLM-4.5-Air",
+      "n": 15,
+      "n_minimo": 13,
+      "dentro_de_3_a_10": false,
+      "rtt_ms": 40.0,
+      "ancho_banda_mbps": 100.0,
+      "resultado": {
+        "ms_por_token": {
+          "media": 1137.0110093521673,
+          "p50": 1137.0266878112657,
+          "p95": 1141.9287995264704
+        },
+        "tok_s_p50": 0.8794868323847025,
+        "tok_s_p95": 0.8757113406848792,
+        "prefill_ms": 50365.35639285932,
+        "consulta_ms": 195902.76558993675,
+        "margen_p50_tok_s": -1.1205131676152975,
+        "margen_p95_tok_s": -1.1242886593151207,
+        "saltos": 15
+      },
+      "motivo": null
+    },
+    {
+      "modelo": "Qwen3-235B-A22B",
+      "n": 30,
+      "n_minimo": 30,
+      "dentro_de_3_a_10": false,
+      "rtt_ms": 6.0,
+      "ancho_banda_mbps": 20.0,
+      "resultado": {
+        "ms_por_token": {
+          "media": 1703.2800808417885,
+          "p50": 1703.2615941875774,
+          "p95": 1704.3932929869436
+        },
+        "tok_s_p50": 0.587108875942794,
+        "tok_s_p95": 0.5867190419691827,
+        "prefill_ms": 136139.34898973745,
+        "consulta_ms": 354159.1993374864,
+        "margen_p50_tok_s": -1.412891124057206,
+        "margen_p95_tok_s": -1.4132809580308172,
+        "saltos": 30
+      },
+      "motivo": null
+    },
+    {
+      "modelo": "Qwen3-235B-A22B",
+      "n": 30,
+      "n_minimo": 30,
+      "dentro_de_3_a_10": false,
+      "rtt_ms": 6.0,
+      "ancho_banda_mbps": 50.0,
+      "resultado": {
+        "ms_por_token": {
+          "media": 1585.3152808417892,
+          "p50": 1585.2967941875775,
+          "p95": 1586.4284929869432
+        },
+        "tok_s_p50": 0.6307967086456346,
+        "tok_s_p95": 0.6303467218476329,
+        "prefill_ms": 100749.90898973745,
+        "consulta_ms": 303670.2649374865,
+        "margen_p50_tok_s": -1.3692032913543652,
+        "margen_p95_tok_s": -1.3696532781523671,
+        "saltos": 30
+      },
+      "motivo": null
+    },
+    {
+      "modelo": "Qwen3-235B-A22B",
+      "n": 30,
+      "n_minimo": 30,
+      "dentro_de_3_a_10": false,
+      "rtt_ms": 6.0,
+      "ancho_banda_mbps": 100.0,
+      "resultado": {
+        "ms_por_token": {
+          "media": 1545.9936808417892,
+          "p50": 1545.9751941875777,
+          "p95": 1547.1068929869425
+        },
+        "tok_s_p50": 0.6468409090648495,
+        "tok_s_p95": 0.6463677490760427,
+        "prefill_ms": 88953.42898973744,
+        "consulta_ms": 286840.6201374865,
+        "margen_p50_tok_s": -1.3531590909351505,
+        "margen_p95_tok_s": -1.3536322509239573,
+        "saltos": 30
+      },
+      "motivo": null
+    },
+    {
+      "modelo": "Qwen3-235B-A22B",
+      "n": 30,
+      "n_minimo": 30,
+      "dentro_de_3_a_10": false,
+      "rtt_ms": 20.0,
+      "ancho_banda_mbps": 20.0,
+      "resultado": {
+        "ms_por_token": {
+          "media": 1932.7919249481995,
+          "p50": 1932.7303027674948,
+          "p95": 1936.5026320987126
+        },
+        "tok_s_p50": 0.5174027636282675,
+        "tok_s_p95": 0.5163948571121928,
+        "prefill_ms": 136349.34898973745,
+        "consulta_ms": 383746.71538310696,
+        "margen_p50_tok_s": -1.4825972363717326,
+        "margen_p95_tok_s": -1.4836051428878072,
+        "saltos": 30
+      },
+      "motivo": null
+    },
+    {
+      "modelo": "Qwen3-235B-A22B",
+      "n": 30,
+      "n_minimo": 30,
+      "dentro_de_3_a_10": false,
+      "rtt_ms": 20.0,
+      "ancho_banda_mbps": 50.0,
+      "resultado": {
+        "ms_por_token": {
+          "media": 1814.827124948201,
+          "p50": 1814.7655027674944,
+          "p95": 1818.5378320987131
+        },
+        "tok_s_p50": 0.5510353808660197,
+        "tok_s_p95": 0.5498923268733616,
+        "prefill_ms": 100959.90898973745,
+        "consulta_ms": 333257.78098310716,
+        "margen_p50_tok_s": -1.4489646191339802,
+        "margen_p95_tok_s": -1.4501076731266385,
+        "saltos": 30
+      },
+      "motivo": null
+    },
+    {
+      "modelo": "Qwen3-235B-A22B",
+      "n": 30,
+      "n_minimo": 30,
+      "dentro_de_3_a_10": false,
+      "rtt_ms": 20.0,
+      "ancho_banda_mbps": 100.0,
+      "resultado": {
+        "ms_por_token": {
+          "media": 1775.5055249482004,
+          "p50": 1775.4439027674946,
+          "p95": 1779.2162320987138
+        },
+        "tok_s_p50": 0.5632394233584277,
+        "tok_s_p95": 0.5620452320291772,
+        "prefill_ms": 89163.42898973744,
+        "consulta_ms": 316428.1361831071,
+        "margen_p50_tok_s": -1.4367605766415723,
+        "margen_p95_tok_s": -1.437954767970823,
+        "saltos": 30
+      },
+      "motivo": null
+    },
+    {
+      "modelo": "Qwen3-235B-A22B",
+      "n": 30,
+      "n_minimo": 30,
+      "dentro_de_3_a_10": false,
+      "rtt_ms": 40.0,
+      "ancho_banda_mbps": 20.0,
+      "resultado": {
+        "ms_por_token": {
+          "media": 2260.66598795736,
+          "p50": 2260.5427435959464,
+          "p95": 2268.087402258384
+        },
+        "tok_s_p50": 0.442371639657322,
+        "tok_s_p95": 0.44090011654942324,
+        "prefill_ms": 136649.34898973745,
+        "consulta_ms": 426014.5954482795,
+        "margen_p50_tok_s": -1.557628360342678,
+        "margen_p95_tok_s": -1.5590998834505767,
+        "saltos": 30
+      },
+      "motivo": null
+    },
+    {
+      "modelo": "Qwen3-235B-A22B",
+      "n": 30,
+      "n_minimo": 30,
+      "dentro_de_3_a_10": false,
+      "rtt_ms": 40.0,
+      "ancho_banda_mbps": 50.0,
+      "resultado": {
+        "ms_por_token": {
+          "media": 2142.701187957357,
+          "p50": 2142.5779435959466,
+          "p95": 2150.1226022583837
+        },
+        "tok_s_p50": 0.46672747798461556,
+        "tok_s_p95": 0.4650897576490052,
+        "prefill_ms": 101259.90898973745,
+        "consulta_ms": 375525.66104827914,
+        "margen_p50_tok_s": -1.5332725220153844,
+        "margen_p95_tok_s": -1.5349102423509948,
+        "saltos": 30
+      },
+      "motivo": null
+    },
+    {
+      "modelo": "Qwen3-235B-A22B",
+      "n": 30,
+      "n_minimo": 30,
+      "dentro_de_3_a_10": false,
+      "rtt_ms": 40.0,
+      "ancho_banda_mbps": 100.0,
+      "resultado": {
+        "ms_por_token": {
+          "media": 2103.3795879573618,
+          "p50": 2103.256343595947,
+          "p95": 2110.801002258384
+        },
+        "tok_s_p50": 0.4754532195016683,
+        "tok_s_p95": 0.47375380195957933,
+        "prefill_ms": 89463.42898973744,
+        "consulta_ms": 358696.0162482797,
+        "margen_p50_tok_s": -1.5245467804983317,
+        "margen_p95_tok_s": -1.5262461980404207,
+        "saltos": 30
+      },
+      "motivo": null
+    },
+    {
+      "modelo": "Qwen3-235B-A22B",
+      "n": 32,
+      "n_minimo": 30,
+      "dentro_de_3_a_10": false,
+      "rtt_ms": 6.0,
+      "ancho_banda_mbps": 20.0,
+      "resultado": {
+        "ms_por_token": {
+          "media": 1713.1082620645366,
+          "p50": 1713.117408941667,
+          "p95": 1714.2481671721926
+        },
+        "tok_s_p50": 0.5837311527980922,
+        "tok_s_p95": 0.5833461100615266,
+        "prefill_ms": 138108.42898973744,
+        "consulta_ms": 357386.2865339981,
+        "margen_p50_tok_s": -1.4162688472019078,
+        "margen_p95_tok_s": -1.4166538899384733,
+        "saltos": 31
+      },
+      "motivo": null
+    },
+    {
+      "modelo": "Qwen3-235B-A22B",
+      "n": 32,
+      "n_minimo": 30,
+      "dentro_de_3_a_10": false,
+      "rtt_ms": 6.0,
+      "ancho_banda_mbps": 50.0,
+      "resultado": {
+        "ms_por_token": {
+          "media": 1591.2113020645368,
+          "p50": 1591.2204489416672,
+          "p95": 1592.3512071721907
+        },
+        "tok_s_p50": 0.6284484344486068,
+        "tok_s_p95": 0.6280021615180424,
+        "prefill_ms": 101539.34098973745,
+        "consulta_ms": 305214.38765399816,
+        "margen_p50_tok_s": -1.3715515655513932,
+        "margen_p95_tok_s": -1.3719978384819576,
+        "saltos": 31
+      },
+      "motivo": null
+    },
+    {
+      "modelo": "Qwen3-235B-A22B",
+      "n": 32,
+      "n_minimo": 30,
+      "dentro_de_3_a_10": false,
+      "rtt_ms": 6.0,
+      "ancho_banda_mbps": 100.0,
+      "resultado": {
+        "ms_por_token": {
+          "media": 1550.5789820645357,
+          "p50": 1550.5881289416668,
+          "p95": 1551.718887172192
+        },
+        "tok_s_p50": 0.644916584446275,
+        "tok_s_p95": 0.6444466251373477,
+        "prefill_ms": 89349.64498973744,
+        "consulta_ms": 287823.754693998,
+        "margen_p50_tok_s": -1.355083415553725,
+        "margen_p95_tok_s": -1.3555533748626523,
+        "saltos": 31
+      },
+      "motivo": null
+    },
+    {
+      "modelo": "Qwen3-235B-A22B",
+      "n": 32,
+      "n_minimo": 30,
+      "dentro_de_3_a_10": false,
+      "rtt_ms": 20.0,
+      "ancho_banda_mbps": 20.0,
+      "resultado": {
+        "ms_por_token": {
+          "media": 1950.2607956906932,
+          "p50": 1950.2912852811255,
+          "p95": 1954.0604793828743
+        },
+        "tok_s_p50": 0.5127439206374009,
+        "tok_s_p95": 0.511754887093268,
+        "prefill_ms": 138325.42898973744,
+        "consulta_ms": 387958.81083814614,
+        "margen_p50_tok_s": -1.487256079362599,
+        "margen_p95_tok_s": -1.488245112906732,
+        "saltos": 31
+      },
+      "motivo": null
+    },
+    {
+      "modelo": "Qwen3-235B-A22B",
+      "n": 32,
+      "n_minimo": 30,
+      "dentro_de_3_a_10": false,
+      "rtt_ms": 20.0,
+      "ancho_banda_mbps": 50.0,
+      "resultado": {
+        "ms_por_token": {
+          "media": 1828.363835690692,
+          "p50": 1828.3943252811257,
+          "p95": 1832.1635193828754
+        },
+        "tok_s_p50": 0.5469279718127786,
+        "tok_s_p95": 0.5458028114962296,
+        "prefill_ms": 101756.34098973745,
+        "consulta_ms": 335786.911958146,
+        "margen_p50_tok_s": -1.4530720281872214,
+        "margen_p95_tok_s": -1.4541971885037706,
+        "saltos": 31
+      },
+      "motivo": null
+    },
+    {
+      "modelo": "Qwen3-235B-A22B",
+      "n": 32,
+      "n_minimo": 30,
+      "dentro_de_3_a_10": false,
+      "rtt_ms": 20.0,
+      "ancho_banda_mbps": 100.0,
+      "resultado": {
+        "ms_por_token": {
+          "media": 1787.7315156906893,
+          "p50": 1787.7620052811244,
+          "p95": 1791.531199382875
+        },
+        "tok_s_p50": 0.5593585706855598,
+        "tok_s_p95": 0.5581817388078242,
+        "prefill_ms": 89566.64498973744,
+        "consulta_ms": 318396.27899814566,
+        "margen_p50_tok_s": -1.4406414293144403,
+        "margen_p95_tok_s": -1.441818261192176,
+        "saltos": 31
+      },
+      "motivo": null
+    },
+    {
+      "modelo": "Qwen3-235B-A22B",
+      "n": 32,
+      "n_minimo": 30,
+      "dentro_de_3_a_10": false,
+      "rtt_ms": 40.0,
+      "ancho_banda_mbps": 20.0,
+      "resultado": {
+        "ms_por_token": {
+          "media": 2289.0501294423393,
+          "p50": 2289.111108623208,
+          "p95": 2296.649496826707
+        },
+        "tok_s_p50": 0.43685079166010976,
+        "tok_s_p95": 0.4354168981299521,
+        "prefill_ms": 138635.42898973744,
+        "consulta_ms": 431633.84555835684,
+        "margen_p50_tok_s": -1.5631492083398904,
+        "margen_p95_tok_s": -1.5645831018700478,
+        "saltos": 31
+      },
+      "motivo": null
+    },
+    {
+      "modelo": "Qwen3-235B-A22B",
+      "n": 32,
+      "n_minimo": 30,
+      "dentro_de_3_a_10": false,
+      "rtt_ms": 40.0,
+      "ancho_banda_mbps": 50.0,
+      "resultado": {
+        "ms_por_token": {
+          "media": 2167.153169442339,
+          "p50": 2167.2141486232085,
+          "p95": 2174.7525368267075
+        },
+        "tok_s_p50": 0.4614218676245177,
+        "tok_s_p95": 0.4598224317784455,
+        "prefill_ms": 102066.34098973745,
+        "consulta_ms": 379461.94667835685,
+        "margen_p50_tok_s": -1.5385781323754824,
+        "margen_p95_tok_s": -1.5401775682215546,
+        "saltos": 31
+      },
+      "motivo": null
+    },
+    {
+      "modelo": "Qwen3-235B-A22B",
+      "n": 32,
+      "n_minimo": 30,
+      "dentro_de_3_a_10": false,
+      "rtt_ms": 40.0,
+      "ancho_banda_mbps": 100.0,
+      "resultado": {
+        "ms_por_token": {
+          "media": 2126.52084944234,
+          "p50": 2126.5818286232084,
+          "p95": 2134.1202168267064
+        },
+        "tok_s_p50": 0.47023819471241324,
+        "tok_s_p95": 0.46857716454555354,
+        "prefill_ms": 89876.64498973744,
+        "consulta_ms": 362071.31371835695,
+        "margen_p50_tok_s": -1.5297618052875868,
+        "margen_p95_tok_s": -1.5314228354544466,
+        "saltos": 31
+      },
+      "motivo": null
+    },
+    {
+      "modelo": "DeepSeek-V3",
+      "n": 3,
+      "n_minimo": null,
+      "dentro_de_3_a_10": true,
+      "rtt_ms": 6.0,
+      "ancho_banda_mbps": 20.0,
+      "resultado": null,
+      "motivo": "no entra: hacen falta 407.9 GB y los 3 nodos suman 27.5 GB"
+    },
+    {
+      "modelo": "DeepSeek-V3",
+      "n": 3,
+      "n_minimo": null,
+      "dentro_de_3_a_10": true,
+      "rtt_ms": 6.0,
+      "ancho_banda_mbps": 50.0,
+      "resultado": null,
+      "motivo": "no entra: hacen falta 407.9 GB y los 3 nodos suman 27.5 GB"
+    },
+    {
+      "modelo": "DeepSeek-V3",
+      "n": 3,
+      "n_minimo": null,
+      "dentro_de_3_a_10": true,
+      "rtt_ms": 6.0,
+      "ancho_banda_mbps": 100.0,
+      "resultado": null,
+      "motivo": "no entra: hacen falta 407.9 GB y los 3 nodos suman 27.5 GB"
+    },
+    {
+      "modelo": "DeepSeek-V3",
+      "n": 3,
+      "n_minimo": null,
+      "dentro_de_3_a_10": true,
+      "rtt_ms": 20.0,
+      "ancho_banda_mbps": 20.0,
+      "resultado": null,
+      "motivo": "no entra: hacen falta 407.9 GB y los 3 nodos suman 27.5 GB"
+    },
+    {
+      "modelo": "DeepSeek-V3",
+      "n": 3,
+      "n_minimo": null,
+      "dentro_de_3_a_10": true,
+      "rtt_ms": 20.0,
+      "ancho_banda_mbps": 50.0,
+      "resultado": null,
+      "motivo": "no entra: hacen falta 407.9 GB y los 3 nodos suman 27.5 GB"
+    },
+    {
+      "modelo": "DeepSeek-V3",
+      "n": 3,
+      "n_minimo": null,
+      "dentro_de_3_a_10": true,
+      "rtt_ms": 20.0,
+      "ancho_banda_mbps": 100.0,
+      "resultado": null,
+      "motivo": "no entra: hacen falta 407.9 GB y los 3 nodos suman 27.5 GB"
+    },
+    {
+      "modelo": "DeepSeek-V3",
+      "n": 3,
+      "n_minimo": null,
+      "dentro_de_3_a_10": true,
+      "rtt_ms": 40.0,
+      "ancho_banda_mbps": 20.0,
+      "resultado": null,
+      "motivo": "no entra: hacen falta 407.9 GB y los 3 nodos suman 27.5 GB"
+    },
+    {
+      "modelo": "DeepSeek-V3",
+      "n": 3,
+      "n_minimo": null,
+      "dentro_de_3_a_10": true,
+      "rtt_ms": 40.0,
+      "ancho_banda_mbps": 50.0,
+      "resultado": null,
+      "motivo": "no entra: hacen falta 407.9 GB y los 3 nodos suman 27.5 GB"
+    },
+    {
+      "modelo": "DeepSeek-V3",
+      "n": 3,
+      "n_minimo": null,
+      "dentro_de_3_a_10": true,
+      "rtt_ms": 40.0,
+      "ancho_banda_mbps": 100.0,
+      "resultado": null,
+      "motivo": "no entra: hacen falta 407.9 GB y los 3 nodos suman 27.5 GB"
+    },
+    {
+      "modelo": "DeepSeek-V3",
+      "n": 5,
+      "n_minimo": null,
+      "dentro_de_3_a_10": true,
+      "rtt_ms": 6.0,
+      "ancho_banda_mbps": 20.0,
+      "resultado": null,
+      "motivo": "no entra: hacen falta 407.9 GB y los 5 nodos suman 38.5 GB"
+    },
+    {
+      "modelo": "DeepSeek-V3",
+      "n": 5,
+      "n_minimo": null,
+      "dentro_de_3_a_10": true,
+      "rtt_ms": 6.0,
+      "ancho_banda_mbps": 50.0,
+      "resultado": null,
+      "motivo": "no entra: hacen falta 407.9 GB y los 5 nodos suman 38.5 GB"
+    },
+    {
+      "modelo": "DeepSeek-V3",
+      "n": 5,
+      "n_minimo": null,
+      "dentro_de_3_a_10": true,
+      "rtt_ms": 6.0,
+      "ancho_banda_mbps": 100.0,
+      "resultado": null,
+      "motivo": "no entra: hacen falta 407.9 GB y los 5 nodos suman 38.5 GB"
+    },
+    {
+      "modelo": "DeepSeek-V3",
+      "n": 5,
+      "n_minimo": null,
+      "dentro_de_3_a_10": true,
+      "rtt_ms": 20.0,
+      "ancho_banda_mbps": 20.0,
+      "resultado": null,
+      "motivo": "no entra: hacen falta 407.9 GB y los 5 nodos suman 38.5 GB"
+    },
+    {
+      "modelo": "DeepSeek-V3",
+      "n": 5,
+      "n_minimo": null,
+      "dentro_de_3_a_10": true,
+      "rtt_ms": 20.0,
+      "ancho_banda_mbps": 50.0,
+      "resultado": null,
+      "motivo": "no entra: hacen falta 407.9 GB y los 5 nodos suman 38.5 GB"
+    },
+    {
+      "modelo": "DeepSeek-V3",
+      "n": 5,
+      "n_minimo": null,
+      "dentro_de_3_a_10": true,
+      "rtt_ms": 20.0,
+      "ancho_banda_mbps": 100.0,
+      "resultado": null,
+      "motivo": "no entra: hacen falta 407.9 GB y los 5 nodos suman 38.5 GB"
+    },
+    {
+      "modelo": "DeepSeek-V3",
+      "n": 5,
+      "n_minimo": null,
+      "dentro_de_3_a_10": true,
+      "rtt_ms": 40.0,
+      "ancho_banda_mbps": 20.0,
+      "resultado": null,
+      "motivo": "no entra: hacen falta 407.9 GB y los 5 nodos suman 38.5 GB"
+    },
+    {
+      "modelo": "DeepSeek-V3",
+      "n": 5,
+      "n_minimo": null,
+      "dentro_de_3_a_10": true,
+      "rtt_ms": 40.0,
+      "ancho_banda_mbps": 50.0,
+      "resultado": null,
+      "motivo": "no entra: hacen falta 407.9 GB y los 5 nodos suman 38.5 GB"
+    },
+    {
+      "modelo": "DeepSeek-V3",
+      "n": 5,
+      "n_minimo": null,
+      "dentro_de_3_a_10": true,
+      "rtt_ms": 40.0,
+      "ancho_banda_mbps": 100.0,
+      "resultado": null,
+      "motivo": "no entra: hacen falta 407.9 GB y los 5 nodos suman 38.5 GB"
+    }
+  ],
+  "d5_olmoe": [
+    {
+      "m": 2,
+      "u": 0.0,
+      "p_remoto_trazas": 0.9977620442708334,
+      "p_remoto_hipergeometrica": 0.9976236088972082,
+      "p_viaje_trazas": 0.9977620442708334,
+      "viajes_evitados": 0.0,
+      "peso_perdido_si_saltea": 0.0,
+      "peso_perdido_medio": 0.0,
+      "tok_s_trazas": [
+        6.052132899073976,
+        2.5724815805242316,
+        1.4124023336850424
+      ],
+      "tok_s_hipergeometrica": [
+        6.052763768752386,
+        2.572800798423795,
+        1.4125869452897675
+      ],
+      "rtt_ms": [
+        6.0,
+        20.0,
+        40.0
+      ]
+    },
+    {
+      "m": 2,
+      "u": 0.02,
+      "p_remoto_trazas": 0.9977620442708334,
+      "p_remoto_hipergeometrica": 0.9976236088972082,
+      "p_viaje_trazas": 0.9977620442708334,
+      "viajes_evitados": 0.0,
+      "peso_perdido_si_saltea": 0.0,
+      "peso_perdido_medio": 0.0,
+      "tok_s_trazas": [
+        6.052132899073976,
+        2.5724815805242316,
+        1.4124023336850424
+      ],
+      "tok_s_hipergeometrica": [
+        null,
+        null,
+        null
+      ],
+      "rtt_ms": [
+        6.0,
+        20.0,
+        40.0
+      ]
+    },
+    {
+      "m": 2,
+      "u": 0.05,
+      "p_remoto_trazas": 0.9977620442708334,
+      "p_remoto_hipergeometrica": 0.9976236088972082,
+      "p_viaje_trazas": 0.997314453125,
+      "viajes_evitados": 0.0004485950817666451,
+      "peso_perdido_si_saltea": 0.03843850145346366,
+      "peso_perdido_medio": 0.00001720473290967205,
+      "tok_s_trazas": [
+        6.054173110495481,
+        2.573513966301704,
+        1.412999396735041
+      ],
+      "tok_s_hipergeometrica": [
+        null,
+        null,
+        null
+      ],
+      "rtt_ms": [
+        6.0,
+        20.0,
+        40.0
+      ]
+    },
+    {
+      "m": 2,
+      "u": 0.1,
+      "p_remoto_trazas": 0.9977620442708334,
+      "p_remoto_hipergeometrica": 0.9976236088972082,
+      "p_viaje_trazas": 0.9874674479166666,
+      "viajes_evitados": 0.010317686880632948,
+      "peso_perdido_si_saltea": 0.0774007600315134,
+      "peso_perdido_medio": 0.0007968095820301469,
+      "tok_s_trazas": [
+        6.0994083725659305,
+        2.5964379647623557,
+        1.4262636949402039
+      ],
+      "tok_s_hipergeometrica": [
+        null,
+        null,
+        null
+      ],
+      "rtt_ms": [
+        6.0,
+        20.0,
+        40.0
+      ]
+    },
+    {
+      "m": 4,
+      "u": 0.0,
+      "p_remoto_trazas": 1.0,
+      "p_remoto_hipergeometrica": 0.9999970922911979,
+      "p_viaje_trazas": 1.0,
+      "viajes_evitados": 0.0,
+      "peso_perdido_si_saltea": 0.0,
+      "peso_perdido_medio": 0.0,
+      "tok_s_trazas": [
+        6.299636113934632,
+        2.6127443098763687,
+        1.4230027563810315
+      ],
+      "tok_s_hipergeometrica": [
+        6.299649688037916,
+        2.612751091058348,
+        1.4230066520370204
+      ],
+      "rtt_ms": [
+        6.0,
+        20.0,
+        40.0
+      ]
+    },
+    {
+      "m": 4,
+      "u": 0.02,
+      "p_remoto_trazas": 1.0,
+      "p_remoto_hipergeometrica": 0.9999970922911979,
+      "p_viaje_trazas": 1.0,
+      "viajes_evitados": 0.0,
+      "peso_perdido_si_saltea": 0.0,
+      "peso_perdido_medio": 0.0,
+      "tok_s_trazas": [
+        6.299636113934632,
+        2.6127443098763687,
+        1.4230027563810315
+      ],
+      "tok_s_hipergeometrica": [
+        null,
+        null,
+        null
+      ],
+      "rtt_ms": [
+        6.0,
+        20.0,
+        40.0
+      ]
+    },
+    {
+      "m": 4,
+      "u": 0.05,
+      "p_remoto_trazas": 1.0,
+      "p_remoto_hipergeometrica": 0.9999970922911979,
+      "p_viaje_trazas": 1.0,
+      "viajes_evitados": 0.0,
+      "peso_perdido_si_saltea": 0.0,
+      "peso_perdido_medio": 0.0,
+      "tok_s_trazas": [
+        6.299636113934632,
+        2.6127443098763687,
+        1.4230027563810315
+      ],
+      "tok_s_hipergeometrica": [
+        null,
+        null,
+        null
+      ],
+      "rtt_ms": [
+        6.0,
+        20.0,
+        40.0
+      ]
+    },
+    {
+      "m": 4,
+      "u": 0.1,
+      "p_remoto_trazas": 1.0,
+      "p_remoto_hipergeometrica": 0.9999970922911979,
+      "p_viaje_trazas": 0.9999593098958334,
+      "viajes_evitados": 0.00004069010416662966,
+      "peso_perdido_si_saltea": 0.06939416239624675,
+      "peso_perdido_medio": 2.8236556964618633e-6,
+      "tok_s_trazas": [
+        6.299826073514177,
+        2.6128392080679417,
+        1.4230572736307725
+      ],
+      "tok_s_hipergeometrica": [
+        null,
+        null,
+        null
+      ],
+      "rtt_ms": [
+        6.0,
+        20.0,
+        40.0
+      ]
+    },
+    {
+      "m": 8,
+      "u": 0.0,
+      "p_remoto_trazas": 1.0,
+      "p_remoto_hipergeometrica": 0.9999999997740708,
+      "p_viaje_trazas": 1.0,
+      "viajes_evitados": 0.0,
+      "peso_perdido_si_saltea": 0.0,
+      "peso_perdido_medio": 0.0,
+      "tok_s_trazas": [
+        6.436900028976306,
+        2.636058271129444,
+        1.4298904315134677
+      ],
+      "tok_s_hipergeometrica": [
+        6.436900030045788,
+        2.6360582716604717,
+        1.4298904318175332
+      ],
+      "rtt_ms": [
+        6.0,
+        20.0,
+        40.0
+      ]
+    },
+    {
+      "m": 8,
+      "u": 0.02,
+      "p_remoto_trazas": 1.0,
+      "p_remoto_hipergeometrica": 0.9999999997740708,
+      "p_viaje_trazas": 1.0,
+      "viajes_evitados": 0.0,
+      "peso_perdido_si_saltea": 0.0,
+      "peso_perdido_medio": 0.0,
+      "tok_s_trazas": [
+        6.436900028976306,
+        2.636058271129444,
+        1.4298904315134677
+      ],
+      "tok_s_hipergeometrica": [
+        null,
+        null,
+        null
+      ],
+      "rtt_ms": [
+        6.0,
+        20.0,
+        40.0
+      ]
+    },
+    {
+      "m": 8,
+      "u": 0.05,
+      "p_remoto_trazas": 1.0,
+      "p_remoto_hipergeometrica": 0.9999999997740708,
+      "p_viaje_trazas": 1.0,
+      "viajes_evitados": 0.0,
+      "peso_perdido_si_saltea": 0.0,
+      "peso_perdido_medio": 0.0,
+      "tok_s_trazas": [
+        6.436900028976306,
+        2.636058271129444,
+        1.4298904315134677
+      ],
+      "tok_s_hipergeometrica": [
+        null,
+        null,
+        null
+      ],
+      "rtt_ms": [
+        6.0,
+        20.0,
+        40.0
+      ]
+    },
+    {
+      "m": 8,
+      "u": 0.1,
+      "p_remoto_trazas": 1.0,
+      "p_remoto_hipergeometrica": 0.9999999997740708,
+      "p_viaje_trazas": 1.0,
+      "viajes_evitados": 0.0,
+      "peso_perdido_si_saltea": 0.0,
+      "peso_perdido_medio": 0.0,
+      "tok_s_trazas": [
+        6.436900028976306,
+        2.636058271129444,
+        1.4298904315134677
+      ],
+      "tok_s_hipergeometrica": [
+        null,
+        null,
+        null
+      ],
+      "rtt_ms": [
+        6.0,
+        20.0,
+        40.0
+      ]
+    },
+    {
+      "m": 16,
+      "u": 0.0,
+      "p_remoto_trazas": 1.0,
+      "p_remoto_hipergeometrica": 1.0,
+      "p_viaje_trazas": 1.0,
+      "viajes_evitados": 0.0,
+      "peso_perdido_si_saltea": 0.0,
+      "peso_perdido_medio": 0.0,
+      "tok_s_trazas": [
+        6.507799845164015,
+        2.647871976825301,
+        1.433359333239458
+      ],
+      "tok_s_hipergeometrica": [
+        6.507799845164015,
+        2.647871976825301,
+        1.433359333239458
+      ],
+      "rtt_ms": [
+        6.0,
+        20.0,
+        40.0
+      ]
+    },
+    {
+      "m": 16,
+      "u": 0.02,
+      "p_remoto_trazas": 1.0,
+      "p_remoto_hipergeometrica": 1.0,
+      "p_viaje_trazas": 1.0,
+      "viajes_evitados": 0.0,
+      "peso_perdido_si_saltea": 0.0,
+      "peso_perdido_medio": 0.0,
+      "tok_s_trazas": [
+        6.507799845164015,
+        2.647871976825301,
+        1.433359333239458
+      ],
+      "tok_s_hipergeometrica": [
+        null,
+        null,
+        null
+      ],
+      "rtt_ms": [
+        6.0,
+        20.0,
+        40.0
+      ]
+    },
+    {
+      "m": 16,
+      "u": 0.05,
+      "p_remoto_trazas": 1.0,
+      "p_remoto_hipergeometrica": 1.0,
+      "p_viaje_trazas": 1.0,
+      "viajes_evitados": 0.0,
+      "peso_perdido_si_saltea": 0.0,
+      "peso_perdido_medio": 0.0,
+      "tok_s_trazas": [
+        6.507799845164015,
+        2.647871976825301,
+        1.433359333239458
+      ],
+      "tok_s_hipergeometrica": [
+        null,
+        null,
+        null
+      ],
+      "rtt_ms": [
+        6.0,
+        20.0,
+        40.0
+      ]
+    },
+    {
+      "m": 16,
+      "u": 0.1,
+      "p_remoto_trazas": 1.0,
+      "p_remoto_hipergeometrica": 1.0,
+      "p_viaje_trazas": 1.0,
+      "viajes_evitados": 0.0,
+      "peso_perdido_si_saltea": 0.0,
+      "peso_perdido_medio": 0.0,
+      "tok_s_trazas": [
+        6.507799845164015,
+        2.647871976825301,
+        1.433359333239458
+      ],
+      "tok_s_hipergeometrica": [
+        null,
+        null,
+        null
+      ],
+      "rtt_ms": [
+        6.0,
+        20.0,
+        40.0
+      ]
+    }
+  ],
+  "d5_contra_capas": [
+    {
+      "modelo": "Qwen3-30B-A3B",
+      "ram_util_gb": 11.0,
+      "rtt_ms": 6.0,
+      "nodos_capas": 2,
+      "tok_s_capas": 8.926733570993775,
+      "m": 2,
+      "p_remoto": 0.9969041357232079,
+      "tok_s_d5": 2.0625180415751694,
+      "conviene": "capas"
+    },
+    {
+      "modelo": "Qwen3-30B-A3B",
+      "ram_util_gb": 11.0,
+      "rtt_ms": 20.0,
+      "nodos_capas": 2,
+      "tok_s_capas": 7.851910579577093,
+      "m": 2,
+      "p_remoto": 0.9969041357232079,
+      "tok_s_d5": 0.8659779429851061,
+      "conviene": "capas"
+    },
+    {
+      "modelo": "Qwen3-30B-A3B",
+      "ram_util_gb": 11.0,
+      "rtt_ms": 40.0,
+      "nodos_capas": 2,
+      "tok_s_capas": 6.699541908004388,
+      "m": 2,
+      "p_remoto": 0.9969041357232079,
+      "tok_s_d5": 0.4735315305308352,
+      "conviene": "capas"
+    },
+    {
+      "modelo": "Qwen3-30B-A3B",
+      "ram_util_gb": 27.0,
+      "rtt_ms": 6.0,
+      "nodos_capas": 1,
+      "tok_s_capas": 9.724816934083261,
+      "m": 1,
+      "p_remoto": 0.0,
+      "tok_s_d5": 9.72481693408328,
+      "conviene": "D5"
+    },
+    {
+      "modelo": "Qwen3-30B-A3B",
+      "ram_util_gb": 27.0,
+      "rtt_ms": 20.0,
+      "nodos_capas": 1,
+      "tok_s_capas": 9.724816934083261,
+      "m": 1,
+      "p_remoto": 0.0,
+      "tok_s_d5": 9.72481693408328,
+      "conviene": "D5"
+    },
+    {
+      "modelo": "Qwen3-30B-A3B",
+      "ram_util_gb": 27.0,
+      "rtt_ms": 40.0,
+      "nodos_capas": 1,
+      "tok_s_capas": 9.724816934083261,
+      "m": 1,
+      "p_remoto": 0.0,
+      "tok_s_d5": 9.72481693408328,
+      "conviene": "D5"
+    },
+    {
+      "modelo": "Qwen3-30B-A3B",
+      "ram_util_gb": 59.0,
+      "rtt_ms": 6.0,
+      "nodos_capas": 1,
+      "tok_s_capas": 9.724816934083261,
+      "m": 1,
+      "p_remoto": 0.0,
+      "tok_s_d5": 9.72481693408328,
+      "conviene": "D5"
+    },
+    {
+      "modelo": "Qwen3-30B-A3B",
+      "ram_util_gb": 59.0,
+      "rtt_ms": 20.0,
+      "nodos_capas": 1,
+      "tok_s_capas": 9.724816934083261,
+      "m": 1,
+      "p_remoto": 0.0,
+      "tok_s_d5": 9.72481693408328,
+      "conviene": "D5"
+    },
+    {
+      "modelo": "Qwen3-30B-A3B",
+      "ram_util_gb": 59.0,
+      "rtt_ms": 40.0,
+      "nodos_capas": 1,
+      "tok_s_capas": 9.724816934083261,
+      "m": 1,
+      "p_remoto": 0.0,
+      "tok_s_d5": 9.72481693408328,
+      "conviene": "D5"
+    },
+    {
+      "modelo": "Qwen3-30B-A3B",
+      "ram_util_gb": 123.0,
+      "rtt_ms": 6.0,
+      "nodos_capas": 1,
+      "tok_s_capas": 9.724816934083261,
+      "m": 1,
+      "p_remoto": 0.0,
+      "tok_s_d5": 9.72481693408328,
+      "conviene": "D5"
+    },
+    {
+      "modelo": "Qwen3-30B-A3B",
+      "ram_util_gb": 123.0,
+      "rtt_ms": 20.0,
+      "nodos_capas": 1,
+      "tok_s_capas": 9.724816934083261,
+      "m": 1,
+      "p_remoto": 0.0,
+      "tok_s_d5": 9.72481693408328,
+      "conviene": "D5"
+    },
+    {
+      "modelo": "Qwen3-30B-A3B",
+      "ram_util_gb": 123.0,
+      "rtt_ms": 40.0,
+      "nodos_capas": 1,
+      "tok_s_capas": 9.724816934083261,
+      "m": 1,
+      "p_remoto": 0.0,
+      "tok_s_d5": 9.72481693408328,
+      "conviene": "D5"
+    },
+    {
+      "modelo": "GLM-4.5-Air",
+      "ram_util_gb": 11.0,
+      "rtt_ms": 6.0,
+      "nodos_capas": 8,
+      "tok_s_capas": 2.083427735059307,
+      "m": 9,
+      "p_remoto": 0.999999995499064,
+      "tok_s_d5": 1.3109426423035133,
+      "conviene": "capas"
+    },
+    {
+      "modelo": "GLM-4.5-Air",
+      "ram_util_gb": 11.0,
+      "rtt_ms": 20.0,
+      "nodos_capas": 8,
+      "tok_s_capas": 1.8480734359894941,
+      "m": 9,
+      "p_remoto": 0.999999995499064,
+      "tok_s_d5": 0.7108281055556466,
+      "conviene": "capas"
+    },
+    {
+      "modelo": "GLM-4.5-Air",
+      "ram_util_gb": 11.0,
+      "rtt_ms": 40.0,
+      "nodos_capas": 8,
+      "tok_s_capas": 1.591275753621928,
+      "m": 9,
+      "p_remoto": 0.999999995499064,
+      "tok_s_d5": 0.4297729743672494,
+      "conviene": "capas"
+    },
+    {
+      "modelo": "GLM-4.5-Air",
+      "ram_util_gb": 27.0,
+      "rtt_ms": 6.0,
+      "nodos_capas": 3,
+      "tok_s_capas": 2.219700926529601,
+      "m": 3,
+      "p_remoto": 0.9998985743554741,
+      "tok_s_d5": 1.2352315622100551,
+      "conviene": "capas"
+    },
+    {
+      "modelo": "GLM-4.5-Air",
+      "ram_util_gb": 27.0,
+      "rtt_ms": 20.0,
+      "nodos_capas": 3,
+      "tok_s_capas": 2.112093845937607,
+      "m": 3,
+      "p_remoto": 0.9998985743554741,
+      "tok_s_d5": 0.6879947384566695,
+      "conviene": "capas"
+    },
+    {
+      "modelo": "GLM-4.5-Air",
+      "ram_util_gb": 27.0,
+      "rtt_ms": 40.0,
+      "nodos_capas": 3,
+      "tok_s_capas": 1.9752956255546974,
+      "m": 3,
+      "p_remoto": 0.9998985743554741,
+      "tok_s_d5": 0.4213353828762174,
+      "conviene": "capas"
+    },
+    {
+      "modelo": "GLM-4.5-Air",
+      "ram_util_gb": 59.0,
+      "rtt_ms": 6.0,
+      "nodos_capas": 2,
+      "tok_s_capas": 2.2490875012215996,
+      "m": 2,
+      "p_remoto": 0.9969041357232079,
+      "tok_s_d5": 1.1856450694467042,
+      "conviene": "capas"
+    },
+    {
+      "modelo": "GLM-4.5-Air",
+      "ram_util_gb": 59.0,
+      "rtt_ms": 20.0,
+      "nodos_capas": 2,
+      "tok_s_capas": 2.1741056720150405,
+      "m": 2,
+      "p_remoto": 0.9969041357232079,
+      "tok_s_d5": 0.6732061950912626,
+      "conviene": "capas"
+    },
+    {
+      "modelo": "GLM-4.5-Air",
+      "ram_util_gb": 59.0,
+      "rtt_ms": 40.0,
+      "nodos_capas": 2,
+      "tok_s_capas": 2.0752672786287802,
+      "m": 2,
+      "p_remoto": 0.9969041357232079,
+      "tok_s_d5": 0.41621909288972553,
+      "conviene": "capas"
+    },
+    {
+      "modelo": "GLM-4.5-Air",
+      "ram_util_gb": 123.0,
+      "rtt_ms": 6.0,
+      "nodos_capas": 1,
+      "tok_s_capas": 2.310482848786134,
+      "m": 1,
+      "p_remoto": 0.0,
+      "tok_s_d5": 2.3104828487861324,
+      "conviene": "capas"
+    },
+    {
+      "modelo": "GLM-4.5-Air",
+      "ram_util_gb": 123.0,
+      "rtt_ms": 20.0,
+      "nodos_capas": 1,
+      "tok_s_capas": 2.310482848786134,
+      "m": 1,
+      "p_remoto": 0.0,
+      "tok_s_d5": 2.3104828487861324,
+      "conviene": "capas"
+    },
+    {
+      "modelo": "GLM-4.5-Air",
+      "ram_util_gb": 123.0,
+      "rtt_ms": 40.0,
+      "nodos_capas": 1,
+      "tok_s_capas": 2.310482848786134,
+      "m": 1,
+      "p_remoto": 0.0,
+      "tok_s_d5": 2.3104828487861324,
+      "conviene": "capas"
+    },
+    {
+      "modelo": "Qwen3-235B-A22B",
+      "ram_util_gb": 11.0,
+      "rtt_ms": 6.0,
+      "nodos_capas": 14,
+      "tok_s_capas": 1.23194432933681,
+      "m": 22,
+      "p_remoto": 1.0,
+      "tok_s_d5": 0.7530464769982703,
+      "conviene": "capas"
+    },
+    {
+      "modelo": "Qwen3-235B-A22B",
+      "ram_util_gb": 11.0,
+      "rtt_ms": 20.0,
+      "nodos_capas": 14,
+      "tok_s_capas": 1.0883882867846015,
+      "m": 22,
+      "p_remoto": 1.0,
+      "tok_s_d5": 0.37822351133110865,
+      "conviene": "capas"
+    },
+    {
+      "modelo": "Qwen3-235B-A22B",
+      "ram_util_gb": 11.0,
+      "rtt_ms": 40.0,
+      "nodos_capas": 14,
+      "tok_s_capas": 0.9330626447499815,
+      "m": 22,
+      "p_remoto": 1.0,
+      "tok_s_d5": 0.22104629109086832,
+      "conviene": "capas"
+    },
+    {
+      "modelo": "Qwen3-235B-A22B",
+      "ram_util_gb": 27.0,
+      "rtt_ms": 6.0,
+      "nodos_capas": 6,
+      "tok_s_capas": 1.3080395055617435,
+      "m": 7,
+      "p_remoto": 0.9999999471344619,
+      "tok_s_d5": 0.7274435333764567,
+      "conviene": "capas"
+    },
+    {
+      "modelo": "Qwen3-235B-A22B",
+      "ram_util_gb": 27.0,
+      "rtt_ms": 20.0,
+      "nodos_capas": 6,
+      "tok_s_capas": 1.2340859436336302,
+      "m": 7,
+      "p_remoto": 0.9999999471344619,
+      "tok_s_d5": 0.3716536662585803,
+      "conviene": "capas"
+    },
+    {
+      "modelo": "Qwen3-235B-A22B",
+      "ram_util_gb": 27.0,
+      "rtt_ms": 40.0,
+      "nodos_capas": 6,
+      "tok_s_capas": 1.14186001028123,
+      "m": 7,
+      "p_remoto": 0.9999999471344619,
+      "tok_s_d5": 0.21878597090204213,
+      "conviene": "capas"
+    },
+    {
+      "modelo": "Qwen3-235B-A22B",
+      "ram_util_gb": 59.0,
+      "rtt_ms": 6.0,
+      "nodos_capas": 3,
+      "tok_s_capas": 1.338972885097446,
+      "m": 3,
+      "p_remoto": 0.9998985743554741,
+      "tok_s_d5": 0.6821277814875183,
+      "conviene": "capas"
+    },
+    {
+      "modelo": "Qwen3-235B-A22B",
+      "ram_util_gb": 59.0,
+      "rtt_ms": 20.0,
+      "nodos_capas": 3,
+      "tok_s_capas": 1.299049205763047,
+      "m": 3,
+      "p_remoto": 0.9998985743554741,
+      "tok_s_d5": 0.3594707499851639,
+      "conviene": "capas"
+    },
+    {
+      "modelo": "Qwen3-235B-A22B",
+      "ram_util_gb": 59.0,
+      "rtt_ms": 40.0,
+      "nodos_capas": 3,
+      "tok_s_capas": 1.2459765752397496,
+      "m": 3,
+      "p_remoto": 0.9998985743554741,
+      "tok_s_d5": 0.21451508472591171,
+      "conviene": "capas"
+    },
+    {
+      "modelo": "Qwen3-235B-A22B",
+      "ram_util_gb": 123.0,
+      "rtt_ms": 6.0,
+      "nodos_capas": 2,
+      "tok_s_capas": 1.3496101079221603,
+      "m": 2,
+      "p_remoto": 0.9969041357232079,
+      "tok_s_d5": 0.6478696277014528,
+      "conviene": "capas"
+    },
+    {
+      "modelo": "Qwen3-235B-A22B",
+      "ram_util_gb": 123.0,
+      "rtt_ms": 20.0,
+      "nodos_capas": 2,
+      "tok_s_capas": 1.3222454864350681,
+      "m": 2,
+      "p_remoto": 0.9969041357232079,
+      "tok_s_d5": 0.3502079562887525,
+      "conviene": "capas"
+    },
+    {
+      "modelo": "Qwen3-235B-A22B",
+      "ram_util_gb": 123.0,
+      "rtt_ms": 40.0,
+      "nodos_capas": 2,
+      "tok_s_capas": 1.2850239492490556,
+      "m": 2,
+      "p_remoto": 0.9969041357232079,
+      "tok_s_d5": 0.21143320676234303,
+      "conviene": "capas"
+    },
+    {
+      "modelo": "DeepSeek-V3",
+      "ram_util_gb": 11.0,
+      "rtt_ms": 6.0,
+      "nodos_capas": 58,
+      "tok_s_capas": 0.590207395433951,
+      "m": 358,
+      "p_remoto": 1.0,
+      "tok_s_d5": 0.677992354737106,
+      "conviene": "D5"
+    },
+    {
+      "modelo": "DeepSeek-V3",
+      "ram_util_gb": 11.0,
+      "rtt_ms": 20.0,
+      "nodos_capas": 58,
+      "tok_s_capas": 0.467766589553282,
+      "m": 358,
+      "p_remoto": 1.0,
+      "tok_s_d5": 0.42937935758457674,
+      "conviene": "capas"
+    },
+    {
+      "modelo": "DeepSeek-V3",
+      "ram_util_gb": 11.0,
+      "rtt_ms": 40.0,
+      "nodos_capas": 58,
+      "tok_s_capas": 0.3608300377378447,
+      "m": 358,
+      "p_remoto": 1.0,
+      "tok_s_d5": 0.2817740471686787,
+      "conviene": "capas"
+    },
+    {
+      "modelo": "DeepSeek-V3",
+      "ram_util_gb": 27.0,
+      "rtt_ms": 6.0,
+      "nodos_capas": 20,
+      "tok_s_capas": 0.7166185934970012,
+      "m": 24,
+      "p_remoto": 0.9999999999995972,
+      "tok_s_d5": 0.665868492414725,
+      "conviene": "capas"
+    },
+    {
+      "modelo": "DeepSeek-V3",
+      "ram_util_gb": 27.0,
+      "rtt_ms": 20.0,
+      "nodos_capas": 20,
+      "tok_s_capas": 0.6458608912583353,
+      "m": 24,
+      "p_remoto": 0.9999999999995972,
+      "tok_s_d5": 0.4244846039366443,
+      "conviene": "capas"
+    },
+    {
+      "modelo": "DeepSeek-V3",
+      "ram_util_gb": 27.0,
+      "rtt_ms": 40.0,
+      "nodos_capas": 20,
+      "tok_s_capas": 0.5660209651044635,
+      "m": 24,
+      "p_remoto": 0.9999999999995972,
+      "tok_s_d5": 0.27965785188999825,
+      "conviene": "capas"
+    },
+    {
+      "modelo": "DeepSeek-V3",
+      "ram_util_gb": 59.0,
+      "rtt_ms": 6.0,
+      "nodos_capas": 10,
+      "tok_s_capas": 0.7594070223185814,
+      "m": 9,
+      "p_remoto": 0.9999999895227596,
+      "tok_s_d5": 0.6452558610137177,
+      "conviene": "capas"
+    },
+    {
+      "modelo": "DeepSeek-V3",
+      "ram_util_gb": 59.0,
+      "rtt_ms": 20.0,
+      "nodos_capas": 10,
+      "tok_s_capas": 0.7177318427676996,
+      "m": 9,
+      "p_remoto": 0.9999999895227596,
+      "tok_s_d5": 0.41601269154917375,
+      "conviene": "capas"
+    },
+    {
+      "modelo": "DeepSeek-V3",
+      "ram_util_gb": 59.0,
+      "rtt_ms": 40.0,
+      "nodos_capas": 10,
+      "tok_s_capas": 0.6655537761823113,
+      "m": 9,
+      "p_remoto": 0.9999999895227596,
+      "tok_s_d5": 0.2759554899486102,
+      "conviene": "capas"
+    },
+    {
+      "modelo": "DeepSeek-V3",
+      "ram_util_gb": 123.0,
+      "rtt_ms": 6.0,
+      "nodos_capas": 4,
+      "tok_s_capas": 0.7876278672699333,
+      "m": 4,
+      "p_remoto": 0.9999891956123547,
+      "tok_s_d5": 0.607637518031526,
+      "conviene": "capas"
+    },
+    {
+      "modelo": "DeepSeek-V3",
+      "ram_util_gb": 123.0,
+      "rtt_ms": 20.0,
+      "nodos_capas": 4,
+      "tok_s_capas": 0.7690942871552603,
+      "m": 4,
+      "p_remoto": 0.9999891956123547,
+      "tok_s_d5": 0.40004660197718866,
+      "conviene": "capas"
+    },
+    {
+      "modelo": "DeepSeek-V3",
+      "ram_util_gb": 123.0,
+      "rtt_ms": 40.0,
+      "nodos_capas": 4,
+      "tok_s_capas": 0.7440815765942571,
+      "m": 4,
+      "p_remoto": 0.9999891956123547,
+      "tok_s_d5": 0.2688392035707072,
+      "conviene": "capas"
+    }
+  ],
+  "pedidos": [
+    {
+      "modelo": "Qwen3-30B-A3B",
+      "n": 5,
+      "pedidos": 1,
+      "modo": "intercalado",
+      "tok_s_total": 4.613107863055687,
+      "ms_token_p50": 216.70749612527166,
+      "ms_token_p95": 218.33405676004708,
+      "kv_por_pedido_bytes": 42074112.0,
+      "caben": 477,
+      "entra": true
+    },
+    {
+      "modelo": "Qwen3-30B-A3B",
+      "n": 5,
+      "pedidos": 1,
+      "modo": "lote",
+      "tok_s_total": 4.613107863055687,
+      "ms_token_p50": 216.70749612527166,
+      "ms_token_p95": 218.33405676004708,
+      "kv_por_pedido_bytes": 42074112.0,
+      "caben": 477,
+      "entra": true
+    },
+    {
+      "modelo": "Qwen3-30B-A3B",
+      "n": 5,
+      "pedidos": 2,
+      "modo": "intercalado",
+      "tok_s_total": 9.226215726111374,
+      "ms_token_p50": 216.70749612527166,
+      "ms_token_p95": 218.33405676004708,
+      "kv_por_pedido_bytes": 42074112.0,
+      "caben": 477,
+      "entra": true
+    },
+    {
+      "modelo": "Qwen3-30B-A3B",
+      "n": 5,
+      "pedidos": 2,
+      "modo": "lote",
+      "tok_s_total": 7.339465477726889,
+      "ms_token_p50": 272.43330414647716,
+      "ms_token_p95": 274.0598647812527,
+      "kv_por_pedido_bytes": 42074112.0,
+      "caben": 477,
+      "entra": true
+    },
+    {
+      "modelo": "Qwen3-30B-A3B",
+      "n": 5,
+      "pedidos": 4,
+      "modo": "intercalado",
+      "tok_s_total": 18.452431452222747,
+      "ms_token_p50": 216.70749612527166,
+      "ms_token_p95": 218.33405676004708,
+      "kv_por_pedido_bytes": 42074112.0,
+      "caben": 477,
+      "entra": true
+    },
+    {
+      "modelo": "Qwen3-30B-A3B",
+      "n": 5,
+      "pedidos": 4,
+      "modo": "lote",
+      "tok_s_total": 11.126002928046155,
+      "ms_token_p50": 359.45204677145045,
+      "ms_token_p95": 361.0786074062258,
+      "kv_por_pedido_bytes": 42074112.0,
+      "caben": 477,
+      "entra": true
+    },
+    {
+      "modelo": "Qwen3-30B-A3B",
+      "n": 5,
+      "pedidos": 8,
+      "modo": "intercalado",
+      "tok_s_total": 21.994905744681347,
+      "ms_token_p50": 363.7205857058289,
+      "ms_token_p95": 363.7205857058289,
+      "kv_por_pedido_bytes": 42074112.0,
+      "caben": 477,
+      "entra": true
+    },
+    {
+      "modelo": "Qwen3-30B-A3B",
+      "n": 5,
+      "pedidos": 8,
+      "modo": "lote",
+      "tok_s_total": 13.824205649570985,
+      "ms_token_p50": 578.6289907140384,
+      "ms_token_p95": 580.255551348814,
+      "kv_por_pedido_bytes": 42074112.0,
+      "caben": 477,
+      "entra": true
+    },
+    {
+      "modelo": "GLM-4.5-Air",
+      "n": 15,
+      "pedidos": 1,
+      "modo": "intercalado",
+      "tok_s_total": 1.007285331722771,
+      "ms_token_p50": 992.7751996850914,
+      "ms_token_p95": 995.2262555426934,
+      "kv_por_pedido_bytes": 80642048.0,
+      "caben": 357,
+      "entra": true
+    },
+    {
+      "modelo": "GLM-4.5-Air",
+      "n": 15,
+      "pedidos": 1,
+      "modo": "lote",
+      "tok_s_total": 1.007285331722771,
+      "ms_token_p50": 992.7751996850914,
+      "ms_token_p95": 995.2262555426934,
+      "kv_por_pedido_bytes": 80642048.0,
+      "caben": 357,
+      "entra": true
+    },
+    {
+      "modelo": "GLM-4.5-Air",
+      "n": 15,
+      "pedidos": 2,
+      "modo": "intercalado",
+      "tok_s_total": 2.014570663445542,
+      "ms_token_p50": 992.7751996850914,
+      "ms_token_p95": 995.2262555426934,
+      "kv_por_pedido_bytes": 80642048.0,
+      "caben": 357,
+      "entra": true
+    },
+    {
+      "modelo": "GLM-4.5-Air",
+      "n": 15,
+      "pedidos": 2,
+      "modo": "lote",
+      "tok_s_total": 1.5606089771259255,
+      "ms_token_p50": 1281.5588422766243,
+      "ms_token_p95": 1284.0098981342262,
+      "kv_por_pedido_bytes": 80642048.0,
+      "caben": 357,
+      "entra": true
+    },
+    {
+      "modelo": "GLM-4.5-Air",
+      "n": 15,
+      "pedidos": 4,
+      "modo": "intercalado",
+      "tok_s_total": 4.029141326891084,
+      "ms_token_p50": 992.7751996850914,
+      "ms_token_p95": 995.2262555426934,
+      "kv_por_pedido_bytes": 80642048.0,
+      "caben": 357,
+      "entra": true
+    },
+    {
+      "modelo": "GLM-4.5-Air",
+      "n": 15,
+      "pedidos": 4,
+      "modo": "lote",
+      "tok_s_total": 2.305256748935732,
+      "ms_token_p50": 1735.1724805853023,
+      "ms_token_p95": 1737.6235364429062,
+      "kv_por_pedido_bytes": 80642048.0,
+      "caben": 357,
+      "entra": true
+    },
+    {
+      "modelo": "GLM-4.5-Air",
+      "n": 15,
+      "pedidos": 8,
+      "modo": "intercalado",
+      "tok_s_total": 8.058282653782168,
+      "ms_token_p50": 992.7751996850914,
+      "ms_token_p95": 995.2262555426934,
+      "kv_por_pedido_bytes": 80642048.0,
+      "caben": 357,
+      "entra": true
+    },
+    {
+      "modelo": "GLM-4.5-Air",
+      "n": 15,
+      "pedidos": 8,
+      "modo": "lote",
+      "tok_s_total": 2.786102336470141,
+      "ms_token_p50": 2871.4027249377386,
+      "ms_token_p95": 2873.853780795339,
+      "kv_por_pedido_bytes": 80642048.0,
+      "caben": 357,
+      "entra": true
+    },
+    {
+      "modelo": "Qwen3-235B-A22B",
+      "n": 32,
+      "pedidos": 1,
+      "modo": "intercalado",
+      "tok_s_total": 0.5469370923223468,
+      "ms_token_p50": 1828.3943252811257,
+      "ms_token_p95": 1832.1635193828754,
+      "kv_por_pedido_bytes": 82395136.0,
+      "caben": 537,
+      "entra": true
+    },
+    {
+      "modelo": "Qwen3-235B-A22B",
+      "n": 32,
+      "pedidos": 1,
+      "modo": "lote",
+      "tok_s_total": 0.5469370923223468,
+      "ms_token_p50": 1828.3943252811257,
+      "ms_token_p95": 1832.1635193828754,
+      "kv_por_pedido_bytes": 82395136.0,
+      "caben": 537,
+      "entra": true
+    },
+    {
+      "modelo": "Qwen3-235B-A22B",
+      "n": 32,
+      "pedidos": 2,
+      "modo": "intercalado",
+      "tok_s_total": 1.0938741846446935,
+      "ms_token_p50": 1828.3943252811257,
+      "ms_token_p95": 1832.1635193828754,
+      "kv_por_pedido_bytes": 82395136.0,
+      "caben": 537,
+      "entra": true
+    },
+    {
+      "modelo": "Qwen3-235B-A22B",
+      "n": 32,
+      "pedidos": 2,
+      "modo": "lote",
+      "tok_s_total": 0.8494027924108039,
+      "ms_token_p50": 2354.625998187162,
+      "ms_token_p95": 2358.395192288913,
+      "kv_por_pedido_bytes": 82395136.0,
+      "caben": 537,
+      "entra": true
+    },
+    {
+      "modelo": "Qwen3-235B-A22B",
+      "n": 32,
+      "pedidos": 4,
+      "modo": "intercalado",
+      "tok_s_total": 2.187748369289387,
+      "ms_token_p50": 1828.3943252811257,
+      "ms_token_p95": 1832.1635193828754,
+      "kv_por_pedido_bytes": 82395136.0,
+      "caben": 537,
+      "entra": true
+    },
+    {
+      "modelo": "Qwen3-235B-A22B",
+      "n": 32,
+      "pedidos": 4,
+      "modo": "lote",
+      "tok_s_total": 1.2555077769999923,
+      "ms_token_p50": 3185.992435248717,
+      "ms_token_p95": 3189.761629350467,
+      "kv_por_pedido_bytes": 82395136.0,
+      "caben": 537,
+      "entra": true
+    },
+    {
+      "modelo": "Qwen3-235B-A22B",
+      "n": 32,
+      "pedidos": 8,
+      "modo": "intercalado",
+      "tok_s_total": 4.375496738578774,
+      "ms_token_p50": 1828.3943252811257,
+      "ms_token_p95": 1832.1635193828754,
+      "kv_por_pedido_bytes": 82395136.0,
+      "caben": 537,
+      "entra": true
+    },
+    {
+      "modelo": "Qwen3-235B-A22B",
+      "n": 32,
+      "pedidos": 8,
+      "modo": "lote",
+      "tok_s_total": 1.5217316005646655,
+      "ms_token_p50": 5257.199360258206,
+      "ms_token_p95": 5260.968554359955,
+      "kv_por_pedido_bytes": 82395136.0,
+      "caben": 537,
+      "entra": true
+    },
+    {
+      "modelo": "DeepSeek-V3",
+      "n": 5,
+      "pedidos": 1,
+      "modo": "intercalado",
+      "tok_s_total": 0.0,
+      "ms_token_p50": 0.0,
+      "ms_token_p95": 0.0,
+      "kv_por_pedido_bytes": 30076416.0,
+      "caben": 0,
+      "entra": false
+    },
+    {
+      "modelo": "DeepSeek-V3",
+      "n": 5,
+      "pedidos": 1,
+      "modo": "lote",
+      "tok_s_total": 0.0,
+      "ms_token_p50": 0.0,
+      "ms_token_p95": 0.0,
+      "kv_por_pedido_bytes": 30076416.0,
+      "caben": 0,
+      "entra": false
+    },
+    {
+      "modelo": "DeepSeek-V3",
+      "n": 5,
+      "pedidos": 2,
+      "modo": "intercalado",
+      "tok_s_total": 0.0,
+      "ms_token_p50": 0.0,
+      "ms_token_p95": 0.0,
+      "kv_por_pedido_bytes": 30076416.0,
+      "caben": 0,
+      "entra": false
+    },
+    {
+      "modelo": "DeepSeek-V3",
+      "n": 5,
+      "pedidos": 2,
+      "modo": "lote",
+      "tok_s_total": 0.0,
+      "ms_token_p50": 0.0,
+      "ms_token_p95": 0.0,
+      "kv_por_pedido_bytes": 30076416.0,
+      "caben": 0,
+      "entra": false
+    },
+    {
+      "modelo": "DeepSeek-V3",
+      "n": 5,
+      "pedidos": 4,
+      "modo": "intercalado",
+      "tok_s_total": 0.0,
+      "ms_token_p50": 0.0,
+      "ms_token_p95": 0.0,
+      "kv_por_pedido_bytes": 30076416.0,
+      "caben": 0,
+      "entra": false
+    },
+    {
+      "modelo": "DeepSeek-V3",
+      "n": 5,
+      "pedidos": 4,
+      "modo": "lote",
+      "tok_s_total": 0.0,
+      "ms_token_p50": 0.0,
+      "ms_token_p95": 0.0,
+      "kv_por_pedido_bytes": 30076416.0,
+      "caben": 0,
+      "entra": false
+    },
+    {
+      "modelo": "DeepSeek-V3",
+      "n": 5,
+      "pedidos": 8,
+      "modo": "intercalado",
+      "tok_s_total": 0.0,
+      "ms_token_p50": 0.0,
+      "ms_token_p95": 0.0,
+      "kv_por_pedido_bytes": 30076416.0,
+      "caben": 0,
+      "entra": false
+    },
+    {
+      "modelo": "DeepSeek-V3",
+      "n": 5,
+      "pedidos": 8,
+      "modo": "lote",
+      "tok_s_total": 0.0,
+      "ms_token_p50": 0.0,
+      "ms_token_p95": 0.0,
+      "kv_por_pedido_bytes": 30076416.0,
+      "caben": 0,
+      "entra": false
+    }
+  ],
+  "supuestos": [
+    "HECHO (T0.7/T0.4): tg128 y pp512 de la principal y de MELINA con OLMoE; cada nodo se ajusta con ese unico dato (BW y FLOPS efectivos).",
+    "SUPUESTO: nodo chico de 8 GB con el BW y los FLOPS de MELINA x `chico_vs_melina`; no se midio.",
+    "SUPUESTO: RAM util = total x fraccion (16 GB -> 11); MELINA con 16 GB no esta en ningun archivo de medicion.",
+    "SUPUESTO: Q4_K_M = parametros x bits/peso del GGUF de OLMoE (mismo bits/peso en todos los tensores).",
+    "SUPUESTO: a = 0 (sin latencia fija por token); el BW efectivo absorbe todo.",
+    "SUPUESTO: N saltos de RTT/2 por token en el anillo; los saltos suman hidden x 4 bytes / ancho de banda (f32).",
+    "SUPUESTO: dispersion del RTT = p95/mediana del ping en caliente con el Wi-Fi en maximo (T0.7), aplicada igual a 6, 20 y 40 ms (20 y 40 ms de ciudad no se midieron).",
+    "SUPUESTO: reparto de capas proporcional a la RAM util; el anillo de la mezcla principal + MELINA + chicos.",
+    "SUPUESTO: prefill del anillo sin pipeline; el prompt entero pasa por cada nodo y cada salto.",
+    "APROXIMACION: atencion MLA de DeepSeek-V3 con los parametros de sus matrices; KV de MLA = cache comprimida (kv_lora + rope) x 2 bytes.",
+    "SUPUESTO: P(remoto) de los modelos que no son OLMoE por hipergeometrica; con la cabeza guardando E/m expertos.",
+    "SUPUESTO: el computo de expertos de D5 es optimista (reparto ideal de carga entre los m nodos).",
+    "SUPUESTO: varios pedidos: el cociente t_lote(k)/t_lote(1) medido en la principal con OLMoE se aplica a todos los modelos; el intercalado usa el periodo max(latencia, k x etapa mas lenta).",
+    "NO MEDIDO: la calidad de la salida al saltear expertos remotos de poco peso.",
+    "Los pedidos de la tabla suponen el mismo RTT y ancho de banda en todos los saltos."
+  ]
+}

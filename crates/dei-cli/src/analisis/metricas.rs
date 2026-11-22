@@ -111,10 +111,33 @@ pub struct PesosCapa {
     pub top4: f64,
 }
 
+/// Distribucion (sobre todos los pares token-capa) de la parte del total, renormalizado solo
+/// para el analisis, que se llevan los expertos en ciertas posiciones del top-k.
+#[derive(Serialize, Debug, Clone, Copy, PartialEq)]
+pub struct DistribucionParte {
+    pub media: f64,
+    pub p50: f64,
+    pub p95: f64,
+    pub maximo: f64,
+    /// Fraccion de los pares con parte menor que 2 %, 5 % y 10 %.
+    pub bajo_2pct: f64,
+    pub bajo_5pct: f64,
+    pub bajo_10pct: f64,
+}
+
+/// Fragilidad (T0.8b): cuanto pesan los ultimos expertos del top-k (solo si `k >= 8`).
+#[derive(Serialize, Debug, Clone, Copy, PartialEq)]
+pub struct Cola {
+    pub septimo: DistribucionParte,
+    pub octavo: DistribucionParte,
+    pub septimo_y_octavo: DistribucionParte,
+}
+
 #[derive(Serialize, Debug)]
 pub struct Pesos {
     pub total: PesosCapa,
     pub capas: Vec<PesosCapa>,
+    pub cola: Option<Cola>,
 }
 
 #[derive(Serialize, Debug)]
@@ -627,10 +650,58 @@ fn pesos_capa(t: &Trazas, fase: Fase, capa: usize) -> PesosCapa {
     }
 }
 
+fn distribucion(mut v: Vec<f64>) -> DistribucionParte {
+    v.sort_by(f64::total_cmp);
+    let n = v.len().max(1);
+    let q = |p: f64| {
+        v.get(((p * (n - 1) as f64).round()) as usize)
+            .copied()
+            .unwrap_or(0.0)
+    };
+    let bajo = |u: f64| v.iter().filter(|x| **x < u).count() as f64 / n as f64;
+    DistribucionParte {
+        media: media(v.iter().copied()),
+        p50: q(0.5),
+        p95: q(0.95),
+        maximo: v.last().copied().unwrap_or(0.0),
+        bajo_2pct: bajo(0.02),
+        bajo_5pct: bajo(0.05),
+        bajo_10pct: bajo(0.10),
+    }
+}
+
+/// Parte del 7.o y el 8.o del top-k (ordenado por peso) en cada par token-capa.
+fn cola(t: &Trazas, fase: Fase) -> Option<Cola> {
+    if t.k < 8 {
+        return None;
+    }
+    let (mut s7, mut s8, mut s78) = (Vec::new(), Vec::new(), Vec::new());
+    for pr in &t.prompts {
+        for paso in &pr.pasos[rango(pr, fase)] {
+            for capa in 0..t.capas {
+                let mut w: Vec<f64> = paso.pesos[capa].iter().map(|&x| f64::from(x)).collect();
+                w.sort_by(|a, b| b.total_cmp(a));
+                let suma: f64 = w.iter().sum();
+                if suma > 0.0 {
+                    s7.push(w[6] / suma);
+                    s8.push(w[7] / suma);
+                    s78.push((w[6] + w[7]) / suma);
+                }
+            }
+        }
+    }
+    (!s78.is_empty()).then(|| Cola {
+        septimo: distribucion(s7),
+        octavo: distribucion(s8),
+        septimo_y_octavo: distribucion(s78),
+    })
+}
+
 fn pesos(t: &Trazas, fase: Fase) -> Pesos {
     let capas: Vec<PesosCapa> = (0..t.capas).map(|c| pesos_capa(t, fase, c)).collect();
     let m = |f: fn(&PesosCapa) -> f64| media(capas.iter().map(f));
     Pesos {
+        cola: cola(t, fase),
         total: PesosCapa {
             suma_media: m(|c| c.suma_media),
             top1: m(|c| c.top1),
