@@ -32,6 +32,7 @@ foreach ($fa in $archivos) {
     # Mismos conteos separados por fase: prompt (contexto identico por construccion) y generado.
     $cnt = @{ prompt = @(0, 0, 0); generado = @(0, 0, 0) }   # pares, conjunto distinto, solo orden distinto
     $sumaDifPeso = 0.0; $maxDifPeso = 0.0; $nPesos = 0
+    $pesoFase = @{ prompt = @(0.0, 0.0, 0, 0); generado = @(0.0, 0.0, 0, 0) }   # maximo, suma, comparados, exactamente iguales
     $divergio = $false   # tras el primer token generado distinto, el contexto cambia: ya no se compara el ruteo
 
     for ($i = 0; $i -lt $n; $i++) {
@@ -63,6 +64,8 @@ foreach ($fa in $archivos) {
                 if ($pb.ContainsKey($id)) {
                     $d = [Math]::Abs($pa[$id] - $pb[$id]); $sumaDifPeso += $d; $nPesos++
                     if ($d -gt $maxDifPeso) { $maxDifPeso = $d }
+                    $pf = $pesoFase[$x.fase]; if ($d -gt $pf[0]) { $pf[0] = $d }; $pf[1] += $d; $pf[2]++
+                    if ($d -eq 0) { $pf[3]++ }
                 }
             }
         }
@@ -83,6 +86,8 @@ foreach ($fa in $archivos) {
         primer_par_ruteo_distinto_capa = $rutCapa
         prompt_pares = $cnt['prompt'][0]; prompt_conjunto_distinto = $cnt['prompt'][1]; prompt_solo_orden_distinto = $cnt['prompt'][2]
         generado_pares = $cnt['generado'][0]; generado_conjunto_distinto = $cnt['generado'][1]; generado_solo_orden_distinto = $cnt['generado'][2]
+        prompt_pesos_comparados = $pesoFase['prompt'][2]; prompt_pesos_iguales = $pesoFase['prompt'][3]; prompt_peso_dif_abs_max = [Math]::Round($pesoFase['prompt'][0], 8)
+        generado_pesos_comparados = $pesoFase['generado'][2]; generado_pesos_iguales = $pesoFase['generado'][3]; generado_peso_dif_abs_max = [Math]::Round($pesoFase['generado'][0], 8)
         peso_dif_abs_max = [Math]::Round($maxDifPeso, 6)
         peso_dif_abs_media = $(if ($nPesos) { [Math]::Round($sumaDifPeso / $nPesos, 6) } else { $null })
     }
