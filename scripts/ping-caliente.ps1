@@ -24,7 +24,7 @@ $n = $o.Count
 $mediana = if ($n % 2) { $o[($n - 1) / 2] } else { ($o[$n / 2 - 1] + $o[$n / 2]) / 2 }
 $est = [pscustomobject]@{
     destino = $Destino; modo = 'caliente'; enviados = $Cantidad; respuestas = $n; perdidos = $Cantidad - $n
-    min_ms = $o[0]; mediana_ms = $mediana; p95_ms = $o[[Math]::Ceiling(0.95 * $n) - 1]; max_ms = $o[$n - 1]
+    min_ms = $o[0]; mediana_ms = $mediana; p95_ms = $o[[int][Math]::Round(0.95 * ($n - 1), [MidpointRounding]::AwayFromZero)]; max_ms = $o[$n - 1]
     media_ms = [Math]::Round(($t | Measure-Object -Average).Average, 2)
     pct_mayor_50ms = [Math]::Round(100.0 * @($t | Where-Object { $_ -gt 50 }).Count / $n, 1)
     estados = $estados

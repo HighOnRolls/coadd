@@ -39,7 +39,7 @@ function Estadisticas-Ping([string[]]$lineas, [int]$enviados) {
     $o = $t | Sort-Object
     $n = $o.Count
     $mediana = if ($n % 2) { $o[($n - 1) / 2] } else { ($o[$n / 2 - 1] + $o[$n / 2]) / 2 }
-    $p95 = $o[[Math]::Ceiling(0.95 * $n) - 1]
+    $p95 = $o[[int][Math]::Round(0.95 * ($n - 1), [MidpointRounding]::AwayFromZero)]
     [pscustomobject]@{
         enviados = $enviados; respuestas = $n; perdidos = $enviados - $n
         min_ms = $o[0]; mediana_ms = $mediana; p95_ms = $p95; max_ms = $o[$n - 1]
