@@ -60,6 +60,17 @@ if ($Limpiar) {
     powercfg /change standby-timeout-ac $minutos
     if ($null -ne $e.wifi_ahorro_ac) { Poner-Wifi $e.wifi_ahorro_ac }
     net use "$Origen" /delete 2>$null | Out-Null
+    # La cache de tensores de rpc-server (-c) queda fuera de $Destino, en el perfil del usuario que lo corrio.
+    $cache = Join-Path $env:LOCALAPPDATA 'llama.cpp\rpc'
+    if (Test-Path $cache) {
+        $bytes = (Get-ChildItem $cache -Recurse -File -ErrorAction SilentlyContinue | Measure-Object Length -Sum).Sum
+        "Cache de rpc-server: $cache = $([Math]::Round($bytes / 1MB, 1)) MB; se borra"
+        Remove-Item $cache -Recurse -Force
+        $padre = Split-Path $cache -Parent
+        if (-not (Get-ChildItem $padre -Force -ErrorAction SilentlyContinue)) { Remove-Item $padre -Force; "Carpeta vacia borrada: $padre" }
+    } else {
+        "Cache de rpc-server: no existe $cache (si corriste el nodo con otro usuario, revisa su perfil)"
+    }
     if ($BorrarCarpeta) { Set-Location C:\; Remove-Item $Destino -Recurse -Force -ErrorAction SilentlyContinue }
     'Limpieza hecha:'
     "  rpc-server en ejecucion: $(@(Get-Process ggml-rpc-server -ErrorAction SilentlyContinue).Count)"
@@ -79,15 +90,24 @@ if ($BenchLocal) {
         param($a)
         while ($true) {
             $os = Get-CimInstance Win32_OperatingSystem
-            "$((Get-Date).ToString('o')),$([Math]::Round(($os.TotalVisibleMemorySize - $os.FreePhysicalMemory) / 1024, 1))" | Add-Content -Path $a
+            # Tercera columna: paginas/s (Win32_PerfFormattedData no depende del idioma del sistema).
+            $pag = (Get-CimInstance Win32_PerfFormattedData_PerfOS_Memory).PagesPersec
+            "$((Get-Date).ToString('o')),$([Math]::Round(($os.TotalVisibleMemorySize - $os.FreePhysicalMemory) / 1024, 1)),$pag" | Add-Content -Path $a
             Start-Sleep -Seconds 1
         }
     }
     Start-Sleep -Seconds 2
+    $libreAntes = [Math]::Round((Get-CimInstance Win32_OperatingSystem).FreePhysicalMemory / 1024, 1)
+    "RAM libre antes de D: $libreAntes MB"
     $bench = Join-Path $Destino 'bin\llama-bench.exe'
     "Config D: $bench -m $Modelo -t $Hilos -p 512 -n 128 -r $Repeticiones -o json -ngl 0"
     cmd /c "`"$bench`" -m `"$Modelo`" -t $Hilos -p 512 -n 128 -r $Repeticiones -o json -ngl 0 > `"$json`" 2> `"$Destino\D.log`""
+    $libreDespues = [Math]::Round((Get-CimInstance Win32_OperatingSystem).FreePhysicalMemory / 1024, 1)
     Stop-Job $muestreo; Remove-Job $muestreo -Force
+    $m = Import-Csv $ramD -Header t,usado_mb,paginas_s
+    "RAM libre despues de D: $libreDespues MB"
+    "RAM usada: min $(($m.usado_mb | % {[double]$_} | Measure-Object -Minimum).Minimum) MB, max $(($m.usado_mb | % {[double]$_} | Measure-Object -Maximum).Maximum) MB"
+    "Paginas/s durante D: max $(($m.paginas_s | % {[double]$_} | Measure-Object -Maximum).Maximum), media $([Math]::Round(($m.paginas_s | % {[double]$_} | Measure-Object -Average).Average, 1))"
     foreach ($f in Get-Content $json -Raw | ConvertFrom-Json) { "n_prompt=$($f.n_prompt) n_gen=$($f.n_gen) avg_ts=$($f.avg_ts) stddev=$($f.stddev_ts)" }
     "Resultado en $json y RAM en $ramD"
     return
