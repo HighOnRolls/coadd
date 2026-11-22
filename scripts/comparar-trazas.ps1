@@ -29,6 +29,8 @@ foreach ($fa in $archivos) {
     $primerTokenPrompt = $null; $difTokPrompt = 0; $nPrompt = 0
     $primerTokenGen = $null; $nGen = 0
     $pares = 0; $difConjunto = 0; $difSoloOrden = 0; $primeraRuteo = $null
+    # Mismos conteos separados por fase: prompt (contexto identico por construccion) y generado.
+    $cnt = @{ prompt = @(0, 0, 0); generado = @(0, 0, 0) }   # pares, conjunto distinto, solo orden distinto
     $sumaDifPeso = 0.0; $maxDifPeso = 0.0; $nPesos = 0
     $divergio = $false   # tras el primer token generado distinto, el contexto cambia: ya no se compara el ruteo
 
@@ -47,12 +49,12 @@ foreach ($fa in $archivos) {
         # el siguiente ya no, si este token difiere.
         for ($c = 0; $c -lt $x.expertos.Count; $c++) {
             $ea = @($x.expertos[$c]); $eb = @($y.expertos[$c])
-            $pares++
+            $pares++; $cnt[$x.fase][0]++
             $sa = ($ea | Sort-Object) -join ','; $sb = ($eb | Sort-Object) -join ','
             if ($sa -ne $sb) {
-                $difConjunto++
+                $difConjunto++; $cnt[$x.fase][1]++
                 if ($null -eq $primeraRuteo) { $primeraRuteo = "$($x.fase) pos $($x.pos) capa $c" }
-            } elseif (($ea -join ',') -ne ($eb -join ',')) { $difSoloOrden++ }
+            } elseif (($ea -join ',') -ne ($eb -join ',')) { $difSoloOrden++; $cnt[$x.fase][2]++ }
             # pesos por id de experto, solo los comunes
             $pa = @{}; $pb = @{}
             for ($k = 0; $k -lt $ea.Count; $k++) { $pa[[string]$ea[$k]] = [double]$x.pesos[$c][$k] }
@@ -74,6 +76,8 @@ foreach ($fa in $archivos) {
         primer_generado_distinto_idx = $(if ($null -ne $primerTokenGen) { $primerTokenGen - $nPrompt } else { $null })
         pares_token_capa_comparados = $pares; pares_con_conjunto_distinto = $difConjunto; pares_con_solo_orden_distinto = $difSoloOrden
         primer_ruteo_distinto = $primeraRuteo
+        prompt_pares = $cnt['prompt'][0]; prompt_conjunto_distinto = $cnt['prompt'][1]; prompt_solo_orden_distinto = $cnt['prompt'][2]
+        generado_pares = $cnt['generado'][0]; generado_conjunto_distinto = $cnt['generado'][1]; generado_solo_orden_distinto = $cnt['generado'][2]
         peso_dif_abs_max = [Math]::Round($maxDifPeso, 6)
         peso_dif_abs_media = $(if ($nPesos) { [Math]::Round($sumaDifPeso / $nPesos, 6) } else { $null })
     }
@@ -85,6 +89,10 @@ $resultado | Select-Object prompt,
     @{ n = 'pares'; e = { $_.pares_token_capa_comparados } },
     @{ n = 'difConjunto'; e = { $_.pares_con_conjunto_distinto } },
     @{ n = 'difOrden'; e = { $_.pares_con_solo_orden_distinto } },
+    @{ n = 'promptConj'; e = { $_.prompt_conjunto_distinto } },
+    @{ n = 'promptOrd'; e = { $_.prompt_solo_orden_distinto } },
+    @{ n = 'genConj'; e = { $_.generado_conjunto_distinto } },
+    @{ n = 'genOrd'; e = { $_.generado_solo_orden_distinto } },
     @{ n = '1erRuteoDist'; e = { $_.primer_ruteo_distinto } },
     @{ n = 'pesoMax'; e = { $_.peso_dif_abs_max } } | Format-Table -AutoSize | Out-String -Width 200 | Write-Host
 if ($Salida) {
