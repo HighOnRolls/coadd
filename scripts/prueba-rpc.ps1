@@ -20,6 +20,8 @@ param(
     [string[]]$Configs = @('A', 'B', 'C'),
     [string]$Condicion = 'actual',
     [switch]$SoloPing,
+    [switch]$SoloGreedy,
+    [int]$RepeticionesGreedy = 2,
     [string]$EstadisticasDe
 )
 $ErrorActionPreference = 'Stop'
@@ -51,6 +53,32 @@ if ($EstadisticasDe) {
     $enviados = 100
     if (($lineas -join "`n") -match '(?i)(?:enviados|sent)\s*=\s*(\d+)') { $enviados = [int]$Matches[1] }
     Estadisticas-Ping $lineas $enviados | ConvertTo-Json
+    return
+}
+
+# --- Generacion greedy en B, repetida, contra la referencia (llama-completion, 64 tokens como la referencia)
+if ($SoloGreedy) {
+    $ref = Get-Content (Join-Path $PSScriptRoot '..\docs\benchmarks\referencia-greedy.json') -Raw -Encoding UTF8 | ConvertFrom-Json
+    $prompt = Join-Path $Salida 'prompt-ref.txt'
+    [IO.File]::WriteAllText($prompt, $ref.prompt, (New-Object Text.ASCIIEncoding))
+    $textos = @()
+    foreach ($k in 1..$RepeticionesGreedy) {
+        $sal = Join-Path $Salida "gen-B-$k.txt"
+        cmd /c "`"$Bin\llama-completion.exe`" -m `"$Modelo`" -t $Hilos -n $($ref.max_tokens) --temp 0 --top-k 1 -no-cnv -f `"$prompt`" --rpc $($Remota):$Puerto -ngl $CapasRemotasB --no-display-prompt > `"$sal`" 2> `"$Salida\gen-B-$k.log`""
+        if ($LASTEXITCODE -ne 0) { throw "llama-completion salio con codigo $LASTEXITCODE" }
+        $textos += [IO.File]::ReadAllText($sal, [Text.Encoding]::UTF8).Replace("`r`n", "`n")
+    }
+    function Primer-Distinto([string]$a, [string]$b) {
+        $i = 0; $m = [Math]::Min($a.Length, $b.Length)
+        while ($i -lt $m -and $a[$i] -eq $b[$i]) { $i++ }
+        if ($i -eq $m -and $a.Length -eq $b.Length) { return -1 } else { return $i }
+    }
+    $r = $ref.texto.Replace("`r`n", "`n")
+    "Corridas identicas entre si: $(@($textos | Select-Object -Unique).Count -eq 1)"
+    foreach ($k in 1..$textos.Count) {
+        $d = Primer-Distinto $textos[$k - 1].Substring(0, [Math]::Min($r.Length, $textos[$k - 1].Length)) $r
+        "Corrida $($k): primer caracter distinto de la referencia = $d (-1 = ninguno)"
+    }
     return
 }
 

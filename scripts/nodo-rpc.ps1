@@ -13,7 +13,11 @@ param(
     # Modo de ahorro de energia del Wi-Fi (solo corriente alterna): maximo | original | nada
     [ValidateSet('nada', 'maximo', 'original')][string]$Wifi = 'nada',
     [switch]$Limpiar,
-    [switch]$BorrarCarpeta
+    [switch]$BorrarCarpeta,
+    # Config D: llama-bench local en esta PC, con el modelo copiado en $Destino y rpc-server apagado.
+    [switch]$BenchLocal,
+    [string]$Modelo = 'C:\dei-nodo\OLMoE-1B-7B-0924-Q4_K_M.gguf',
+    [int]$Repeticiones = 5
 )
 $ErrorActionPreference = 'Stop'
 
@@ -62,6 +66,30 @@ if ($Limpiar) {
     "  reglas DEI-*: $(@(Get-NetFirewallRule -Name 'DEI-*' -ErrorAction SilentlyContinue).Count)"
     "  suspension en corriente: $(Leer-Ac SUB_SLEEP STANDBYIDLE) s (se esperaba $($minutos * 60))"
     "  ahorro Wi-Fi en corriente: $(Leer-Ac $subWifi $ajusteWifi)"
+    return
+}
+
+if ($BenchLocal) {
+    if (@(Get-Process ggml-rpc-server -ErrorAction SilentlyContinue).Count -gt 0) { throw 'Apaga rpc-server (Ctrl+C en su ventana) antes de medir D.' }
+    if (-not (Test-Path $Modelo)) { throw "Falta el modelo copiado en $Modelo (no se lee de la carpeta compartida)." }
+    $json = Join-Path $Destino 'D.json'
+    $ramD = Join-Path $Destino 'ram-D.csv'
+    Remove-Item $ramD -ErrorAction SilentlyContinue
+    $muestreo = Start-Job -ArgumentList $ramD -ScriptBlock {
+        param($a)
+        while ($true) {
+            $os = Get-CimInstance Win32_OperatingSystem
+            "$((Get-Date).ToString('o')),$([Math]::Round(($os.TotalVisibleMemorySize - $os.FreePhysicalMemory) / 1024, 1))" | Add-Content -Path $a
+            Start-Sleep -Seconds 1
+        }
+    }
+    Start-Sleep -Seconds 2
+    $bench = Join-Path $Destino 'bin\llama-bench.exe'
+    "Config D: $bench -m $Modelo -t $Hilos -p 512 -n 128 -r $Repeticiones -o json -ngl 0"
+    cmd /c "`"$bench`" -m `"$Modelo`" -t $Hilos -p 512 -n 128 -r $Repeticiones -o json -ngl 0 > `"$json`" 2> `"$Destino\D.log`""
+    Stop-Job $muestreo; Remove-Job $muestreo -Force
+    foreach ($f in Get-Content $json -Raw | ConvertFrom-Json) { "n_prompt=$($f.n_prompt) n_gen=$($f.n_gen) avg_ts=$($f.avg_ts) stddev=$($f.stddev_ts)" }
+    "Resultado en $json y RAM en $ramD"
     return
 }
 
