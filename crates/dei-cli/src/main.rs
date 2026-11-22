@@ -129,6 +129,25 @@ enum AccionSimular {
         #[arg(long)]
         modelo: Option<PathBuf>,
     },
+    /// Lee la cabecera de un GGUF de OLMoE y escribe sim/modelos/olmoe-gguf.json (bytes por
+    /// capa y categoria).
+    Gguf { ruta: PathBuf },
+    /// P(remoto) y fragilidad desde las trazas de `dei trazar`: escribe sim/ruteo-OLMoE.json.
+    Ruteo {
+        /// Carpeta de los .jsonl (por defecto, trazas/<equipo>).
+        #[arg(long)]
+        trazas: Option<PathBuf>,
+    },
+    /// Simulador grande (T0.8b): escribe simulacion-grande.json y .md.
+    Grande {
+        /// Archivo de escenarios (por defecto, sim/escenarios/grande.toml).
+        #[arg(long)]
+        escenario: Option<PathBuf>,
+        #[arg(long)]
+        docs: Option<PathBuf>,
+        #[arg(long, default_value_t = simulador::SEMILLA_POR_DEFECTO)]
+        semilla: u64,
+    },
 }
 
 fn main() -> ExitCode {
@@ -265,6 +284,23 @@ fn ejecutar(comando: Comando, verbose: bool) -> Result<(), String> {
             let motor = iniciar_motor(verbose)?;
             simulador::calibrar_comando(&motor, modelo)?;
         }
+        Comando::Simular {
+            accion: Some(AccionSimular::Gguf { ruta }),
+            ..
+        } => simulador::grande_cmd::gguf_comando(&ruta)?,
+        Comando::Simular {
+            accion: Some(AccionSimular::Ruteo { trazas }),
+            ..
+        } => simulador::grande_cmd::ruteo_comando(trazas)?,
+        Comando::Simular {
+            accion:
+                Some(AccionSimular::Grande {
+                    escenario,
+                    docs,
+                    semilla,
+                }),
+            ..
+        } => simulador::grande_cmd::grande_comando(escenario, docs, semilla)?,
         Comando::Simular {
             accion: None,
             escenario,

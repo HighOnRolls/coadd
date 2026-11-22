@@ -254,6 +254,14 @@ Suma de los k pesos tal como vienen (OLMoE no renormaliza el top-k) y parte del 
 | 14 | 0.548 | 24.5 % | 42.3 % | 68.5 % |
 | 15 | 0.605 | 26.5 % | 44.9 % | 70.3 % |
 
+Fragilidad: parte del total (renormalizado) del 7.º y 8.º experto, sobre todos los pares token-capa.
+
+| expertos | media | p50 | p95 | máximo | < 2 % | < 5 % | < 10 % |
+|---|---|---|---|---|---|---|---|
+| 7.º | 7.5 % | 7.6 % | 10.1 % | 13.1 % | 0.3 % | 7.3 % | 94.2 % |
+| 8.º | 6.7 % | 6.8 % | 9.3 % | 11.7 % | 0.7 % | 14.6 % | 98.4 % |
+| 7.º + 8.º | 14.3 % | 14.5 % | 19.2 % | 23.7 % | 0.1 % | 0.8 % | 9.8 % |
+
 ### Fase generado
 
 Suma de los k pesos tal como vienen (OLMoE no renormaliza el top-k) y parte del total, renormalizado solo para el análisis, de los primeros 1, 2 y 4 expertos.
@@ -277,6 +285,14 @@ Suma de los k pesos tal como vienen (OLMoE no renormaliza el top-k) y parte del 
 | 13 | 0.523 | 24.2 % | 42.5 % | 68.9 % |
 | 14 | 0.522 | 22.6 % | 39.9 % | 66.7 % |
 | 15 | 0.566 | 25.5 % | 43.2 % | 68.8 % |
+
+Fragilidad: parte del total (renormalizado) del 7.º y 8.º experto, sobre todos los pares token-capa.
+
+| expertos | media | p50 | p95 | máximo | < 2 % | < 5 % | < 10 % |
+|---|---|---|---|---|---|---|---|
+| 7.º | 7.8 % | 7.9 % | 10.3 % | 12.7 % | 0.1 % | 5.4 % | 92.3 % |
+| 8.º | 7.0 % | 7.1 % | 9.4 % | 11.4 % | 0.4 % | 11.3 % | 98.3 % |
+| 7.º + 8.º | 14.8 % | 15.0 % | 19.4 % | 22.9 % | 0.0 % | 0.3 % | 7.2 % |
 
 ## 7. Bucles en la generación
 

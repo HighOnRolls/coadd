@@ -1,0 +1,8 @@
+# Perfil de modelo (T0.8b). Cada campo sale del config.json guardado en fuentes/ (ver el sha256);
+# nada viene de memoria. Un campo que falta queda null con el motivo en el informe.
+nombre = "GLM-4.5-Air"
+fuente = "fuentes/glm-4.5-air.config.json"
+url = "https://huggingface.co/zai-org/GLM-4.5-Air/resolve/main/config.json"
+sha256 = "e59f21d7be4b4b917d80bb3a2d1211356d29cf3aeff93372523daf7d0ffb839d"
+atencion = "gqa"
+nota = "Una capa densa inicial y un experto compartido; sin la capa de prediccion multi-token (num_nextn_predict_layers = 1); los sesgos de atencion (attention_bias) no se cuentan."

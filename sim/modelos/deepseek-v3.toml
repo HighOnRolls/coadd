@@ -1,0 +1,8 @@
+# Perfil de modelo (T0.8b). Cada campo sale del config.json guardado en fuentes/ (ver el sha256);
+# nada viene de memoria. Un campo que falta queda null con el motivo en el informe.
+nombre = "DeepSeek-V3"
+fuente = "fuentes/deepseek-v3.config.json"
+url = "https://huggingface.co/deepseek-ai/DeepSeek-V3/resolve/main/config.json"
+sha256 = "cbf0b95dc614de208a109bb5fd4e7eed11385e9c68411d2c17db5319443035d9"
+atencion = "mla"
+nota = "APROXIMACION: atencion MLA modelada con los parametros de sus matrices (q_a, q_b, kv_a, kv_b, o); tres capas densas iniciales; sin la capa de prediccion multi-token (num_nextn_predict_layers = 1); el checkpoint original esta en FP8, aca solo importa el conteo."
