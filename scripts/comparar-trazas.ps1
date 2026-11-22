@@ -1,0 +1,93 @@
+# Compara las trazas de ruteo (.jsonl de `dei trazar`) de dos equipos, prompt por prompt. Solo hechos.
+#   .\scripts\comparar-trazas.ps1 -A trazas\DESKTOP-3HOB43F -B resultados\melina\...\trazas\MELINA -Salida comparacion.json
+# Por cada prompt informa:
+#   - tokens del prompt: cuantos difieren y desde que posicion;
+#   - tokens generados: desde que posicion difieren (desde ahi los contextos ya no son iguales);
+#   - ruteo (conjunto de 8 expertos por token y capa): cuantos pares token x capa difieren, y desde donde.
+#     Solo se compara el ruteo donde el contexto es el mismo: el prompt entero y los generados antes del primer token distinto.
+#   - pesos: diferencia absoluta maxima y media entre los pesos de los expertos comunes.
+# Solo ASCII a proposito (PowerShell 5.1 sin BOM).
+param(
+    [Parameter(Mandatory = $true)][string]$A,
+    [Parameter(Mandatory = $true)][string]$B,
+    [string]$Salida
+)
+$ErrorActionPreference = 'Stop'
+
+function Leer-Traza([string]$ruta) { Get-Content -LiteralPath $ruta -Encoding UTF8 | Where-Object { $_.Trim() } | ForEach-Object { $_ | ConvertFrom-Json } }
+
+$resultado = @()
+$archivos = Get-ChildItem -LiteralPath $A -Filter *.jsonl | Sort-Object Name
+foreach ($fa in $archivos) {
+    $nombre = $fa.BaseName
+    $rb = Join-Path $B $fa.Name
+    if (-not (Test-Path -LiteralPath $rb)) { Write-Warning "$($fa.Name): no esta en $B"; continue }
+    $la = @(Leer-Traza $fa.FullName)
+    $lb = @(Leer-Traza $rb)
+    $n = [Math]::Min($la.Count, $lb.Count)
+
+    $primerTokenPrompt = $null; $difTokPrompt = 0; $nPrompt = 0
+    $primerTokenGen = $null; $nGen = 0
+    $pares = 0; $difConjunto = 0; $difSoloOrden = 0; $primeraRuteo = $null
+    $sumaDifPeso = 0.0; $maxDifPeso = 0.0; $nPesos = 0
+    $divergio = $false   # tras el primer token generado distinto, el contexto cambia: ya no se compara el ruteo
+
+    for ($i = 0; $i -lt $n; $i++) {
+        $x = $la[$i]; $y = $lb[$i]
+        if ($x.fase -ne $y.fase -or $x.pos -ne $y.pos) { Write-Warning "$nombre linea $($i): fase/posicion distinta ($($x.fase) $($x.pos) vs $($y.fase) $($y.pos))"; break }
+        if ($x.fase -eq 'prompt') {
+            $nPrompt++
+            if ($x.token -ne $y.token) { $difTokPrompt++; if ($null -eq $primerTokenPrompt) { $primerTokenPrompt = $x.pos } }
+        } else {
+            $nGen++
+            if ($x.token -ne $y.token -and $null -eq $primerTokenGen) { $primerTokenGen = $x.pos }
+        }
+        if ($divergio) { continue }
+        # El token generado en esta posicion se produjo con el mismo contexto, asi que su ruteo es comparable;
+        # el siguiente ya no, si este token difiere.
+        for ($c = 0; $c -lt $x.expertos.Count; $c++) {
+            $ea = @($x.expertos[$c]); $eb = @($y.expertos[$c])
+            $pares++
+            $sa = ($ea | Sort-Object) -join ','; $sb = ($eb | Sort-Object) -join ','
+            if ($sa -ne $sb) {
+                $difConjunto++
+                if ($null -eq $primeraRuteo) { $primeraRuteo = "$($x.fase) pos $($x.pos) capa $c" }
+            } elseif (($ea -join ',') -ne ($eb -join ',')) { $difSoloOrden++ }
+            # pesos por id de experto, solo los comunes
+            $pa = @{}; $pb = @{}
+            for ($k = 0; $k -lt $ea.Count; $k++) { $pa[[string]$ea[$k]] = [double]$x.pesos[$c][$k] }
+            for ($k = 0; $k -lt $eb.Count; $k++) { $pb[[string]$eb[$k]] = [double]$y.pesos[$c][$k] }
+            foreach ($id in $pa.Keys) {
+                if ($pb.ContainsKey($id)) {
+                    $d = [Math]::Abs($pa[$id] - $pb[$id]); $sumaDifPeso += $d; $nPesos++
+                    if ($d -gt $maxDifPeso) { $maxDifPeso = $d }
+                }
+            }
+        }
+        if ($x.fase -eq 'generado' -and $x.token -ne $y.token) { $divergio = $true }
+    }
+    $r = [pscustomobject]@{
+        prompt = $nombre; lineas_a = $la.Count; lineas_b = $lb.Count
+        tokens_prompt_comparados = $nPrompt; tokens_prompt_distintos = $difTokPrompt; primer_token_prompt_distinto = $primerTokenPrompt
+        tokens_generados_comparados = $nGen; primer_generado_distinto = $primerTokenGen
+        # pos es absoluta (largo del prompt + k); este es k, contado desde 0 entre los generados.
+        primer_generado_distinto_idx = $(if ($null -ne $primerTokenGen) { $primerTokenGen - $nPrompt } else { $null })
+        pares_token_capa_comparados = $pares; pares_con_conjunto_distinto = $difConjunto; pares_con_solo_orden_distinto = $difSoloOrden
+        primer_ruteo_distinto = $primeraRuteo
+        peso_dif_abs_max = [Math]::Round($maxDifPeso, 6)
+        peso_dif_abs_media = $(if ($nPesos) { [Math]::Round($sumaDifPeso / $nPesos, 6) } else { $null })
+    }
+    $resultado += $r
+}
+$resultado | Select-Object prompt,
+    @{ n = 'tokPromptDist'; e = { $_.tokens_prompt_distintos } },
+    @{ n = '1erGenDist(k)'; e = { $_.primer_generado_distinto_idx } },
+    @{ n = 'pares'; e = { $_.pares_token_capa_comparados } },
+    @{ n = 'difConjunto'; e = { $_.pares_con_conjunto_distinto } },
+    @{ n = 'difOrden'; e = { $_.pares_con_solo_orden_distinto } },
+    @{ n = '1erRuteoDist'; e = { $_.primer_ruteo_distinto } },
+    @{ n = 'pesoMax'; e = { $_.peso_dif_abs_max } } | Format-Table -AutoSize | Out-String -Width 200 | Write-Host
+if ($Salida) {
+    [IO.File]::WriteAllText($Salida, ($resultado | ConvertTo-Json -Depth 4), (New-Object Text.UTF8Encoding $false))
+    "Guardado en $Salida"
+}
