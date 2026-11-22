@@ -74,7 +74,7 @@ fn primera_diferencia(a: &[i32], b: &[i32]) -> Option<usize> {
 
 #[cfg(test)]
 #[allow(clippy::unwrap_used, clippy::expect_used)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
     use dei_ggml::{Modelo, OpcionesTraza};
     use std::sync::OnceLock;
@@ -82,7 +82,7 @@ mod tests {
     const JSON: &str = include_str!("../../../docs/benchmarks/referencia-greedy.json");
 
     /// Un solo Motor por proceso: llama.cpp no admite iniciar el backend dos veces.
-    fn motor() -> &'static Motor {
+    pub(crate) fn motor() -> &'static Motor {
         static MOTOR: OnceLock<Motor> = OnceLock::new();
         MOTOR.get_or_init(|| {
             let mut motor = Motor::iniciar().unwrap();

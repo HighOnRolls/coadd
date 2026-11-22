@@ -641,8 +641,8 @@ cortes = ["principal", "melina"]
     fn calibrar_y_simular_sobre_los_archivos_reales() {
         let raiz = rutas::raiz_repo().unwrap();
         let ruta = std::env::var("DEI_MODELO_PRUEBA").expect("definir DEI_MODELO_PRUEBA");
-        let motor = Motor::iniciar().unwrap();
-        let gguf = leer_gguf(&motor, Some(Path::new(&ruta))).unwrap();
+        // Un solo Motor por proceso: llama.cpp no admite iniciar el backend dos veces.
+        let gguf = leer_gguf(crate::referencia::tests::motor(), Some(Path::new(&ruta))).unwrap();
         let cal = calibrar(&raiz, Ok(gguf));
         let nulos = calibracion::nulos(&serde_json::to_value(&cal).unwrap());
         assert!(
