@@ -37,6 +37,17 @@ MoE entre máquinas comunes y los coordina como una sola. Licencia MPL-2.0.
 - Siempre `git commit -s` (DCO). Sin Signed-off-by el commit no entra.
 - Mensajes cortos en infinitivo: "agregar separador de expertos gguf".
 
+## Verificación antes de commitear
+- Antes del primer commit de la rama, verificá `git config user.name` y `git config user.email`. Si alguno es un placeholder, pará y avisá.
+- El mensaje de commit sale de un archivo UTF-8 sin BOM (`git commit -F archivo`). Revisalo con `git log -1 --format=%B` antes de pushear.
+- Un commit por unidad que compile.
+- Todo criterio numérico de la spec se mide; no se estima.
+- Toda cifra derivada se recalcula con código, no a mano.
+- Cada afirmación del reporte sobre el código se verifica con `grep`.
+- Lo que se cita por commit se lee con `git show <commit>:<ruta>`, no del árbol de trabajo.
+- Los nombres de archivo que salen del entorno (hostname, rutas) se arman con `format!`. Probá el caso vacío y el caso con punto.
+- Los flotantes se comparan con tolerancia.
+
 ## Licencias y reutilización
 - Copia directa: solo como dependencia (ggml/llama.cpp, rust-libp2p, Tauri).
 - Adaptar código ajeno: solo MIT, Apache-2.0 o BSD, conservando el aviso de
