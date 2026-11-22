@@ -27,6 +27,11 @@ pub struct FilaCal {
     pub error_rel_pct: f64,
     pub criterio_pct: Option<f64>,
     pub dentro_del_criterio: Option<bool>,
+    /// Costo de red implicito en lo medido: tiempo medido menos el computo puro (ms por token
+    /// en tg128; ms del prefill entero en pp512).
+    pub red_medida_ms: f64,
+    /// Lo mismo con el tiempo predicho.
+    pub red_predicha_ms: f64,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -114,13 +119,16 @@ pub fn a_markdown(i: &Informe) -> String {
     let _ = writeln!(m, "## 1. Calibracion y validacion\n");
     let _ = writeln!(
         m,
-        "Error = (predicho - medido) / medido. Medido y predicho en tokens/s (pp512 = tokens del prompt / tiempo de prefill sin pipeline).\n"
+        "Error = (predicho - medido) / medido. Medido y predicho en tokens/s (pp512 = tokens del prompt / tiempo de prefill sin pipeline). \"Red implicita\" = tiempo medido (o predicho) menos el computo puro del mismo reparto: ms por token en tg128, ms del prefill entero en pp512.\n"
     );
     let _ = writeln!(
         m,
-        "| Escenario | Config | Metrica | Tipo | Medido (origen) | Predicho | Error | Criterio |"
+        "| Escenario | Config | Metrica | Tipo | Medido (origen) | Predicho | Error | Criterio | Red implicita ms (medida / predicha) |"
     );
-    let _ = writeln!(m, "| --- | --- | --- | --- | ---: | ---: | ---: | --- |");
+    let _ = writeln!(
+        m,
+        "| --- | --- | --- | --- | ---: | ---: | ---: | --- | ---: |"
+    );
     for f in &i.calibracion_y_validacion {
         let criterio = match (f.criterio_pct, f.dentro_del_criterio) {
             (Some(c), Some(d)) => format!("±{c} %: {}", if d { "dentro" } else { "FUERA" }),
@@ -128,7 +136,7 @@ pub fn a_markdown(i: &Informe) -> String {
         };
         let _ = writeln!(
             m,
-            "| {} | {} | {} | {} | {} ({}) | {} | {} % | {} |",
+            "| {} | {} | {} | {} | {} ({}) | {} | {} % | {} | {} / {} |",
             f.escenario,
             f.config,
             f.metrica,
@@ -137,7 +145,9 @@ pub fn a_markdown(i: &Informe) -> String {
             f.origen_medido,
             f2(f.predicho),
             signo(f.error_rel_pct),
-            criterio
+            criterio,
+            f1(f.red_medida_ms),
+            f1(f.red_predicha_ms)
         );
     }
     let mut ultimo = None;

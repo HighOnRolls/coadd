@@ -253,7 +253,19 @@ fn filas_de_calibracion(
     };
     let e = escenario::construir(t, cal, ajustes, viajes, p)?;
     let r = e.montecarlo(CORRIDAS, semilla)?;
-    let fila = |metrica: &str, tipo: &str, medido: f64, predicho: f64| {
+    // Mismo reparto sin red (sin viajes ni bytes): solo computo. Lo que sobra hasta lo medido o
+    // lo predicho es el costo de red implicito.
+    let mut sin_red = e.clone();
+    sin_red.red.viajes_por_token = 0.0;
+    sin_red.red.ancho_banda_mbps = f64::INFINITY;
+    sin_red.red.pausa_s = 0.0;
+    let c = sin_red.montecarlo(CORRIDAS, semilla)?;
+    let fila = |metrica: &str,
+                tipo: &str,
+                medido: f64,
+                predicho: f64,
+                red_medida_ms: f64,
+                red_predicha_ms: f64| {
         let error = (predicho - medido) / medido * 100.0;
         FilaCal {
             escenario: t.id.clone(),
@@ -266,6 +278,8 @@ fn filas_de_calibracion(
             error_rel_pct: error,
             criterio_pct: t.criterio_pct,
             dentro_del_criterio: t.criterio_pct.map(|c| error.abs() <= c),
+            red_medida_ms,
+            red_predicha_ms,
         }
     };
     let tipo_tg = if rol(t) == "validacion" {
@@ -273,9 +287,24 @@ fn filas_de_calibracion(
     } else {
         "ajuste"
     };
+    let prompt = f64::from(e.consulta.prompt);
     Ok(vec![
-        fila("tg128 (tok/s)", tipo_tg, tg, 1000.0 / r.ms_por_token.media),
-        fila("pp512 (tok/s)", "validacion", pp, tok_s_pp(&e, &r)),
+        fila(
+            "tg128 (tok/s)",
+            tipo_tg,
+            tg,
+            1000.0 / r.ms_por_token.media,
+            1000.0 / tg - c.ms_por_token.media,
+            r.ms_por_token.media - c.ms_por_token.media,
+        ),
+        fila(
+            "pp512 (tok/s)",
+            "validacion",
+            pp,
+            tok_s_pp(&e, &r),
+            prompt / pp * 1000.0 - c.prefill_ms.media,
+            r.prefill_ms.media - c.prefill_ms.media,
+        ),
     ])
 }
 
