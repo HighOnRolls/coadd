@@ -57,6 +57,8 @@ pub struct InfoModelo {
     pub expertos_usados: Option<u32>,  // <arq>.expert_used_count
     pub contexto_entrenamiento: u32,
     pub vocabulario: u32,
+    /// `<arq>.embedding_length` (T0.8).
+    pub n_embd: u32,
 }
 
 pub struct OpcionesGeneracion { pub max_tokens: u32 /* 64 */, pub contexto: u32 /* 2048 */, pub hilos: u32 /* 0 = el 4 fijo de llama.cpp; dei-cli resuelve 0 a núcleos físicos antes de llamar */ }
