@@ -19,9 +19,14 @@ param(
     # Junta los resultados en $Destino\resultados-melina.zip e imprime su SHA-256 (sin bin, sin el modelo).
     [switch]$Empaquetar,
     [string]$Modelo = 'C:\dei-nodo\OLMoE-1B-7B-0924-Q4_K_M.gguf',
-    [int]$Repeticiones = 5
+    [int]$Repeticiones = 5,
+    # Solo si estado.json se perdio con los valores ya cambiados: los originales, dichos a mano (nunca se inventan).
+    [int]$SuspensionOriginalS = -1,
+    [int]$WifiOriginal = -1
 )
 $ErrorActionPreference = 'Stop'
+# Para saber con certeza que version corrio en cada PC.
+"nodo-rpc.ps1 SHA-256 $((Get-FileHash $PSCommandPath -Algorithm SHA256).Hash.Substring(0, 16))"
 
 $estado = Join-Path $Destino 'estado.json'
 $subWifi = '19cbb8fa-5279-450e-9fac-8a3d5fedd0c1'    # Configuracion del adaptador inalambrico
@@ -38,6 +43,8 @@ function Leer-Estado {
 }
 
 function Guardar-Estado($obj) {
+    # Los originales nunca se sobrescriben: si ya existe estado.json, se corta aca.
+    if (Test-Path $estado) { throw "$estado ya existe; no se sobrescribe." }
     New-Item -ItemType Directory -Force $Destino | Out-Null
     # Sin BOM, igual que el resto de los archivos.
     [IO.File]::WriteAllText($estado, ($obj | ConvertTo-Json), (New-Object Text.UTF8Encoding $false))
@@ -50,6 +57,8 @@ function Poner-Wifi($valor) {
 
 $esAdmin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
 if (-not $esAdmin) { throw 'Hace falta PowerShell como administrador.' }
+# Cada modo hace una sola cosa: ninguno cae al arranque completo.
+if (@($Limpiar, $BenchLocal, $Empaquetar | Where-Object { $_ }).Count -gt 1) { throw 'Usa un solo modo: -Limpiar, -BenchLocal o -Empaquetar.' }
 
 if ($Empaquetar) {
     $zip = Join-Path $Destino 'resultados-melina.zip'
@@ -80,6 +89,15 @@ if ($Limpiar) {
         throw "Falta $Destino\resultados-melina.zip: corre primero -Empaquetar y pasa el zip a la principal."
     }
     Get-Process ggml-rpc-server -ErrorAction SilentlyContinue | Stop-Process -Force
+    Start-Sleep -Seconds 1
+    # Un rpc-server que sobrevive (p. ej. tras cerrar la ventana del nodo) tiene que quedar a la vista, no pasar de largo.
+    $vivos = @(Get-Process ggml-rpc-server -ErrorAction SilentlyContinue)
+    if ($vivos.Count -gt 0) {
+        $vivos | Stop-Process -Force
+        Start-Sleep -Seconds 2
+        $vivos = @(Get-Process ggml-rpc-server -ErrorAction SilentlyContinue)
+        if ($vivos.Count -gt 0) { throw "ggml-rpc-server sigue vivo (PID $($vivos.Id -join ', ')): cerralo a mano antes de seguir." }
+    }
     foreach ($regla in 'DEI-rpc-in', 'DEI-ping-in') {
         Get-NetFirewallRule -Name $regla -ErrorAction SilentlyContinue | Remove-NetFirewallRule
     }
@@ -88,6 +106,7 @@ if ($Limpiar) {
     if ($null -ne $e.suspension_ac_s) { $minutos = [int]($e.suspension_ac_s / 60) }
     powercfg /change standby-timeout-ac $minutos
     if ($null -ne $e.wifi_ahorro_ac) { Poner-Wifi $e.wifi_ahorro_ac }
+    else { 'AVISO: estado.json no tiene el valor original del Wi-Fi; no se restaura. Ponelo a mano: Opciones de energia > Configuracion del adaptador inalambrico > Modo de ahorro de energia (con corriente).' }
     net use "$Origen" /delete 2>$null | Out-Null
     # La cache de tensores de rpc-server (-c) queda fuera de $Destino, en el perfil del usuario que lo corrio.
     $cache = Join-Path $env:LOCALAPPDATA 'llama.cpp\rpc'
@@ -163,18 +182,32 @@ if ($BenchLocal) {
     return
 }
 
+# Un rpc-server vivo traba la copia de las DLL y puede ser de otra corrida: se corta antes de tocar nada.
+$vivos = @(Get-Process ggml-rpc-server -ErrorAction SilentlyContinue)
+if ($vivos.Count -gt 0) { throw "Ya hay un ggml-rpc-server en ejecucion (PID $($vivos.Id -join ', ')): cerralo antes de arrancar el nodo." }
+
 New-Item -ItemType Directory -Force (Join-Path $Destino 'bin') | Out-Null
 
 # Estado original, solo la primera vez: si se corre dos veces no se pisa con los valores ya cambiados.
 $e = Leer-Estado
 if ($null -eq $e.suspension_ac_s) {
-    $e = [pscustomobject]@{ suspension_ac_s = (Leer-Ac SUB_SLEEP STANDBYIDLE); wifi_ahorro_ac = (Leer-Ac $subWifi $ajusteWifi) }
+    # Sin estado.json no se sabe si los valores actuales son los originales. Una suspension ya en 0 es la marca
+    # de una corrida anterior de este script: en ese caso no se guarda nada y se pide el valor a mano.
+    $susp = if ($SuspensionOriginalS -ge 0) { $SuspensionOriginalS } else { Leer-Ac SUB_SLEEP STANDBYIDLE }
+    if ($susp -eq 0 -and $SuspensionOriginalS -lt 0) {
+        throw 'No existe estado.json y la suspension en corriente ya esta en 0 (la pone este script). Pasa -SuspensionOriginalS <segundos> y -WifiOriginal <0-3> con los valores reales.'
+    }
+    $wf = if ($WifiOriginal -ge 0) { $WifiOriginal } else { Leer-Ac $subWifi $ajusteWifi }
+    $e = [pscustomobject]@{ suspension_ac_s = $susp; wifi_ahorro_ac = $wf }
     Guardar-Estado $e
 }
 "Originales guardados: suspension_ac_s=$($e.suspension_ac_s) wifi_ahorro_ac=$($e.wifi_ahorro_ac)"
+if ($e.suspension_ac_s -eq 0) { 'AVISO: la suspension original en estado.json es 0; si no es el valor real de esta PC, corregi estado.json.' }
 
 if ($Wifi -eq 'maximo') { Poner-Wifi 0 }
-if ($Wifi -eq 'original') { Poner-Wifi $e.wifi_ahorro_ac }
+if ($Wifi -eq 'original') {
+    if ($null -eq $e.wifi_ahorro_ac) { 'AVISO: estado.json no tiene el Wi-Fi original; -Wifi original no hace nada.' } else { Poner-Wifi $e.wifi_ahorro_ac }
+}
 "Ahorro Wi-Fi en corriente ahora: $(Leer-Ac $subWifi $ajusteWifi)  (0 = rendimiento maximo)"
 
 # 1. Binarios desde la principal
@@ -205,8 +238,12 @@ $muestreo = Start-Job -ArgumentList $ram -ScriptBlock {
 $exe = Join-Path $Destino 'bin\ggml-rpc-server.exe'
 "Arrancando: $exe -H $Ip -p $Puerto -t $Hilos -c"
 $log = Join-Path $Destino 'ggml-rpc-server.log'
+# Si la ventana se cierra, cmd muere pero ggml-rpc-server puede seguir vivo: se cierra tambien al salir de PowerShell.
+# shortcut: el evento Exiting no esta garantizado al cerrar la ventana con la X; -Limpiar lo verifica y avisa.
+$null = Register-EngineEvent -SourceIdentifier PowerShell.Exiting -Action { Get-Process ggml-rpc-server -ErrorAction SilentlyContinue | Stop-Process -Force }
 try {
     cmd /c "`"$exe`" -H $Ip -p $Puerto -t $Hilos -c 2>&1" | Tee-Object -FilePath $log
 } finally {
     Stop-Job $muestreo -ErrorAction SilentlyContinue; Remove-Job $muestreo -Force -ErrorAction SilentlyContinue
+    Get-Process ggml-rpc-server -ErrorAction SilentlyContinue | Stop-Process -Force
 }
