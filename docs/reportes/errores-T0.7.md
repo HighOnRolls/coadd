@@ -1,6 +1,6 @@
 # Errores en T0.7
 
-Cada punto: qué pasó · causa · cómo se detectó · regla. «Ninguna» = no existe una regla que lo cubra; entonces va una propuesta. «Proyecto» = `CLAUDE.md` del repo (las reglas de «Verificación antes de commitear» están en el PR #7, todavía no en `main`).
+Cada punto: qué pasó · causa · cómo se detectó · regla. «Ninguna» = no existe una regla que lo cubra; entonces va una propuesta. «Proyecto» = `CLAUDE.md` del repo (las reglas de «Verificación antes de commitear» están en `CLAUDE.md` desde el merge del PR #7; durante T0.7 ese PR seguía abierto).
 
 1. **El `ram.csv` de MELINA para B y C en la condición (a) se perdió.**
    - Causa: `nodo-rpc.ps1` borra `ram.csv` al arrancar (`Remove-Item $ram`) y el nodo se reinició con `-Wifi maximo` para la condición (b).
