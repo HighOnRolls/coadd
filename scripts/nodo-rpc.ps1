@@ -119,8 +119,18 @@ if ($Limpiar) {
     } else {
         "Cache de rpc-server: no existe $cache (si corriste el nodo con otro usuario, revisa su perfil)"
     }
-    if ($BorrarCarpeta) { Set-Location C:\; Remove-Item $Destino -Recurse -Force -ErrorAction SilentlyContinue }
+    if ($BorrarCarpeta) {
+        Set-Location C:\
+        # Los errores no se tragan: un archivo en uso (p. ej. el zip abierto por el mail o el navegador) tiene que verse.
+        try { Remove-Item $Destino -Recurse -Force -ErrorAction Stop }
+        catch { "AVISO: no se pudo borrar todo $Destino : $($_.Exception.Message)" }
+        if (Test-Path $Destino) {
+            'AVISO: quedaron estos archivos (cerra lo que los tenga abiertos y borralos a mano):'
+            Get-ChildItem $Destino -Recurse -Force | ForEach-Object { '  {0,12:N0} B  {1}' -f $_.Length, $_.FullName }
+        }
+    }
     'Limpieza hecha:'
+    "  carpeta $Destino : $(if (Test-Path $Destino) { 'EXISTE' } else { 'no existe' })"
     "  rpc-server en ejecucion: $(@(Get-Process ggml-rpc-server -ErrorAction SilentlyContinue).Count)"
     "  reglas DEI-*: $(@(Get-NetFirewallRule -Name 'DEI-*' -ErrorAction SilentlyContinue).Count)"
     "  suspension en corriente: $(Leer-Ac SUB_SLEEP STANDBYIDLE) s (se esperaba $($minutos * 60))"
