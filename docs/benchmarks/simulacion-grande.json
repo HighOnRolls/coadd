@@ -2,7 +2,7 @@
   "tarea": "T0.8b",
   "semilla": 8,
   "corridas": 300,
-  "commit": "41ac0dc68f328e5d6bd92bad629aa48ab92efabf",
+  "commit": "da1f384677798d6e4293789c4eca32fb231a1cfb",
   "entradas": [
     {
       "ruta": "sim/escenarios/grande.toml",
@@ -30,7 +30,15 @@
     },
     {
       "ruta": "docs/benchmarks/expertos-usados-DESKTOP-3HOB43F.json",
-      "sha256": "247f6ac138cf46607d7c4f04259591e84d8c7f44a16153abccb1133c0c526f26"
+      "sha256": "c5507c64fd61f020782b91d5e045f435a248ccd989bb49352afcd7d3987542bc"
+    },
+    {
+      "ruta": "docs/benchmarks/expertos-usados-2-DESKTOP-3HOB43F.json",
+      "sha256": "93bb0ced141445c85ee25186cdc1187cb811717e4ae214fd2834fda5a8cf9d07"
+    },
+    {
+      "ruta": "docs/benchmarks/simulacion-dos-nodos.json",
+      "sha256": "118579b8c1a91f11e1259eabad72234079551b0418e235d1ec418db08669b06f"
     },
     {
       "ruta": "sim/modelos/qwen3-30b-a3b.toml",
@@ -91,6 +99,7 @@
   ],
   "dispersion_rtt_p95_sobre_mediana": 2.0,
   "validacion_expertos": {
+    "descripcion": "Prueba 1: BW ajustado con el tg128 de k = 8 de calibracion.json (llama-bench); a = 0",
     "archivo": "docs/benchmarks/expertos-usados-DESKTOP-3HOB43F.json",
     "filas": [
       {
@@ -103,7 +112,9 @@
         "pp_medido_ts": 198.7390643083478,
         "pp_predicho_ts": 174.89388101641586,
         "pp_error_pct": -11.998236670237933,
-        "tg_con_contexto_medido_ts": 36.28616020207182
+        "tg_con_contexto_medido_ts": 36.28616020207182,
+        "tg128_mediana_ts": 45.796296630185886,
+        "error_mediana_pct": 4.998677328528052
       },
       {
         "expertos_usados": 4,
@@ -115,7 +126,9 @@
         "pp_medido_ts": 137.26972664249288,
         "pp_predicho_ts": 129.53133436980747,
         "pp_error_pct": -5.637362630465048,
-        "tg_con_contexto_medido_ts": 26.54572544339088
+        "tg_con_contexto_medido_ts": 26.54572544339088,
+        "tg128_mediana_ts": 34.54137485551098,
+        "error_mediana_pct": 5.022113388144919
       },
       {
         "expertos_usados": 8,
@@ -127,7 +140,9 @@
         "pp_medido_ts": 81.88589317198344,
         "pp_predicho_ts": 85.28847699999999,
         "pp_error_pct": 4.15527473196166,
-        "tg_con_contexto_medido_ts": 20.10752381727112
+        "tg_con_contexto_medido_ts": 20.10752381727112,
+        "tg128_mediana_ts": 22.39282301206391,
+        "error_mediana_pct": 8.637606731826788
       },
       {
         "expertos_usados": 16,
@@ -139,7 +154,9 @@
         "pp_medido_ts": 48.555188284744304,
         "pp_predicho_ts": 50.672781221957976,
         "pp_error_pct": 4.361208373439682,
-        "tg_con_contexto_medido_ts": 13.41739997274964
+        "tg_con_contexto_medido_ts": 13.41739997274964,
+        "tg128_mediana_ts": 15.0656363511266,
+        "error_mediana_pct": -2.655444677134267
       }
     ],
     "criterio_pct": 15.0,
@@ -183,6 +200,504 @@
       ]
     }
   },
+  "validacion_expertos_tanda2": {
+    "descripcion": "Prueba 2: BW ajustado con el tg128 de k = 8 de esta misma tanda (llama-completion, prompt de una palabra, 3 repeticiones); a = 0",
+    "archivo": "docs/benchmarks/expertos-usados-2-DESKTOP-3HOB43F.json",
+    "filas": [
+      {
+        "expertos_usados": 2,
+        "tg128_medido_ts": 32.87054469476869,
+        "tg128_predicho_ts": 46.29956150646752,
+        "error_pct": 40.85425701459715,
+        "dentro_de_15": false,
+        "rol": "validacion",
+        "pp_medido_ts": 206.62545788379603,
+        "pp_predicho_ts": 176.64423295824065,
+        "pp_error_pct": -14.509937561719285,
+        "tg_con_contexto_medido_ts": 32.927122897674856,
+        "tg128_mediana_ts": 39.39548099710893,
+        "error_mediana_pct": 17.52505702333028
+      },
+      {
+        "expertos_usados": 4,
+        "tg128_medido_ts": 33.45140965710032,
+        "tg128_predicho_ts": 34.92875156862913,
+        "error_pct": 4.416381631364923,
+        "dentro_de_15": true,
+        "rol": "validacion",
+        "pp_medido_ts": 123.48254198873148,
+        "pp_predicho_ts": 130.82769431861593,
+        "pp_error_pct": 5.948332623857655,
+        "tg_con_contexto_medido_ts": 26.23791634770376,
+        "tg128_mediana_ts": 34.60707346781951,
+        "error_mediana_pct": 0.92951546772293
+      },
+      {
+        "expertos_usados": 8,
+        "tg128_medido_ts": 23.42349666128557,
+        "tg128_predicho_ts": 23.423496661285572,
+        "error_pct": 1.516730712828387e-14,
+        "dentro_de_15": true,
+        "rol": "control",
+        "pp_medido_ts": 86.14205089557966,
+        "pp_predicho_ts": 86.14205089557966,
+        "pp_error_pct": 0.0,
+        "tg_con_contexto_medido_ts": 21.418897523241945,
+        "tg128_mediana_ts": 24.177673536679627,
+        "error_mediana_pct": -3.119311187033374
+      },
+      {
+        "expertos_usados": 16,
+        "tg128_medido_ts": 15.115247620355143,
+        "tg128_predicho_ts": 14.120882389885741,
+        "error_pct": -6.57855733127605,
+        "dentro_de_15": true,
+        "rol": "validacion",
+        "pp_medido_ts": 49.211219284157,
+        "pp_predicho_ts": 51.17991846709231,
+        "pp_error_pct": 4.000508850568358,
+        "tg_con_contexto_medido_ts": 13.725862272288856,
+        "tg128_mediana_ts": 15.094536966164467,
+        "error_mediana_pct": -6.450377235560424
+      }
+    ],
+    "criterio_pct": 15.0,
+    "cumple": false,
+    "fracciones_predichas_k8": {
+      "expertos": 65.87842044533237,
+      "atencion": 21.569869920003985,
+      "router": 1.133392179704643,
+      "salida": 11.418317454959006
+    },
+    "fracciones_t05": {
+      "expertos": 58.59269164952908,
+      "atencion": 30.3737363809925,
+      "router": 1.9597850150668303,
+      "salida": 8.799308673494401
+    },
+    "ajuste_libre": {
+      "a_ms": 10.728562317612017,
+      "bw_gb_s": 22.483741100317122,
+      "filas": [
+        [
+          2,
+          36.51972475161142,
+          11.101672000657457
+        ],
+        [
+          4,
+          30.484065877339404,
+          -8.870609072018807
+        ],
+        [
+          8,
+          22.911006594412193,
+          -2.187931521430022
+        ],
+        [
+          16,
+          15.30611026150246,
+          1.2627159404936783
+        ]
+      ]
+    }
+  },
+  "d5_mezcla": [
+    {
+      "modelo": "Qwen3-30B-A3B",
+      "n": 2,
+      "fraccion_expertos_cabeza": 0.481358844314134,
+      "p_remoto": 0.9979402515900375,
+      "rtt_ms": 6.0,
+      "ancho_banda_mbps": 20.0,
+      "tok_s": 1.4845689456166744,
+      "motivo": null
+    },
+    {
+      "modelo": "Qwen3-30B-A3B",
+      "n": 2,
+      "fraccion_expertos_cabeza": 0.481358844314134,
+      "p_remoto": 0.9979402515900375,
+      "rtt_ms": 6.0,
+      "ancho_banda_mbps": 50.0,
+      "tok_s": 2.0608304208986534,
+      "motivo": null
+    },
+    {
+      "modelo": "Qwen3-30B-A3B",
+      "n": 2,
+      "fraccion_expertos_cabeza": 0.481358844314134,
+      "p_remoto": 0.9979402515900375,
+      "rtt_ms": 6.0,
+      "ancho_banda_mbps": 100.0,
+      "tok_s": 2.3671086705998383,
+      "motivo": null
+    },
+    {
+      "modelo": "Qwen3-30B-A3B",
+      "n": 2,
+      "fraccion_expertos_cabeza": 0.481358844314134,
+      "p_remoto": 0.9979402515900375,
+      "rtt_ms": 20.0,
+      "ancho_banda_mbps": 20.0,
+      "tok_s": 0.7439302458984174,
+      "motivo": null
+    },
+    {
+      "modelo": "Qwen3-30B-A3B",
+      "n": 2,
+      "fraccion_expertos_cabeza": 0.481358844314134,
+      "p_remoto": 0.9979402515900375,
+      "rtt_ms": 20.0,
+      "ancho_banda_mbps": 50.0,
+      "tok_s": 0.8651588256010962,
+      "motivo": null
+    },
+    {
+      "modelo": "Qwen3-30B-A3B",
+      "n": 2,
+      "fraccion_expertos_cabeza": 0.481358844314134,
+      "p_remoto": 0.9979402515900375,
+      "rtt_ms": 20.0,
+      "ancho_banda_mbps": 100.0,
+      "tok_s": 0.9148526833477998,
+      "motivo": null
+    },
+    {
+      "modelo": "Qwen3-30B-A3B",
+      "n": 2,
+      "fraccion_expertos_cabeza": 0.481358844314134,
+      "p_remoto": 0.9979402515900375,
+      "rtt_ms": 40.0,
+      "ancho_banda_mbps": 20.0,
+      "tok_s": 0.43436058200486677,
+      "motivo": null
+    },
+    {
+      "modelo": "Qwen3-30B-A3B",
+      "n": 2,
+      "fraccion_expertos_cabeza": 0.481358844314134,
+      "p_remoto": 0.9979402515900375,
+      "rtt_ms": 40.0,
+      "ancho_banda_mbps": 50.0,
+      "tok_s": 0.4730638004645948,
+      "motivo": null
+    },
+    {
+      "modelo": "Qwen3-30B-A3B",
+      "n": 2,
+      "fraccion_expertos_cabeza": 0.481358844314134,
+      "p_remoto": 0.9979402515900375,
+      "rtt_ms": 40.0,
+      "ancho_banda_mbps": 100.0,
+      "tok_s": 0.4875445047914687,
+      "motivo": null
+    },
+    {
+      "modelo": "GLM-4.5-Air",
+      "n": 10,
+      "fraccion_expertos_cabeza": 0.11172308277433185,
+      "p_remoto": 0.9999999978995633,
+      "rtt_ms": 6.0,
+      "ancho_banda_mbps": 20.0,
+      "tok_s": 0.8910837721721745,
+      "motivo": null
+    },
+    {
+      "modelo": "GLM-4.5-Air",
+      "n": 10,
+      "fraccion_expertos_cabeza": 0.11172308277433185,
+      "p_remoto": 0.9999999978995633,
+      "rtt_ms": 6.0,
+      "ancho_banda_mbps": 50.0,
+      "tok_s": 1.3149758773135667,
+      "motivo": null
+    },
+    {
+      "modelo": "GLM-4.5-Air",
+      "n": 10,
+      "fraccion_expertos_cabeza": 0.11172308277433185,
+      "p_remoto": 0.9999999978995633,
+      "rtt_ms": 6.0,
+      "ancho_banda_mbps": 100.0,
+      "tok_s": 1.562783292876966,
+      "motivo": null
+    },
+    {
+      "modelo": "GLM-4.5-Air",
+      "n": 10,
+      "fraccion_expertos_cabeza": 0.11172308277433185,
+      "p_remoto": 0.9999999978995633,
+      "rtt_ms": 20.0,
+      "ancho_banda_mbps": 20.0,
+      "tok_s": 0.5661780170585919,
+      "motivo": null
+    },
+    {
+      "modelo": "GLM-4.5-Air",
+      "n": 10,
+      "fraccion_expertos_cabeza": 0.11172308277433185,
+      "p_remoto": 0.9999999978995633,
+      "rtt_ms": 20.0,
+      "ancho_banda_mbps": 50.0,
+      "tok_s": 0.7120122476514117,
+      "motivo": null
+    },
+    {
+      "modelo": "GLM-4.5-Air",
+      "n": 10,
+      "fraccion_expertos_cabeza": 0.11172308277433185,
+      "p_remoto": 0.9999999978995633,
+      "rtt_ms": 20.0,
+      "ancho_banda_mbps": 100.0,
+      "tok_s": 0.7788865764382359,
+      "motivo": null
+    },
+    {
+      "modelo": "GLM-4.5-Air",
+      "n": 10,
+      "fraccion_expertos_cabeza": 0.11172308277433185,
+      "p_remoto": 0.9999999978995633,
+      "rtt_ms": 40.0,
+      "ancho_banda_mbps": 20.0,
+      "tok_s": 0.37226908887733134,
+      "motivo": null
+    },
+    {
+      "modelo": "GLM-4.5-Air",
+      "n": 10,
+      "fraccion_expertos_cabeza": 0.11172308277433185,
+      "p_remoto": 0.9999999978995633,
+      "rtt_ms": 40.0,
+      "ancho_banda_mbps": 50.0,
+      "tok_s": 0.430205554401269,
+      "motivo": null
+    },
+    {
+      "modelo": "GLM-4.5-Air",
+      "n": 10,
+      "fraccion_expertos_cabeza": 0.11172308277433185,
+      "p_remoto": 0.9999999978995633,
+      "rtt_ms": 40.0,
+      "ancho_banda_mbps": 100.0,
+      "tok_s": 0.453744393365091,
+      "motivo": null
+    },
+    {
+      "modelo": "Qwen3-235B-A22B",
+      "n": 24,
+      "fraccion_expertos_cabeza": 0.04643895339339257,
+      "p_remoto": 1.0,
+      "rtt_ms": 6.0,
+      "ancho_banda_mbps": 20.0,
+      "tok_s": 0.484175268802584,
+      "motivo": null
+    },
+    {
+      "modelo": "Qwen3-235B-A22B",
+      "n": 24,
+      "fraccion_expertos_cabeza": 0.04643895339339257,
+      "p_remoto": 1.0,
+      "rtt_ms": 6.0,
+      "ancho_banda_mbps": 50.0,
+      "tok_s": 0.7540786038640788,
+      "motivo": null
+    },
+    {
+      "modelo": "Qwen3-235B-A22B",
+      "n": 24,
+      "fraccion_expertos_cabeza": 0.04643895339339257,
+      "p_remoto": 1.0,
+      "rtt_ms": 6.0,
+      "ancho_banda_mbps": 100.0,
+      "tok_s": 0.9261777606218063,
+      "motivo": null
+    },
+    {
+      "modelo": "Qwen3-235B-A22B",
+      "n": 24,
+      "fraccion_expertos_cabeza": 0.04643895339339257,
+      "p_remoto": 1.0,
+      "rtt_ms": 20.0,
+      "ancho_banda_mbps": 20.0,
+      "tok_s": 0.29573831215581087,
+      "motivo": null
+    },
+    {
+      "modelo": "Qwen3-235B-A22B",
+      "n": 24,
+      "fraccion_expertos_cabeza": 0.04643895339339257,
+      "p_remoto": 1.0,
+      "rtt_ms": 20.0,
+      "ancho_banda_mbps": 50.0,
+      "tok_s": 0.37848370120312835,
+      "motivo": null
+    },
+    {
+      "modelo": "Qwen3-235B-A22B",
+      "n": 24,
+      "fraccion_expertos_cabeza": 0.04643895339339257,
+      "p_remoto": 1.0,
+      "rtt_ms": 20.0,
+      "ancho_banda_mbps": 100.0,
+      "tok_s": 0.4174134297485478,
+      "motivo": null
+    },
+    {
+      "modelo": "Qwen3-235B-A22B",
+      "n": 24,
+      "fraccion_expertos_cabeza": 0.04643895339339257,
+      "p_remoto": 1.0,
+      "rtt_ms": 40.0,
+      "ancho_banda_mbps": 20.0,
+      "tok_s": 0.19006464513352248,
+      "motivo": null
+    },
+    {
+      "modelo": "Qwen3-235B-A22B",
+      "n": 24,
+      "fraccion_expertos_cabeza": 0.04643895339339257,
+      "p_remoto": 1.0,
+      "rtt_ms": 40.0,
+      "ancho_banda_mbps": 50.0,
+      "tok_s": 0.22113513663870465,
+      "motivo": null
+    },
+    {
+      "modelo": "Qwen3-235B-A22B",
+      "n": 24,
+      "fraccion_expertos_cabeza": 0.04643895339339257,
+      "p_remoto": 1.0,
+      "rtt_ms": 40.0,
+      "ancho_banda_mbps": 100.0,
+      "tok_s": 0.23387948575249207,
+      "motivo": null
+    },
+    {
+      "modelo": "DeepSeek-V3",
+      "n": 73,
+      "fraccion_expertos_cabeza": 0.002768106994392279,
+      "p_remoto": 1.0,
+      "rtt_ms": 6.0,
+      "ancho_banda_mbps": 20.0,
+      "tok_s": 0.43066454697039247,
+      "motivo": null
+    },
+    {
+      "modelo": "DeepSeek-V3",
+      "n": 73,
+      "fraccion_expertos_cabeza": 0.002768106994392279,
+      "p_remoto": 1.0,
+      "rtt_ms": 6.0,
+      "ancho_banda_mbps": 50.0,
+      "tok_s": 0.6745468612676601,
+      "motivo": null
+    },
+    {
+      "modelo": "DeepSeek-V3",
+      "n": 73,
+      "fraccion_expertos_cabeza": 0.002768106994392279,
+      "p_remoto": 1.0,
+      "rtt_ms": 6.0,
+      "ancho_banda_mbps": 100.0,
+      "tok_s": 0.831505426117246,
+      "motivo": null
+    },
+    {
+      "modelo": "DeepSeek-V3",
+      "n": 73,
+      "fraccion_expertos_cabeza": 0.002768106994392279,
+      "p_remoto": 1.0,
+      "rtt_ms": 20.0,
+      "ancho_banda_mbps": 20.0,
+      "tok_s": 0.31486216952053797,
+      "motivo": null
+    },
+    {
+      "modelo": "DeepSeek-V3",
+      "n": 73,
+      "fraccion_expertos_cabeza": 0.002768106994392279,
+      "p_remoto": 1.0,
+      "rtt_ms": 20.0,
+      "ancho_banda_mbps": 50.0,
+      "tok_s": 0.42799485357634537,
+      "motivo": null
+    },
+    {
+      "modelo": "DeepSeek-V3",
+      "n": 73,
+      "fraccion_expertos_cabeza": 0.002768106994392279,
+      "p_remoto": 1.0,
+      "rtt_ms": 20.0,
+      "ancho_banda_mbps": 100.0,
+      "tok_s": 0.4862304466063538,
+      "motivo": null
+    },
+    {
+      "modelo": "DeepSeek-V3",
+      "n": 73,
+      "fraccion_expertos_cabeza": 0.002768106994392279,
+      "p_remoto": 1.0,
+      "rtt_ms": 40.0,
+      "ancho_banda_mbps": 20.0,
+      "tok_s": 0.22747989669123547,
+      "motivo": null
+    },
+    {
+      "modelo": "DeepSeek-V3",
+      "n": 73,
+      "fraccion_expertos_cabeza": 0.002768106994392279,
+      "p_remoto": 1.0,
+      "rtt_ms": 40.0,
+      "ancho_banda_mbps": 50.0,
+      "tok_s": 0.28117715548010563,
+      "motivo": null
+    },
+    {
+      "modelo": "DeepSeek-V3",
+      "n": 73,
+      "fraccion_expertos_cabeza": 0.002768106994392279,
+      "p_remoto": 1.0,
+      "rtt_ms": 40.0,
+      "ancho_banda_mbps": 100.0,
+      "tok_s": 0.30519087195933214,
+      "motivo": null
+    }
+  ],
+  "prediccion_qwen3_30b": {
+    "modelo": "Qwen3-30B-A3B",
+    "q4_gb": 18.585057111187915,
+    "capas_principal": 24,
+    "capas_melina": 24,
+    "ram_principal_gb": 9.313565611593958,
+    "ram_melina_gb": 9.502973349684698,
+    "ram_util_principal_gb": 11.0,
+    "ram_util_melina_gb": 11.0,
+    "rtt_ms_wifi_maximo": 5.0,
+    "ancho_banda_mbps": 50.0,
+    "computo_tg_ms": 104.5618710744224,
+    "viajes_por_token_rpc": 2.4975395931594973,
+    "redes": [
+      {
+        "protocolo": "RPC de llama.cpp (viajes por token calibrados en B)",
+        "tg_ms": 119.6710090402199,
+        "tg_ts": 8.35624273598222,
+        "pp512_ms": 13650.950256211885,
+        "pp512_ts": 37.50654645943154,
+        "viajes_por_token": 2.4975395931594973
+      },
+      {
+        "protocolo": "protocolo propio (1 viaje por pasada)",
+        "tg_ms": 112.1833110744224,
+        "tg_ts": 8.913981860783196,
+        "pp512_ms": 13643.462558246087,
+        "pp512_ts": 37.52713050768392,
+        "viajes_por_token": 1.0
+      }
+    ],
+    "nota": "Sin latido ni despertares (Wi-Fi en maximo); 50 Mbps supuesto; prefill sin pipeline; la salida va con MELINA; el RPC no esta validado (T0.8, revision de Opus): estas cifras orientan, no prueban."
+  },
+  "perfil_nodos_minimos": "mixta: principal y MELINA (11 GB utiles cada una, ajustadas) y el resto chicos de 8 GB (5,5 GB utiles, supuesto), en ese orden; 11gb: todos con la velocidad de la principal y 11 GB utiles",
   "perfiles": [
     {
       "perfil": {
@@ -323,6 +838,11 @@
       "bits_por_peso": 4.86964232911854,
       "nodos_minimos": 2,
       "entra_en_n_maximo": true,
+      "nodos_minimos_11gb": 2,
+      "nodos_minimos_d5_mezcla": [
+        2,
+        0.481358844314134
+      ],
       "nodos_minimos_por_ram": 2,
       "capa_mayor_bytes": 379296674.7578749,
       "kv_por_pedido_bytes": 42074112.0
@@ -466,6 +986,11 @@
       "bits_por_peso": 4.86964232911854,
       "nodos_minimos": 13,
       "entra_en_n_maximo": false,
+      "nodos_minimos_11gb": 8,
+      "nodos_minimos_d5_mezcla": [
+        10,
+        0.11172308277433185
+      ],
       "nodos_minimos_por_ram": 10,
       "capa_mayor_bytes": 1425270291.169594,
       "kv_por_pedido_bytes": 80642048.0
@@ -609,6 +1134,11 @@
       "bits_por_peso": 4.86964232911854,
       "nodos_minimos": 30,
       "entra_en_n_maximo": false,
+      "nodos_minimos_11gb": 14,
+      "nodos_minimos_d5_mezcla": [
+        24,
+        0.04643895339339257
+      ],
       "nodos_minimos_por_ram": 25,
       "capa_mayor_bytes": 1514309480.6006246,
       "kv_por_pedido_bytes": 82395136.0
@@ -758,6 +1288,11 @@
       "bits_por_peso": 4.86964232911854,
       "nodos_minimos": null,
       "entra_en_n_maximo": false,
+      "nodos_minimos_11gb": 58,
+      "nodos_minimos_d5_mezcla": [
+        73,
+        0.002768106994392279
+      ],
       "nodos_minimos_por_ram": 73,
       "capa_mayor_bytes": 7004544637.969995,
       "kv_por_pedido_bytes": 30076416.0
@@ -766,6 +1301,7 @@
   "anillo": [
     {
       "modelo": "Qwen3-30B-A3B",
+      "nodos": "mixta",
       "n": 3,
       "n_minimo": 2,
       "dentro_de_3_a_10": true,
@@ -783,12 +1319,16 @@
         "consulta_ms": 31353.15555275798,
         "margen_p50_tok_s": 4.443997740789605,
         "margen_p95_tok_s": 4.4288054552268745,
-        "saltos": 3
+        "saltos": 3,
+        "computo_ms": 135.51591277512625,
+        "rtt_ms": 9.840148292480961,
+        "bytes_ms": 9.830400000000001
       },
       "motivo": null
     },
     {
       "modelo": "Qwen3-30B-A3B",
+      "nodos": "mixta",
       "n": 3,
       "n_minimo": 2,
       "dentro_de_3_a_10": true,
@@ -806,12 +1346,16 @@
         "consulta_ms": 28828.70883275798,
         "margen_p50_tok_s": 4.698599763322635,
         "margen_p95_tok_s": 4.682184798219989,
-        "saltos": 3
+        "saltos": 3,
+        "computo_ms": 135.51591277512625,
+        "rtt_ms": 9.840148292480961,
+        "bytes_ms": 3.9321600000000005
       },
       "motivo": null
     },
     {
       "modelo": "Qwen3-30B-A3B",
+      "nodos": "mixta",
       "n": 3,
       "n_minimo": 2,
       "dentro_de_3_a_10": true,
@@ -829,12 +1373,16 @@
         "consulta_ms": 27987.22659275798,
         "margen_p50_tok_s": 4.787997576158597,
         "margen_p95_tok_s": 4.77114209872402,
-        "saltos": 3
+        "saltos": 3,
+        "computo_ms": 135.51591277512625,
+        "rtt_ms": 9.840148292480933,
+        "bytes_ms": 1.9660800000000003
       },
       "motivo": null
     },
     {
       "modelo": "Qwen3-30B-A3B",
+      "nodos": "mixta",
       "n": 3,
       "n_minimo": 2,
       "dentro_de_3_a_10": true,
@@ -852,12 +1400,16 @@
         "consulta_ms": 34313.07984277896,
         "margen_p50_tok_s": 3.6136935082963797,
         "margen_p95_tok_s": 3.5754336334059404,
-        "saltos": 3
+        "saltos": 3,
+        "computo_ms": 135.51591277512625,
+        "rtt_ms": 32.80049430826989,
+        "bytes_ms": 9.830400000000001
       },
       "motivo": null
     },
     {
       "modelo": "Qwen3-30B-A3B",
+      "nodos": "mixta",
       "n": 3,
       "n_minimo": 2,
       "dentro_de_3_a_10": true,
@@ -875,12 +1427,16 @@
         "consulta_ms": 31788.633122778956,
         "margen_p50_tok_s": 3.805933250913437,
         "margen_p95_tok_s": 3.765017655315363,
-        "saltos": 3
+        "saltos": 3,
+        "computo_ms": 135.51591277512625,
+        "rtt_ms": 32.80049430826983,
+        "bytes_ms": 3.9321600000000005
       },
       "motivo": null
     },
     {
       "modelo": "Qwen3-30B-A3B",
+      "nodos": "mixta",
       "n": 3,
       "n_minimo": 2,
       "dentro_de_3_a_10": true,
@@ -898,12 +1454,16 @@
         "consulta_ms": 30947.150882778966,
         "margen_p50_tok_s": 3.872972820118508,
         "margen_p95_tok_s": 3.831110292778792,
-        "saltos": 3
+        "saltos": 3,
+        "computo_ms": 135.51591277512625,
+        "rtt_ms": 32.80049430826992,
+        "bytes_ms": 1.9660800000000003
       },
       "motivo": null
     },
     {
       "modelo": "Qwen3-30B-A3B",
+      "nodos": "mixta",
       "n": 3,
       "n_minimo": 2,
       "dentro_de_3_a_10": true,
@@ -921,12 +1481,16 @@
         "consulta_ms": 38541.543114237524,
         "margen_p50_tok_s": 2.7410135048619875,
         "margen_p95_tok_s": 2.686690515455025,
-        "saltos": 3
+        "saltos": 3,
+        "computo_ms": 135.51591277512625,
+        "rtt_ms": 65.6009886165399,
+        "bytes_ms": 9.830400000000001
       },
       "motivo": null
     },
     {
       "modelo": "Qwen3-30B-A3B",
+      "nodos": "mixta",
       "n": 3,
       "n_minimo": 2,
       "dentro_de_3_a_10": true,
@@ -944,12 +1508,16 @@
         "consulta_ms": 36017.09639423751,
         "margen_p50_tok_s": 2.877403436728315,
         "margen_p95_tok_s": 2.819928896675317,
-        "saltos": 3
+        "saltos": 3,
+        "computo_ms": 135.51591277512625,
+        "rtt_ms": 65.60098861653981,
+        "bytes_ms": 3.9321600000000005
       },
       "motivo": null
     },
     {
       "modelo": "Qwen3-30B-A3B",
+      "nodos": "mixta",
       "n": 3,
       "n_minimo": 2,
       "dentro_de_3_a_10": true,
@@ -967,12 +1535,16 @@
         "consulta_ms": 35175.61415423751,
         "margen_p50_tok_s": 2.9246274889267845,
         "margen_p95_tok_s": 2.8660412839046865,
-        "saltos": 3
+        "saltos": 3,
+        "computo_ms": 135.51591277512625,
+        "rtt_ms": 65.60098861653981,
+        "bytes_ms": 1.9660800000000003
       },
       "motivo": null
     },
     {
       "modelo": "Qwen3-30B-A3B",
+      "nodos": "mixta",
       "n": 5,
       "n_minimo": 2,
       "dentro_de_3_a_10": true,
@@ -990,12 +1562,16 @@
         "consulta_ms": 38320.4240540709,
         "margen_p50_tok_s": 3.3086908015235563,
         "margen_p95_tok_s": 3.294974317521401,
-        "saltos": 5
+        "saltos": 5,
+        "computo_ms": 155.6288452142587,
+        "rtt_ms": 16.377346522677584,
+        "bytes_ms": 16.384
       },
       "motivo": null
     },
     {
       "modelo": "Qwen3-30B-A3B",
+      "nodos": "mixta",
       "n": 5,
       "n_minimo": 2,
       "dentro_de_3_a_10": true,
@@ -1013,12 +1589,16 @@
         "consulta_ms": 34113.0128540709,
         "margen_p50_tok_s": 3.6009870130427277,
         "margen_p95_tok_s": 3.585720660370421,
-        "saltos": 5
+        "saltos": 5,
+        "computo_ms": 155.6288452142587,
+        "rtt_ms": 16.377346522677527,
+        "bytes_ms": 6.5536
       },
       "motivo": null
     },
     {
       "modelo": "Qwen3-30B-A3B",
+      "nodos": "mixta",
       "n": 5,
       "n_minimo": 2,
       "dentro_de_3_a_10": true,
@@ -1036,12 +1616,16 @@
         "consulta_ms": 32710.542454070895,
         "margen_p50_tok_s": 3.7057056212960644,
         "margen_p95_tok_s": 3.6898638860644972,
-        "saltos": 5
+        "saltos": 5,
+        "computo_ms": 155.6288452142587,
+        "rtt_ms": 16.3773465226775,
+        "bytes_ms": 3.2768
       },
       "motivo": null
     },
     {
       "modelo": "Qwen3-30B-A3B",
+      "nodos": "mixta",
       "n": 5,
       "n_minimo": 2,
       "dentro_de_3_a_10": true,
@@ -1059,12 +1643,16 @@
         "consulta_ms": 43246.79154884392,
         "margen_p50_tok_s": 2.4142724776035553,
         "margen_p95_tok_s": 2.3828035891307398,
-        "saltos": 5
+        "saltos": 5,
+        "computo_ms": 155.6288452142587,
+        "rtt_ms": 54.591155075591786,
+        "bytes_ms": 16.384
       },
       "motivo": null
     },
     {
       "modelo": "Qwen3-30B-A3B",
+      "nodos": "mixta",
       "n": 5,
       "n_minimo": 2,
       "dentro_de_3_a_10": true,
@@ -1082,12 +1670,16 @@
         "consulta_ms": 39039.38034884393,
         "margen_p50_tok_s": 2.614515039304095,
         "margen_p95_tok_s": 2.5801374959061807,
-        "saltos": 5
+        "saltos": 5,
+        "computo_ms": 155.6288452142587,
+        "rtt_ms": 54.59115507559187,
+        "bytes_ms": 6.5536
       },
       "motivo": null
     },
     {
       "modelo": "Qwen3-30B-A3B",
+      "nodos": "mixta",
       "n": 5,
       "n_minimo": 2,
       "dentro_de_3_a_10": true,
@@ -1105,12 +1697,16 @@
         "consulta_ms": 37636.90994884394,
         "margen_p50_tok_s": 2.685361656755582,
         "margen_p95_tok_s": 2.649924466932836,
-        "saltos": 5
+        "saltos": 5,
+        "computo_ms": 155.6288452142587,
+        "rtt_ms": 54.59115507559193,
+        "bytes_ms": 3.2768
       },
       "motivo": null
     },
     {
       "modelo": "Qwen3-30B-A3B",
+      "nodos": "mixta",
       "n": 5,
       "n_minimo": 2,
       "dentro_de_3_a_10": true,
@@ -1128,12 +1724,16 @@
         "consulta_ms": 50284.45939851969,
         "margen_p50_tok_s": 1.5579218482715969,
         "margen_p95_tok_s": 1.5172123966075377,
-        "saltos": 5
+        "saltos": 5,
+        "computo_ms": 155.6288452142587,
+        "rtt_ms": 109.18231015118374,
+        "bytes_ms": 16.384
       },
       "motivo": null
     },
     {
       "modelo": "Qwen3-30B-A3B",
+      "nodos": "mixta",
       "n": 5,
       "n_minimo": 2,
       "dentro_de_3_a_10": true,
@@ -1151,12 +1751,16 @@
         "consulta_ms": 46077.04819851968,
         "margen_p50_tok_s": 1.6868731681608375,
         "margen_p95_tok_s": 1.643177460492352,
-        "saltos": 5
+        "saltos": 5,
+        "computo_ms": 155.6288452142587,
+        "rtt_ms": 109.18231015118369,
+        "bytes_ms": 6.5536
       },
       "motivo": null
     },
     {
       "modelo": "Qwen3-30B-A3B",
+      "nodos": "mixta",
       "n": 5,
       "n_minimo": 2,
       "dentro_de_3_a_10": true,
@@ -1174,12 +1778,502 @@
         "consulta_ms": 44674.57779851968,
         "margen_p50_tok_s": 1.731959515929275,
         "margen_p95_tok_s": 1.6871950620446707,
-        "saltos": 5
+        "saltos": 5,
+        "computo_ms": 155.6288452142587,
+        "rtt_ms": 109.18231015118357,
+        "bytes_ms": 3.2768
+      },
+      "motivo": null
+    },
+    {
+      "modelo": "Qwen3-30B-A3B",
+      "nodos": "11gb",
+      "n": 3,
+      "n_minimo": 2,
+      "dentro_de_3_a_10": true,
+      "rtt_ms": 6.0,
+      "ancho_banda_mbps": 20.0,
+      "resultado": {
+        "ms_por_token": {
+          "media": 122.50024748149364,
+          "p50": 122.49695689672822,
+          "p95": 122.86367930836813
+        },
+        "tok_s_p50": 8.163468100216203,
+        "tok_s_p95": 8.139101853609318,
+        "prefill_ms": 12033.78172443392,
+        "consulta_ms": 27713.813402065105,
+        "margen_p50_tok_s": 6.163468100216203,
+        "margen_p95_tok_s": 6.1391018536093185,
+        "saltos": 3,
+        "computo_ms": 102.8296991890127,
+        "rtt_ms": 9.840148292480947,
+        "bytes_ms": 9.830400000000001
+      },
+      "motivo": null
+    },
+    {
+      "modelo": "Qwen3-30B-A3B",
+      "nodos": "11gb",
+      "n": 3,
+      "n_minimo": 2,
+      "dentro_de_3_a_10": true,
+      "rtt_ms": 6.0,
+      "ancho_banda_mbps": 50.0,
+      "resultado": {
+        "ms_por_token": {
+          "media": 116.60200748149371,
+          "p50": 116.59871689672816,
+          "p95": 116.9654393083682
+        },
+        "tok_s_p50": 8.576423708724883,
+        "tok_s_p95": 8.549533998359939,
+        "prefill_ms": 10264.309724433922,
+        "consulta_ms": 25189.36668206512,
+        "margen_p50_tok_s": 6.576423708724883,
+        "margen_p95_tok_s": 6.549533998359939,
+        "saltos": 3,
+        "computo_ms": 102.8296991890127,
+        "rtt_ms": 9.840148292481018,
+        "bytes_ms": 3.9321600000000005
+      },
+      "motivo": null
+    },
+    {
+      "modelo": "Qwen3-30B-A3B",
+      "nodos": "11gb",
+      "n": 3,
+      "n_minimo": 2,
+      "dentro_de_3_a_10": true,
+      "rtt_ms": 6.0,
+      "ancho_banda_mbps": 100.0,
+      "resultado": {
+        "ms_por_token": {
+          "media": 114.63592748149367,
+          "p50": 114.63263689672817,
+          "p95": 114.99935930836817
+        },
+        "tok_s_p50": 8.723519122227763,
+        "tok_s_p95": 8.695700619674955,
+        "prefill_ms": 9674.485724433922,
+        "consulta_ms": 24347.88444206511,
+        "margen_p50_tok_s": 6.7235191222277635,
+        "margen_p95_tok_s": 6.695700619674955,
+        "saltos": 3,
+        "computo_ms": 102.8296991890127,
+        "rtt_ms": 9.840148292480961,
+        "bytes_ms": 1.9660800000000003
+      },
+      "motivo": null
+    },
+    {
+      "modelo": "Qwen3-30B-A3B",
+      "nodos": "11gb",
+      "n": 3,
+      "n_minimo": 2,
+      "dentro_de_3_a_10": true,
+      "rtt_ms": 20.0,
+      "ancho_banda_mbps": 20.0,
+      "resultado": {
+        "ms_por_token": {
+          "media": 145.46059349728264,
+          "p50": 145.44962488139748,
+          "p95": 146.67203292019738
+        },
+        "tok_s_p50": 6.875232581833194,
+        "tok_s_p95": 6.817932363043532,
+        "prefill_ms": 12054.78172443392,
+        "consulta_ms": 30673.7376920861,
+        "margen_p50_tok_s": 4.875232581833194,
+        "margen_p95_tok_s": 4.817932363043532,
+        "saltos": 3,
+        "computo_ms": 102.8296991890127,
+        "rtt_ms": 32.80049430826995,
+        "bytes_ms": 9.830400000000001
+      },
+      "motivo": null
+    },
+    {
+      "modelo": "Qwen3-30B-A3B",
+      "nodos": "11gb",
+      "n": 3,
+      "n_minimo": 2,
+      "dentro_de_3_a_10": true,
+      "rtt_ms": 20.0,
+      "ancho_banda_mbps": 50.0,
+      "resultado": {
+        "ms_por_token": {
+          "media": 139.5623534972826,
+          "p50": 139.5513848813976,
+          "p95": 140.77379292019737
+        },
+        "tok_s_p50": 7.165819248944633,
+        "tok_s_p95": 7.10359491817405,
+        "prefill_ms": 10285.309724433922,
+        "consulta_ms": 28149.290972086095,
+        "margen_p50_tok_s": 5.165819248944633,
+        "margen_p95_tok_s": 5.10359491817405,
+        "saltos": 3,
+        "computo_ms": 102.8296991890127,
+        "rtt_ms": 32.800494308269904,
+        "bytes_ms": 3.9321600000000005
+      },
+      "motivo": null
+    },
+    {
+      "modelo": "Qwen3-30B-A3B",
+      "nodos": "11gb",
+      "n": 3,
+      "n_minimo": 2,
+      "dentro_de_3_a_10": true,
+      "rtt_ms": 20.0,
+      "ancho_banda_mbps": 100.0,
+      "resultado": {
+        "ms_por_token": {
+          "media": 137.59627349728268,
+          "p50": 137.58530488139763,
+          "p95": 138.80771292019733
+        },
+        "tok_s_p50": 7.268218076501904,
+        "tok_s_p95": 7.204210623187166,
+        "prefill_ms": 9695.485724433922,
+        "consulta_ms": 27307.808732086105,
+        "margen_p50_tok_s": 5.268218076501904,
+        "margen_p95_tok_s": 5.204210623187166,
+        "saltos": 3,
+        "computo_ms": 102.8296991890127,
+        "rtt_ms": 32.800494308269975,
+        "bytes_ms": 1.9660800000000003
+      },
+      "motivo": null
+    },
+    {
+      "modelo": "Qwen3-30B-A3B",
+      "nodos": "11gb",
+      "n": 3,
+      "n_minimo": 2,
+      "dentro_de_3_a_10": true,
+      "rtt_ms": 40.0,
+      "ancho_banda_mbps": 20.0,
+      "resultado": {
+        "ms_por_token": {
+          "media": 178.26108780555253,
+          "p50": 178.2391505737825,
+          "p95": 180.68396665138212
+        },
+        "tok_s_p50": 5.610439663681228,
+        "tok_s_p95": 5.534525384476612,
+        "prefill_ms": 12084.78172443392,
+        "consulta_ms": 34902.200963544645,
+        "margen_p50_tok_s": 3.6104396636812277,
+        "margen_p95_tok_s": 3.534525384476612,
+        "saltos": 3,
+        "computo_ms": 102.8296991890127,
+        "rtt_ms": 65.60098861653984,
+        "bytes_ms": 9.830400000000001
+      },
+      "motivo": null
+    },
+    {
+      "modelo": "Qwen3-30B-A3B",
+      "nodos": "11gb",
+      "n": 3,
+      "n_minimo": 2,
+      "dentro_de_3_a_10": true,
+      "rtt_ms": 40.0,
+      "ancho_banda_mbps": 50.0,
+      "resultado": {
+        "ms_por_token": {
+          "media": 172.36284780555263,
+          "p50": 172.34091057378248,
+          "p95": 174.78572665138202
+        },
+        "tok_s_p50": 5.802452805144491,
+        "tok_s_p95": 5.7212909724290295,
+        "prefill_ms": 10315.309724433922,
+        "consulta_ms": 32377.75424354466,
+        "margen_p50_tok_s": 3.8024528051444912,
+        "margen_p95_tok_s": 3.7212909724290295,
+        "saltos": 3,
+        "computo_ms": 102.8296991890127,
+        "rtt_ms": 65.60098861653994,
+        "bytes_ms": 3.9321600000000005
+      },
+      "motivo": null
+    },
+    {
+      "modelo": "Qwen3-30B-A3B",
+      "nodos": "11gb",
+      "n": 3,
+      "n_minimo": 2,
+      "dentro_de_3_a_10": true,
+      "rtt_ms": 40.0,
+      "ancho_banda_mbps": 100.0,
+      "resultado": {
+        "ms_por_token": {
+          "media": 170.39676780555257,
+          "p50": 170.37483057378256,
+          "p95": 172.81964665138216
+        },
+        "tok_s_p50": 5.86941155939662,
+        "tok_s_p95": 5.786379149456514,
+        "prefill_ms": 9725.485724433922,
+        "consulta_ms": 31536.27200354465,
+        "margen_p50_tok_s": 3.86941155939662,
+        "margen_p95_tok_s": 3.786379149456514,
+        "saltos": 3,
+        "computo_ms": 102.8296991890127,
+        "rtt_ms": 65.60098861653987,
+        "bytes_ms": 1.9660800000000003
+      },
+      "motivo": null
+    },
+    {
+      "modelo": "Qwen3-30B-A3B",
+      "nodos": "11gb",
+      "n": 5,
+      "n_minimo": 2,
+      "dentro_de_3_a_10": true,
+      "rtt_ms": 6.0,
+      "ancho_banda_mbps": 20.0,
+      "resultado": {
+        "ms_por_token": {
+          "media": 135.5910457116903,
+          "p50": 135.5712144623166,
+          "p95": 136.05918265274923
+        },
+        "tok_s_p50": 7.376197107668164,
+        "tok_s_p95": 7.349742814141431,
+        "prefill_ms": 14005.861724433922,
+        "consulta_ms": 31361.51557553028,
+        "margen_p50_tok_s": 5.376197107668164,
+        "margen_p95_tok_s": 5.349742814141431,
+        "saltos": 5,
+        "computo_ms": 102.8296991890127,
+        "rtt_ms": 16.3773465226776,
+        "bytes_ms": 16.384
+      },
+      "motivo": null
+    },
+    {
+      "modelo": "Qwen3-30B-A3B",
+      "nodos": "11gb",
+      "n": 5,
+      "n_minimo": 2,
+      "dentro_de_3_a_10": true,
+      "rtt_ms": 6.0,
+      "ancho_banda_mbps": 50.0,
+      "resultado": {
+        "ms_por_token": {
+          "media": 125.76064571169023,
+          "p50": 125.74081446231665,
+          "p95": 126.22878265274922
+        },
+        "tok_s_p50": 7.9528672076455384,
+        "tok_s_p95": 7.922123456984954,
+        "prefill_ms": 11056.741724433921,
+        "consulta_ms": 27154.10437553027,
+        "margen_p50_tok_s": 5.9528672076455384,
+        "margen_p95_tok_s": 5.922123456984954,
+        "saltos": 5,
+        "computo_ms": 102.8296991890127,
+        "rtt_ms": 16.377346522677527,
+        "bytes_ms": 6.5536
+      },
+      "motivo": null
+    },
+    {
+      "modelo": "Qwen3-30B-A3B",
+      "nodos": "11gb",
+      "n": 5,
+      "n_minimo": 2,
+      "dentro_de_3_a_10": true,
+      "rtt_ms": 6.0,
+      "ancho_banda_mbps": 100.0,
+      "resultado": {
+        "ms_por_token": {
+          "media": 122.48384571169021,
+          "p50": 122.46401446231651,
+          "p95": 122.95198265274921
+        },
+        "tok_s_p50": 8.165664047439101,
+        "tok_s_p95": 8.133256401600939,
+        "prefill_ms": 10073.701724433922,
+        "consulta_ms": 25751.63397553027,
+        "margen_p50_tok_s": 6.165664047439101,
+        "margen_p95_tok_s": 6.1332564016009385,
+        "saltos": 5,
+        "computo_ms": 102.8296991890127,
+        "rtt_ms": 16.377346522677513,
+        "bytes_ms": 3.2768
+      },
+      "motivo": null
+    },
+    {
+      "modelo": "Qwen3-30B-A3B",
+      "nodos": "11gb",
+      "n": 5,
+      "n_minimo": 2,
+      "dentro_de_3_a_10": true,
+      "rtt_ms": 20.0,
+      "ancho_banda_mbps": 20.0,
+      "resultado": {
+        "ms_por_token": {
+          "media": 173.80485426460461,
+          "p50": 173.73875010002564,
+          "p95": 175.36531073480123
+        },
+        "tok_s_p50": 5.755768355788652,
+        "tok_s_p95": 5.702382049276922,
+        "prefill_ms": 14040.861724433922,
+        "consulta_ms": 36287.883070303316,
+        "margen_p50_tok_s": 3.7557683557886516,
+        "margen_p95_tok_s": 3.702382049276922,
+        "saltos": 5,
+        "computo_ms": 102.8296991890127,
+        "rtt_ms": 54.591155075591914,
+        "bytes_ms": 16.384
+      },
+      "motivo": null
+    },
+    {
+      "modelo": "Qwen3-30B-A3B",
+      "nodos": "11gb",
+      "n": 5,
+      "n_minimo": 2,
+      "dentro_de_3_a_10": true,
+      "rtt_ms": 20.0,
+      "ancho_banda_mbps": 50.0,
+      "resultado": {
+        "ms_por_token": {
+          "media": 163.9744542646044,
+          "p50": 163.90835010002579,
+          "p95": 165.53491073480112
+        },
+        "tok_s_p50": 6.100970447141623,
+        "tok_s_p95": 6.041021773359169,
+        "prefill_ms": 11091.741724433921,
+        "consulta_ms": 32080.471870303285,
+        "margen_p50_tok_s": 4.100970447141623,
+        "margen_p95_tok_s": 4.041021773359169,
+        "saltos": 5,
+        "computo_ms": 102.8296991890127,
+        "rtt_ms": 54.591155075591686,
+        "bytes_ms": 6.5536
+      },
+      "motivo": null
+    },
+    {
+      "modelo": "Qwen3-30B-A3B",
+      "nodos": "11gb",
+      "n": 5,
+      "n_minimo": 2,
+      "dentro_de_3_a_10": true,
+      "rtt_ms": 20.0,
+      "ancho_banda_mbps": 100.0,
+      "resultado": {
+        "ms_por_token": {
+          "media": 160.69765426460444,
+          "p50": 160.63155010002563,
+          "p95": 162.2581107348011
+        },
+        "tok_s_p50": 6.2254270682023405,
+        "tok_s_p95": 6.163020113271417,
+        "prefill_ms": 10108.701724433922,
+        "consulta_ms": 30678.00147030329,
+        "margen_p50_tok_s": 4.2254270682023405,
+        "margen_p95_tok_s": 4.163020113271417,
+        "saltos": 5,
+        "computo_ms": 102.8296991890127,
+        "rtt_ms": 54.59115507559174,
+        "bytes_ms": 3.2768
+      },
+      "motivo": null
+    },
+    {
+      "modelo": "Qwen3-30B-A3B",
+      "nodos": "11gb",
+      "n": 5,
+      "n_minimo": 2,
+      "dentro_de_3_a_10": true,
+      "rtt_ms": 40.0,
+      "ancho_banda_mbps": 20.0,
+      "resultado": {
+        "ms_por_token": {
+          "media": 228.39600934019643,
+          "p50": 228.2638010110386,
+          "p95": 231.51692228058954
+        },
+        "tok_s_p50": 4.380896119186419,
+        "tok_s_p95": 4.319338690879964,
+        "prefill_ms": 14090.861724433922,
+        "consulta_ms": 43325.55091997907,
+        "margen_p50_tok_s": 2.380896119186419,
+        "margen_p95_tok_s": 2.319338690879964,
+        "saltos": 5,
+        "computo_ms": 102.8296991890127,
+        "rtt_ms": 109.18231015118373,
+        "bytes_ms": 16.384
+      },
+      "motivo": null
+    },
+    {
+      "modelo": "Qwen3-30B-A3B",
+      "nodos": "11gb",
+      "n": 5,
+      "n_minimo": 2,
+      "dentro_de_3_a_10": true,
+      "rtt_ms": 40.0,
+      "ancho_banda_mbps": 50.0,
+      "resultado": {
+        "ms_por_token": {
+          "media": 218.56560934019635,
+          "p50": 218.4334010110386,
+          "p95": 221.68652228058946
+        },
+        "tok_s_p50": 4.578054433852196,
+        "tok_s_p95": 4.510874137554904,
+        "prefill_ms": 11141.741724433921,
+        "consulta_ms": 39118.13971997905,
+        "margen_p50_tok_s": 2.578054433852196,
+        "margen_p95_tok_s": 2.5108741375549037,
+        "saltos": 5,
+        "computo_ms": 102.8296991890127,
+        "rtt_ms": 109.18231015118364,
+        "bytes_ms": 6.5536
+      },
+      "motivo": null
+    },
+    {
+      "modelo": "Qwen3-30B-A3B",
+      "nodos": "11gb",
+      "n": 5,
+      "n_minimo": 2,
+      "dentro_de_3_a_10": true,
+      "rtt_ms": 40.0,
+      "ancho_banda_mbps": 100.0,
+      "resultado": {
+        "ms_por_token": {
+          "media": 215.28880934019625,
+          "p50": 215.15660101103862,
+          "p95": 218.40972228058962
+        },
+        "tok_s_p50": 4.64777745744689,
+        "tok_s_p95": 4.578550760278456,
+        "prefill_ms": 10158.701724433922,
+        "consulta_ms": 37715.669319979046,
+        "margen_p50_tok_s": 2.6477774574468897,
+        "margen_p95_tok_s": 2.578550760278456,
+        "saltos": 5,
+        "computo_ms": 102.8296991890127,
+        "rtt_ms": 109.18231015118356,
+        "bytes_ms": 3.2768
       },
       "motivo": null
     },
     {
       "modelo": "GLM-4.5-Air",
+      "nodos": "mixta",
       "n": 13,
       "n_minimo": 13,
       "dentro_de_3_a_10": false,
@@ -1197,12 +2291,16 @@
         "consulta_ms": 184089.34577409364,
         "margen_p50_tok_s": -0.8871892996104194,
         "margen_p95_tok_s": -0.8880930498734432,
-        "saltos": 13
+        "saltos": 13,
+        "computo_ms": 770.7815994590076,
+        "rtt_ms": 42.60885418432281,
+        "bytes_ms": 85.19680000000001
       },
       "motivo": null
     },
     {
       "modelo": "GLM-4.5-Air",
+      "nodos": "mixta",
       "n": 13,
       "n_minimo": 13,
       "dentro_de_3_a_10": false,
@@ -1220,12 +2318,16 @@
         "consulta_ms": 162210.8075340935,
         "margen_p50_tok_s": -0.8200692374017631,
         "margen_p95_tok_s": -0.8210852465666094,
-        "saltos": 13
+        "saltos": 13,
+        "computo_ms": 770.7815994590076,
+        "rtt_ms": 42.60885418432156,
+        "bytes_ms": 34.078720000000004
       },
       "motivo": null
     },
     {
       "modelo": "GLM-4.5-Air",
+      "nodos": "mixta",
       "n": 13,
       "n_minimo": 13,
       "dentro_de_3_a_10": false,
@@ -1243,12 +2345,16 @@
         "consulta_ms": 154917.9614540935,
         "margen_p50_tok_s": -0.7958596770650261,
         "margen_p95_tok_s": -0.7969177877606648,
-        "saltos": 13
+        "saltos": 13,
+        "computo_ms": 770.7815994590076,
+        "rtt_ms": 42.6088541843219,
+        "bytes_ms": 17.039360000000002
       },
       "motivo": null
     },
     {
       "modelo": "GLM-4.5-Air",
+      "nodos": "mixta",
       "n": 13,
       "n_minimo": 13,
       "dentro_de_3_a_10": false,
@@ -1266,12 +2372,16 @@
         "consulta_ms": 196906.19022381108,
         "margen_p50_tok_s": -0.9981317014332716,
         "margen_p95_tok_s": -1.0005695160165518,
-        "saltos": 13
+        "saltos": 13,
+        "computo_ms": 770.7815994590076,
+        "rtt_ms": 142.02951394774016,
+        "bytes_ms": 85.19680000000001
       },
       "motivo": null
     },
     {
       "modelo": "GLM-4.5-Air",
+      "nodos": "mixta",
       "n": 13,
       "n_minimo": 13,
       "dentro_de_3_a_10": false,
@@ -1289,12 +2399,16 @@
         "consulta_ms": 175027.65198381117,
         "margen_p50_tok_s": -0.9440528642716903,
         "margen_p95_tok_s": -0.9467606027494713,
-        "saltos": 13
+        "saltos": 13,
+        "computo_ms": 770.7815994590076,
+        "rtt_ms": 142.02951394774107,
+        "bytes_ms": 34.078720000000004
       },
       "motivo": null
     },
     {
       "modelo": "GLM-4.5-Air",
+      "nodos": "mixta",
       "n": 13,
       "n_minimo": 13,
       "dentro_de_3_a_10": false,
@@ -1312,12 +2426,16 @@
         "consulta_ms": 167734.80590381118,
         "margen_p50_tok_s": -0.9247054514175539,
         "margen_p95_tok_s": -0.9275131911477479,
-        "saltos": 13
+        "saltos": 13,
+        "computo_ms": 770.7815994590076,
+        "rtt_ms": 142.02951394774095,
+        "bytes_ms": 17.039360000000002
       },
       "motivo": null
     },
     {
       "modelo": "GLM-4.5-Air",
+      "nodos": "mixta",
       "n": 13,
       "n_minimo": 13,
       "dentro_de_3_a_10": false,
@@ -1335,12 +2453,16 @@
         "consulta_ms": 215215.96800912204,
         "margen_p50_tok_s": -1.1230316225830774,
         "margen_p95_tok_s": -1.1267605567599661,
-        "saltos": 13
+        "saltos": 13,
+        "computo_ms": 770.7815994590076,
+        "rtt_ms": 284.059027895482,
+        "bytes_ms": 85.19680000000001
       },
       "motivo": null
     },
     {
       "modelo": "GLM-4.5-Air",
+      "nodos": "mixta",
       "n": 13,
       "n_minimo": 13,
       "dentro_de_3_a_10": false,
@@ -1358,12 +2480,16 @@
         "consulta_ms": 193337.4297691218,
         "margen_p50_tok_s": -1.081872960935542,
         "margen_p95_tok_s": -1.0859593126667204,
-        "saltos": 13
+        "saltos": 13,
+        "computo_ms": 770.7815994590076,
+        "rtt_ms": 284.0590278954803,
+        "bytes_ms": 34.078720000000004
       },
       "motivo": null
     },
     {
       "modelo": "GLM-4.5-Air",
+      "nodos": "mixta",
       "n": 13,
       "n_minimo": 13,
       "dentro_de_3_a_10": false,
@@ -1381,12 +2507,16 @@
         "consulta_ms": 186044.583689122,
         "margen_p50_tok_s": -1.0672812313669309,
         "margen_p95_tok_s": -1.071498205172069,
-        "saltos": 13
+        "saltos": 13,
+        "computo_ms": 770.7815994590076,
+        "rtt_ms": 284.0590278954819,
+        "bytes_ms": 17.039360000000002
       },
       "motivo": null
     },
     {
       "modelo": "GLM-4.5-Air",
+      "nodos": "mixta",
       "n": 15,
       "n_minimo": 13,
       "dentro_de_3_a_10": false,
@@ -1404,12 +2534,16 @@
         "consulta_ms": 193641.44711003115,
         "margen_p50_tok_s": -0.9327857790099496,
         "margen_p95_tok_s": -0.9336226085376369,
-        "saltos": 15
+        "saltos": 15,
+        "computo_ms": 789.5413115589174,
+        "rtt_ms": 49.171334668987356,
+        "bytes_ms": 98.304
       },
       "motivo": null
     },
     {
       "modelo": "GLM-4.5-Air",
+      "nodos": "mixta",
       "n": 15,
       "n_minimo": 13,
       "dentro_de_3_a_10": false,
@@ -1427,12 +2561,16 @@
         "consulta_ms": 168396.97991003114,
         "margen_p50_tok_s": -0.8610953093737914,
         "margen_p95_tok_s": -0.8620482935212161,
-        "saltos": 15
+        "saltos": 15,
+        "computo_ms": 789.5413115589174,
+        "rtt_ms": 49.17133466898724,
+        "bytes_ms": 39.321600000000004
       },
       "motivo": null
     },
     {
       "modelo": "GLM-4.5-Air",
+      "nodos": "mixta",
       "n": 15,
       "n_minimo": 13,
       "dentro_de_3_a_10": false,
@@ -1450,12 +2588,16 @@
         "consulta_ms": 159982.15751003113,
         "margen_p50_tok_s": -0.8350090923652032,
         "margen_p95_tok_s": -0.8360062129026424,
-        "saltos": 15
+        "saltos": 15,
+        "computo_ms": 789.5413115589174,
+        "rtt_ms": 49.17133466898747,
+        "bytes_ms": 19.660800000000002
       },
       "motivo": null
     },
     {
       "modelo": "GLM-4.5-Air",
+      "nodos": "mixta",
       "n": 15,
       "n_minimo": 13,
       "dentro_de_3_a_10": false,
@@ -1473,12 +2615,16 @@
         "consulta_ms": 208432.28573116878,
         "margen_p50_tok_s": -1.0492105782744892,
         "margen_p95_tok_s": -1.0514211823794866,
-        "saltos": 15
+        "saltos": 15,
+        "computo_ms": 789.5413115589174,
+        "rtt_ms": 163.90444889662524,
+        "bytes_ms": 98.304
       },
       "motivo": null
     },
     {
       "modelo": "GLM-4.5-Air",
+      "nodos": "mixta",
       "n": 15,
       "n_minimo": 13,
       "dentro_de_3_a_10": false,
@@ -1496,12 +2642,16 @@
         "consulta_ms": 183187.81853116865,
         "margen_p50_tok_s": -0.9927226220828236,
         "margen_p95_tok_s": -0.9952033575976114,
-        "saltos": 15
+        "saltos": 15,
+        "computo_ms": 789.5413115589174,
+        "rtt_ms": 163.90444889662422,
+        "bytes_ms": 39.321600000000004
       },
       "motivo": null
     },
     {
       "modelo": "GLM-4.5-Air",
+      "nodos": "mixta",
       "n": 15,
       "n_minimo": 13,
       "dentro_de_3_a_10": false,
@@ -1519,12 +2669,16 @@
         "consulta_ms": 174772.99613116882,
         "margen_p50_tok_s": -0.9723715933875721,
         "margen_p95_tok_s": -0.9749534546160068,
-        "saltos": 15
+        "saltos": 15,
+        "computo_ms": 789.5413115589174,
+        "rtt_ms": 163.90444889662558,
+        "bytes_ms": 19.660800000000002
       },
       "motivo": null
     },
     {
       "modelo": "GLM-4.5-Air",
+      "nodos": "mixta",
       "n": 15,
       "n_minimo": 13,
       "dentro_de_3_a_10": false,
@@ -1542,12 +2696,16 @@
         "consulta_ms": 229562.05518993677,
         "margen_p50_tok_s": -1.1774082668112849,
         "margen_p95_tok_s": -1.1807119937308432,
-        "saltos": 15
+        "saltos": 15,
+        "computo_ms": 789.5413115589174,
+        "rtt_ms": 327.80889779325014,
+        "bytes_ms": 98.304
       },
       "motivo": null
     },
     {
       "modelo": "GLM-4.5-Air",
+      "nodos": "mixta",
       "n": 15,
       "n_minimo": 13,
       "dentro_de_3_a_10": false,
@@ -1565,12 +2723,16 @@
         "consulta_ms": 204317.58798993673,
         "margen_p50_tok_s": -1.1354622484140084,
         "margen_p95_tok_s": -1.1391107492632022,
-        "saltos": 15
+        "saltos": 15,
+        "computo_ms": 789.5413115589174,
+        "rtt_ms": 327.8088977932498,
+        "bytes_ms": 39.321600000000004
       },
       "motivo": null
     },
     {
       "modelo": "GLM-4.5-Air",
+      "nodos": "mixta",
       "n": 15,
       "n_minimo": 13,
       "dentro_de_3_a_10": false,
@@ -1588,12 +2750,502 @@
         "consulta_ms": 195902.76558993675,
         "margen_p50_tok_s": -1.1205131676152975,
         "margen_p95_tok_s": -1.1242886593151207,
-        "saltos": 15
+        "saltos": 15,
+        "computo_ms": 789.5413115589174,
+        "rtt_ms": 327.8088977932499,
+        "bytes_ms": 19.660800000000002
+      },
+      "motivo": null
+    },
+    {
+      "modelo": "GLM-4.5-Air",
+      "nodos": "11gb",
+      "n": 8,
+      "n_minimo": 8,
+      "dentro_de_3_a_10": true,
+      "rtt_ms": 6.0,
+      "ancho_banda_mbps": 20.0,
+      "resultado": {
+        "ms_por_token": {
+          "media": 511.4635076464456,
+          "p50": 511.4355308278526,
+          "p95": 512.083156818186
+        },
+        "tok_s_p50": 1.9552806555722007,
+        "tok_s_p95": 1.9528078334258663,
+        "prefill_ms": 53952.07907921912,
+        "consulta_ms": 119419.40805796414,
+        "margen_p50_tok_s": -0.044719344427799346,
+        "margen_p95_tok_s": -0.04719216657413372,
+        "saltos": 8,
+        "computo_ms": 432.8099646034486,
+        "rtt_ms": 26.224743042996977,
+        "bytes_ms": 52.4288
+      },
+      "motivo": null
+    },
+    {
+      "modelo": "GLM-4.5-Air",
+      "nodos": "11gb",
+      "n": 8,
+      "n_minimo": 8,
+      "dentro_de_3_a_10": true,
+      "rtt_ms": 6.0,
+      "ancho_banda_mbps": 50.0,
+      "resultado": {
+        "ms_por_token": {
+          "media": 480.00622764644544,
+          "p50": 479.97825082785215,
+          "p95": 480.62587681818576
+        },
+        "tok_s_p50": 2.083427735059307,
+        "tok_s_p95": 2.0806203915197985,
+        "prefill_ms": 44514.89507921912,
+        "consulta_ms": 105955.69221796413,
+        "margen_p50_tok_s": 0.08342773505930712,
+        "margen_p95_tok_s": 0.0806203915197985,
+        "saltos": 8,
+        "computo_ms": 432.8099646034486,
+        "rtt_ms": 26.224743042996863,
+        "bytes_ms": 20.97152
+      },
+      "motivo": null
+    },
+    {
+      "modelo": "GLM-4.5-Air",
+      "nodos": "11gb",
+      "n": 8,
+      "n_minimo": 8,
+      "dentro_de_3_a_10": true,
+      "rtt_ms": 6.0,
+      "ancho_banda_mbps": 100.0,
+      "resultado": {
+        "ms_por_token": {
+          "media": 469.52046764644564,
+          "p50": 469.4924908278524,
+          "p95": 470.14011681818585
+        },
+        "tok_s_p50": 2.1299595191324743,
+        "tok_s_p95": 2.127025463744298,
+        "prefill_ms": 41369.16707921912,
+        "consulta_ms": 101467.78693796416,
+        "margen_p50_tok_s": 0.12995951913247428,
+        "margen_p95_tok_s": 0.1270254637442978,
+        "saltos": 8,
+        "computo_ms": 432.8099646034486,
+        "rtt_ms": 26.224743042997034,
+        "bytes_ms": 10.48576
+      },
+      "motivo": null
+    },
+    {
+      "modelo": "GLM-4.5-Air",
+      "nodos": "11gb",
+      "n": 8,
+      "n_minimo": 8,
+      "dentro_de_3_a_10": true,
+      "rtt_ms": 20.0,
+      "ancho_banda_mbps": 20.0,
+      "resultado": {
+        "ms_por_token": {
+          "media": 572.6545747467727,
+          "p50": 572.5613186847941,
+          "p95": 574.7200719859062
+        },
+        "tok_s_p50": 1.7465378246247178,
+        "tok_s_p95": 1.739977510346155,
+        "prefill_ms": 54008.07907921912,
+        "consulta_ms": 127307.86464680603,
+        "margen_p50_tok_s": -0.25346217537528215,
+        "margen_p95_tok_s": -0.260022489653845,
+        "saltos": 8,
+        "computo_ms": 432.8099646034486,
+        "rtt_ms": 87.41581014332411,
+        "bytes_ms": 52.4288
+      },
+      "motivo": null
+    },
+    {
+      "modelo": "GLM-4.5-Air",
+      "nodos": "11gb",
+      "n": 8,
+      "n_minimo": 8,
+      "dentro_de_3_a_10": true,
+      "rtt_ms": 20.0,
+      "ancho_banda_mbps": 50.0,
+      "resultado": {
+        "ms_por_token": {
+          "media": 541.197294746772,
+          "p50": 541.1040386847943,
+          "p95": 543.2627919859065
+        },
+        "tok_s_p50": 1.8480734359894941,
+        "tok_s_p95": 1.8407297807834084,
+        "prefill_ms": 44570.89507921912,
+        "consulta_ms": 113844.14880680593,
+        "margen_p50_tok_s": -0.15192656401050586,
+        "margen_p95_tok_s": -0.15927021921659157,
+        "saltos": 8,
+        "computo_ms": 432.8099646034486,
+        "rtt_ms": 87.41581014332337,
+        "bytes_ms": 20.97152
+      },
+      "motivo": null
+    },
+    {
+      "modelo": "GLM-4.5-Air",
+      "nodos": "11gb",
+      "n": 8,
+      "n_minimo": 8,
+      "dentro_de_3_a_10": true,
+      "rtt_ms": 20.0,
+      "ancho_banda_mbps": 100.0,
+      "resultado": {
+        "ms_por_token": {
+          "media": 530.7115347467721,
+          "p50": 530.6182786847944,
+          "p95": 532.7770319859067
+        },
+        "tok_s_p50": 1.8845939542049484,
+        "tok_s_p95": 1.876957789025809,
+        "prefill_ms": 41425.16707921912,
+        "consulta_ms": 109356.24352680595,
+        "margen_p50_tok_s": -0.11540604579505165,
+        "margen_p95_tok_s": -0.1230422109741911,
+        "saltos": 8,
+        "computo_ms": 432.8099646034486,
+        "rtt_ms": 87.41581014332354,
+        "bytes_ms": 10.48576
+      },
+      "motivo": null
+    },
+    {
+      "modelo": "GLM-4.5-Air",
+      "nodos": "11gb",
+      "n": 8,
+      "n_minimo": 8,
+      "dentro_de_3_a_10": true,
+      "rtt_ms": 40.0,
+      "ancho_banda_mbps": 20.0,
+      "resultado": {
+        "ms_por_token": {
+          "media": 660.0703848900961,
+          "p50": 659.8838727661404,
+          "p95": 664.2013793683648
+        },
+        "tok_s_p50": 1.515418153512588,
+        "tok_s_p95": 1.5055674845947618,
+        "prefill_ms": 54088.07907921912,
+        "consulta_ms": 138577.08834515142,
+        "margen_p50_tok_s": -0.4845818464874121,
+        "margen_p95_tok_s": -0.49443251540523825,
+        "saltos": 8,
+        "computo_ms": 432.8099646034486,
+        "rtt_ms": 174.83162028664748,
+        "bytes_ms": 52.4288
+      },
+      "motivo": null
+    },
+    {
+      "modelo": "GLM-4.5-Air",
+      "nodos": "11gb",
+      "n": 8,
+      "n_minimo": 8,
+      "dentro_de_3_a_10": true,
+      "rtt_ms": 40.0,
+      "ancho_banda_mbps": 50.0,
+      "resultado": {
+        "ms_por_token": {
+          "media": 628.6131048900962,
+          "p50": 628.4265927661401,
+          "p95": 632.7440993683646
+        },
+        "tok_s_p50": 1.591275753621928,
+        "tok_s_p95": 1.5804177407553035,
+        "prefill_ms": 44650.89507921912,
+        "consulta_ms": 125113.37250515143,
+        "margen_p50_tok_s": -0.40872424637807203,
+        "margen_p95_tok_s": -0.4195822592446965,
+        "saltos": 8,
+        "computo_ms": 432.8099646034486,
+        "rtt_ms": 174.83162028664765,
+        "bytes_ms": 20.97152
+      },
+      "motivo": null
+    },
+    {
+      "modelo": "GLM-4.5-Air",
+      "nodos": "11gb",
+      "n": 8,
+      "n_minimo": 8,
+      "dentro_de_3_a_10": true,
+      "rtt_ms": 40.0,
+      "ancho_banda_mbps": 100.0,
+      "resultado": {
+        "ms_por_token": {
+          "media": 618.1273448900959,
+          "p50": 617.9408327661401,
+          "p95": 622.2583393683644
+        },
+        "tok_s_p50": 1.6182779110479177,
+        "tok_s_p95": 1.6070495752858365,
+        "prefill_ms": 41505.16707921912,
+        "consulta_ms": 120625.4672251514,
+        "margen_p50_tok_s": -0.38172208895208226,
+        "margen_p95_tok_s": -0.3929504247141635,
+        "saltos": 8,
+        "computo_ms": 432.8099646034486,
+        "rtt_ms": 174.83162028664725,
+        "bytes_ms": 10.48576
+      },
+      "motivo": null
+    },
+    {
+      "modelo": "GLM-4.5-Air",
+      "nodos": "11gb",
+      "n": 10,
+      "n_minimo": 8,
+      "dentro_de_3_a_10": true,
+      "rtt_ms": 6.0,
+      "ancho_banda_mbps": 20.0,
+      "resultado": {
+        "ms_por_token": {
+          "media": 531.1298746460099,
+          "p50": 531.1150161110445,
+          "p95": 531.7759655813443
+        },
+        "tok_s_p50": 1.882831344747598,
+        "tok_s_p95": 1.8804911555316104,
+        "prefill_ms": 57890.239079219115,
+        "consulta_ms": 125874.86303390838,
+        "margen_p50_tok_s": -0.11716865525240205,
+        "margen_p95_tok_s": -0.11950884446838961,
+        "saltos": 10,
+        "computo_ms": 432.8099646034486,
+        "rtt_ms": 32.783910042561274,
+        "bytes_ms": 65.536
+      },
+      "motivo": null
+    },
+    {
+      "modelo": "GLM-4.5-Air",
+      "nodos": "11gb",
+      "n": 10,
+      "n_minimo": 8,
+      "dentro_de_3_a_10": true,
+      "rtt_ms": 6.0,
+      "ancho_banda_mbps": 50.0,
+      "resultado": {
+        "ms_por_token": {
+          "media": 491.80827464600986,
+          "p50": 491.79341611104456,
+          "p95": 492.45436558134435
+        },
+        "tok_s_p50": 2.033374110429744,
+        "tok_s_p95": 2.030645009755363,
+        "prefill_ms": 46093.75907921911,
+        "consulta_ms": 109045.21823390838,
+        "margen_p50_tok_s": 0.03337411042974381,
+        "margen_p95_tok_s": 0.030645009755362995,
+        "saltos": 10,
+        "computo_ms": 432.8099646034486,
+        "rtt_ms": 32.783910042561274,
+        "bytes_ms": 26.2144
+      },
+      "motivo": null
+    },
+    {
+      "modelo": "GLM-4.5-Air",
+      "nodos": "11gb",
+      "n": 10,
+      "n_minimo": 8,
+      "dentro_de_3_a_10": true,
+      "rtt_ms": 6.0,
+      "ancho_banda_mbps": 100.0,
+      "resultado": {
+        "ms_por_token": {
+          "media": 478.70107464600954,
+          "p50": 478.68621611104425,
+          "p95": 479.34716558134454
+        },
+        "tok_s_p50": 2.0890511703558703,
+        "tok_s_p95": 2.086170675041368,
+        "prefill_ms": 42161.599079219115,
+        "consulta_ms": 103435.33663390833,
+        "margen_p50_tok_s": 0.08905117035587029,
+        "margen_p95_tok_s": 0.08617067504136822,
+        "saltos": 10,
+        "computo_ms": 432.8099646034486,
+        "rtt_ms": 32.78391004256099,
+        "bytes_ms": 13.1072
+      },
+      "motivo": null
+    },
+    {
+      "modelo": "GLM-4.5-Air",
+      "nodos": "11gb",
+      "n": 10,
+      "n_minimo": 8,
+      "dentro_de_3_a_10": true,
+      "rtt_ms": 20.0,
+      "ancho_banda_mbps": 20.0,
+      "resultado": {
+        "ms_por_token": {
+          "media": 607.6256647453191,
+          "p50": 607.5761362954347,
+          "p95": 609.7793011964338
+        },
+        "tok_s_p50": 1.6458842608554143,
+        "tok_s_p95": 1.6399375938768719,
+        "prefill_ms": 57960.239079219115,
+        "consulta_ms": 135736.32416661998,
+        "margen_p50_tok_s": -0.3541157391445857,
+        "margen_p95_tok_s": -0.3600624061231281,
+        "saltos": 10,
+        "computo_ms": 432.8099646034486,
+        "rtt_ms": 109.27970014187053,
+        "bytes_ms": 65.536
+      },
+      "motivo": null
+    },
+    {
+      "modelo": "GLM-4.5-Air",
+      "nodos": "11gb",
+      "n": 10,
+      "n_minimo": 8,
+      "dentro_de_3_a_10": true,
+      "rtt_ms": 20.0,
+      "ancho_banda_mbps": 50.0,
+      "resultado": {
+        "ms_por_token": {
+          "media": 568.3040647453189,
+          "p50": 568.2545362954348,
+          "p95": 570.4577011964343
+        },
+        "tok_s_p50": 1.7597747771961494,
+        "tok_s_p95": 1.7529783503714238,
+        "prefill_ms": 46163.75907921911,
+        "consulta_ms": 118906.67936661994,
+        "margen_p50_tok_s": -0.2402252228038506,
+        "margen_p95_tok_s": -0.2470216496285762,
+        "saltos": 10,
+        "computo_ms": 432.8099646034486,
+        "rtt_ms": 109.27970014187031,
+        "bytes_ms": 26.2144
+      },
+      "motivo": null
+    },
+    {
+      "modelo": "GLM-4.5-Air",
+      "nodos": "11gb",
+      "n": 10,
+      "n_minimo": 8,
+      "dentro_de_3_a_10": true,
+      "rtt_ms": 20.0,
+      "ancho_banda_mbps": 100.0,
+      "resultado": {
+        "ms_por_token": {
+          "media": 555.196864745319,
+          "p50": 555.1473362954347,
+          "p95": 557.350501196434
+        },
+        "tok_s_p50": 1.8013236029792037,
+        "tok_s_p95": 1.7942031053230496,
+        "prefill_ms": 42231.599079219115,
+        "consulta_ms": 113296.79776661994,
+        "margen_p50_tok_s": -0.1986763970207963,
+        "margen_p95_tok_s": -0.2057968946769504,
+        "saltos": 10,
+        "computo_ms": 432.8099646034486,
+        "rtt_ms": 109.27970014187042,
+        "bytes_ms": 13.1072
+      },
+      "motivo": null
+    },
+    {
+      "modelo": "GLM-4.5-Air",
+      "nodos": "11gb",
+      "n": 10,
+      "n_minimo": 8,
+      "dentro_de_3_a_10": true,
+      "rtt_ms": 40.0,
+      "ancho_banda_mbps": 20.0,
+      "resultado": {
+        "ms_por_token": {
+          "media": 716.9053648871893,
+          "p50": 716.8063079874212,
+          "p95": 721.2126377894198
+        },
+        "tok_s_p50": 1.3950770087496893,
+        "tok_s_p95": 1.3865536287121758,
+        "prefill_ms": 58060.239079219115,
+        "consulta_ms": 149824.12578477935,
+        "margen_p50_tok_s": -0.6049229912503107,
+        "margen_p95_tok_s": -0.6134463712878242,
+        "saltos": 10,
+        "computo_ms": 432.8099646034486,
+        "rtt_ms": 218.55940028374073,
+        "bytes_ms": 65.536
+      },
+      "motivo": null
+    },
+    {
+      "modelo": "GLM-4.5-Air",
+      "nodos": "11gb",
+      "n": 10,
+      "n_minimo": 8,
+      "dentro_de_3_a_10": true,
+      "rtt_ms": 40.0,
+      "ancho_banda_mbps": 50.0,
+      "resultado": {
+        "ms_por_token": {
+          "media": 677.583764887189,
+          "p50": 677.484707987421,
+          "p95": 681.8910377894196
+        },
+        "tok_s_p50": 1.4760480763774926,
+        "tok_s_p95": 1.466509962122157,
+        "prefill_ms": 46263.75907921911,
+        "consulta_ms": 132994.4809847793,
+        "margen_p50_tok_s": -0.5239519236225074,
+        "margen_p95_tok_s": -0.5334900378778431,
+        "saltos": 10,
+        "computo_ms": 432.8099646034486,
+        "rtt_ms": 218.5594002837404,
+        "bytes_ms": 26.2144
+      },
+      "motivo": null
+    },
+    {
+      "modelo": "GLM-4.5-Air",
+      "nodos": "11gb",
+      "n": 10,
+      "n_minimo": 8,
+      "dentro_de_3_a_10": true,
+      "rtt_ms": 40.0,
+      "ancho_banda_mbps": 100.0,
+      "resultado": {
+        "ms_por_token": {
+          "media": 664.476564887189,
+          "p50": 664.377507987421,
+          "p95": 668.7838377894196
+        },
+        "tok_s_p50": 1.505168353801245,
+        "tok_s_p95": 1.4952514452283618,
+        "prefill_ms": 42331.599079219115,
+        "consulta_ms": 127384.59938477931,
+        "margen_p50_tok_s": -0.49483164619875497,
+        "margen_p95_tok_s": -0.5047485547716382,
+        "saltos": 10,
+        "computo_ms": 432.8099646034486,
+        "rtt_ms": 218.5594002837405,
+        "bytes_ms": 13.1072
       },
       "motivo": null
     },
     {
       "modelo": "Qwen3-235B-A22B",
+      "nodos": "mixta",
       "n": 30,
       "n_minimo": 30,
       "dentro_de_3_a_10": false,
@@ -1611,12 +3263,16 @@
         "consulta_ms": 354159.1993374864,
         "margen_p50_tok_s": -1.412891124057206,
         "margen_p95_tok_s": -1.4132809580308172,
-        "saltos": 30
+        "saltos": 30,
+        "computo_ms": 1408.3098619390419,
+        "rtt_ms": 98.36221890274669,
+        "bytes_ms": 196.608
       },
       "motivo": null
     },
     {
       "modelo": "Qwen3-235B-A22B",
+      "nodos": "mixta",
       "n": 30,
       "n_minimo": 30,
       "dentro_de_3_a_10": false,
@@ -1634,12 +3290,16 @@
         "consulta_ms": 303670.2649374865,
         "margen_p50_tok_s": -1.3692032913543652,
         "margen_p95_tok_s": -1.3696532781523671,
-        "saltos": 30
+        "saltos": 30,
+        "computo_ms": 1408.3098619390419,
+        "rtt_ms": 98.36221890274737,
+        "bytes_ms": 78.64320000000001
       },
       "motivo": null
     },
     {
       "modelo": "Qwen3-235B-A22B",
+      "nodos": "mixta",
       "n": 30,
       "n_minimo": 30,
       "dentro_de_3_a_10": false,
@@ -1657,12 +3317,16 @@
         "consulta_ms": 286840.6201374865,
         "margen_p50_tok_s": -1.3531590909351505,
         "margen_p95_tok_s": -1.3536322509239573,
-        "saltos": 30
+        "saltos": 30,
+        "computo_ms": 1408.3098619390419,
+        "rtt_ms": 98.36221890274737,
+        "bytes_ms": 39.321600000000004
       },
       "motivo": null
     },
     {
       "modelo": "Qwen3-235B-A22B",
+      "nodos": "mixta",
       "n": 30,
       "n_minimo": 30,
       "dentro_de_3_a_10": false,
@@ -1680,12 +3344,16 @@
         "consulta_ms": 383746.71538310696,
         "margen_p50_tok_s": -1.4825972363717326,
         "margen_p95_tok_s": -1.4836051428878072,
-        "saltos": 30
+        "saltos": 30,
+        "computo_ms": 1408.3098619390419,
+        "rtt_ms": 327.8740630091577,
+        "bytes_ms": 196.608
       },
       "motivo": null
     },
     {
       "modelo": "Qwen3-235B-A22B",
+      "nodos": "mixta",
       "n": 30,
       "n_minimo": 30,
       "dentro_de_3_a_10": false,
@@ -1703,12 +3371,16 @@
         "consulta_ms": 333257.78098310716,
         "margen_p50_tok_s": -1.4489646191339802,
         "margen_p95_tok_s": -1.4501076731266385,
-        "saltos": 30
+        "saltos": 30,
+        "computo_ms": 1408.3098619390419,
+        "rtt_ms": 327.87406300915904,
+        "bytes_ms": 78.64320000000001
       },
       "motivo": null
     },
     {
       "modelo": "Qwen3-235B-A22B",
+      "nodos": "mixta",
       "n": 30,
       "n_minimo": 30,
       "dentro_de_3_a_10": false,
@@ -1726,12 +3398,16 @@
         "consulta_ms": 316428.1361831071,
         "margen_p50_tok_s": -1.4367605766415723,
         "margen_p95_tok_s": -1.437954767970823,
-        "saltos": 30
+        "saltos": 30,
+        "computo_ms": 1408.3098619390419,
+        "rtt_ms": 327.8740630091586,
+        "bytes_ms": 39.321600000000004
       },
       "motivo": null
     },
     {
       "modelo": "Qwen3-235B-A22B",
+      "nodos": "mixta",
       "n": 30,
       "n_minimo": 30,
       "dentro_de_3_a_10": false,
@@ -1749,12 +3425,16 @@
         "consulta_ms": 426014.5954482795,
         "margen_p50_tok_s": -1.557628360342678,
         "margen_p95_tok_s": -1.5590998834505767,
-        "saltos": 30
+        "saltos": 30,
+        "computo_ms": 1408.3098619390419,
+        "rtt_ms": 655.7481260183181,
+        "bytes_ms": 196.608
       },
       "motivo": null
     },
     {
       "modelo": "Qwen3-235B-A22B",
+      "nodos": "mixta",
       "n": 30,
       "n_minimo": 30,
       "dentro_de_3_a_10": false,
@@ -1772,12 +3452,16 @@
         "consulta_ms": 375525.66104827914,
         "margen_p50_tok_s": -1.5332725220153844,
         "margen_p95_tok_s": -1.5349102423509948,
-        "saltos": 30
+        "saltos": 30,
+        "computo_ms": 1408.3098619390419,
+        "rtt_ms": 655.7481260183151,
+        "bytes_ms": 78.64320000000001
       },
       "motivo": null
     },
     {
       "modelo": "Qwen3-235B-A22B",
+      "nodos": "mixta",
       "n": 30,
       "n_minimo": 30,
       "dentro_de_3_a_10": false,
@@ -1795,12 +3479,16 @@
         "consulta_ms": 358696.0162482797,
         "margen_p50_tok_s": -1.5245467804983317,
         "margen_p95_tok_s": -1.5262461980404207,
-        "saltos": 30
+        "saltos": 30,
+        "computo_ms": 1408.3098619390419,
+        "rtt_ms": 655.7481260183199,
+        "bytes_ms": 39.321600000000004
       },
       "motivo": null
     },
     {
       "modelo": "Qwen3-235B-A22B",
+      "nodos": "mixta",
       "n": 32,
       "n_minimo": 30,
       "dentro_de_3_a_10": false,
@@ -1818,12 +3506,16 @@
         "consulta_ms": 357386.2865339981,
         "margen_p50_tok_s": -1.4162688472019078,
         "margen_p95_tok_s": -1.4166538899384733,
-        "saltos": 31
+        "saltos": 31,
+        "computo_ms": 1408.3098619390419,
+        "rtt_ms": 101.63680012549457,
+        "bytes_ms": 203.16160000000002
       },
       "motivo": null
     },
     {
       "modelo": "Qwen3-235B-A22B",
+      "nodos": "mixta",
       "n": 32,
       "n_minimo": 30,
       "dentro_de_3_a_10": false,
@@ -1841,12 +3533,16 @@
         "consulta_ms": 305214.38765399816,
         "margen_p50_tok_s": -1.3715515655513932,
         "margen_p95_tok_s": -1.3719978384819576,
-        "saltos": 31
+        "saltos": 31,
+        "computo_ms": 1408.3098619390419,
+        "rtt_ms": 101.6368001254948,
+        "bytes_ms": 81.26464
       },
       "motivo": null
     },
     {
       "modelo": "Qwen3-235B-A22B",
+      "nodos": "mixta",
       "n": 32,
       "n_minimo": 30,
       "dentro_de_3_a_10": false,
@@ -1864,12 +3560,16 @@
         "consulta_ms": 287823.754693998,
         "margen_p50_tok_s": -1.355083415553725,
         "margen_p95_tok_s": -1.3555533748626523,
-        "saltos": 31
+        "saltos": 31,
+        "computo_ms": 1408.3098619390419,
+        "rtt_ms": 101.63680012549389,
+        "bytes_ms": 40.63232
       },
       "motivo": null
     },
     {
       "modelo": "Qwen3-235B-A22B",
+      "nodos": "mixta",
       "n": 32,
       "n_minimo": 30,
       "dentro_de_3_a_10": false,
@@ -1887,12 +3587,16 @@
         "consulta_ms": 387958.81083814614,
         "margen_p50_tok_s": -1.487256079362599,
         "margen_p95_tok_s": -1.488245112906732,
-        "saltos": 31
+        "saltos": 31,
+        "computo_ms": 1408.3098619390419,
+        "rtt_ms": 338.78933375165116,
+        "bytes_ms": 203.16160000000002
       },
       "motivo": null
     },
     {
       "modelo": "Qwen3-235B-A22B",
+      "nodos": "mixta",
       "n": 32,
       "n_minimo": 30,
       "dentro_de_3_a_10": false,
@@ -1910,12 +3614,16 @@
         "consulta_ms": 335786.911958146,
         "margen_p50_tok_s": -1.4530720281872214,
         "margen_p95_tok_s": -1.4541971885037706,
-        "saltos": 31
+        "saltos": 31,
+        "computo_ms": 1408.3098619390419,
+        "rtt_ms": 338.78933375165,
+        "bytes_ms": 81.26464
       },
       "motivo": null
     },
     {
       "modelo": "Qwen3-235B-A22B",
+      "nodos": "mixta",
       "n": 32,
       "n_minimo": 30,
       "dentro_de_3_a_10": false,
@@ -1933,12 +3641,16 @@
         "consulta_ms": 318396.27899814566,
         "margen_p50_tok_s": -1.4406414293144403,
         "margen_p95_tok_s": -1.441818261192176,
-        "saltos": 31
+        "saltos": 31,
+        "computo_ms": 1408.3098619390419,
+        "rtt_ms": 338.7893337516475,
+        "bytes_ms": 40.63232
       },
       "motivo": null
     },
     {
       "modelo": "Qwen3-235B-A22B",
+      "nodos": "mixta",
       "n": 32,
       "n_minimo": 30,
       "dentro_de_3_a_10": false,
@@ -1956,12 +3668,16 @@
         "consulta_ms": 431633.84555835684,
         "margen_p50_tok_s": -1.5631492083398904,
         "margen_p95_tok_s": -1.5645831018700478,
-        "saltos": 31
+        "saltos": 31,
+        "computo_ms": 1408.3098619390419,
+        "rtt_ms": 677.5786675032973,
+        "bytes_ms": 203.16160000000002
       },
       "motivo": null
     },
     {
       "modelo": "Qwen3-235B-A22B",
+      "nodos": "mixta",
       "n": 32,
       "n_minimo": 30,
       "dentro_de_3_a_10": false,
@@ -1979,12 +3695,16 @@
         "consulta_ms": 379461.94667835685,
         "margen_p50_tok_s": -1.5385781323754824,
         "margen_p95_tok_s": -1.5401775682215546,
-        "saltos": 31
+        "saltos": 31,
+        "computo_ms": 1408.3098619390419,
+        "rtt_ms": 677.5786675032969,
+        "bytes_ms": 81.26464
       },
       "motivo": null
     },
     {
       "modelo": "Qwen3-235B-A22B",
+      "nodos": "mixta",
       "n": 32,
       "n_minimo": 30,
       "dentro_de_3_a_10": false,
@@ -2002,12 +3722,502 @@
         "consulta_ms": 362071.31371835695,
         "margen_p50_tok_s": -1.5297618052875868,
         "margen_p95_tok_s": -1.5314228354544466,
-        "saltos": 31
+        "saltos": 31,
+        "computo_ms": 1408.3098619390419,
+        "rtt_ms": 677.5786675032982,
+        "bytes_ms": 40.63232
+      },
+      "motivo": null
+    },
+    {
+      "modelo": "Qwen3-235B-A22B",
+      "nodos": "11gb",
+      "n": 14,
+      "n_minimo": 14,
+      "dentro_de_3_a_10": false,
+      "rtt_ms": 6.0,
+      "ancho_banda_mbps": 20.0,
+      "resultado": {
+        "ms_por_token": {
+          "media": 866.7772221554707,
+          "p50": 866.7752312894422,
+          "p95": 867.5354999211442
+        },
+        "tok_s_p50": 1.1537016332508352,
+        "tok_s_p95": 1.1526905816429374,
+        "prefill_ms": 91920.39007808984,
+        "consulta_ms": 202867.87451399007,
+        "margen_p50_tok_s": -0.8462983667491648,
+        "margen_p95_tok_s": -0.8473094183570626,
+        "saltos": 14,
+        "computo_ms": 729.1399354543506,
+        "rtt_ms": 45.886886701120034,
+        "bytes_ms": 91.7504
+      },
+      "motivo": null
+    },
+    {
+      "modelo": "Qwen3-235B-A22B",
+      "nodos": "11gb",
+      "n": 14,
+      "n_minimo": 14,
+      "dentro_de_3_a_10": false,
+      "rtt_ms": 6.0,
+      "ancho_banda_mbps": 50.0,
+      "resultado": {
+        "ms_por_token": {
+          "media": 811.7269821554711,
+          "p50": 811.7249912894423,
+          "p95": 812.4852599211447
+        },
+        "tok_s_p50": 1.23194432933681,
+        "tok_s_p95": 1.2307915593410943,
+        "prefill_ms": 75405.31807808984,
+        "consulta_ms": 179306.37179399014,
+        "margen_p50_tok_s": -0.76805567066319,
+        "margen_p95_tok_s": -0.7692084406589057,
+        "saltos": 14,
+        "computo_ms": 729.1399354543506,
+        "rtt_ms": 45.88688670112049,
+        "bytes_ms": 36.700160000000004
+      },
+      "motivo": null
+    },
+    {
+      "modelo": "Qwen3-235B-A22B",
+      "nodos": "11gb",
+      "n": 14,
+      "n_minimo": 14,
+      "dentro_de_3_a_10": false,
+      "rtt_ms": 6.0,
+      "ancho_banda_mbps": 100.0,
+      "resultado": {
+        "ms_por_token": {
+          "media": 793.3769021554713,
+          "p50": 793.374911289442,
+          "p95": 794.1351799211444
+        },
+        "tok_s_p50": 1.2604381431405969,
+        "tok_s_p95": 1.2592314574192487,
+        "prefill_ms": 69900.29407808984,
+        "consulta_ms": 171452.53755399014,
+        "margen_p50_tok_s": -0.7395618568594031,
+        "margen_p95_tok_s": -0.7407685425807513,
+        "saltos": 14,
+        "computo_ms": 729.1399354543506,
+        "rtt_ms": 45.8868867011206,
+        "bytes_ms": 18.350080000000002
+      },
+      "motivo": null
+    },
+    {
+      "modelo": "Qwen3-235B-A22B",
+      "nodos": "11gb",
+      "n": 14,
+      "n_minimo": 14,
+      "dentro_de_3_a_10": false,
+      "rtt_ms": 20.0,
+      "ancho_banda_mbps": 20.0,
+      "resultado": {
+        "ms_por_token": {
+          "media": 973.8466244580853,
+          "p50": 973.8399882379892,
+          "p95": 976.37421701033
+        },
+        "tok_s_p50": 1.0268627413928064,
+        "tok_s_p95": 1.0241974670961842,
+        "prefill_ms": 92018.39007808984,
+        "consulta_ms": 216670.75800872478,
+        "margen_p50_tok_s": -0.9731372586071936,
+        "margen_p95_tok_s": -0.9758025329038158,
+        "saltos": 14,
+        "computo_ms": 729.1399354543506,
+        "rtt_ms": 152.9562890037347,
+        "bytes_ms": 91.7504
+      },
+      "motivo": null
+    },
+    {
+      "modelo": "Qwen3-235B-A22B",
+      "nodos": "11gb",
+      "n": 14,
+      "n_minimo": 14,
+      "dentro_de_3_a_10": false,
+      "rtt_ms": 20.0,
+      "ancho_banda_mbps": 50.0,
+      "resultado": {
+        "ms_por_token": {
+          "media": 918.7963844580845,
+          "p50": 918.7897482379889,
+          "p95": 921.3239770103297
+        },
+        "tok_s_p50": 1.0883882867846015,
+        "tok_s_p95": 1.085394524567755,
+        "prefill_ms": 75503.31807808984,
+        "consulta_ms": 193109.25528872467,
+        "margen_p50_tok_s": -0.9116117132153985,
+        "margen_p95_tok_s": -0.914605475432245,
+        "saltos": 14,
+        "computo_ms": 729.1399354543506,
+        "rtt_ms": 152.9562890037339,
+        "bytes_ms": 36.700160000000004
+      },
+      "motivo": null
+    },
+    {
+      "modelo": "Qwen3-235B-A22B",
+      "nodos": "11gb",
+      "n": 14,
+      "n_minimo": 14,
+      "dentro_de_3_a_10": false,
+      "rtt_ms": 20.0,
+      "ancho_banda_mbps": 100.0,
+      "resultado": {
+        "ms_por_token": {
+          "media": 900.4463044580845,
+          "p50": 900.439668237989,
+          "p95": 902.9738970103299
+        },
+        "tok_s_p50": 1.1105685758567634,
+        "tok_s_p95": 1.10745172513947,
+        "prefill_ms": 69998.29407808984,
+        "consulta_ms": 185255.42104872465,
+        "margen_p50_tok_s": -0.8894314241432366,
+        "margen_p95_tok_s": -0.89254827486053,
+        "saltos": 14,
+        "computo_ms": 729.1399354543506,
+        "rtt_ms": 152.9562890037338,
+        "bytes_ms": 18.350080000000002
+      },
+      "motivo": null
+    },
+    {
+      "modelo": "Qwen3-235B-A22B",
+      "nodos": "11gb",
+      "n": 14,
+      "n_minimo": 14,
+      "dentro_de_3_a_10": false,
+      "rtt_ms": 40.0,
+      "ancho_banda_mbps": 20.0,
+      "resultado": {
+        "ms_por_token": {
+          "media": 1126.8029134618193,
+          "p50": 1126.7896410216279,
+          "p95": 1131.8580985663084
+        },
+        "tok_s_p50": 0.8874770974050921,
+        "tok_s_p95": 0.8835029773314083,
+        "prefill_ms": 92158.39007808984,
+        "consulta_ms": 236389.16300120272,
+        "margen_p50_tok_s": -1.112522902594908,
+        "margen_p95_tok_s": -1.1164970226685917,
+        "saltos": 14,
+        "computo_ms": 729.1399354543506,
+        "rtt_ms": 305.9125780074687,
+        "bytes_ms": 91.7504
+      },
+      "motivo": null
+    },
+    {
+      "modelo": "Qwen3-235B-A22B",
+      "nodos": "11gb",
+      "n": 14,
+      "n_minimo": 14,
+      "dentro_de_3_a_10": false,
+      "rtt_ms": 40.0,
+      "ancho_banda_mbps": 50.0,
+      "resultado": {
+        "ms_por_token": {
+          "media": 1071.7526734618186,
+          "p50": 1071.7394010216267,
+          "p95": 1076.807858566309
+        },
+        "tok_s_p50": 0.9330626447499815,
+        "tok_s_p95": 0.9286707856417643,
+        "prefill_ms": 75643.31807808984,
+        "consulta_ms": 212827.66028120264,
+        "margen_p50_tok_s": -1.0669373552500185,
+        "margen_p95_tok_s": -1.0713292143582356,
+        "saltos": 14,
+        "computo_ms": 729.1399354543506,
+        "rtt_ms": 305.912578007468,
+        "bytes_ms": 36.700160000000004
+      },
+      "motivo": null
+    },
+    {
+      "modelo": "Qwen3-235B-A22B",
+      "nodos": "11gb",
+      "n": 14,
+      "n_minimo": 14,
+      "dentro_de_3_a_10": false,
+      "rtt_ms": 40.0,
+      "ancho_banda_mbps": 100.0,
+      "resultado": {
+        "ms_por_token": {
+          "media": 1053.4025934618192,
+          "p50": 1053.3893210216274,
+          "p95": 1058.4577785663087
+        },
+        "tok_s_p50": 0.9493166297054845,
+        "tok_s_p95": 0.9447707979004224,
+        "prefill_ms": 70138.29407808984,
+        "consulta_ms": 204973.8260412027,
+        "margen_p50_tok_s": -1.0506833702945155,
+        "margen_p95_tok_s": -1.0552292020995777,
+        "saltos": 14,
+        "computo_ms": 729.1399354543506,
+        "rtt_ms": 305.9125780074685,
+        "bytes_ms": 18.350080000000002
+      },
+      "motivo": null
+    },
+    {
+      "modelo": "Qwen3-235B-A22B",
+      "nodos": "11gb",
+      "n": 16,
+      "n_minimo": 14,
+      "dentro_de_3_a_10": false,
+      "rtt_ms": 6.0,
+      "ancho_banda_mbps": 20.0,
+      "resultado": {
+        "ms_por_token": {
+          "media": 886.4480021205557,
+          "p50": 886.4583994685823,
+          "p95": 887.2029192599009
+        },
+        "tok_s_p50": 1.1280845221834257,
+        "tok_s_p95": 1.1271378602250246,
+        "prefill_ms": 95858.55007808984,
+        "consulta_ms": 209323.89434952097,
+        "margen_p50_tok_s": -0.8719154778165743,
+        "margen_p95_tok_s": -0.8728621397749754,
+        "saltos": 16,
+        "computo_ms": 729.1399354543508,
+        "rtt_ms": 52.45046666620476,
+        "bytes_ms": 104.8576
+      },
+      "motivo": null
+    },
+    {
+      "modelo": "Qwen3-235B-A22B",
+      "nodos": "11gb",
+      "n": 16,
+      "n_minimo": 14,
+      "dentro_de_3_a_10": false,
+      "rtt_ms": 6.0,
+      "ancho_banda_mbps": 50.0,
+      "resultado": {
+        "ms_por_token": {
+          "media": 823.5334421205547,
+          "p50": 823.543839468582,
+          "p95": 824.2883592599007
+        },
+        "tok_s_p50": 1.214264441156262,
+        "tok_s_p95": 1.2131676843014798,
+        "prefill_ms": 76984.18207808986,
+        "consulta_ms": 182396.46266952087,
+        "margen_p50_tok_s": -0.785735558843738,
+        "margen_p95_tok_s": -0.7868323156985202,
+        "saltos": 16,
+        "computo_ms": 729.1399354543508,
+        "rtt_ms": 52.45046666620385,
+        "bytes_ms": 41.94304
+      },
+      "motivo": null
+    },
+    {
+      "modelo": "Qwen3-235B-A22B",
+      "nodos": "11gb",
+      "n": 16,
+      "n_minimo": 14,
+      "dentro_de_3_a_10": false,
+      "rtt_ms": 6.0,
+      "ancho_banda_mbps": 100.0,
+      "resultado": {
+        "ms_por_token": {
+          "media": 802.561922120556,
+          "p50": 802.5723194685819,
+          "p95": 803.316839259901
+        },
+        "tok_s_p50": 1.2459936329004513,
+        "tok_s_p95": 1.2448388370911083,
+        "prefill_ms": 70692.72607808985,
+        "consulta_ms": 173420.65210952103,
+        "margen_p50_tok_s": -0.7540063670995487,
+        "margen_p95_tok_s": -0.7551611629088917,
+        "saltos": 16,
+        "computo_ms": 729.1399354543508,
+        "rtt_ms": 52.4504666662051,
+        "bytes_ms": 20.97152
+      },
+      "motivo": null
+    },
+    {
+      "modelo": "Qwen3-235B-A22B",
+      "nodos": "11gb",
+      "n": 16,
+      "n_minimo": 14,
+      "dentro_de_3_a_10": false,
+      "rtt_ms": 20.0,
+      "ancho_banda_mbps": 20.0,
+      "resultado": {
+        "ms_por_token": {
+          "media": 1008.8324243417006,
+          "p50": 1008.8670821684547,
+          "p95": 1011.3488148061842
+        },
+        "tok_s_p50": 0.9912108519296756,
+        "tok_s_p95": 0.9887785355160977,
+        "prefill_ms": 95970.55007808984,
+        "consulta_ms": 225101.10039382754,
+        "margen_p50_tok_s": -1.0087891480703244,
+        "margen_p95_tok_s": -1.0112214644839024,
+        "saltos": 16,
+        "computo_ms": 729.1399354543508,
+        "rtt_ms": 174.83488888734973,
+        "bytes_ms": 104.8576
+      },
+      "motivo": null
+    },
+    {
+      "modelo": "Qwen3-235B-A22B",
+      "nodos": "11gb",
+      "n": 16,
+      "n_minimo": 14,
+      "dentro_de_3_a_10": false,
+      "rtt_ms": 20.0,
+      "ancho_banda_mbps": 50.0,
+      "resultado": {
+        "ms_por_token": {
+          "media": 945.9178643416999,
+          "p50": 945.9525221684545,
+          "p95": 948.4342548061845
+        },
+        "tok_s_p50": 1.057135507929774,
+        "tok_s_p95": 1.0543693407661168,
+        "prefill_ms": 77096.18207808986,
+        "consulta_ms": 198173.66871382744,
+        "margen_p50_tok_s": -0.942864492070226,
+        "margen_p95_tok_s": -0.9456306592338832,
+        "saltos": 16,
+        "computo_ms": 729.1399354543508,
+        "rtt_ms": 174.83488888734905,
+        "bytes_ms": 41.94304
+      },
+      "motivo": null
+    },
+    {
+      "modelo": "Qwen3-235B-A22B",
+      "nodos": "11gb",
+      "n": 16,
+      "n_minimo": 14,
+      "dentro_de_3_a_10": false,
+      "rtt_ms": 20.0,
+      "ancho_banda_mbps": 100.0,
+      "resultado": {
+        "ms_por_token": {
+          "media": 924.9463443417009,
+          "p50": 924.9810021684548,
+          "p95": 927.4627348061846
+        },
+        "tok_s_p50": 1.081103284992531,
+        "tok_s_p95": 1.0782104363567488,
+        "prefill_ms": 70804.72607808985,
+        "consulta_ms": 189197.85815382755,
+        "margen_p50_tok_s": -0.918896715007469,
+        "margen_p95_tok_s": -0.9217895636432512,
+        "saltos": 16,
+        "computo_ms": 729.1399354543508,
+        "rtt_ms": 174.83488888734996,
+        "bytes_ms": 20.97152
+      },
+      "motivo": null
+    },
+    {
+      "modelo": "Qwen3-235B-A22B",
+      "nodos": "11gb",
+      "n": 16,
+      "n_minimo": 14,
+      "dentro_de_3_a_10": false,
+      "rtt_ms": 40.0,
+      "ancho_banda_mbps": 20.0,
+      "resultado": {
+        "ms_por_token": {
+          "media": 1183.6673132290505,
+          "p50": 1183.7366288825583,
+          "p95": 1188.7000941580175
+        },
+        "tok_s_p50": 0.8447825095553521,
+        "tok_s_p95": 0.8412550860512231,
+        "prefill_ms": 96130.55007808984,
+        "consulta_ms": 247639.9661714083,
+        "margen_p50_tok_s": -1.155217490444648,
+        "margen_p95_tok_s": -1.1587449139487769,
+        "saltos": 16,
+        "computo_ms": 729.1399354543508,
+        "rtt_ms": 349.6697777746996,
+        "bytes_ms": 104.8576
+      },
+      "motivo": null
+    },
+    {
+      "modelo": "Qwen3-235B-A22B",
+      "nodos": "11gb",
+      "n": 16,
+      "n_minimo": 14,
+      "dentro_de_3_a_10": false,
+      "rtt_ms": 40.0,
+      "ancho_banda_mbps": 50.0,
+      "resultado": {
+        "ms_por_token": {
+          "media": 1120.7527532290496,
+          "p50": 1120.8220688825584,
+          "p95": 1125.7855341580178
+        },
+        "tok_s_p50": 0.8922022752433703,
+        "tok_s_p95": 0.8882686530058378,
+        "prefill_ms": 77256.18207808986,
+        "consulta_ms": 220712.5344914082,
+        "margen_p50_tok_s": -1.1077977247566297,
+        "margen_p95_tok_s": -1.111731346994162,
+        "saltos": 16,
+        "computo_ms": 729.1399354543508,
+        "rtt_ms": 349.6697777746988,
+        "bytes_ms": 41.94304
+      },
+      "motivo": null
+    },
+    {
+      "modelo": "Qwen3-235B-A22B",
+      "nodos": "11gb",
+      "n": 16,
+      "n_minimo": 14,
+      "dentro_de_3_a_10": false,
+      "rtt_ms": 40.0,
+      "ancho_banda_mbps": 100.0,
+      "resultado": {
+        "ms_por_token": {
+          "media": 1099.7812332290493,
+          "p50": 1099.8505488825585,
+          "p95": 1104.814014158018
+        },
+        "tok_s_p50": 0.9092144391944832,
+        "tok_s_p95": 0.9051297206454274,
+        "prefill_ms": 70964.72607808985,
+        "consulta_ms": 211736.72393140817,
+        "margen_p50_tok_s": -1.0907855608055168,
+        "margen_p95_tok_s": -1.0948702793545726,
+        "saltos": 16,
+        "computo_ms": 729.1399354543508,
+        "rtt_ms": 349.66977777469845,
+        "bytes_ms": 20.97152
       },
       "motivo": null
     },
     {
       "modelo": "DeepSeek-V3",
+      "nodos": "mixta",
       "n": 3,
       "n_minimo": null,
       "dentro_de_3_a_10": true,
@@ -2018,6 +4228,7 @@
     },
     {
       "modelo": "DeepSeek-V3",
+      "nodos": "mixta",
       "n": 3,
       "n_minimo": null,
       "dentro_de_3_a_10": true,
@@ -2028,6 +4239,7 @@
     },
     {
       "modelo": "DeepSeek-V3",
+      "nodos": "mixta",
       "n": 3,
       "n_minimo": null,
       "dentro_de_3_a_10": true,
@@ -2038,6 +4250,7 @@
     },
     {
       "modelo": "DeepSeek-V3",
+      "nodos": "mixta",
       "n": 3,
       "n_minimo": null,
       "dentro_de_3_a_10": true,
@@ -2048,6 +4261,7 @@
     },
     {
       "modelo": "DeepSeek-V3",
+      "nodos": "mixta",
       "n": 3,
       "n_minimo": null,
       "dentro_de_3_a_10": true,
@@ -2058,6 +4272,7 @@
     },
     {
       "modelo": "DeepSeek-V3",
+      "nodos": "mixta",
       "n": 3,
       "n_minimo": null,
       "dentro_de_3_a_10": true,
@@ -2068,6 +4283,7 @@
     },
     {
       "modelo": "DeepSeek-V3",
+      "nodos": "mixta",
       "n": 3,
       "n_minimo": null,
       "dentro_de_3_a_10": true,
@@ -2078,6 +4294,7 @@
     },
     {
       "modelo": "DeepSeek-V3",
+      "nodos": "mixta",
       "n": 3,
       "n_minimo": null,
       "dentro_de_3_a_10": true,
@@ -2088,6 +4305,7 @@
     },
     {
       "modelo": "DeepSeek-V3",
+      "nodos": "mixta",
       "n": 3,
       "n_minimo": null,
       "dentro_de_3_a_10": true,
@@ -2098,6 +4316,7 @@
     },
     {
       "modelo": "DeepSeek-V3",
+      "nodos": "mixta",
       "n": 5,
       "n_minimo": null,
       "dentro_de_3_a_10": true,
@@ -2108,6 +4327,7 @@
     },
     {
       "modelo": "DeepSeek-V3",
+      "nodos": "mixta",
       "n": 5,
       "n_minimo": null,
       "dentro_de_3_a_10": true,
@@ -2118,6 +4338,7 @@
     },
     {
       "modelo": "DeepSeek-V3",
+      "nodos": "mixta",
       "n": 5,
       "n_minimo": null,
       "dentro_de_3_a_10": true,
@@ -2128,6 +4349,7 @@
     },
     {
       "modelo": "DeepSeek-V3",
+      "nodos": "mixta",
       "n": 5,
       "n_minimo": null,
       "dentro_de_3_a_10": true,
@@ -2138,6 +4360,7 @@
     },
     {
       "modelo": "DeepSeek-V3",
+      "nodos": "mixta",
       "n": 5,
       "n_minimo": null,
       "dentro_de_3_a_10": true,
@@ -2148,6 +4371,7 @@
     },
     {
       "modelo": "DeepSeek-V3",
+      "nodos": "mixta",
       "n": 5,
       "n_minimo": null,
       "dentro_de_3_a_10": true,
@@ -2158,6 +4382,7 @@
     },
     {
       "modelo": "DeepSeek-V3",
+      "nodos": "mixta",
       "n": 5,
       "n_minimo": null,
       "dentro_de_3_a_10": true,
@@ -2168,6 +4393,7 @@
     },
     {
       "modelo": "DeepSeek-V3",
+      "nodos": "mixta",
       "n": 5,
       "n_minimo": null,
       "dentro_de_3_a_10": true,
@@ -2178,6 +4404,7 @@
     },
     {
       "modelo": "DeepSeek-V3",
+      "nodos": "mixta",
       "n": 5,
       "n_minimo": null,
       "dentro_de_3_a_10": true,
@@ -2185,6 +4412,492 @@
       "ancho_banda_mbps": 100.0,
       "resultado": null,
       "motivo": "no entra: hacen falta 407.9 GB y los 5 nodos suman 38.5 GB"
+    },
+    {
+      "modelo": "DeepSeek-V3",
+      "nodos": "11gb",
+      "n": 58,
+      "n_minimo": 58,
+      "dentro_de_3_a_10": false,
+      "rtt_ms": 6.0,
+      "ancho_banda_mbps": 20.0,
+      "resultado": {
+        "ms_por_token": {
+          "media": 2093.4724113593093,
+          "p50": 2093.4339109094917,
+          "p95": 2094.911081700128
+        },
+        "tok_s_p50": 0.4776840552685756,
+        "tok_s_p95": 0.47734722907114924,
+        "prefill_ms": 309011.1839428322,
+        "consulta_ms": 576975.6525968239,
+        "margen_p50_tok_s": -1.5223159447314245,
+        "margen_p95_tok_s": -1.5226527709288509,
+        "saltos": 58,
+        "computo_ms": 1238.1726472180083,
+        "rtt_ms": 190.10936414130106,
+        "bytes_ms": 665.1904
+      },
+      "motivo": null
+    },
+    {
+      "modelo": "DeepSeek-V3",
+      "nodos": "11gb",
+      "n": 58,
+      "n_minimo": 58,
+      "dentro_de_3_a_10": false,
+      "rtt_ms": 6.0,
+      "ancho_banda_mbps": 50.0,
+      "resultado": {
+        "ms_por_token": {
+          "media": 1694.3581713593119,
+          "p50": 1694.3196709094918,
+          "p95": 1695.7968417001293
+        },
+        "tok_s_p50": 0.590207395433951,
+        "tok_s_p95": 0.5896932789410346,
+        "prefill_ms": 189276.91194283223,
+        "consulta_ms": 406154.7578768241,
+        "margen_p50_tok_s": -1.4097926045660492,
+        "margen_p95_tok_s": -1.4103067210589653,
+        "saltos": 58,
+        "computo_ms": 1238.1726472180083,
+        "rtt_ms": 190.1093641413038,
+        "bytes_ms": 266.07615999999996
+      },
+      "motivo": null
+    },
+    {
+      "modelo": "DeepSeek-V3",
+      "nodos": "11gb",
+      "n": 58,
+      "n_minimo": 58,
+      "dentro_de_3_a_10": false,
+      "rtt_ms": 6.0,
+      "ancho_banda_mbps": 100.0,
+      "resultado": {
+        "ms_por_token": {
+          "media": 1561.32009135931,
+          "p50": 1561.281590909492,
+          "p95": 1562.7587617001288
+        },
+        "tok_s_p50": 0.6404994498253649,
+        "tok_s_p95": 0.6398940287572585,
+        "prefill_ms": 149365.48794283223,
+        "consulta_ms": 349214.4596368239,
+        "margen_p50_tok_s": -1.3595005501746351,
+        "margen_p95_tok_s": -1.3601059712427415,
+        "saltos": 58,
+        "computo_ms": 1238.1726472180083,
+        "rtt_ms": 190.10936414130174,
+        "bytes_ms": 133.03807999999998
+      },
+      "motivo": null
+    },
+    {
+      "modelo": "DeepSeek-V3",
+      "nodos": "11gb",
+      "n": 58,
+      "n_minimo": 58,
+      "dentro_de_3_a_10": false,
+      "rtt_ms": 20.0,
+      "ancho_banda_mbps": 20.0,
+      "resultado": {
+        "ms_por_token": {
+          "media": 2537.060927689018,
+          "p50": 2536.932592856286,
+          "p95": 2541.8564954917433
+        },
+        "tok_s_p50": 0.3941768113255694,
+        "tok_s_p95": 0.3934132401941683,
+        "prefill_ms": 309417.1839428322,
+        "consulta_ms": 634160.9826870265,
+        "margen_p50_tok_s": -1.6058231886744305,
+        "margen_p95_tok_s": -1.6065867598058317,
+        "saltos": 58,
+        "computo_ms": 1238.1726472180083,
+        "rtt_ms": 633.69788047101,
+        "bytes_ms": 665.1904
+      },
+      "motivo": null
+    },
+    {
+      "modelo": "DeepSeek-V3",
+      "nodos": "11gb",
+      "n": 58,
+      "n_minimo": 58,
+      "dentro_de_3_a_10": false,
+      "rtt_ms": 20.0,
+      "ancho_banda_mbps": 50.0,
+      "resultado": {
+        "ms_por_token": {
+          "media": 2137.9466876890156,
+          "p50": 2137.8183528562868,
+          "p95": 2142.7422554917425
+        },
+        "tok_s_p50": 0.467766589553282,
+        "tok_s_p95": 0.4666916879232905,
+        "prefill_ms": 189682.91194283223,
+        "consulta_ms": 463340.0879670262,
+        "margen_p50_tok_s": -1.5322334104467181,
+        "margen_p95_tok_s": -1.5333083120767095,
+        "saltos": 58,
+        "computo_ms": 1238.1726472180083,
+        "rtt_ms": 633.6978804710075,
+        "bytes_ms": 266.07615999999996
+      },
+      "motivo": null
+    },
+    {
+      "modelo": "DeepSeek-V3",
+      "nodos": "11gb",
+      "n": 58,
+      "n_minimo": 58,
+      "dentro_de_3_a_10": false,
+      "rtt_ms": 20.0,
+      "ancho_banda_mbps": 100.0,
+      "resultado": {
+        "ms_por_token": {
+          "media": 2004.9086076890137,
+          "p50": 2004.7802728562867,
+          "p95": 2009.704175491743
+        },
+        "tok_s_p50": 0.4988077813511512,
+        "tok_s_p95": 0.4975856706648459,
+        "prefill_ms": 149771.48794283223,
+        "consulta_ms": 406399.789727026,
+        "margen_p50_tok_s": -1.5011922186488489,
+        "margen_p95_tok_s": -1.5024143293351542,
+        "saltos": 58,
+        "computo_ms": 1238.1726472180083,
+        "rtt_ms": 633.6978804710054,
+        "bytes_ms": 133.03807999999998
+      },
+      "motivo": null
+    },
+    {
+      "modelo": "DeepSeek-V3",
+      "nodos": "11gb",
+      "n": 58,
+      "n_minimo": 58,
+      "dentro_de_3_a_10": false,
+      "rtt_ms": 40.0,
+      "ancho_banda_mbps": 20.0,
+      "resultado": {
+        "ms_por_token": {
+          "media": 3170.7588081600225,
+          "p50": 3170.5021384945658,
+          "p95": 3180.349943765478
+        },
+        "tok_s_p50": 0.31540745166468337,
+        "tok_s_p95": 0.3144308072010521,
+        "prefill_ms": 309997.1839428322,
+        "consulta_ms": 715854.3113873152,
+        "margen_p50_tok_s": -1.6845925483353166,
+        "margen_p95_tok_s": -1.685569192798948,
+        "saltos": 58,
+        "computo_ms": 1238.1726472180083,
+        "rtt_ms": 1267.3957609420142,
+        "bytes_ms": 665.1904
+      },
+      "motivo": null
+    },
+    {
+      "modelo": "DeepSeek-V3",
+      "nodos": "11gb",
+      "n": 58,
+      "n_minimo": 58,
+      "dentro_de_3_a_10": false,
+      "rtt_ms": 40.0,
+      "ancho_banda_mbps": 50.0,
+      "resultado": {
+        "ms_por_token": {
+          "media": 2771.644568160022,
+          "p50": 2771.387898494565,
+          "p95": 2781.235703765478
+        },
+        "tok_s_p50": 0.3608300377378447,
+        "tok_s_p95": 0.35955240997593746,
+        "prefill_ms": 190262.91194283223,
+        "consulta_ms": 545033.4166673151,
+        "margen_p50_tok_s": -1.6391699622621552,
+        "margen_p95_tok_s": -1.6404475900240625,
+        "saltos": 58,
+        "computo_ms": 1238.1726472180083,
+        "rtt_ms": 1267.395760942014,
+        "bytes_ms": 266.07615999999996
+      },
+      "motivo": null
+    },
+    {
+      "modelo": "DeepSeek-V3",
+      "nodos": "11gb",
+      "n": 58,
+      "n_minimo": 58,
+      "dentro_de_3_a_10": false,
+      "rtt_ms": 40.0,
+      "ancho_banda_mbps": 100.0,
+      "resultado": {
+        "ms_por_token": {
+          "media": 2638.6064881600223,
+          "p50": 2638.3498184945656,
+          "p95": 2648.1976237654776
+        },
+        "tok_s_p50": 0.3790247953437035,
+        "tok_s_p95": 0.3776153225974495,
+        "prefill_ms": 150351.48794283223,
+        "consulta_ms": 488093.1184273151,
+        "margen_p50_tok_s": -1.6209752046562964,
+        "margen_p95_tok_s": -1.6223846774025505,
+        "saltos": 58,
+        "computo_ms": 1238.1726472180083,
+        "rtt_ms": 1267.395760942014,
+        "bytes_ms": 133.03807999999998
+      },
+      "motivo": null
+    },
+    {
+      "modelo": "DeepSeek-V3",
+      "nodos": "11gb",
+      "n": 60,
+      "n_minimo": 58,
+      "dentro_de_3_a_10": false,
+      "rtt_ms": 6.0,
+      "ancho_banda_mbps": 20.0,
+      "resultado": {
+        "ms_por_token": {
+          "media": 2108.2087787338937,
+          "p50": 2108.286216099168,
+          "p95": 2109.598567923115
+        },
+        "tok_s_p50": 0.47431890051922754,
+        "tok_s_p95": 0.4740238333516187,
+        "prefill_ms": 312454.8239428322,
+        "consulta_ms": 582305.5476207705,
+        "margen_p50_tok_s": -1.5256810994807726,
+        "margen_p95_tok_s": -1.5259761666483813,
+        "saltos": 59,
+        "computo_ms": 1238.1726472180083,
+        "rtt_ms": 193.37693151588564,
+        "bytes_ms": 676.6591999999999
+      },
+      "motivo": null
+    },
+    {
+      "modelo": "DeepSeek-V3",
+      "nodos": "11gb",
+      "n": 60,
+      "n_minimo": 58,
+      "dentro_de_3_a_10": false,
+      "rtt_ms": 6.0,
+      "ancho_banda_mbps": 50.0,
+      "resultado": {
+        "ms_por_token": {
+          "media": 1702.213258733895,
+          "p50": 1702.2906960991684,
+          "p95": 1703.6030479231156
+        },
+        "tok_s_p50": 0.5874437323140631,
+        "tok_s_p95": 0.5869912015120616,
+        "prefill_ms": 190656.16794283222,
+        "consulta_ms": 408539.46506077074,
+        "margen_p50_tok_s": -1.412556267685937,
+        "margen_p95_tok_s": -1.4130087984879385,
+        "saltos": 59,
+        "computo_ms": 1238.1726472180083,
+        "rtt_ms": 193.37693151588678,
+        "bytes_ms": 270.66368
+      },
+      "motivo": null
+    },
+    {
+      "modelo": "DeepSeek-V3",
+      "nodos": "11gb",
+      "n": 60,
+      "n_minimo": 58,
+      "dentro_de_3_a_10": false,
+      "rtt_ms": 6.0,
+      "ancho_banda_mbps": 100.0,
+      "resultado": {
+        "ms_por_token": {
+          "media": 1566.8814187338949,
+          "p50": 1566.958856099169,
+          "p95": 1568.2712079231158
+        },
+        "tok_s_p50": 0.6381788495005082,
+        "tok_s_p95": 0.6376448122925845,
+        "prefill_ms": 150056.61594283223,
+        "consulta_ms": 350617.43754077074,
+        "margen_p50_tok_s": -1.361821150499492,
+        "margen_p95_tok_s": -1.3623551877074154,
+        "saltos": 59,
+        "computo_ms": 1238.1726472180083,
+        "rtt_ms": 193.37693151588655,
+        "bytes_ms": 135.33184
+      },
+      "motivo": null
+    },
+    {
+      "modelo": "DeepSeek-V3",
+      "nodos": "11gb",
+      "n": 60,
+      "n_minimo": 58,
+      "dentro_de_3_a_10": false,
+      "rtt_ms": 20.0,
+      "ancho_banda_mbps": 20.0,
+      "resultado": {
+        "ms_por_token": {
+          "media": 2559.4216189376325,
+          "p50": 2559.6797434885407,
+          "p95": 2564.054249568366
+        },
+        "tok_s_p50": 0.39067387337961207,
+        "tok_s_p95": 0.3900073487791222,
+        "prefill_ms": 312867.8239428322,
+        "consulta_ms": 640473.7911668492,
+        "margen_p50_tok_s": -1.609326126620388,
+        "margen_p95_tok_s": -1.6099926512208778,
+        "saltos": 59,
+        "computo_ms": 1238.1726472180083,
+        "rtt_ms": 644.5897717196244,
+        "bytes_ms": 676.6591999999999
+      },
+      "motivo": null
+    },
+    {
+      "modelo": "DeepSeek-V3",
+      "nodos": "11gb",
+      "n": 60,
+      "n_minimo": 58,
+      "dentro_de_3_a_10": false,
+      "rtt_ms": 20.0,
+      "ancho_banda_mbps": 50.0,
+      "resultado": {
+        "ms_por_token": {
+          "media": 2153.4260989376317,
+          "p50": 2153.684223488542,
+          "p95": 2158.0587295683663
+        },
+        "tok_s_p50": 0.4643206228163746,
+        "tok_s_p95": 0.4633794188724466,
+        "prefill_ms": 191069.16794283222,
+        "consulta_ms": 466707.7086068491,
+        "margen_p50_tok_s": -1.5356793771836255,
+        "margen_p95_tok_s": -1.5366205811275533,
+        "saltos": 59,
+        "computo_ms": 1238.1726472180083,
+        "rtt_ms": 644.5897717196235,
+        "bytes_ms": 270.66368
+      },
+      "motivo": null
+    },
+    {
+      "modelo": "DeepSeek-V3",
+      "nodos": "11gb",
+      "n": 60,
+      "n_minimo": 58,
+      "dentro_de_3_a_10": false,
+      "rtt_ms": 20.0,
+      "ancho_banda_mbps": 100.0,
+      "resultado": {
+        "ms_por_token": {
+          "media": 2018.0942589376332,
+          "p50": 2018.352383488542,
+          "p95": 2022.7268895683662
+        },
+        "tok_s_p50": 0.4954536225590049,
+        "tok_s_p95": 0.4943821161211695,
+        "prefill_ms": 150469.61594283223,
+        "consulta_ms": 408785.6810868493,
+        "margen_p50_tok_s": -1.504546377440995,
+        "margen_p95_tok_s": -1.5056178838788306,
+        "saltos": 59,
+        "computo_ms": 1238.1726472180083,
+        "rtt_ms": 644.5897717196249,
+        "bytes_ms": 135.33184
+      },
+      "motivo": null
+    },
+    {
+      "modelo": "DeepSeek-V3",
+      "nodos": "11gb",
+      "n": 60,
+      "n_minimo": 58,
+      "dentro_de_3_a_10": false,
+      "rtt_ms": 40.0,
+      "ancho_banda_mbps": 20.0,
+      "resultado": {
+        "ms_por_token": {
+          "media": 3204.0113906572597,
+          "p50": 3204.5276397590746,
+          "p95": 3213.276651918725
+        },
+        "tok_s_p50": 0.3120584723916386,
+        "tok_s_p95": 0.3112088090525526,
+        "prefill_ms": 313457.8239428322,
+        "consulta_ms": 723571.2819469614,
+        "margen_p50_tok_s": -1.6879415276083614,
+        "margen_p95_tok_s": -1.6887911909474473,
+        "saltos": 59,
+        "computo_ms": 1238.1726472180083,
+        "rtt_ms": 1289.1795434392516,
+        "bytes_ms": 676.6591999999999
+      },
+      "motivo": null
+    },
+    {
+      "modelo": "DeepSeek-V3",
+      "nodos": "11gb",
+      "n": 60,
+      "n_minimo": 58,
+      "dentro_de_3_a_10": false,
+      "rtt_ms": 40.0,
+      "ancho_banda_mbps": 50.0,
+      "resultado": {
+        "ms_por_token": {
+          "media": 2798.015870657259,
+          "p50": 2798.5321197590724,
+          "p95": 2807.281131918726
+        },
+        "tok_s_p50": 0.3573301849707163,
+        "tok_s_p95": 0.35621655010964937,
+        "prefill_ms": 191659.16794283222,
+        "consulta_ms": 549805.1993869613,
+        "margen_p50_tok_s": -1.6426698150292838,
+        "margen_p95_tok_s": -1.6437834498903507,
+        "saltos": 59,
+        "computo_ms": 1238.1726472180083,
+        "rtt_ms": 1289.1795434392507,
+        "bytes_ms": 270.66368
+      },
+      "motivo": null
+    },
+    {
+      "modelo": "DeepSeek-V3",
+      "nodos": "11gb",
+      "n": 60,
+      "n_minimo": 58,
+      "dentro_de_3_a_10": false,
+      "rtt_ms": 40.0,
+      "ancho_banda_mbps": 100.0,
+      "resultado": {
+        "ms_por_token": {
+          "media": 2662.6840306572576,
+          "p50": 2663.200279759073,
+          "p95": 2671.949291918726
+        },
+        "tok_s_p50": 0.37548809513134523,
+        "tok_s_p95": 0.37425859952675233,
+        "prefill_ms": 151059.61594283223,
+        "consulta_ms": 491883.1718669612,
+        "margen_p50_tok_s": -1.6245119048686547,
+        "margen_p95_tok_s": -1.6257414004732476,
+        "saltos": 59,
+        "computo_ms": 1238.1726472180083,
+        "rtt_ms": 1289.1795434392493,
+        "bytes_ms": 135.33184
+      },
+      "motivo": null
     }
   ],
   "d5_olmoe": [

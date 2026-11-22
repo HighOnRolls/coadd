@@ -1,0 +1,214 @@
+{
+    "equipo":  "DESKTOP-3HOB43F",
+    "fecha":  "2026-11-22T18:47:49Z",
+    "herramienta":  "llama-completion.exe (llama.cpp b12609) con --override-kv olmoe.expert_used_count=int:K",
+    "modelo":  "OLMoE-1B-7B-0924-Q4_K_M.gguf",
+    "hilos":  4,
+    "nota":  "pp = tokens/s de \"prompt eval\" (~510 tokens); tg128 = tokens/s de \"eval\" con prompt de 1 palabra (contexto casi vacio, como llama-bench); tg_ctx = igual con el prompt de ~510 tokens; 1 pasada de calentamiento descartada por k",
+    "resultados":  [
+                       {
+                           "expert_used_count":  2,
+                           "confirmacion_log_prompt_largo":  [
+                                                                 "0.00.068.852 I validate_override: Using metadata override (  int) \u0027olmoe.expert_used_count\u0027 = 0.00.068.852 I 2",
+                                                                 "0.00.142.378 I print_info: n_expert_used         = 2",
+                                                                 "0.00.225.538 I validate_override: Using metadata override (  int) \u0027olmoe.expert_used_count\u0027 = 0.00.225.539 I 2"
+                                                             ],
+                           "confirmacion_log_prompt_corto":  [
+                                                                 "0.00.058.551 I validate_override: Using metadata override (  int) \u0027olmoe.expert_used_count\u0027 = 0.00.058.552 I 2",
+                                                                 "0.00.119.083 I print_info: n_expert_used         = 2",
+                                                                 "0.00.196.972 I validate_override: Using metadata override (  int) \u0027olmoe.expert_used_count\u0027 = 0.00.196.973 I 2"
+                                                             ],
+                           "repeticiones":  [
+                                                {
+                                                    "pp_tokens":  510,
+                                                    "pp_ms":  2455.78,
+                                                    "pp_ts":  207.67332578651181,
+                                                    "tg_ctx_tokens":  127,
+                                                    "tg_ctx_ms":  3640.01,
+                                                    "tg_ctx_ts":  34.890014038422969,
+                                                    "tg128_tokens":  127,
+                                                    "tg128_ms":  6752.4,
+                                                    "tg128_ts":  18.808127480599492
+                                                },
+                                                {
+                                                    "pp_tokens":  510,
+                                                    "pp_ms":  2476.35,
+                                                    "pp_ts":  205.94827064025685,
+                                                    "tg_ctx_tokens":  127,
+                                                    "tg_ctx_ms":  3583.07,
+                                                    "tg_ctx_ts":  35.444465221165089,
+                                                    "tg128_tokens":  127,
+                                                    "tg128_ms":  3223.72,
+                                                    "tg128_ts":  39.395480997108933
+                                                },
+                                                {
+                                                    "pp_tokens":  510,
+                                                    "pp_ms":  2472.67,
+                                                    "pp_ts":  206.25477722461954,
+                                                    "tg_ctx_tokens":  127,
+                                                    "tg_ctx_ms":  4464.46,
+                                                    "tg_ctx_ts":  28.446889433436517,
+                                                    "tg128_tokens":  127,
+                                                    "tg128_ms":  3142.94,
+                                                    "tg128_ts":  40.408025606597647
+                                                }
+                                            ],
+                           "pp_ts_media":  206.62545788379603,
+                           "tg_ctx_ts_media":  32.927122897674856,
+                           "tg128_ts_media":  32.870544694768689
+                       },
+                       {
+                           "expert_used_count":  4,
+                           "confirmacion_log_prompt_largo":  [
+                                                                 "0.00.060.401 I validate_override: Using metadata override (  int) \u0027olmoe.expert_used_count\u0027 = 0.00.060.402 I 4",
+                                                                 "0.00.126.662 I print_info: n_expert_used         = 4",
+                                                                 "0.00.200.594 I validate_override: Using metadata override (  int) \u0027olmoe.expert_used_count\u0027 = 0.00.200.595 I 4"
+                                                             ],
+                           "confirmacion_log_prompt_corto":  [
+                                                                 "0.00.060.089 I validate_override: Using metadata override (  int) \u0027olmoe.expert_used_count\u0027 = 0.00.060.090 I 4",
+                                                                 "0.00.121.096 I print_info: n_expert_used         = 4",
+                                                                 "0.00.195.739 I validate_override: Using metadata override (  int) \u0027olmoe.expert_used_count\u0027 = 0.00.195.739 I 4"
+                                                             ],
+                           "repeticiones":  [
+                                                {
+                                                    "pp_tokens":  510,
+                                                    "pp_ms":  4094.22,
+                                                    "pp_ts":  124.56585137095711,
+                                                    "tg_ctx_tokens":  127,
+                                                    "tg_ctx_ms":  5217.43,
+                                                    "tg_ctx_ts":  24.341486133977838,
+                                                    "tg128_tokens":  127,
+                                                    "tg128_ms":  3656.62,
+                                                    "tg128_ts":  34.731528023147064
+                                                },
+                                                {
+                                                    "pp_tokens":  510,
+                                                    "pp_ms":  4765.19,
+                                                    "pp_ts":  107.0261626503875,
+                                                    "tg_ctx_tokens":  127,
+                                                    "tg_ctx_ms":  4502.01,
+                                                    "tg_ctx_ts":  28.20962192442931,
+                                                    "tg128_tokens":  127,
+                                                    "tg128_ms":  4094.71,
+                                                    "tg128_ts":  31.015627480334384
+                                                },
+                                                {
+                                                    "pp_tokens":  510,
+                                                    "pp_ms":  3672.88,
+                                                    "pp_ts":  138.85561194484981,
+                                                    "tg_ctx_tokens":  127,
+                                                    "tg_ctx_ms":  4854.25,
+                                                    "tg_ctx_ts":  26.162640984704126,
+                                                    "tg128_tokens":  127,
+                                                    "tg128_ms":  3669.77,
+                                                    "tg128_ts":  34.607073467819511
+                                                }
+                                            ],
+                           "pp_ts_media":  123.48254198873148,
+                           "tg_ctx_ts_media":  26.237916347703759,
+                           "tg128_ts_media":  33.451409657100321
+                       },
+                       {
+                           "expert_used_count":  8,
+                           "confirmacion_log_prompt_largo":  [
+                                                                 "0.00.059.422 I validate_override: Using metadata override (  int) \u0027olmoe.expert_used_count\u0027 = 0.00.059.423 I 8",
+                                                                 "0.00.116.606 I print_info: n_expert_used         = 8",
+                                                                 "0.00.192.094 I validate_override: Using metadata override (  int) \u0027olmoe.expert_used_count\u0027 = 0.00.192.095 I 8"
+                                                             ],
+                           "confirmacion_log_prompt_corto":  [
+                                                                 "0.00.059.630 I validate_override: Using metadata override (  int) \u0027olmoe.expert_used_count\u0027 = 0.00.059.631 I 8",
+                                                                 "0.00.118.327 I print_info: n_expert_used         = 8",
+                                                                 "0.00.192.925 I validate_override: Using metadata override (  int) \u0027olmoe.expert_used_count\u0027 = 0.00.192.926 I 8"
+                                                             ],
+                           "repeticiones":  [
+                                                {
+                                                    "pp_tokens":  510,
+                                                    "pp_ms":  5954.57,
+                                                    "pp_ts":  85.6485019069387,
+                                                    "tg_ctx_tokens":  127,
+                                                    "tg_ctx_ms":  5937.57,
+                                                    "tg_ctx_ts":  21.389221516546332,
+                                                    "tg128_tokens":  127,
+                                                    "tg128_ms":  5252.78,
+                                                    "tg128_ts":  24.177673536679627
+                                                },
+                                                {
+                                                    "pp_tokens":  510,
+                                                    "pp_ms":  5869.92,
+                                                    "pp_ts":  86.883637255703661,
+                                                    "tg_ctx_tokens":  127,
+                                                    "tg_ctx_ms":  5945.12,
+                                                    "tg_ctx_ts":  21.362058293188362,
+                                                    "tg128_tokens":  127,
+                                                    "tg128_ms":  5167.95,
+                                                    "tg128_ts":  24.574541162356446
+                                                },
+                                                {
+                                                    "pp_tokens":  510,
+                                                    "pp_ms":  5937.55,
+                                                    "pp_ts":  85.894013524096636,
+                                                    "tg_ctx_tokens":  127,
+                                                    "tg_ctx_ms":  5905.49,
+                                                    "tg_ctx_ts":  21.505412759991128,
+                                                    "tg128_tokens":  127,
+                                                    "tg128_ms":  5901.96,
+                                                    "tg128_ts":  21.518275284820636
+                                                }
+                                            ],
+                           "pp_ts_media":  86.142050895579658,
+                           "tg_ctx_ts_media":  21.418897523241942,
+                           "tg128_ts_media":  23.423496661285569
+                       },
+                       {
+                           "expert_used_count":  16,
+                           "confirmacion_log_prompt_largo":  [
+                                                                 "0.00.060.278 I validate_override: Using metadata override (  int) \u0027olmoe.expert_used_count\u0027 = 0.00.060.279 I 16",
+                                                                 "0.00.115.848 I print_info: n_expert_used         = 16",
+                                                                 "0.00.190.039 I validate_override: Using metadata override (  int) \u0027olmoe.expert_used_count\u0027 = 0.00.190.040 I 16"
+                                                             ],
+                           "confirmacion_log_prompt_corto":  [
+                                                                 "0.00.061.304 I validate_override: Using metadata override (  int) \u0027olmoe.expert_used_count\u0027 = 0.00.061.304 I 16",
+                                                                 "0.00.123.458 I print_info: n_expert_used         = 16",
+                                                                 "0.00.202.476 I validate_override: Using metadata override (  int) \u0027olmoe.expert_used_count\u0027 = 0.00.202.476 I 16"
+                                                             ],
+                           "repeticiones":  [
+                                                {
+                                                    "pp_tokens":  510,
+                                                    "pp_ms":  10400.12,
+                                                    "pp_ts":  49.037895716587883,
+                                                    "tg_ctx_tokens":  127,
+                                                    "tg_ctx_ms":  9329.69,
+                                                    "tg_ctx_ts":  13.612456576799442,
+                                                    "tg128_tokens":  127,
+                                                    "tg128_ms":  8420.76,
+                                                    "tg128_ts":  15.081774091649685
+                                                },
+                                                {
+                                                    "pp_tokens":  510,
+                                                    "pp_ms":  10366.35,
+                                                    "pp_ts":  49.1976443010317,
+                                                    "tg_ctx_tokens":  127,
+                                                    "tg_ctx_ms":  9185.86,
+                                                    "tg_ctx_ts":  13.825597167820977,
+                                                    "tg128_tokens":  127,
+                                                    "tg128_ms":  8413.64,
+                                                    "tg128_ts":  15.094536966164467
+                                                },
+                                                {
+                                                    "pp_tokens":  510,
+                                                    "pp_ms":  10324.28,
+                                                    "pp_ts":  49.398117834851433,
+                                                    "tg_ctx_tokens":  127,
+                                                    "tg_ctx_ms":  9243.4,
+                                                    "tg_ctx_ts":  13.739533072246143,
+                                                    "tg128_tokens":  127,
+                                                    "tg128_ms":  8372.1,
+                                                    "tg128_ts":  15.169431803251275
+                                                }
+                                            ],
+                           "pp_ts_media":  49.211219284157,
+                           "tg_ctx_ts_media":  13.725862272288856,
+                           "tg128_ts_media":  15.115247620355143
+                       }
+                   ]
+}

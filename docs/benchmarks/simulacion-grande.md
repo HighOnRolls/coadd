@@ -1,6 +1,6 @@
 # Simulación grande (T0.8b)
 
-Semilla 8 · 300 corridas · commit `41ac0dc68f328e5d6bd92bad629aa48ab92efabf` · meta 2 tok/s. Solo hechos y supuestos marcados; la interpretación la hace Opus.
+Semilla 8 · 300 corridas · commit `da1f384677798d6e4293789c4eca32fb231a1cfb` · meta 2 tok/s. Solo hechos y supuestos marcados; la interpretación la hace Opus.
 
 ## Entradas (sha256)
 
@@ -12,7 +12,9 @@ Semilla 8 · 300 corridas · commit `41ac0dc68f328e5d6bd92bad629aa48ab92efabf` �
 | `sim/ruteo-OLMoE.json` | `f36cd8fadd24378f` |
 | `docs/benchmarks/lote-DESKTOP-3HOB43F.json` | `f72371a441b2d5e5` |
 | `docs/benchmarks/tiempos-capa-DESKTOP-3HOB43F.json` | `04d741b2259cf01e` |
-| `docs/benchmarks/expertos-usados-DESKTOP-3HOB43F.json` | `247f6ac138cf4660` |
+| `docs/benchmarks/expertos-usados-DESKTOP-3HOB43F.json` | `c5507c64fd61f020` |
+| `docs/benchmarks/expertos-usados-2-DESKTOP-3HOB43F.json` | `93bb0ced141445c8` |
+| `docs/benchmarks/simulacion-dos-nodos.json` | `118579b8c1a91f11` |
 | `sim/modelos/qwen3-30b-a3b.toml` | `faaee514a7b6b080` |
 | `sim/modelos/fuentes/qwen3-30b-a3b.config.json` | `2850ddb3bf7aecad` |
 | `sim/modelos/glm-4.5-air.toml` | `ffa41785b3a65dfa` |
@@ -32,14 +34,18 @@ Semilla 8 · 300 corridas · commit `41ac0dc68f328e5d6bd92bad629aa48ab92efabf` �
 
 ## Validación local: expert_used_count 2, 4, 8, 16 (OLMoE, principal)
 
-Crudo: `docs/benchmarks/expertos-usados-DESKTOP-3HOB43F.json`. Modelo: a = 0 y BW ajustado solo con el tg128 de la calibración (`llama-bench`, k = 8). Criterio fijo, sin retoques: tg predicho ±15 % en k = 2, 4 y 16 → **NO cumple**. k = 8 es el control (el punto de ajuste, contra T0.4), no entra en el criterio.
+Las dos pruebas se informan; la segunda se registró antes de medir y no reemplaza a la primera.
 
-| k | tg128 medido | tg128 predicho | error | ±15 % | pp medido | pp predicho | error pp | tg con contexto ~510 (medido) |
-|---|---|---|---|---|---|---|---|---|
-| 2 | 45.12 | 48.09 | +6.6 % | sí | 198.7 | 174.9 | -12.0 % | 36.29 |
-| 4 | 30.95 | 36.28 | +17.2 % | no | 137.3 | 129.5 | -5.6 % | 26.55 |
-| 8 | 22.06 | 24.33 | +10.3 % | control | 81.9 | 85.3 | +4.2 % | 20.11 |
-| 16 | 14.35 | 14.67 | +2.2 % | sí | 48.6 | 50.7 | +4.4 % | 13.42 |
+### Prueba 1: BW ajustado con el tg128 de k = 8 de calibracion.json (llama-bench); a = 0
+
+Crudo: `docs/benchmarks/expertos-usados-DESKTOP-3HOB43F.json`. Criterio fijo, sin retoques: tg predicho ±15 % en k = 2, 4 y 16 → **NO cumple**. k = 8 es el control (el punto de ajuste, contra T0.4), no entra en el criterio.
+
+| k | tg128 medido (media) | tg128 predicho | error | ±15 % | mediana de las repeticiones | error con la mediana (descriptivo) | pp medido | pp predicho | error pp | tg con contexto ~510 (medido) |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 2 | 45.12 | 48.09 | +6.6 % | sí | 45.80 | +5.0 % | 198.7 | 174.9 | -12.0 % | 36.29 |
+| 4 | 30.95 | 36.28 | +17.2 % | no | 34.54 | +5.0 % | 137.3 | 129.5 | -5.6 % | 26.55 |
+| 8 | 22.06 | 24.33 | +10.3 % | control | 22.39 | +8.6 % | 81.9 | 85.3 | +4.2 % | 20.11 |
+| 16 | 14.35 | 14.67 | +2.2 % | sí | 15.07 | -2.7 % | 48.6 | 50.7 | +4.4 % | 13.42 |
 
 Ajuste, no validación: `a` y BW libres por mínimos cuadrados con los 4 puntos medidos (a = 3.91 ms, BW = 18.45 GB/s):
 
@@ -59,6 +65,35 @@ Fracción del tiempo de generación, k = 8: predicha por bytes contra medida en 
 | router | 1.1 % | 2.0 % |
 | salida | 11.4 % | 8.8 % |
 
+### Prueba 2: BW ajustado con el tg128 de k = 8 de esta misma tanda (llama-completion, prompt de una palabra, 3 repeticiones); a = 0
+
+Crudo: `docs/benchmarks/expertos-usados-2-DESKTOP-3HOB43F.json`. Criterio fijo, sin retoques: tg predicho ±15 % en k = 2, 4 y 16 → **NO cumple**. k = 8 es el control (el punto de ajuste, contra T0.4), no entra en el criterio.
+
+| k | tg128 medido (media) | tg128 predicho | error | ±15 % | mediana de las repeticiones | error con la mediana (descriptivo) | pp medido | pp predicho | error pp | tg con contexto ~510 (medido) |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 2 | 32.87 | 46.30 | +40.9 % | no | 39.40 | +17.5 % | 206.6 | 176.6 | -14.5 % | 32.93 |
+| 4 | 33.45 | 34.93 | +4.4 % | sí | 34.61 | +0.9 % | 123.5 | 130.8 | +5.9 % | 26.24 |
+| 8 | 23.42 | 23.42 | +0.0 % | control | 24.18 | -3.1 % | 86.1 | 86.1 | +0.0 % | 21.42 |
+| 16 | 15.12 | 14.12 | -6.6 % | sí | 15.09 | -6.5 % | 49.2 | 51.2 | +4.0 % | 13.73 |
+
+Ajuste, no validación: `a` y BW libres por mínimos cuadrados con los 4 puntos medidos (a = 10.73 ms, BW = 22.48 GB/s):
+
+| k | tg predicho | error |
+|---|---|---|
+| 2 | 36.52 | +11.1 % |
+| 4 | 30.48 | -8.9 % |
+| 8 | 22.91 | -2.2 % |
+| 16 | 15.31 | +1.3 % |
+
+Fracción del tiempo de generación, k = 8: predicha por bytes contra medida en T0.5 (sin retocar).
+
+| parte | predicha | T0.5 |
+|---|---|---|
+| expertos | 65.9 % | 58.6 % |
+| atención | 21.6 % | 30.4 % |
+| router | 1.1 % | 2.0 % |
+| salida | 11.4 % | 8.8 % |
+
 ## Perfiles (de config.json de Hugging Face)
 
 | modelo | capas | parámetros (B) | activos (B) | Q4 (GB) | nodos mínimos | mínimo por RAM (cota) | capa mayor (GB) | entra en 10 | KV por pedido (MB) |
@@ -68,84 +103,132 @@ Fracción del tiempo de generación, k = 8: predicha por bytes contra medida en 
 | Qwen3-235B-A22B | 94 | 235.1 | 21.6 | 143.1 | 30 | 25 | 1.5 | no entra | 82 |
 | DeepSeek-V3 | 61 | 671.0 | 36.6 | 408.5 | no entra con la mezcla (una capa no cabe en un nodo chico) | 73 | 7.0 | no entra | 30 |
 
-## Anillo de capas (N nodos; N mínimo y N + 2; tg p50, margen contra 2 tok/s)
+## Nodos mínimos y perfil de nodo
 
-N se toma como máximo entre los nodos mínimos y 3. Las filas con N > 10 son informativas (fuera del rango de la spec).
+`nodos mínimos` usa el perfil **mixta**: mixta: principal y MELINA (11 GB utiles cada una, ajustadas) y el resto chicos de 8 GB (5,5 GB utiles, supuesto), en ese orden; 11gb: todos con la velocidad de la principal y 11 GB utiles.
 
-| modelo | N | 3–10 | RTT | Mbps | tg p50 (tok/s) | tg p95 (tok/s) | margen p50 | margen p95 | prefill (s) | consulta (s) | nota |
-|---|---|---|---|---|---|---|---|---|---|---|---|
-| Qwen3-30B-A3B | 3 | sí | 6 | 20 | 6.444 | 6.429 | +4.444 | +4.429 | 11.5 | 31.4 |  |
-| Qwen3-30B-A3B | 3 | sí | 6 | 50 | 6.699 | 6.682 | +4.699 | +4.682 | 9.7 | 28.8 |  |
-| Qwen3-30B-A3B | 3 | sí | 6 | 100 | 6.788 | 6.771 | +4.788 | +4.771 | 9.1 | 28.0 |  |
-| Qwen3-30B-A3B | 3 | sí | 20 | 20 | 5.614 | 5.575 | +3.614 | +3.575 | 11.5 | 34.3 |  |
-| Qwen3-30B-A3B | 3 | sí | 20 | 50 | 5.806 | 5.765 | +3.806 | +3.765 | 9.7 | 31.8 |  |
-| Qwen3-30B-A3B | 3 | sí | 20 | 100 | 5.873 | 5.831 | +3.873 | +3.831 | 9.2 | 30.9 |  |
-| Qwen3-30B-A3B | 3 | sí | 40 | 20 | 4.741 | 4.687 | +2.741 | +2.687 | 11.5 | 38.5 |  |
-| Qwen3-30B-A3B | 3 | sí | 40 | 50 | 4.877 | 4.820 | +2.877 | +2.820 | 9.8 | 36.0 |  |
-| Qwen3-30B-A3B | 3 | sí | 40 | 100 | 4.925 | 4.866 | +2.925 | +2.866 | 9.2 | 35.2 |  |
-| Qwen3-30B-A3B | 5 | sí | 6 | 20 | 5.309 | 5.295 | +3.309 | +3.295 | 14.2 | 38.3 |  |
-| Qwen3-30B-A3B | 5 | sí | 6 | 50 | 5.601 | 5.586 | +3.601 | +3.586 | 11.3 | 34.1 |  |
-| Qwen3-30B-A3B | 5 | sí | 6 | 100 | 5.706 | 5.690 | +3.706 | +3.690 | 10.3 | 32.7 |  |
-| Qwen3-30B-A3B | 5 | sí | 20 | 20 | 4.414 | 4.383 | +2.414 | +2.383 | 14.2 | 43.2 |  |
-| Qwen3-30B-A3B | 5 | sí | 20 | 50 | 4.615 | 4.580 | +2.615 | +2.580 | 11.3 | 39.0 |  |
-| Qwen3-30B-A3B | 5 | sí | 20 | 100 | 4.685 | 4.650 | +2.685 | +2.650 | 10.3 | 37.6 |  |
-| Qwen3-30B-A3B | 5 | sí | 40 | 20 | 3.558 | 3.517 | +1.558 | +1.517 | 14.3 | 50.3 |  |
-| Qwen3-30B-A3B | 5 | sí | 40 | 50 | 3.687 | 3.643 | +1.687 | +1.643 | 11.3 | 46.1 |  |
-| Qwen3-30B-A3B | 5 | sí | 40 | 100 | 3.732 | 3.687 | +1.732 | +1.687 | 10.4 | 44.7 |  |
-| GLM-4.5-Air | 13 | no | 6 | 20 | 1.113 | 1.112 | -0.887 | -0.888 | 69.1 | 184.1 |  |
-| GLM-4.5-Air | 13 | no | 6 | 50 | 1.180 | 1.179 | -0.820 | -0.821 | 53.7 | 162.2 |  |
-| GLM-4.5-Air | 13 | no | 6 | 100 | 1.204 | 1.203 | -0.796 | -0.797 | 48.6 | 154.9 |  |
-| GLM-4.5-Air | 13 | no | 20 | 20 | 1.002 | 0.999 | -0.998 | -1.001 | 69.2 | 196.9 |  |
-| GLM-4.5-Air | 13 | no | 20 | 50 | 1.056 | 1.053 | -0.944 | -0.947 | 53.8 | 175.0 |  |
-| GLM-4.5-Air | 13 | no | 20 | 100 | 1.075 | 1.072 | -0.925 | -0.928 | 48.7 | 167.7 |  |
-| GLM-4.5-Air | 13 | no | 40 | 20 | 0.877 | 0.873 | -1.123 | -1.127 | 69.3 | 215.2 |  |
-| GLM-4.5-Air | 13 | no | 40 | 50 | 0.918 | 0.914 | -1.082 | -1.086 | 54.0 | 193.3 |  |
-| GLM-4.5-Air | 13 | no | 40 | 100 | 0.933 | 0.929 | -1.067 | -1.071 | 48.8 | 186.0 |  |
-| GLM-4.5-Air | 15 | no | 6 | 20 | 1.067 | 1.066 | -0.933 | -0.934 | 73.7 | 193.6 |  |
-| GLM-4.5-Air | 15 | no | 6 | 50 | 1.139 | 1.138 | -0.861 | -0.862 | 56.0 | 168.4 |  |
-| GLM-4.5-Air | 15 | no | 6 | 100 | 1.165 | 1.164 | -0.835 | -0.836 | 50.1 | 160.0 |  |
-| GLM-4.5-Air | 15 | no | 20 | 20 | 0.951 | 0.949 | -1.049 | -1.051 | 73.8 | 208.4 |  |
-| GLM-4.5-Air | 15 | no | 20 | 50 | 1.007 | 1.005 | -0.993 | -0.995 | 56.1 | 183.2 |  |
-| GLM-4.5-Air | 15 | no | 20 | 100 | 1.028 | 1.025 | -0.972 | -0.975 | 50.2 | 174.8 |  |
-| GLM-4.5-Air | 15 | no | 40 | 20 | 0.823 | 0.819 | -1.177 | -1.181 | 74.0 | 229.6 |  |
-| GLM-4.5-Air | 15 | no | 40 | 50 | 0.865 | 0.861 | -1.135 | -1.139 | 56.3 | 204.3 |  |
-| GLM-4.5-Air | 15 | no | 40 | 100 | 0.879 | 0.876 | -1.121 | -1.124 | 50.4 | 195.9 |  |
-| Qwen3-235B-A22B | 30 | no | 6 | 20 | 0.587 | 0.587 | -1.413 | -1.413 | 136.1 | 354.2 |  |
-| Qwen3-235B-A22B | 30 | no | 6 | 50 | 0.631 | 0.630 | -1.369 | -1.370 | 100.7 | 303.7 |  |
-| Qwen3-235B-A22B | 30 | no | 6 | 100 | 0.647 | 0.646 | -1.353 | -1.354 | 89.0 | 286.8 |  |
-| Qwen3-235B-A22B | 30 | no | 20 | 20 | 0.517 | 0.516 | -1.483 | -1.484 | 136.3 | 383.7 |  |
-| Qwen3-235B-A22B | 30 | no | 20 | 50 | 0.551 | 0.550 | -1.449 | -1.450 | 101.0 | 333.3 |  |
-| Qwen3-235B-A22B | 30 | no | 20 | 100 | 0.563 | 0.562 | -1.437 | -1.438 | 89.2 | 316.4 |  |
-| Qwen3-235B-A22B | 30 | no | 40 | 20 | 0.442 | 0.441 | -1.558 | -1.559 | 136.6 | 426.0 |  |
-| Qwen3-235B-A22B | 30 | no | 40 | 50 | 0.467 | 0.465 | -1.533 | -1.535 | 101.3 | 375.5 |  |
-| Qwen3-235B-A22B | 30 | no | 40 | 100 | 0.475 | 0.474 | -1.525 | -1.526 | 89.5 | 358.7 |  |
-| Qwen3-235B-A22B | 32 | no | 6 | 20 | 0.584 | 0.583 | -1.416 | -1.417 | 138.1 | 357.4 |  |
-| Qwen3-235B-A22B | 32 | no | 6 | 50 | 0.628 | 0.628 | -1.372 | -1.372 | 101.5 | 305.2 |  |
-| Qwen3-235B-A22B | 32 | no | 6 | 100 | 0.645 | 0.644 | -1.355 | -1.356 | 89.3 | 287.8 |  |
-| Qwen3-235B-A22B | 32 | no | 20 | 20 | 0.513 | 0.512 | -1.487 | -1.488 | 138.3 | 388.0 |  |
-| Qwen3-235B-A22B | 32 | no | 20 | 50 | 0.547 | 0.546 | -1.453 | -1.454 | 101.8 | 335.8 |  |
-| Qwen3-235B-A22B | 32 | no | 20 | 100 | 0.559 | 0.558 | -1.441 | -1.442 | 89.6 | 318.4 |  |
-| Qwen3-235B-A22B | 32 | no | 40 | 20 | 0.437 | 0.435 | -1.563 | -1.565 | 138.6 | 431.6 |  |
-| Qwen3-235B-A22B | 32 | no | 40 | 50 | 0.461 | 0.460 | -1.539 | -1.540 | 102.1 | 379.5 |  |
-| Qwen3-235B-A22B | 32 | no | 40 | 100 | 0.470 | 0.469 | -1.530 | -1.531 | 89.9 | 362.1 |  |
-| DeepSeek-V3 | 3 | sí | 6 | 20 | — | — | — | — | — | — | no entra: hacen falta 407.9 GB y los 3 nodos suman 27.5 GB |
-| DeepSeek-V3 | 3 | sí | 6 | 50 | — | — | — | — | — | — | no entra: hacen falta 407.9 GB y los 3 nodos suman 27.5 GB |
-| DeepSeek-V3 | 3 | sí | 6 | 100 | — | — | — | — | — | — | no entra: hacen falta 407.9 GB y los 3 nodos suman 27.5 GB |
-| DeepSeek-V3 | 3 | sí | 20 | 20 | — | — | — | — | — | — | no entra: hacen falta 407.9 GB y los 3 nodos suman 27.5 GB |
-| DeepSeek-V3 | 3 | sí | 20 | 50 | — | — | — | — | — | — | no entra: hacen falta 407.9 GB y los 3 nodos suman 27.5 GB |
-| DeepSeek-V3 | 3 | sí | 20 | 100 | — | — | — | — | — | — | no entra: hacen falta 407.9 GB y los 3 nodos suman 27.5 GB |
-| DeepSeek-V3 | 3 | sí | 40 | 20 | — | — | — | — | — | — | no entra: hacen falta 407.9 GB y los 3 nodos suman 27.5 GB |
-| DeepSeek-V3 | 3 | sí | 40 | 50 | — | — | — | — | — | — | no entra: hacen falta 407.9 GB y los 3 nodos suman 27.5 GB |
-| DeepSeek-V3 | 3 | sí | 40 | 100 | — | — | — | — | — | — | no entra: hacen falta 407.9 GB y los 3 nodos suman 27.5 GB |
-| DeepSeek-V3 | 5 | sí | 6 | 20 | — | — | — | — | — | — | no entra: hacen falta 407.9 GB y los 5 nodos suman 38.5 GB |
-| DeepSeek-V3 | 5 | sí | 6 | 50 | — | — | — | — | — | — | no entra: hacen falta 407.9 GB y los 5 nodos suman 38.5 GB |
-| DeepSeek-V3 | 5 | sí | 6 | 100 | — | — | — | — | — | — | no entra: hacen falta 407.9 GB y los 5 nodos suman 38.5 GB |
-| DeepSeek-V3 | 5 | sí | 20 | 20 | — | — | — | — | — | — | no entra: hacen falta 407.9 GB y los 5 nodos suman 38.5 GB |
-| DeepSeek-V3 | 5 | sí | 20 | 50 | — | — | — | — | — | — | no entra: hacen falta 407.9 GB y los 5 nodos suman 38.5 GB |
-| DeepSeek-V3 | 5 | sí | 20 | 100 | — | — | — | — | — | — | no entra: hacen falta 407.9 GB y los 5 nodos suman 38.5 GB |
-| DeepSeek-V3 | 5 | sí | 40 | 20 | — | — | — | — | — | — | no entra: hacen falta 407.9 GB y los 5 nodos suman 38.5 GB |
-| DeepSeek-V3 | 5 | sí | 40 | 50 | — | — | — | — | — | — | no entra: hacen falta 407.9 GB y los 5 nodos suman 38.5 GB |
-| DeepSeek-V3 | 5 | sí | 40 | 100 | — | — | — | — | — | — | no entra: hacen falta 407.9 GB y los 5 nodos suman 38.5 GB |
+| modelo | mínimos (mixta) | mínimos (11 GB iguales) | cota por RAM (mixta) | D5 con la mezcla (nodos, parte de expertos de la cabeza) | capa mayor (GB) |
+|---|---|---|---|---|---|
+| Qwen3-30B-A3B | 2 | 2 | 2 | 2 (48.1 %) | 0.4 |
+| GLM-4.5-Air | 13 | 8 | 10 | 10 (11.2 %) | 1.4 |
+| Qwen3-235B-A22B | 30 | 14 | 25 | 24 (4.6 %) | 1.5 |
+| DeepSeek-V3 | no entra (una capa no cabe en un nodo chico) | 58 | 73 | 73 (0.3 %) | 7.0 |
+
+## Anillo de capas, nodos «mixta» (N mínimo y N + 2; tg en tok/s; desglose de ms/token a 50 Mbps)
+
+N se toma como máximo entre los nodos mínimos y 3. Las filas con N > 10 son informativas (fuera del rango de la spec). El JSON trae las 9 combinaciones de RTT y Mbps con p50 y p95.
+
+| modelo | N | 3–10 | RTT | tg p50 @20 | tg p50 @50 | tg p50 @100 | tg p95 @50 | margen p50 @50 | margen p95 @50 | cómputo ms | RTT ms | bytes ms | prefill s | consulta s | nota |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Qwen3-30B-A3B | 3 | sí | 6 | 6.444 | 6.699 | 6.788 | 6.682 | +4.699 | +4.682 | 135.5 | 9.8 | 3.9 | 9.7 | 28.8 |  |
+| Qwen3-30B-A3B | 3 | sí | 20 | 5.614 | 5.806 | 5.873 | 5.765 | +3.806 | +3.765 | 135.5 | 32.8 | 3.9 | 9.7 | 31.8 |  |
+| Qwen3-30B-A3B | 3 | sí | 40 | 4.741 | 4.877 | 4.925 | 4.820 | +2.877 | +2.820 | 135.5 | 65.6 | 3.9 | 9.8 | 36.0 |  |
+| Qwen3-30B-A3B | 5 | sí | 6 | 5.309 | 5.601 | 5.706 | 5.586 | +3.601 | +3.586 | 155.6 | 16.4 | 6.6 | 11.3 | 34.1 |  |
+| Qwen3-30B-A3B | 5 | sí | 20 | 4.414 | 4.615 | 4.685 | 4.580 | +2.615 | +2.580 | 155.6 | 54.6 | 6.6 | 11.3 | 39.0 |  |
+| Qwen3-30B-A3B | 5 | sí | 40 | 3.558 | 3.687 | 3.732 | 3.643 | +1.687 | +1.643 | 155.6 | 109.2 | 6.6 | 11.3 | 46.1 |  |
+| GLM-4.5-Air | 13 | no | 6 | 1.113 | 1.180 | 1.204 | 1.179 | -0.820 | -0.821 | 770.8 | 42.6 | 34.1 | 53.7 | 162.2 |  |
+| GLM-4.5-Air | 13 | no | 20 | 1.002 | 1.056 | 1.075 | 1.053 | -0.944 | -0.947 | 770.8 | 142.0 | 34.1 | 53.8 | 175.0 |  |
+| GLM-4.5-Air | 13 | no | 40 | 0.877 | 0.918 | 0.933 | 0.914 | -1.082 | -1.086 | 770.8 | 284.1 | 34.1 | 54.0 | 193.3 |  |
+| GLM-4.5-Air | 15 | no | 6 | 1.067 | 1.139 | 1.165 | 1.138 | -0.861 | -0.862 | 789.5 | 49.2 | 39.3 | 56.0 | 168.4 |  |
+| GLM-4.5-Air | 15 | no | 20 | 0.951 | 1.007 | 1.028 | 1.005 | -0.993 | -0.995 | 789.5 | 163.9 | 39.3 | 56.1 | 183.2 |  |
+| GLM-4.5-Air | 15 | no | 40 | 0.823 | 0.865 | 0.879 | 0.861 | -1.135 | -1.139 | 789.5 | 327.8 | 39.3 | 56.3 | 204.3 |  |
+| Qwen3-235B-A22B | 30 | no | 6 | 0.587 | 0.631 | 0.647 | 0.630 | -1.369 | -1.370 | 1408.3 | 98.4 | 78.6 | 100.7 | 303.7 |  |
+| Qwen3-235B-A22B | 30 | no | 20 | 0.517 | 0.551 | 0.563 | 0.550 | -1.449 | -1.450 | 1408.3 | 327.9 | 78.6 | 101.0 | 333.3 |  |
+| Qwen3-235B-A22B | 30 | no | 40 | 0.442 | 0.467 | 0.475 | 0.465 | -1.533 | -1.535 | 1408.3 | 655.7 | 78.6 | 101.3 | 375.5 |  |
+| Qwen3-235B-A22B | 32 | no | 6 | 0.584 | 0.628 | 0.645 | 0.628 | -1.372 | -1.372 | 1408.3 | 101.6 | 81.3 | 101.5 | 305.2 |  |
+| Qwen3-235B-A22B | 32 | no | 20 | 0.513 | 0.547 | 0.559 | 0.546 | -1.453 | -1.454 | 1408.3 | 338.8 | 81.3 | 101.8 | 335.8 |  |
+| Qwen3-235B-A22B | 32 | no | 40 | 0.437 | 0.461 | 0.470 | 0.460 | -1.539 | -1.540 | 1408.3 | 677.6 | 81.3 | 102.1 | 379.5 |  |
+| DeepSeek-V3 | 3 | sí | 6 | — | — | — | — | — | — | — | — | — | — | — | no entra: hacen falta 407.9 GB y los 3 nodos suman 27.5 GB |
+| DeepSeek-V3 | 3 | sí | 20 | — | — | — | — | — | — | — | — | — | — | — | no entra: hacen falta 407.9 GB y los 3 nodos suman 27.5 GB |
+| DeepSeek-V3 | 3 | sí | 40 | — | — | — | — | — | — | — | — | — | — | — | no entra: hacen falta 407.9 GB y los 3 nodos suman 27.5 GB |
+| DeepSeek-V3 | 5 | sí | 6 | — | — | — | — | — | — | — | — | — | — | — | no entra: hacen falta 407.9 GB y los 5 nodos suman 38.5 GB |
+| DeepSeek-V3 | 5 | sí | 20 | — | — | — | — | — | — | — | — | — | — | — | no entra: hacen falta 407.9 GB y los 5 nodos suman 38.5 GB |
+| DeepSeek-V3 | 5 | sí | 40 | — | — | — | — | — | — | — | — | — | — | — | no entra: hacen falta 407.9 GB y los 5 nodos suman 38.5 GB |
+
+## Anillo de capas, nodos «11gb» (N mínimo y N + 2; tg en tok/s; desglose de ms/token a 50 Mbps)
+
+N se toma como máximo entre los nodos mínimos y 3. Las filas con N > 10 son informativas (fuera del rango de la spec). El JSON trae las 9 combinaciones de RTT y Mbps con p50 y p95.
+
+| modelo | N | 3–10 | RTT | tg p50 @20 | tg p50 @50 | tg p50 @100 | tg p95 @50 | margen p50 @50 | margen p95 @50 | cómputo ms | RTT ms | bytes ms | prefill s | consulta s | nota |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Qwen3-30B-A3B | 3 | sí | 6 | 8.163 | 8.576 | 8.724 | 8.550 | +6.576 | +6.550 | 102.8 | 9.8 | 3.9 | 10.3 | 25.2 |  |
+| Qwen3-30B-A3B | 3 | sí | 20 | 6.875 | 7.166 | 7.268 | 7.104 | +5.166 | +5.104 | 102.8 | 32.8 | 3.9 | 10.3 | 28.1 |  |
+| Qwen3-30B-A3B | 3 | sí | 40 | 5.610 | 5.802 | 5.869 | 5.721 | +3.802 | +3.721 | 102.8 | 65.6 | 3.9 | 10.3 | 32.4 |  |
+| Qwen3-30B-A3B | 5 | sí | 6 | 7.376 | 7.953 | 8.166 | 7.922 | +5.953 | +5.922 | 102.8 | 16.4 | 6.6 | 11.1 | 27.2 |  |
+| Qwen3-30B-A3B | 5 | sí | 20 | 5.756 | 6.101 | 6.225 | 6.041 | +4.101 | +4.041 | 102.8 | 54.6 | 6.6 | 11.1 | 32.1 |  |
+| Qwen3-30B-A3B | 5 | sí | 40 | 4.381 | 4.578 | 4.648 | 4.511 | +2.578 | +2.511 | 102.8 | 109.2 | 6.6 | 11.1 | 39.1 |  |
+| GLM-4.5-Air | 8 | sí | 6 | 1.955 | 2.083 | 2.130 | 2.081 | +0.083 | +0.081 | 432.8 | 26.2 | 21.0 | 44.5 | 106.0 |  |
+| GLM-4.5-Air | 8 | sí | 20 | 1.747 | 1.848 | 1.885 | 1.841 | -0.152 | -0.159 | 432.8 | 87.4 | 21.0 | 44.6 | 113.8 |  |
+| GLM-4.5-Air | 8 | sí | 40 | 1.515 | 1.591 | 1.618 | 1.580 | -0.409 | -0.420 | 432.8 | 174.8 | 21.0 | 44.7 | 125.1 |  |
+| GLM-4.5-Air | 10 | sí | 6 | 1.883 | 2.033 | 2.089 | 2.031 | +0.033 | +0.031 | 432.8 | 32.8 | 26.2 | 46.1 | 109.0 |  |
+| GLM-4.5-Air | 10 | sí | 20 | 1.646 | 1.760 | 1.801 | 1.753 | -0.240 | -0.247 | 432.8 | 109.3 | 26.2 | 46.2 | 118.9 |  |
+| GLM-4.5-Air | 10 | sí | 40 | 1.395 | 1.476 | 1.505 | 1.467 | -0.524 | -0.533 | 432.8 | 218.6 | 26.2 | 46.3 | 133.0 |  |
+| Qwen3-235B-A22B | 14 | no | 6 | 1.154 | 1.232 | 1.260 | 1.231 | -0.768 | -0.769 | 729.1 | 45.9 | 36.7 | 75.4 | 179.3 |  |
+| Qwen3-235B-A22B | 14 | no | 20 | 1.027 | 1.088 | 1.111 | 1.085 | -0.912 | -0.915 | 729.1 | 153.0 | 36.7 | 75.5 | 193.1 |  |
+| Qwen3-235B-A22B | 14 | no | 40 | 0.887 | 0.933 | 0.949 | 0.929 | -1.067 | -1.071 | 729.1 | 305.9 | 36.7 | 75.6 | 212.8 |  |
+| Qwen3-235B-A22B | 16 | no | 6 | 1.128 | 1.214 | 1.246 | 1.213 | -0.786 | -0.787 | 729.1 | 52.5 | 41.9 | 77.0 | 182.4 |  |
+| Qwen3-235B-A22B | 16 | no | 20 | 0.991 | 1.057 | 1.081 | 1.054 | -0.943 | -0.946 | 729.1 | 174.8 | 41.9 | 77.1 | 198.2 |  |
+| Qwen3-235B-A22B | 16 | no | 40 | 0.845 | 0.892 | 0.909 | 0.888 | -1.108 | -1.112 | 729.1 | 349.7 | 41.9 | 77.3 | 220.7 |  |
+| DeepSeek-V3 | 58 | no | 6 | 0.478 | 0.590 | 0.640 | 0.590 | -1.410 | -1.410 | 1238.2 | 190.1 | 266.1 | 189.3 | 406.2 |  |
+| DeepSeek-V3 | 58 | no | 20 | 0.394 | 0.468 | 0.499 | 0.467 | -1.532 | -1.533 | 1238.2 | 633.7 | 266.1 | 189.7 | 463.3 |  |
+| DeepSeek-V3 | 58 | no | 40 | 0.315 | 0.361 | 0.379 | 0.360 | -1.639 | -1.640 | 1238.2 | 1267.4 | 266.1 | 190.3 | 545.0 |  |
+| DeepSeek-V3 | 60 | no | 6 | 0.474 | 0.587 | 0.638 | 0.587 | -1.413 | -1.413 | 1238.2 | 193.4 | 270.7 | 190.7 | 408.5 |  |
+| DeepSeek-V3 | 60 | no | 20 | 0.391 | 0.464 | 0.495 | 0.463 | -1.536 | -1.537 | 1238.2 | 644.6 | 270.7 | 191.1 | 466.7 |  |
+| DeepSeek-V3 | 60 | no | 40 | 0.312 | 0.357 | 0.375 | 0.356 | -1.643 | -1.644 | 1238.2 | 1289.2 | 270.7 | 191.7 | 549.8 |  |
+
+## D5 con la mezcla (cabeza = principal; vale aunque una capa no entre en un nodo)
+
+Los expertos se reparten en proporción a la RAM libre. Cómputo de expertos optimista (reparto ideal entre los n nodos).
+
+| modelo | n | parte de expertos en la cabeza | P(remoto) | RTT | Mbps | tok/s | nota |
+|---|---|---|---|---|---|---|---|
+| Qwen3-30B-A3B | 2 | 48.1 % | 0.998 | 6 | 20 | 1.485 |  |
+| Qwen3-30B-A3B | 2 | 48.1 % | 0.998 | 6 | 50 | 2.061 |  |
+| Qwen3-30B-A3B | 2 | 48.1 % | 0.998 | 6 | 100 | 2.367 |  |
+| Qwen3-30B-A3B | 2 | 48.1 % | 0.998 | 20 | 20 | 0.744 |  |
+| Qwen3-30B-A3B | 2 | 48.1 % | 0.998 | 20 | 50 | 0.865 |  |
+| Qwen3-30B-A3B | 2 | 48.1 % | 0.998 | 20 | 100 | 0.915 |  |
+| Qwen3-30B-A3B | 2 | 48.1 % | 0.998 | 40 | 20 | 0.434 |  |
+| Qwen3-30B-A3B | 2 | 48.1 % | 0.998 | 40 | 50 | 0.473 |  |
+| Qwen3-30B-A3B | 2 | 48.1 % | 0.998 | 40 | 100 | 0.488 |  |
+| GLM-4.5-Air | 10 | 11.2 % | 1.000 | 6 | 20 | 0.891 |  |
+| GLM-4.5-Air | 10 | 11.2 % | 1.000 | 6 | 50 | 1.315 |  |
+| GLM-4.5-Air | 10 | 11.2 % | 1.000 | 6 | 100 | 1.563 |  |
+| GLM-4.5-Air | 10 | 11.2 % | 1.000 | 20 | 20 | 0.566 |  |
+| GLM-4.5-Air | 10 | 11.2 % | 1.000 | 20 | 50 | 0.712 |  |
+| GLM-4.5-Air | 10 | 11.2 % | 1.000 | 20 | 100 | 0.779 |  |
+| GLM-4.5-Air | 10 | 11.2 % | 1.000 | 40 | 20 | 0.372 |  |
+| GLM-4.5-Air | 10 | 11.2 % | 1.000 | 40 | 50 | 0.430 |  |
+| GLM-4.5-Air | 10 | 11.2 % | 1.000 | 40 | 100 | 0.454 |  |
+| Qwen3-235B-A22B | 24 | 4.6 % | 1.000 | 6 | 20 | 0.484 |  |
+| Qwen3-235B-A22B | 24 | 4.6 % | 1.000 | 6 | 50 | 0.754 |  |
+| Qwen3-235B-A22B | 24 | 4.6 % | 1.000 | 6 | 100 | 0.926 |  |
+| Qwen3-235B-A22B | 24 | 4.6 % | 1.000 | 20 | 20 | 0.296 |  |
+| Qwen3-235B-A22B | 24 | 4.6 % | 1.000 | 20 | 50 | 0.378 |  |
+| Qwen3-235B-A22B | 24 | 4.6 % | 1.000 | 20 | 100 | 0.417 |  |
+| Qwen3-235B-A22B | 24 | 4.6 % | 1.000 | 40 | 20 | 0.190 |  |
+| Qwen3-235B-A22B | 24 | 4.6 % | 1.000 | 40 | 50 | 0.221 |  |
+| Qwen3-235B-A22B | 24 | 4.6 % | 1.000 | 40 | 100 | 0.234 |  |
+| DeepSeek-V3 | 73 | 0.3 % | 1.000 | 6 | 20 | 0.431 |  |
+| DeepSeek-V3 | 73 | 0.3 % | 1.000 | 6 | 50 | 0.675 |  |
+| DeepSeek-V3 | 73 | 0.3 % | 1.000 | 6 | 100 | 0.832 |  |
+| DeepSeek-V3 | 73 | 0.3 % | 1.000 | 20 | 20 | 0.315 |  |
+| DeepSeek-V3 | 73 | 0.3 % | 1.000 | 20 | 50 | 0.428 |  |
+| DeepSeek-V3 | 73 | 0.3 % | 1.000 | 20 | 100 | 0.486 |  |
+| DeepSeek-V3 | 73 | 0.3 % | 1.000 | 40 | 20 | 0.227 |  |
+| DeepSeek-V3 | 73 | 0.3 % | 1.000 | 40 | 50 | 0.281 |  |
+| DeepSeek-V3 | 73 | 0.3 % | 1.000 | 40 | 100 | 0.305 |  |
+
+## Predicción antes de medir: Qwen3-30B-A3B entre la principal y MELINA
+
+Q4 = 18.6 GB; capas: principal 24, MELINA 24 (más la salida). RAM necesaria por máquina (pesos + KV): principal 9.3 GB, MELINA 9.5 GB; RAM útil supuesta 11.0 y 11.0 GB (de 16 GB). RTT (mediana, Wi-Fi en máximo, T0.7): 5 ms; 50 Mbps (supuesto); cómputo de una pasada: 104.6 ms.
+
+| protocolo | viajes por token | tg (ms) | tg (tok/s) | pp512 (ms) | pp512 (tok/s) |
+|---|---|---|---|---|---|
+| RPC de llama.cpp (viajes por token calibrados en B) | 2.4975 | 119.7 | 8.36 | 13651 | 37.5 |
+| protocolo propio (1 viaje por pasada) | 1.0000 | 112.2 | 8.91 | 13643 | 37.5 |
+
+Sin latido ni despertares (Wi-Fi en maximo); 50 Mbps supuesto; prefill sin pipeline; la salida va con MELINA; el RPC no esta validado (T0.8, revision de Opus): estas cifras orientan, no prueban.
 
 ## D5 con OLMoE: P(remoto) y fragilidad
 

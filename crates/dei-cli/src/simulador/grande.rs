@@ -308,6 +308,10 @@ pub struct ResultadoAnillo {
     pub margen_p50_tok_s: f64,
     pub margen_p95_tok_s: f64,
     pub saltos: u32,
+    /// Desglose del ms/token medio: computo de los nodos, RTT/2 de los saltos y bytes de los saltos.
+    pub computo_ms: f64,
+    pub rtt_ms: f64,
+    pub bytes_ms: f64,
 }
 
 fn por_s(ms: f64) -> f64 {
@@ -349,6 +353,9 @@ pub fn simular_anillo(
         margen_p50_tok_s: por_s(ms.p50) - META_TOK_S,
         margen_p95_tok_s: por_s(ms.p95) - META_TOK_S,
         saltos,
+        computo_ms: comp.tg_ms,
+        rtt_ms: ms.media - fijo,
+        bytes_ms: f64::from(saltos) * red.ms_salto(hidden, 1),
     }
 }
 
@@ -418,6 +425,62 @@ pub fn m_minimo(c: &Costos, ram_util: f64, carga: &Carga, tope: u32) -> Option<u
         + kv;
     let expertos: f64 = c.capas.iter().map(|l| l.expertos.bytes).sum();
     (1..=tope).find(|&m| fijo + expertos / f64::from(m) <= ram_util)
+}
+
+/// D5 sobre una lista de nodos: la cabeza es el nodo 0 (atencion, router, compartidos, salida y
+/// KV) y los expertos se reparten en proporcion a la RAM libre. Devuelve la fraccion de los
+/// expertos que guarda la cabeza.
+pub fn asignar_d5(c: &Costos, nodos: &[NodoGrande], carga: &Carga) -> Result<f64, String> {
+    let kv = carga.kv_token_capa
+        * f64::from(carga.contexto)
+        * f64::from(carga.pedidos)
+        * c.capas.len() as f64;
+    let fijo: f64 = c
+        .capas
+        .iter()
+        .map(|l| l.atencion.bytes + l.router.bytes + l.fijo.bytes + l.otros.bytes)
+        .sum::<f64>()
+        + c.salida.bytes
+        + c.otros.bytes
+        + kv;
+    let expertos: f64 = c.capas.iter().map(|l| l.expertos.bytes).sum();
+    if fijo > nodos[0].ram_util_bytes {
+        return Err(format!(
+            "la cabeza no cabe: necesita {:.1} GB fuera de los expertos y tiene {:.1} GB",
+            fijo / 1e9,
+            nodos[0].ram_util_bytes / 1e9
+        ));
+    }
+    let libre: Vec<f64> = nodos
+        .iter()
+        .enumerate()
+        .map(|(i, n)| n.ram_util_bytes - if i == 0 { fijo } else { 0.0 })
+        .collect();
+    let suma: f64 = libre.iter().sum();
+    if suma < expertos {
+        return Err(format!(
+            "no entra: expertos {:.1} GB y RAM libre {:.1} GB",
+            expertos / 1e9,
+            suma / 1e9
+        ));
+    }
+    Ok(libre[0] / suma)
+}
+
+/// Menor `n` (de la `mezcla`) para D5 y la fraccion de expertos de la cabeza.
+pub fn nodos_minimos_d5(
+    c: &Costos,
+    principal: &NodoGrande,
+    melina: &NodoGrande,
+    chico: &NodoGrande,
+    carga: &Carga,
+    tope: usize,
+) -> Option<(usize, f64)> {
+    (1..=tope).find_map(|n| {
+        asignar_d5(c, &mezcla(n, principal, melina, chico), carga)
+            .ok()
+            .map(|s| (n, s))
+    })
 }
 
 // ---------------------------------------------------------------- varios pedidos
