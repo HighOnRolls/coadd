@@ -16,6 +16,8 @@ param(
     [switch]$BorrarCarpeta,
     # Config D: llama-bench local en esta PC, con el modelo copiado en $Destino y rpc-server apagado.
     [switch]$BenchLocal,
+    # Junta los resultados en $Destino\resultados-melina.zip e imprime su SHA-256 (sin bin, sin el modelo).
+    [switch]$Empaquetar,
     [string]$Modelo = 'C:\dei-nodo\OLMoE-1B-7B-0924-Q4_K_M.gguf',
     [int]$Repeticiones = 5
 )
@@ -49,7 +51,34 @@ function Poner-Wifi($valor) {
 $esAdmin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
 if (-not $esAdmin) { throw 'Hace falta PowerShell como administrador.' }
 
+if ($Empaquetar) {
+    $zip = Join-Path $Destino 'resultados-melina.zip'
+    $prep = Join-Path $env:TEMP 'dei-resultados-melina'
+    Remove-Item $prep, $zip -Recurse -Force -ErrorAction SilentlyContinue
+    $raiz = (Resolve-Path $Destino).Path.TrimEnd('\')
+    $binDir = Join-Path $raiz 'bin'
+    $lista = Get-ChildItem $raiz -Recurse -File | Where-Object {
+        -not $_.FullName.StartsWith($binDir + '\') -and $_.Extension -ne '.gguf' -and $_.Extension -ne '.ps1' -and $_.Name -ne 'resultados-melina.zip'
+    }
+    foreach ($a in $lista) {
+        $rel = $a.FullName.Substring($raiz.Length + 1)
+        New-Item -ItemType Directory -Force (Split-Path (Join-Path $prep $rel) -Parent) | Out-Null
+        Copy-Item $a.FullName (Join-Path $prep $rel)
+    }
+    Compress-Archive -Path (Join-Path $prep '*') -DestinationPath $zip
+    Remove-Item $prep -Recurse -Force
+    "Archivos en el zip: $(@($lista).Count)"
+    $lista | ForEach-Object { '  {0,12:N0} B  {1}' -f $_.Length, $_.FullName.Substring($raiz.Length + 1) }
+    "Zip: $zip ($([Math]::Round((Get-Item $zip).Length / 1KB, 1)) KB)"
+    "SHA-256: $((Get-FileHash $zip -Algorithm SHA256).Hash)"
+    return
+}
+
 if ($Limpiar) {
+    # Sin zip de resultados no se borra la carpeta: -Limpiar -BorrarCarpeta puede llevarse los unicos datos de MELINA.
+    if ($BorrarCarpeta -and -not (Test-Path (Join-Path $Destino 'resultados-melina.zip'))) {
+        throw "Falta $Destino\resultados-melina.zip: corre primero -Empaquetar y pasa el zip a la principal."
+    }
     Get-Process ggml-rpc-server -ErrorAction SilentlyContinue | Stop-Process -Force
     foreach ($regla in 'DEI-rpc-in', 'DEI-ping-in') {
         Get-NetFirewallRule -Name $regla -ErrorAction SilentlyContinue | Remove-NetFirewallRule
@@ -90,9 +119,10 @@ if ($BenchLocal) {
         param($a)
         while ($true) {
             $os = Get-CimInstance Win32_OperatingSystem
-            # Tercera columna: paginas/s (Win32_PerfFormattedData no depende del idioma del sistema).
-            $pag = (Get-CimInstance Win32_PerfFormattedData_PerfOS_Memory).PagesPersec
-            "$((Get-Date).ToString('o')),$([Math]::Round(($os.TotalVisibleMemorySize - $os.FreePhysicalMemory) / 1024, 1)),$pag" | Add-Content -Path $a
+            # Columnas 3 y 4: paginas/s y paginas escritas al pagefile/s (la clase no depende del idioma del sistema).
+            # Solo la segunda indica presion de memoria: el mmap del modelo suma paginas/s aunque sobre RAM.
+            $mem = Get-CimInstance Win32_PerfFormattedData_PerfOS_Memory
+            "$((Get-Date).ToString('o')),$([Math]::Round(($os.TotalVisibleMemorySize - $os.FreePhysicalMemory) / 1024, 1)),$($mem.PagesPersec),$($mem.PagesOutputPersec)" | Add-Content -Path $a
             Start-Sleep -Seconds 1
         }
     }
@@ -100,14 +130,34 @@ if ($BenchLocal) {
     $libreAntes = [Math]::Round((Get-CimInstance Win32_OperatingSystem).FreePhysicalMemory / 1024, 1)
     "RAM libre antes de D: $libreAntes MB"
     $bench = Join-Path $Destino 'bin\llama-bench.exe'
-    "Config D: $bench -m $Modelo -t $Hilos -p 512 -n 128 -r $Repeticiones -o json -ngl 0"
-    cmd /c "`"$bench`" -m `"$Modelo`" -t $Hilos -p 512 -n 128 -r $Repeticiones -o json -ngl 0 > `"$json`" 2> `"$Destino\D.log`""
+    "Config D: $bench -v -m $Modelo -t $Hilos -p 512 -n 128 -r $Repeticiones -o json -ngl 0"
+    # -v solo agrega logs a stderr (D.log); de ahi sale el tiempo de carga para separar fases.
+    $t0 = [datetimeoffset]::Now
+    cmd /c "`"$bench`" -v -m `"$Modelo`" -t $Hilos -p 512 -n 128 -r $Repeticiones -o json -ngl 0 > `"$json`" 2> `"$Destino\D.log`""
+    $t1 = [datetimeoffset]::Now
     $libreDespues = [Math]::Round((Get-CimInstance Win32_OperatingSystem).FreePhysicalMemory / 1024, 1)
     Stop-Job $muestreo; Remove-Job $muestreo -Force
-    $m = Import-Csv $ramD -Header t,usado_mb,paginas_s
+    $m = Import-Csv $ramD -Header t,usado_mb,paginas_s,salida_s
     "RAM libre despues de D: $libreDespues MB"
     "RAM usada: min $(($m.usado_mb | % {[double]$_} | Measure-Object -Minimum).Minimum) MB, max $(($m.usado_mb | % {[double]$_} | Measure-Object -Maximum).Maximum) MB"
-    "Paginas/s durante D: max $(($m.paginas_s | % {[double]$_} | Measure-Object -Maximum).Maximum), media $([Math]::Round(($m.paginas_s | % {[double]$_} | Measure-Object -Average).Average, 1))"
+    # Fases: carga = desde el inicio hasta inicio + "load time" (el mmap tambien suma paginas/s); medicion = el resto.
+    $carga = Select-String -Path "$Destino\D.log" -Pattern 'load time\s*=\s*([\d.]+)\s*ms' | Select-Object -First 1
+    if ($carga) {
+        $finCarga = $t0.AddMilliseconds([double]::Parse($carga.Matches[0].Groups[1].Value, [Globalization.CultureInfo]::InvariantCulture))
+        "Tiempo de carga segun D.log: $($carga.Matches[0].Groups[1].Value) ms"
+        # El mmap sigue trayendo paginas durante el primer test: la mitad final de la medicion es el regimen estable.
+        $mitad = $finCarga.AddSeconds(($t1 - $finCarga).TotalSeconds / 2)
+        foreach ($fase in @(@('carga', { param($t) $t -le $finCarga }), @('medicion', { param($t) $t -gt $finCarga }), @('medicion (mitad final)', { param($t) $t -gt $mitad }))) {
+            $fil = @($m | Where-Object { & $fase[1] ([datetimeoffset]$_.t) })
+            $s = @($fil | ForEach-Object { [double]$_.paginas_s })
+            $o = @($fil | ForEach-Object { [double]$_.salida_s })
+            if ($s.Count -gt 0) { "Paginas/s fase $($fase[0]): muestras=$($s.Count) max=$(($s | Measure-Object -Maximum).Maximum) media=$([Math]::Round(($s | Measure-Object -Average).Average, 1)) | escritas al pagefile/s: max=$(($o | Measure-Object -Maximum).Maximum) media=$([Math]::Round(($o | Measure-Object -Average).Average, 1))" }
+            else { "Paginas/s fase $($fase[0]): sin muestras" }
+        }
+    } else {
+        "No se encontro 'load time' en D.log: paginas/s sin separar por fase."
+        "Paginas/s durante D: max $(($m.paginas_s | % {[double]$_} | Measure-Object -Maximum).Maximum), media $([Math]::Round(($m.paginas_s | % {[double]$_} | Measure-Object -Average).Average, 1))"
+    }
     foreach ($f in Get-Content $json -Raw | ConvertFrom-Json) { "n_prompt=$($f.n_prompt) n_gen=$($f.n_gen) avg_ts=$($f.avg_ts) stddev=$($f.stddev_ts)" }
     "Resultado en $json y RAM en $ramD"
     return
