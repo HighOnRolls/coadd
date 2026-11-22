@@ -1,6 +1,6 @@
 # Simulación grande (T0.8b)
 
-Semilla 8 · 300 corridas · commit `da1f384677798d6e4293789c4eca32fb231a1cfb` · meta 2 tok/s. Solo hechos y supuestos marcados; la interpretación la hace Opus.
+Semilla 8 · 300 corridas · commit `e7f932ce6e375958934c1297af8a217fae56e771` · meta 2 tok/s. Solo hechos y supuestos marcados; la interpretación la hace Opus.
 
 ## Entradas (sha256)
 
@@ -13,7 +13,7 @@ Semilla 8 · 300 corridas · commit `da1f384677798d6e4293789c4eca32fb231a1cfb` �
 | `docs/benchmarks/lote-DESKTOP-3HOB43F.json` | `f72371a441b2d5e5` |
 | `docs/benchmarks/tiempos-capa-DESKTOP-3HOB43F.json` | `04d741b2259cf01e` |
 | `docs/benchmarks/expertos-usados-DESKTOP-3HOB43F.json` | `c5507c64fd61f020` |
-| `docs/benchmarks/expertos-usados-2-DESKTOP-3HOB43F.json` | `93bb0ced141445c8` |
+| `docs/benchmarks/expertos-usados-2-DESKTOP-3HOB43F.json` | `babaff9c45cc037f` |
 | `docs/benchmarks/simulacion-dos-nodos.json` | `118579b8c1a91f11` |
 | `sim/modelos/qwen3-30b-a3b.toml` | `faaee514a7b6b080` |
 | `sim/modelos/fuentes/qwen3-30b-a3b.config.json` | `2850ddb3bf7aecad` |

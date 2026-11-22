@@ -2,7 +2,7 @@
   "tarea": "T0.8b",
   "semilla": 8,
   "corridas": 300,
-  "commit": "da1f384677798d6e4293789c4eca32fb231a1cfb",
+  "commit": "e7f932ce6e375958934c1297af8a217fae56e771",
   "entradas": [
     {
       "ruta": "sim/escenarios/grande.toml",
@@ -34,7 +34,7 @@
     },
     {
       "ruta": "docs/benchmarks/expertos-usados-2-DESKTOP-3HOB43F.json",
-      "sha256": "93bb0ced141445c85ee25186cdc1187cb811717e4ae214fd2834fda5a8cf9d07"
+      "sha256": "babaff9c45cc037f2599bbf1c23ad1f997a3f597ff31ff7ff4e333f943f9c890"
     },
     {
       "ruta": "docs/benchmarks/simulacion-dos-nodos.json",
