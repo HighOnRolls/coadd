@@ -1,0 +1,93 @@
+{
+    "tarea":  "T0.8e",
+    "host":  "DESKTOP-3HOB43F",
+    "llama_bench_commit":  "d812350",
+    "hilos":  4,
+    "disco_c":  {
+                    "modelo":  "ATA KINGSTON SUV400S",
+                    "media_type":  "SSD",
+                    "bus_type":  "SATA",
+                    "libre_gb":  3.3,
+                    "califica":  false,
+                    "motivo":  "menos de 25 GB libres: no se copio el GGUF; tanda ssd no corrida"
+                },
+    "disco_d":  {
+                    "modelo":  "ATA WDC WD10EZEX",
+                    "media_type":  "HDD",
+                    "bus_type":  "SATA"
+                },
+    "carga_pc":  {
+                     "cpu_pct":  [
+                                     6,
+                                     3
+                                 ],
+                     "ram_libre_mb_antes_qwen":  9813,
+                     "nota":  "primer control, con un find colgado: CPU 36/28 % y OLMoE tg 20,5; se repitio tras matarlo"
+                 },
+    "control_olmoe":  {
+                          "tg_ts_mediana":  24.28,
+                          "min":  24.0621,
+                          "max":  24.5137,
+                          "reps":  5
+                      },
+    "qwen_hdd":  {
+                     "comando":  "llama-bench -p 64 -n 32 -r 5 -t 4",
+                     "tg_ts":  {
+                                   "mediana":  0.344926,
+                                   "min":  0.209254,
+                                   "max":  0.535509,
+                                   "max_sobre_min":  2.56
+                               },
+                     "ruido_grande":  true,
+                     "gb_leidos_D_por_token":  {
+                                                   "mediana":  0.0331,
+                                                   "min":  0.0283,
+                                                   "max":  0.047
+                                               },
+                     "gb_leidos_C_por_token":  {
+                                                   "mediana":  0.0014,
+                                                   "min":  0.0003,
+                                                   "max":  0.0058
+                                               },
+                     "reps":  [
+                                  {
+                                      "rep":  1,
+                                      "tg_ts":  0.466431,
+                                      "seg":  68.6,
+                                      "gb_tok":  0.0331
+                                  },
+                                  {
+                                      "rep":  2,
+                                      "tg_ts":  0.30062,
+                                      "seg":  106.4,
+                                      "gb_tok":  0.0434
+                                  },
+                                  {
+                                      "rep":  3,
+                                      "tg_ts":  0.535509,
+                                      "seg":  59.8,
+                                      "gb_tok":  0.0283
+                                  },
+                                  {
+                                      "rep":  4,
+                                      "tg_ts":  0.344926,
+                                      "seg":  92.8,
+                                      "gb_tok":  0.0304
+                                  },
+                                  {
+                                      "rep":  5,
+                                      "tg_ts":  0.209254,
+                                      "seg":  152.9,
+                                      "gb_tok":  0.047
+                                  }
+                              ],
+                     "fase_tg_seg":  485,
+                     "D_gb_total_tanda":  38.963,
+                     "D_gb_hasta_fin_pp":  33.06,
+                     "D_gb_en_tg":  5.87,
+                     "C_gb_total_tanda":  0.901,
+                     "avail_mb_min_tanda":  122,
+                     "resolucion_muestreo":  "1 s (muestras cada ~1,09 s); fin de fase pp/tg por filas de stderr"
+                 },
+    "qwen_ssd":  null
+}
