@@ -1,15 +1,16 @@
 name: CI
 
 on:
+  # push solo a main; el resto de las ramas corre por pull_request (una corrida por evento, sin duplicados).
   push:
+    branches: [main]
     paths-ignore: ['docs/**', '*.md']
   pull_request:
-    branches: [main]
     paths-ignore: ['docs/**', '*.md']
   workflow_dispatch:
 
 concurrency:
-  group: ci-${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 env:
@@ -17,8 +18,7 @@ env:
 
 jobs:
   linux:
-    # En cada push a cualquier rama.
-    if: github.event_name == 'push'
+    # Linux corre en PR, en push a main y a mano.
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
