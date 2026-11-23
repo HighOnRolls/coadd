@@ -253,6 +253,43 @@ function Leer-Reparto([string]$err) {
     [ordered]@{ locales = @($loc); remotas = @($rem); texto = "locales $(& $rango $loc); remotas $(& $rango $rem)"; verificable = (($loc.Count + $rem.Count) -gt 0) }
 }
 
+# Acepta la coma decimal de es-AR (CSV viejos) y el punto de los nuevos; [double]"273,7" daria 2737.
+function Num([string]$s) { [double]::Parse($s.Replace(',', '.'), [Globalization.CultureInfo]::InvariantCulture) }
+
+# Cifras de la fase de generacion del muestreador (columna fase = medicion) para un disco; lo usa el paso extra.
+function Resumir-Extra([string]$csv, [string]$disco = '* D:') {
+    $d = @(Import-Csv $csv | Where-Object { $_.disco -like $disco -and $_.fase -eq 'medicion' })
+    if ($d.Count -eq 0) { return $null }
+    $lec = @($d | ForEach-Object { Num $_.lecturas_s })
+    $bpl = @($d | Where-Object { (Num $_.lecturas_s) -gt 0 } | ForEach-Object { Num $_.bytes_por_lectura })   # bytes/lectura no esta definido con 0 lecturas
+    [ordered]@{
+        muestras_generacion = $d.Count; muestras_con_lecturas = $bpl.Count
+        lecturas_s_mediana = (Redondeo (Mediana $lec) 1); lecturas_s_max = (Redondeo ($lec | Measure-Object -Maximum).Maximum 1); lecturas_s_min = (Redondeo ($lec | Measure-Object -Minimum).Minimum 1)
+        kb_por_lectura_mediana = (Redondeo ((Mediana $bpl) / 1KB) 1)
+        mb_leidos_s_mediana = (Redondeo ((Mediana @($d | ForEach-Object { Num $_.bytes_leidos_s })) / 1MB) 1)
+    }
+}
+
+# Adaptador cableado con enlace activo e IPv4. En un cable directo sin DHCP Windows asigna 169.254.x.x (APIPA).
+function Detectar-Cable {
+    foreach ($c in @(Get-NetAdapter -Physical -ErrorAction SilentlyContinue | Where-Object { $_.Status -eq 'Up' -and $_.PhysicalMediaType -eq '802.3' })) {
+        $ip = Get-NetIPAddress -InterfaceIndex $c.ifIndex -AddressFamily IPv4 -ErrorAction SilentlyContinue | Select-Object -First 1
+        if ($ip) { return [ordered]@{ nombre = "$($c.Name)"; ip = "$($ip.IPAddress)"; apipa = ($ip.IPAddress -like '169.254.*') } }
+    }
+    $null
+}
+
+# El cable directo (APIPA) queda en perfil Publico: las reglas DEI-* de solo Privado no aplican ahi. Estas valen para
+# Publico y Privado pero solo desde la IP 169.254 de la otra maquina. Los nombres empiezan con DEI-: la limpieza las borra.
+function Reglas-Cable([string]$ipOtra) {
+    foreach ($r in @(@{ n = 'DEI-rpc-in-cable'; p = 'TCP'; lp = "$Puerto" }, @{ n = 'DEI-iperf-in-cable'; p = 'TCP'; lp = '5201' }, @{ n = 'DEI-ping-in-cable'; p = 'ICMPv4'; lp = $null })) {
+        $a = @{ Name = $r.n; DisplayName = $r.n; Direction = 'Inbound'; Action = 'Allow'; Protocol = $r.p; Profile = @('Public', 'Private'); RemoteAddress = $ipOtra }
+        if ($r.lp) { $a.LocalPort = $r.lp } else { $a.IcmpType = 8 }
+        $txt = "New-NetFirewallRule -Name $($r.n) -Direction Inbound -Action Allow -Protocol $($r.p) $(if ($r.lp) { "-LocalPort $($r.lp)" } else { '-IcmpType 8' }) -Profile Public,Private -RemoteAddress $ipOtra"
+        Admin-Accion $txt { Get-NetFirewallRule -Name $r.n -ErrorAction SilentlyContinue | Remove-NetFirewallRule; New-NetFirewallRule @a | Out-Null }
+    }
+}
+
 # ---------- carpeta de intercambio ----------
 function Conectar-Lector([string[]]$compartidas) {
     if ($SinAdmin) { foreach ($c in $compartidas) { Admin-Accion "net use \\$IpPrincipal\$c /user:$UsuarioLector <clave de DEI_CLAVE>" {} }; return }
@@ -289,10 +326,10 @@ function Entregar([string[]]$archivos) {
                 $in = [IO.File]::Open((Win $a), 'Open', 'Read', 'ReadWrite')
                 try { $out = [IO.File]::Create((Win "$Intercambio/$nombre")); try { $in.CopyTo($out) } finally { $out.Dispose() } } finally { $in.Dispose() }
                 $lineas[$nombre] = Hash "$Intercambio/$nombre"
-            } catch { $script:entregaOk = $false; "$AV no pude entregar ${nombre}: $($_.Exception.Message)" }   # un archivo malo no frena a los demas
+            } catch { $script:entregaOk = $false; Write-Host "$AV no pude entregar ${nombre}: $($_.Exception.Message)" }   # un archivo malo no frena a los demas
         }
         [IO.File]::WriteAllLines((Win $man), @($lineas.Keys | Sort-Object | ForEach-Object { "$($lineas[$_])  $_" }), (New-Object Text.UTF8Encoding $false))
-    } catch { $script:entregaOk = $false; "$AV no pude entregar a $Intercambio : $($_.Exception.Message) (los archivos quedan en $DirRes)" }
+    } catch { $script:entregaOk = $false; Write-Host "$AV no pude entregar a $Intercambio : $($_.Exception.Message) (los archivos quedan en $DirRes)" }
 }
 function Verificar-Archivo([string]$nombre) {
     # Rol Principal: ningun archivo del nodo se usa sin que coincida su SHA256 con el manifiesto.
@@ -304,7 +341,7 @@ function Verificar-Archivo([string]$nombre) {
 
 # ---------- limpieza (idempotente) ----------
 function Limpiar-Todo([bool]$borrarRaiz) {
-    "== limpieza ($Rol)"
+    Write-Host "== limpieza ($Rol)"
     foreach ($n in 'ggml-rpc-server', 'iperf3') { Get-Process $n -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue }
     Get-Job -ErrorAction SilentlyContinue | Where-Object { $_.Name -like 'dei-*' } | ForEach-Object { Stop-Job $_ -ErrorAction SilentlyContinue; Remove-Job $_ -Force -ErrorAction SilentlyContinue }
     Start-Sleep -Seconds 1
@@ -314,18 +351,18 @@ function Limpiar-Todo([bool]$borrarRaiz) {
     elseif ((Leer-Ac SUB_SLEEP STANDBYIDLE) -eq 0 -and $Rol -eq 'Nodo') { Admin-Accion 'powercfg /change standby-timeout-ac 60   (estaba en 0 y no hay estado.json)' { powercfg /change standby-timeout-ac 60 } }
     if ($Rol -eq 'Nodo') { foreach ($c in 'dei-bin', 'dei-modelos', $NombreComparticion) { Admin-Accion "net use \\$IpPrincipal\$c /delete /y" { $null = cmd /c "net use \\$IpPrincipal\$c /delete /y 2>&1" } } }
     $cache = Join-Path $env:LOCALAPPDATA 'llama.cpp\rpc'
-    if ($Rol -eq 'Nodo' -and (Test-Path $cache) -and ($null -ne $e) -and ($e.cache_rpc_preexistente -eq $false)) { Remove-Item $cache -Recurse -Force; "   cache de rpc-server borrada: $cache"; $padre = Split-Path $cache -Parent; if (-not (Get-ChildItem $padre -Force -ErrorAction SilentlyContinue)) { Remove-Item $padre -Force } }
+    if ($Rol -eq 'Nodo' -and (Test-Path $cache) -and ($null -ne $e) -and ($e.cache_rpc_preexistente -eq $false)) { Remove-Item $cache -Recurse -Force; Write-Host "   cache de rpc-server borrada: $cache"; $padre = Split-Path $cache -Parent; if (-not (Get-ChildItem $padre -Force -ErrorAction SilentlyContinue)) { Remove-Item $padre -Force } }
     if ($borrarRaiz -and $Rol -eq 'Nodo' -and (Test-Path (Win $Raiz))) {
         $entregado = Test-Path "$DirRes/entregado.flag"
-        if (-not $entregado -and (Test-Path $DirRes)) { "$AV resultados sin entregar en ${DirRes}: se conserva esa carpeta (corre -Limpiar de nuevo cuando la principal los tenga)" }
+        if (-not $entregado -and (Test-Path $DirRes)) { Write-Host "$AV resultados sin entregar en ${DirRes}: se conserva esa carpeta (corre -Limpiar de nuevo cuando la principal los tenga)" }
         Set-Location C:\
         foreach ($i in Get-ChildItem (Win $Raiz) -Force -ErrorAction SilentlyContinue) {
             if (-not $entregado -and $i.FullName -eq (Win $DirRes)) { continue }
-            try { Remove-Item $i.FullName -Recurse -Force -ErrorAction Stop } catch { "$AV no pude borrar $($i.FullName): $($_.Exception.Message)" }
+            try { Remove-Item $i.FullName -Recurse -Force -ErrorAction Stop } catch { Write-Host "$AV no pude borrar $($i.FullName): $($_.Exception.Message)" }
         }
         if (-not (Get-ChildItem (Win $Raiz) -Force -ErrorAction SilentlyContinue)) { Remove-Item (Win $Raiz) -Force }
     }
-    "   reglas DEI-*: $(@(Get-NetFirewallRule -Name 'DEI-*' -ErrorAction SilentlyContinue).Count); suspension AC: $(Leer-Ac SUB_SLEEP STANDBYIDLE) s; rpc-server: $(@(Get-Process ggml-rpc-server -ErrorAction SilentlyContinue).Count); iperf3: $(@(Get-Process iperf3 -ErrorAction SilentlyContinue).Count); carpeta ${Raiz}: $(if (Test-Path (Win $Raiz)) { 'existe' } else { 'no existe' })"
+    Write-Host "   reglas DEI-*: $(@(Get-NetFirewallRule -Name 'DEI-*' -ErrorAction SilentlyContinue).Count); suspension AC: $(Leer-Ac SUB_SLEEP STANDBYIDLE) s; rpc-server: $(@(Get-Process ggml-rpc-server -ErrorAction SilentlyContinue).Count); iperf3: $(@(Get-Process iperf3 -ErrorAction SilentlyContinue).Count); carpeta ${Raiz}: $(if (Test-Path (Win $Raiz)) { 'existe' } else { 'no existe' })"
 }
 
 # ---------- arranque ----------
@@ -396,12 +433,14 @@ if ($Preparar -and $Rol -eq 'Nodo') {
 }
 
 # ======================= pasos =======================
-$pasos = if ($Rol -eq 'Nodo') { @('m8', 'm1', 'm7', 'qwen', 'red', 'servidor', 'espera', 'limpieza') } else { @('lote512', 'esperarpc', 'ping200', 'm3', 'm4', 'm2', 'm5', 'm9', 'extra', 'fin') }
+$pasos = if ($Rol -eq 'Nodo') { @('m8', 'm1', 'm7', 'qwen', 'red', 'servidor', 'espera', 'limpieza') } else { @('lote512', 'esperarpc', 'ping200', 'calentamiento', 'm3', 'm4', 'm2', 'm5', 'm9', 'extra', 'fin') }
 if ($Desde -and ($pasos -notcontains $Desde)) { "$STOP -Desde '$Desde' no existe para el rol $Rol. Pasos: $($pasos -join ', ')"; exit 5 }
 function Debe([string]$id) { if (-not $Desde) { return $true }; [array]::IndexOf($pasos, $id) -ge [array]::IndexOf($pasos, $Desde) }
 function Paso([string]$id, [scriptblock]$cuerpo) {
-    if (-not (Debe $id)) { "-- paso $id omitido por -Desde $Desde"; return }
-    "== paso $id  $(Get-Date -Format 'HH:mm:ss')"
+    # Write-Host y no salida suelta: tras Ctrl+C la tuberia queda detenida y escribirle un objeto lanza PipelineStoppedException,
+    # lo que abortaba el finally (la limpieza) sin dejar rastro. Vale para todo lo que corre en esa ruta.
+    if (-not (Debe $id)) { Write-Host "-- paso $id omitido por -Desde $Desde"; return }
+    Write-Host "== paso $id  $(Get-Date -Format 'HH:mm:ss')"
     try { & $cuerpo } catch { Registrar $id $id $false '' "fallo: $($_.Exception.Message) (sigo con el siguiente)" }
 }
 
@@ -441,9 +480,8 @@ function Rol-Nodo {
         $bat = @(Get-CimInstance Win32_Battery -ErrorAction SilentlyContinue)
         $esquema = (powercfg /getactivescheme | Out-String).Trim()
         $wifiAhorro = $null; try { $wifiAhorro = Leer-Ac '19cbb8fa-5279-450e-9fac-8a3d5fedd0c1' '12bbebe6-58d6-4636-95bb-3217ef867c1a' } catch {}
-        $cable = @(Get-NetAdapter -Physical | Where-Object { $_.Status -eq 'Up' -and $_.PhysicalMediaType -eq '802.3' })
-        $cableIp = $null
-        foreach ($c in $cable) { $ip = Get-NetIPAddress -InterfaceIndex $c.ifIndex -AddressFamily IPv4 -ErrorAction SilentlyContinue | Where-Object { $_.IPAddress -notlike '169.254.*' } | Select-Object -First 1; if ($ip) { $cableIp = $ip.IPAddress } }
+        $cab = Detectar-Cable
+        $cableIp = if ($cab) { $cab.ip } else { $null }
         $inv = [ordered]@{
             equipo = $env:COMPUTERNAME; cpu = "$((Get-CimInstance Win32_Processor | Select-Object -First 1).Name)"; hilos_logicos = [Environment]::ProcessorCount
             ram_total_gb = (Redondeo ((Get-CimInstance Win32_ComputerSystem).TotalPhysicalMemory / 1GB) 2); ram_libre_gb = (Redondeo ((Get-CimInstance Win32_OperatingSystem).FreePhysicalMemory / 1MB) 2)
@@ -451,12 +489,12 @@ function Rol-Nodo {
             modulos_ram = @($mem | ForEach-Object { [ordered]@{ ranura = "$($_.DeviceLocator)"; gb = [int]($_.Capacity / 1GB); mhz = [int]$_.Speed } })
             canales_nota = "modulos: $canales (los canales reales no los da WMI; se infieren de las ranuras)"
             disco_de_trabajo = $disco; plan_energia = $esquema; enchufada = $(if ($bat.Count -eq 0) { 'sin bateria (escritorio)' } else { "BatteryStatus=$($bat[0].BatteryStatus) (2 = con corriente alterna)" })
-            suspension_ac_s_original = (Leer-Ac SUB_SLEEP STANDBYIDLE); wifi_ahorro_ac_original = $wifiAhorro; cable_ip = $cableIp
+            suspension_ac_s_original = (Leer-Ac SUB_SLEEP STANDBYIDLE); wifi_ahorro_ac_original = $wifiAhorro; cable_ip = $cableIp; cable_apipa = [bool]($cab -and $cab.apipa)
             adaptadores = @(Get-NetAdapter -Physical | ForEach-Object { [ordered]@{ nombre = "$($_.Name)"; estado = "$($_.Status)"; velocidad = "$($_.LinkSpeed)"; tipo = "$($_.PhysicalMediaType)" } })
         }
         Guardar-Json "$DirRes/inventario-nodo.json" $inv
         Entregar @("$DirRes/inventario-nodo.json", "$Raiz/preparacion.json")
-        Registrar 'M8' 'inventario del nodo' $true "disco $($disco.model) $($disco.media_type)/$($disco.bus_type); RAM $($inv.ram_total_gb) GB; cable: $(if ($cableIp) { $cableIp } else { 'sin cable' })"
+        Registrar 'M8' 'inventario del nodo' $true "disco $($disco.model) $($disco.media_type)/$($disco.bus_type); RAM $($inv.ram_total_gb) GB; cable: $(if ($cableIp) { "$cableIp$(if ($cab.apipa) { ' (APIPA, cable directo)' })" } else { 'sin cable' })"
     }
 
     Paso 'm1' {
@@ -466,7 +504,7 @@ function Rol-Nodo {
         $tg = $f | Where-Object { $_.tg -gt 0 } | Select-Object -First 1; $pp = $f | Where-Object { $_.pp -gt 0 } | Select-Object -First 1
         if ($r.codigo -ne 0 -or -not $tg) { throw "llama-bench salio con codigo $($r.codigo) y $($f.Count) filas" }
         $disk = @(Import-Csv $r.csv | Where-Object { $_.disco -like "* $($Raiz.Substring(0, 2))" })
-        $lecs = @($disk | ForEach-Object { [double]$_.lecturas_s })
+        $lecs = @($disk | ForEach-Object { Num $_.lecturas_s })
         Guardar-Json "$DirRes/m1.json" ([ordered]@{ modelo = (Split-Path $modelo -Leaf); hilos = $Hilos; repeticiones = $Rep; tg_rep1_tok_s = (Redondeo $tg.muestras[0] 3); tg_mediana_tok_s = (Redondeo $tg.mediana 3)
                 tg_muestras = $tg.muestras; pp_rep1_tok_s = (Redondeo $pp.muestras[0] 3); pp_mediana_tok_s = (Redondeo $pp.mediana 3); disco_lecturas_s_max = ($lecs | Measure-Object -Maximum).Maximum
                 disco_bytes_leidos_gb = (Redondeo ((@($disk | ForEach-Object { [double]$_.bytes_leidos_s }) | Measure-Object -Sum).Sum / 1e9) 3); carga = $r.carga; segundos = (Redondeo $r.segundos 0) })
@@ -500,6 +538,19 @@ function Rol-Nodo {
             if ($r.lp) { $a.LocalPort = $r.lp } else { $a.IcmpType = 8 }
             $txt = "New-NetFirewallRule -Name $($r.n) -Direction Inbound -Action Allow -Protocol $($r.p) $(if ($r.lp) { "-LocalPort $($r.lp)" } else { '-IcmpType 8' }) -Profile Private -RemoteAddress $IpPrincipal"
             Admin-Accion $txt { Get-NetFirewallRule -Name $r.n -ErrorAction SilentlyContinue | Remove-NetFirewallRule; New-NetFirewallRule @a | Out-Null }
+        }
+        # Cable directo (APIPA): la principal publica su IP 169.254 en principal-cable.json (la escribe mientras espera el puerto RPC).
+        $invRed = Get-Content "$DirRes/inventario-nodo.json" -Raw -ErrorAction SilentlyContinue | ConvertFrom-Json
+        if ($invRed -and $invRed.cable_apipa) {
+            "   cable directo (APIPA) en el nodo: espero la IP 169.254 de la principal (hasta 5 min)..."
+            $tc = Get-Date; $pc = $null
+            while (((Get-Date) - $tc).TotalMinutes -lt 5) {
+                $pc = Get-Content (Win "$Intercambio/principal-cable.json") -Raw -ErrorAction SilentlyContinue | ConvertFrom-Json
+                if ($pc) { break }
+                Start-Sleep -Seconds 5
+            }
+            if ($pc -and $pc.ip -and $pc.apipa) { Reglas-Cable $pc.ip }
+            else { "$AV la principal no informo una IP 169.254 de cable: sin reglas de cable (M9 va a fallar con el motivo)" }
         }
         Admin-Accion 'powercfg /change standby-timeout-ac 0' { powercfg /change standby-timeout-ac 0 }
         Registrar 'red' 'reglas DEI-* (Privado, solo la principal) y suspension AC a 0' $true "reglas $(@(Get-NetFirewallRule -Name 'DEI-*' -ErrorAction SilentlyContinue).Count); suspension AC $(Leer-Ac SUB_SLEEP STANDBYIDLE) s$(if ($SinAdmin) { ' (SinAdmin: nada se cambio)' } else { ' (original guardado)' })"
@@ -544,8 +595,11 @@ function Iniciar-PingCaliente {
     if (Get-Job -Name 'dei-ping' -ErrorAction SilentlyContinue) { return }
     Remove-Item "$DirRes/ping-caliente.csv" -ErrorAction SilentlyContinue
     Set-Tramo 'inicio'
-    $null = Start-Job -Name 'dei-ping' -ArgumentList $IpNodo, $SegPing, "$DirRes/ping-caliente.csv", "$DirRes/tramo.txt" -ScriptBlock {
-        param($ip, $seg, $csv, $tramoArchivo)
+    # En -Seco el destino es localhost (RTT ~0): sin pausa el bucle gira un nucleo entero (~2000 pings/s) y le roba CPU a M3
+    # (T0.8f, ajuste a). Se pausa 6 ms para imitar la cadencia del Wi-Fi real; en la sesion real no hay pausa (spec: "sin pausa").
+    $pausaMs = if ($Seco) { 6 } else { 0 }
+    $null = Start-Job -Name 'dei-ping' -ArgumentList $IpNodo, $SegPing, "$DirRes/ping-caliente.csv", "$DirRes/tramo.txt", $pausaMs -ScriptBlock {
+        param($ip, $seg, $csv, $tramoArchivo, $pausa)
         $w = New-Object IO.StreamWriter($csv, $false, (New-Object Text.UTF8Encoding $false)); $w.AutoFlush = $true   # una linea por paquete, al momento
         $w.WriteLine('t,seq,estado,rtt_ms,tramo')
         $p = New-Object System.Net.NetworkInformation.Ping; $fin = (Get-Date).AddSeconds($seg); $i = 0; $tramo = 'inicio'
@@ -554,6 +608,7 @@ function Iniciar-PingCaliente {
             $t = (Get-Date).ToString('o')
             try { $r = $p.Send($ip, 1000); $w.WriteLine("$t,$i,$($r.Status),$($r.RoundtripTime),$tramo") } catch { $w.WriteLine("$t,$i,Error,,$tramo") }
             $i++
+            if ($pausa -gt 0) { Start-Sleep -Milliseconds $pausa }
         }
         $w.Close()
     }
@@ -592,8 +647,10 @@ function Rol-Principal {
     Paso 'esperarpc' {
         "   esperando ${IpNodo}:$Puerto (tope 90 min)..."
         $t0 = Get-Date
+        $cabP = Detectar-Cable   # el nodo lo lee para abrir reglas de cable directo (APIPA); se reescribe en cada vuelta porque el nodo limpia la carpeta al arrancar
         while (-not (Test-NetConnection -ComputerName $IpNodo -Port $Puerto -InformationLevel Quiet -WarningAction SilentlyContinue)) {
             if (((Get-Date) - $t0).TotalMinutes -gt 90) { throw 'el puerto RPC no respondio en 90 min' }
+            try { New-Item -ItemType Directory -Force (Win $Intercambio) | Out-Null; Guardar-Json "$Intercambio/principal-cable.json" ([ordered]@{ ip = $(if ($cabP) { $cabP.ip } else { $null }); apipa = [bool]($cabP -and $cabP.apipa) }) } catch {}
             Start-Sleep -Seconds 10
         }
         Registrar 'esperarpc' 'puerto RPC del nodo' $true "respondio tras $([int]((Get-Date) - $t0).TotalMinutes) min"
@@ -614,9 +671,18 @@ function Rol-Principal {
             Guardar-Json "$DirRes/ping-200.json" ([ordered]@{ destino = $IpNodo; enviados = 200; respuestas = $ok.Count; perdidos = 200 - $ok.Count; mediana_ms = (Mediana $ok); p95_ms = $ord[[int][Math]::Floor(0.95 * ($ok.Count - 1))]; max_ms = $ord[-1]; sobre_50ms = @($ok | Where-Object { $_ -gt 50 }).Count })
             Registrar 'M6a' '200 pings seguidos sin trafico' $true "mediana $(Mediana $ok) ms, p95 $($ord[[int][Math]::Floor(0.95 * ($ok.Count - 1))]) ms, max $($ord[-1]) ms, perdidos $(200 - $ok.Count)"
         }
-        if (-not $Desde -or [array]::IndexOf($pasos, $Desde) -le [array]::IndexOf($pasos, 'm9')) { Iniciar-PingCaliente }
-
+        # Calentamiento descartado (T0.8f, ajuste a): la primera corrida por RPC paga la subida de pesos y el grafo en frio.
+        # Va despues de levantar rpc-server y de los 200 pings sin trafico, y antes del ping caliente y de M3. No entra a ningun resultado.
+        Paso 'calentamiento' {
+            Write-Host "   calentamiento DESCARTADO: OLMoE -ngl 9 por RPC, -p 16 -n 8 -r 1, antes de M3 (no se usa en ninguna medicion)"
+            $r = Invoke-Bench 'calentamiento' @('-v', '-m', $ModLocalOlmoe, '-t', "$Hilos", '-p', '16', '-n', '8', '-r', '1', '--rpc', "${IpNodo}:$Puerto", '-ngl', '9')
+            $f = @(Resumir-Json $r.json); $tg = $f | Where-Object { $_.tg -gt 0 } | Select-Object -First 1
+            if ($r.codigo -ne 0 -or -not $tg) { throw "el calentamiento salio con codigo $($r.codigo)" }
+            Registrar 'calentamiento' 'calentamiento descartado antes de M3' $true "tg $(Redondeo $tg.mediana 2) tok/s (descartado)" '' "$($r.carga.carga_externa)"
+        }
+        # M3 es el control del dia: va sin ping caliente en paralelo. El ping arranca despues y cubre M4, M2 (y M5 si dura).
         Paso 'm3' { Bench-Rpc 'm3' 'OLMoE config B (-ngl 9) por RPC' $ModLocalOlmoe 9 $IpNodo }
+        if (-not $Desde -or [array]::IndexOf($pasos, $Desde) -le [array]::IndexOf($pasos, 'm9')) { Iniciar-PingCaliente }
         Paso 'm4' {
             Bench-Rpc 'm4' 'OLMoE config E (-ngl 13) por RPC' $ModLocalOlmoe 13 $IpNodo
             $rep = Leer-Reparto "$DirRes/m4.err"
@@ -658,6 +724,11 @@ function Rol-Principal {
             $inv = Get-Content "$Intercambio/inventario-nodo.json" -Raw | ConvertFrom-Json
             if (-not $inv.cable_ip) { Registrar 'M9' 'enlace cableado del nodo' $true 'sin cable' ''; return }
             $ipC = $inv.cable_ip
+            if ($inv.cable_apipa) {
+                # Cable directo sin DHCP: solo es alcanzable si la principal tambien tiene un cable con IP 169.254.
+                $cabP = Detectar-Cable
+                if (-not ($cabP -and $cabP.apipa)) { Registrar 'M9' "cable directo del nodo $ipC (APIPA)" $false '' 'la principal no tiene un adaptador cableado con IP 169.254 y enlace activo'; return }
+            }
             Set-Tramo 'm9'
             # ping + iperf3 + M2 por la IP del cable (reutiliza los mismos bloques con otra IP)
             $p = New-Object System.Net.NetworkInformation.Ping; $ok = @()
@@ -672,12 +743,11 @@ function Rol-Principal {
             Paso 'extra' {
                 $r = Invoke-Bench 'extra-qwen-hdd' @('-m', $ModLocalQwen, '-p', '0', '-n', '16', '-r', '1', '-t', "$Hilos", '-v') -Muestreo -Marcador 'sched_reserve: reserving'
                 $f = @(Resumir-Json $r.json); $tg = $f | Where-Object { $_.tg -gt 0 } | Select-Object -First 1
-                $d = @(Import-Csv $r.csv | Where-Object { $_.disco -like '* D:' -and $_.fase -eq 'medicion' })
-                if ($d.Count -eq 0) { throw "sin muestras de D: en la fase de generacion (codigo $($r.codigo))" }
-                $lec = @($d | ForEach-Object { [double]$_.lecturas_s }); $bpl = @($d | Where-Object { [double]$_.lecturas_s -gt 0 } | ForEach-Object { [double]$_.bytes_por_lectura })
-                Guardar-Json "$DirRes/extra-qwen-hdd.json" ([ordered]@{ muestras_generacion = $d.Count; lecturas_s_mediana = (Mediana $lec); lecturas_s_max = ($lec | Measure-Object -Maximum).Maximum; bytes_por_lectura_mediana = (Mediana $bpl)
-                        kb_por_lectura_mediana = (Redondeo ((Mediana $bpl) / 1KB) 1); mb_leidos_s_mediana = (Redondeo ((Mediana @($d | ForEach-Object { [double]$_.bytes_leidos_s })) / 1MB) 1); tg_tok_s = $(if ($tg) { Redondeo $tg.avg 3 } else { $null }); carga = $r.carga })
-                Registrar 'EXTRA' 'Qwen desde D: (HDD), solo generacion' $true "$(Mediana $lec) lect/s (max $(($lec | Measure-Object -Maximum).Maximum)), $(Redondeo ((Mediana $bpl) / 1KB) 1) KB/lectura, $($d.Count) muestras"
+                $s = Resumir-Extra $r.csv
+                if (-not $s) { throw "sin muestras de D: en la fase de generacion (codigo $($r.codigo))" }
+                $s['tg_tok_s'] = $(if ($tg) { Redondeo $tg.avg 3 } else { $null }); $s['carga'] = $r.carga
+                Guardar-Json "$DirRes/extra-qwen-hdd.json" $s
+                Registrar 'EXTRA' 'Qwen desde D: (HDD), solo generacion' $true "$($s.lecturas_s_mediana) lect/s (max $($s.lecturas_s_max)), $($s.kb_por_lectura_mediana) KB/lectura, $($s.muestras_generacion) muestras"
             }
         }
     } finally {
@@ -715,12 +785,12 @@ function Rol-Principal {
 
 # ---------- resumen de una pantalla ----------
 function Resumen-Final {
-    "`n================ RESUMEN ($Rol, $(if ($Seco) { 'SECO' } else { 'REAL' })) ================"
+    Write-Host "`n================ RESUMEN ($Rol, $(if ($Seco) { 'SECO' } else { 'REAL' })) ================"
     $filas = @()
     foreach ($c in @($CsvResumen) + $(if ($Rol -eq 'Principal') { "$DirRes/nodo/resumen-nodo.csv" } else { @() })) { if (Test-Path $c) { $filas += @(Import-Csv $c) } }
     $ultimo = $filas | Group-Object id | ForEach-Object { $_.Group | Select-Object -Last 1 }
-    foreach ($f in $ultimo) { "{0} {1,-12} {2,-52} {3} {4}" -f $(if ($f.ok -eq 'True') { $OK } else { $NO }), $f.id, $f.nombre, $f.valor, $f.detalle }
-    "Duracion de esta corrida: $([int]((Get-Date) - $script:inicio).TotalMinutes) min"
+    foreach ($f in $ultimo) { Write-Host ("{0} {1,-12} {2,-52} {3} {4}" -f $(if ($f.ok -eq 'True') { $OK } else { $NO }), $f.id, $f.nombre, $f.valor, $f.detalle) }
+    Write-Host "Duracion de esta corrida: $([int]((Get-Date) - $script:inicio).TotalMinutes) min"
 }
 
 # ======================= ejecucion =======================
