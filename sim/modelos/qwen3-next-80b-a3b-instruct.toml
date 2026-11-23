@@ -1,0 +1,8 @@
+# Perfil de modelo (T0.8d). Cada campo sale del config.json guardado en fuentes/ (ver el sha256);
+# nada viene de memoria. Un campo que falta queda null con el motivo en el informe.
+nombre = "Qwen3-Next-80B-A3B-Instruct"
+fuente = "fuentes/qwen3-next-80b-a3b-instruct.config.json"
+url = "https://huggingface.co/Qwen/Qwen3-Next-80B-A3B-Instruct/resolve/main/config.json"
+sha256 = "2d483c7cabad7c8704478ed4038fa7e7b2eff840bc00a118eccbe38e2b488303"
+atencion = "hibrida"
+nota = "Atencion hibrida: 12 de 48 capas completas (con puerta en q) y 36 lineales (Gated DeltaNet); un experto compartido (shared_expert_intermediate_size). Sin la capa MTP (1553 tensores mtp.* en el indice de HF): no se usa al inferir. Tamano Q4_K_M = parametros x bits/peso del GGUF de OLMoE (supuesto). Piso ideal: llama.cpp en CPU rinde hoy ~5x menos (issue ggml-org/llama.cpp#19480) y la atencion lineal pide operaciones nuevas."

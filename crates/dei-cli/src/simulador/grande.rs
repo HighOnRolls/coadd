@@ -20,6 +20,12 @@
 //!   en `m` nodos (la cabeza es uno de ellos y guarda `E/m`). Si algun experto elegido esta
 //!   afuera, 1 RTT por capa (los remotos se consultan en paralelo). `P(remoto) = 1 - C(E/m, k) /
 //!   C(E, k)` (hipergeometrica). El computo de expertos es optimista: reparto ideal entre `m`.
+//! * T0.8d, desglose: ms/token = computo (`sum bytes_i / BW_i`) + red (`RTT/2` de los saltos y
+//!   bytes por salto) + otros (el resto: la latencia fija `a`). Piso = bytes activos / BW de un
+//!   nodo de referencia: lo que tardaria un solo nodo de esa BW leyendo lo mismo.
+//! * T0.8d, colocacion: `PorRam` (la de T0.8b: capas en proporcion a la RAM util, en el orden
+//!   dado) o `PorBw` (nodos por BW decreciente, cada uno lleno hasta su capacidad antes de pasar
+//!   al siguiente; los nodos sin capas se sacan del anillo y no pagan salto).
 //! * Varios pedidos `k` en el pipeline: intercalado = un pedido por etapa libre, periodo por
 //!   token de cada pedido `max(latencia, k * etapa_mas_lenta)`; en lote = una pasada con los `k`
 //!   tokens, computo `* t_lote(k)/t_lote(1)` y `k` veces los bytes por salto.
@@ -100,6 +106,18 @@ pub struct NodoGrande {
     pub ram_util_bytes: f64,
     /// "medido" (ajustado con un dato de T0.7/T0.4) o "supuesto".
     pub origen: String,
+}
+
+/// Nodo con GPU (SUPUESTO: tipo RTX 3060): `bw_gb_s` GB/s de memoria, `tflops` de prefill.
+pub fn nodo_gpu(nombre: &str, ram_util_gb: f64, bw_gb_s: f64, tflops: f64) -> NodoGrande {
+    NodoGrande {
+        nombre: nombre.to_string(),
+        // 1 GB/s = 1e6 bytes/ms; 1 TFLOPS = 1e9 FLOPs/ms.
+        bw_bytes_ms: bw_gb_s * 1e6,
+        flops_ms: tflops * 1e9,
+        ram_util_bytes: ram_util_gb * 1e9,
+        origen: "supuesto".to_string(),
+    }
 }
 
 /// Ajusta `BW` y `FLOPS` de un nodo con su tg y su pp de OLMoE (k = `k`).
@@ -206,6 +224,80 @@ pub fn asignar(c: &Costos, nodos: &[NodoGrande], carga: &Carga) -> Result<Vec<u3
     Ok(reparto)
 }
 
+/// Como se reparten las capas entre los nodos.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+pub enum Colocacion {
+    /// En proporcion a la RAM util, en el orden dado (T0.8b).
+    PorRam,
+    /// Los nodos de mayor BW primero, cada uno lleno hasta su capacidad.
+    PorBw,
+}
+
+/// Anillo ya colocado: los nodos en el orden del recorrido y las capas de cada uno.
+#[derive(Debug, Clone)]
+pub struct Anillo {
+    pub nodos: Vec<NodoGrande>,
+    pub reparto: Vec<u32>,
+}
+
+/// Colocacion "por BW": ordena los nodos por BW decreciente (estable) y llena cada uno hasta su
+/// RAM util con capas contiguas. La salida y los otros van al ultimo nodo con capas, o a uno
+/// siguiente solo para ellos si ahi no caben. Los nodos que quedan sin nada se sacan del anillo.
+pub fn asignar_por_bw(c: &Costos, nodos: &[NodoGrande], carga: &Carga) -> Result<Anillo, String> {
+    let kv_capa = carga.kv_token_capa * f64::from(carga.contexto) * f64::from(carga.pedidos);
+    let mut orden = nodos.to_vec();
+    orden.sort_by(|a, b| b.bw_bytes_ms.total_cmp(&a.bw_bytes_ms));
+    let mut reparto = vec![0u32; orden.len()];
+    let mut usado = vec![0.0f64; orden.len()];
+    let mut i = 0;
+    for capa in 0..c.capas.len() {
+        let b = bytes_residentes(c, capa) + kv_capa;
+        while i < orden.len() && usado[i] + b > orden[i].ram_util_bytes {
+            i += 1;
+        }
+        if i == orden.len() {
+            let ram: f64 = orden.iter().map(|n| n.ram_util_bytes).sum();
+            return Err(format!(
+                "no entra: la capa {capa} no cabe en el espacio que queda de los {} nodos ({:.1} GB)",
+                orden.len(),
+                ram / 1e9
+            ));
+        }
+        reparto[i] += 1;
+        usado[i] += b;
+    }
+    let cola = c.salida.bytes + c.otros.bytes;
+    let mut ultimo = i.min(orden.len() - 1);
+    if usado[ultimo] + cola > orden[ultimo].ram_util_bytes {
+        ultimo += 1;
+        if ultimo == orden.len() || cola > orden[ultimo].ram_util_bytes {
+            return Err("no entra: la salida no cabe despues de las capas".to_string());
+        }
+    }
+    orden.truncate(ultimo + 1);
+    reparto.truncate(ultimo + 1);
+    Ok(Anillo {
+        nodos: orden,
+        reparto,
+    })
+}
+
+/// Coloca el modelo en `nodos` con la colocacion pedida.
+pub fn colocar(
+    c: &Costos,
+    nodos: &[NodoGrande],
+    carga: &Carga,
+    col: Colocacion,
+) -> Result<Anillo, String> {
+    match col {
+        Colocacion::PorRam => asignar(c, nodos, carga).map(|reparto| Anillo {
+            nodos: nodos.to_vec(),
+            reparto,
+        }),
+        Colocacion::PorBw => asignar_por_bw(c, nodos, carga),
+    }
+}
+
 /// Cantidad minima de nodos (de la `mezcla`) para que el modelo entre; `None` si pasa de `tope`.
 pub fn nodos_minimos(
     c: &Costos,
@@ -240,8 +332,13 @@ impl RedGrande {
 
 /// Tiempos de computo del anillo (sin red).
 pub struct Computo {
+    /// `a_ms` mas el computo de los nodos.
     pub tg_ms: f64,
     pub pp_ms_token: f64,
+    /// Bytes activos por token del anillo (todas las capas mas la salida).
+    pub bytes_activos: f64,
+    /// Piso: `bytes_activos / BW` del nodo de referencia (ver `con_piso`); 0 hasta que se fija.
+    pub piso_ms: f64,
     /// Tiempo de computo de cada nodo en una pasada de generacion.
     pub etapas_tg: Vec<f64>,
 }
@@ -255,6 +352,7 @@ pub fn computo_anillo(
     a_ms: f64,
 ) -> Computo {
     let (mut tg, mut pp) = (a_ms, 0.0);
+    let mut bytes_total = 0.0;
     let mut etapas = Vec::new();
     let mut capa = 0usize;
     for (idx, (n, &cant)) in nodos.iter().zip(reparto).enumerate() {
@@ -268,6 +366,7 @@ pub fn computo_anillo(
             b += c.salida.bytes;
             p += c.salida.params;
         }
+        bytes_total += b;
         let t = b / n.bw_bytes_ms;
         etapas.push(t);
         tg += t;
@@ -276,7 +375,17 @@ pub fn computo_anillo(
     Computo {
         tg_ms: tg,
         pp_ms_token: pp,
+        bytes_activos: bytes_total,
+        piso_ms: 0.0,
         etapas_tg: etapas,
+    }
+}
+
+impl Computo {
+    /// Fija el piso con la BW (bytes/ms) del nodo de referencia.
+    pub fn con_piso(mut self, bw_ref_bytes_ms: f64) -> Self {
+        self.piso_ms = self.bytes_activos / bw_ref_bytes_ms;
+        self
     }
 }
 
@@ -308,10 +417,14 @@ pub struct ResultadoAnillo {
     pub margen_p50_tok_s: f64,
     pub margen_p95_tok_s: f64,
     pub saltos: u32,
-    /// Desglose del ms/token medio: computo de los nodos, RTT/2 de los saltos y bytes de los saltos.
+    /// Desglose del ms/token medio: computo de los nodos (`sum bytes_i / BW_i`), RTT/2 de los
+    /// saltos, bytes de los saltos y otros (lo que queda: la latencia fija `a`).
     pub computo_ms: f64,
     pub rtt_ms: f64,
     pub bytes_ms: f64,
+    pub otros_ms: f64,
+    /// Piso: bytes activos / BW del nodo de referencia (0 si no se fijo con `con_piso`).
+    pub piso_ms: f64,
 }
 
 fn por_s(ms: f64) -> f64 {
@@ -344,6 +457,10 @@ pub fn simular_anillo(
     let prefill = comp.pp_ms_token * f64::from(consulta.prompt)
         + f64::from(saltos) * (red.rtt_ms / 2.0 + red.ms_salto(hidden, consulta.prompt));
     let consulta_ms = prefill + ms.media * f64::from(consulta.respuesta);
+    let computo_ms: f64 = comp.etapas_tg.iter().sum();
+    let rtt_ms = ms.media - fijo;
+    let bytes_ms = f64::from(saltos) * red.ms_salto(hidden, 1);
+    let otros = ms.media - computo_ms - rtt_ms - bytes_ms;
     ResultadoAnillo {
         ms_por_token: ms,
         tok_s_p50: por_s(ms.p50),
@@ -353,9 +470,11 @@ pub fn simular_anillo(
         margen_p50_tok_s: por_s(ms.p50) - META_TOK_S,
         margen_p95_tok_s: por_s(ms.p95) - META_TOK_S,
         saltos,
-        computo_ms: comp.tg_ms,
-        rtt_ms: ms.media - fijo,
-        bytes_ms: f64::from(saltos) * red.ms_salto(hidden, 1),
+        computo_ms,
+        rtt_ms,
+        bytes_ms,
+        otros_ms: if otros.abs() < 1e-9 { 0.0 } else { otros },
+        piso_ms: comp.piso_ms,
     }
 }
 
@@ -757,5 +876,90 @@ mod tests {
             serde_json::to_string(&a).unwrap(),
             serde_json::to_string(&b).unwrap()
         );
+    }
+
+    fn carga0() -> Carga {
+        Carga {
+            contexto: 0,
+            pedidos: 1,
+            kv_token_capa: 0.0,
+        }
+    }
+
+    #[test]
+    fn por_bw_llena_primero_el_nodo_rapido_y_saca_del_anillo_los_que_quedan_vacios() {
+        let c = costos_chico(); // 4 capas de 92 y salida de 20
+        let nodos = vec![
+            nodo("lento", 1.0, 210.0),
+            nodo("rapido", 10.0, 210.0),
+            nodo("medio", 5.0, 210.0),
+        ];
+        let a = asignar_por_bw(&c, &nodos, &carga0()).unwrap();
+        let nombres: Vec<&str> = a.nodos.iter().map(|n| n.nombre.as_str()).collect();
+        assert_eq!(nombres, ["rapido", "medio"]);
+        assert_eq!(a.reparto, [2, 2]);
+        // Por RAM las capas se reparten entre los tres: un salto mas.
+        let ram = colocar(&c, &nodos, &carga0(), Colocacion::PorRam).unwrap();
+        assert_eq!(ram.nodos.len(), 3);
+        assert!(saltos_anillo(&a.reparto) < saltos_anillo(&ram.reparto));
+        let ya = colocar(&c, &nodos, &carga0(), Colocacion::PorBw).unwrap();
+        assert_eq!(ya.reparto, a.reparto);
+    }
+
+    #[test]
+    fn por_bw_manda_la_salida_a_un_nodo_aparte_si_no_cabe_y_dice_cuando_no_entra() {
+        let c = costos_chico();
+        // Dos nodos de 184 aguantan las 4 capas pero no la salida: va a un tercero sin capas.
+        let tres = vec![
+            nodo("a", 3.0, 184.0),
+            nodo("b", 2.0, 184.0),
+            nodo("c", 1.0, 30.0),
+        ];
+        let a = asignar_por_bw(&c, &tres, &carga0()).unwrap();
+        assert_eq!(a.reparto, [2, 2, 0]);
+        assert_eq!(saltos_anillo(&a.reparto), 3);
+        let dos = &tres[..2];
+        assert!(
+            asignar_por_bw(&c, dos, &carga0())
+                .unwrap_err()
+                .contains("no entra")
+        );
+        // Una capa que no cabe en ningun nodo.
+        let chicos = vec![nodo("x", 1.0, 50.0), nodo("y", 1.0, 50.0)];
+        assert!(asignar_por_bw(&c, &chicos, &carga0()).is_err());
+    }
+
+    #[test]
+    fn el_nodo_gpu_convierte_unidades_y_la_colocacion_por_bw_lo_pone_primero() {
+        let g = nodo_gpu("gpu", 11.0, 360.0, 12.0);
+        assert!((g.bw_bytes_ms - 360e6).abs() < 1e-3);
+        assert!((g.flops_ms - 12e9).abs() < 1e-3);
+        assert!((g.ram_util_bytes - 11e9).abs() < 1e-3);
+        assert_eq!(g.origen, "supuesto");
+        let c = costos_chico();
+        let mut gpu = g;
+        gpu.ram_util_bytes = 210.0;
+        let nodos = vec![nodo("cpu", 1.0, 210.0), gpu];
+        let a = asignar_por_bw(&c, &nodos, &carga0()).unwrap();
+        assert_eq!(a.nodos[0].nombre, "gpu");
+    }
+
+    #[test]
+    fn el_desglose_suma_el_total_el_piso_es_bytes_sobre_bw_y_otros_es_la_latencia_fija() {
+        let c = costos_chico();
+        let nodos = vec![nodo("a", 10.0, 1e9), nodo("b", 5.0, 1e9)];
+        let r = asignar(&c, &nodos, &carga0()).unwrap();
+        let comp = computo_anillo(&c, &nodos, &r, 2, 8, 3.0).con_piso(10.0);
+        let mut red = red0();
+        red.dispersion_p95 = 2.0;
+        red.ancho_banda_mbps = 1.0;
+        let res = simular_anillo(&comp, saltos_anillo(&r), 8, &red, &CONS, 50, 7);
+        let suma = res.computo_ms + res.rtt_ms + res.bytes_ms + res.otros_ms;
+        assert!((suma - res.ms_por_token.media).abs() < 1e-6);
+        assert!((res.otros_ms - 3.0).abs() < 1e-6);
+        assert!((res.piso_ms - bytes_activos(&c, 2, 8) / 10.0).abs() < 1e-9);
+        assert!((comp.bytes_activos - bytes_activos(&c, 2, 8)).abs() < 1e-9);
+        // El nodo lento (BW 5) hace que el computo supere al piso de la BW de referencia (10).
+        assert!(res.computo_ms > res.piso_ms);
     }
 }

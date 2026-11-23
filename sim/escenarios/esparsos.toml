@@ -1,0 +1,66 @@
+# Escenario de T0.8d (`dei simular esparsos`). Los tiempos de los nodos salen de
+# sim/calibracion.json; los modelos, de sim/modelos/*.toml (config.json de Hugging Face).
+# Todo lo que dice SUPUESTO no esta medido.
+
+modelos = ["gpt-oss-120b", "qwen3-next-80b-a3b-instruct"]
+corridas = 2000
+# Latencia fija por token (ms). SUPUESTO: 0.
+a_ms = 0.0
+
+[consulta]
+prompt = 300
+respuesta = 128
+
+[nodos]
+# Igual que sim/escenarios/grande.toml (T0.8b). La RAM util de 16 GB es 11 GB (SUPUESTO).
+ram_total_gb_principal = 16.0
+ram_total_gb_melina = 16.0
+ram_total_gb_chico = 8.0
+ram_util_fraccion = 0.6875
+chico_vs_melina = 0.5
+
+[gpu]
+# SUPUESTO (tipo RTX 3060, no medido): 11 GB utiles, 360 GB/s, 12 TFLOPS de prefill.
+ram_util_gb = 11.0
+bw_gb_s = 360.0
+tflops_prefill = 12.0
+
+[red]
+# RTT despierto: 6 ms = LAN (medido en T0.7); 20 y 40 ms = ciudad (SUPUESTO).
+rtt_ms = [6.0, 20.0, 40.0]
+ancho_banda_mbps = [20.0, 50.0, 100.0]
+
+[anillo]
+# Se simula el minimo de cada mezcla, el minimo + n_extra y los tamanos de n_fijos.
+n_extra = [0, 2]
+n_fijos = [6]
+tope_busqueda = 400
+
+[prediccion]
+# PREDICCION REGISTRADA (Opus, antes de simular): gpt-oss-120b con 6 nodos de 11 GB a 6 ms y
+# 50 Mbps rinde >= 3 tok/s; con 1 nodo GPU y colocacion por BW, >= 4. Si con nodos de 11 GB da
+# < 2 tok/s, el problema esta en el simulador y no en el modelo.
+modelo = "gpt-oss-120b"
+n = 6
+rtt_ms = 6.0
+ancho_banda_mbps = 50.0
+tok_s_minimo_cpu = 3.0
+tok_s_minimo_gpu_bw = 4.0
+tok_s_umbral_simulador = 2.0
+
+[hueco]
+# PREDICCION REGISTRADA (Opus, antes de simular): "red" + "otros" explican >= 80 % de la
+# diferencia con el piso; si el computo solo queda < 0,7 x piso hay un error de bytes o de BW en
+# el perfil de los nodos chicos. Escenario: el de T0.8b (N = max(minimo, 3)) a 6 ms y 50 Mbps.
+modelos = ["qwen3-235b-a22b", "glm-4.5-air"]
+rtt_ms = 6.0
+ancho_banda_mbps = 50.0
+explicado_minimo = 0.8
+computo_sobre_piso_minimo = 0.7
+
+[contraste]
+# Bytes activos de Qwen3-30B-A3B: perfil contra la cabecera del GGUF medido en T0.8c.
+perfil = "qwen3-30b-a3b"
+gguf = "sim/modelos/qwen3-30b-a3b-gguf.json"
+medido = "docs/benchmarks/qwen30b-local-DESKTOP-3HOB43F.json"
+umbral_pct = 10.0

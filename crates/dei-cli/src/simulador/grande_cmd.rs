@@ -107,8 +107,9 @@ pub struct PerfilGguf {
     pub costos: Costos,
 }
 
-/// `dei simular gguf <ruta>`: bytes por categoria y por capa del GGUF de OLMoE.
-pub fn gguf_comando(ruta: &Path) -> Result<(), String> {
+/// `dei simular gguf <ruta>`: bytes por categoria y por capa de un GGUF (por defecto, el de
+/// OLMoE en sim/modelos/olmoe-gguf.json; `--destino` para otro modelo).
+pub fn gguf_comando(ruta: &Path, destino: Option<PathBuf>) -> Result<(), String> {
     let raiz = rutas::raiz_repo()?;
     let tensores = gguf::leer_tensores(ruta)?;
     let costos = gguf::costos_de_tensores(&tensores)?;
@@ -122,7 +123,8 @@ pub fn gguf_comando(ruta: &Path) -> Result<(), String> {
         bits_por_peso: costos.bits_por_peso(),
         costos,
     };
-    let destino = raiz.join("sim").join("modelos").join("olmoe-gguf.json");
+    let destino =
+        destino.unwrap_or_else(|| raiz.join("sim").join("modelos").join("olmoe-gguf.json"));
     escribir(
         &destino,
         &(serde_json::to_string_pretty(&p).map_err(|e| e.to_string())? + "\n"),
@@ -200,7 +202,7 @@ pub fn ruteo_comando(trazas: Option<PathBuf>) -> Result<(), String> {
     Ok(())
 }
 
-fn escribir(ruta: &Path, texto: &str) -> Result<(), String> {
+pub(super) fn escribir(ruta: &Path, texto: &str) -> Result<(), String> {
     std::fs::write(ruta, texto).map_err(|e| format!("{}: {e}", ruta.display()))
 }
 
@@ -398,12 +400,12 @@ pub struct FilaPedidos {
 
 const GB: f64 = 1e9;
 
-fn leer_toml<T: for<'de> Deserialize<'de>>(ruta: &Path) -> Result<T, String> {
+pub(super) fn leer_toml<T: for<'de> Deserialize<'de>>(ruta: &Path) -> Result<T, String> {
     let t = std::fs::read_to_string(ruta).map_err(|e| format!("{}: {e}", ruta.display()))?;
     toml::from_str(&t).map_err(|e| format!("{}: {e}", ruta.display()))
 }
 
-fn sha(ruta: &Path, raiz: &Path) -> Result<EntradaArchivo, String> {
+pub(super) fn sha(ruta: &Path, raiz: &Path) -> Result<EntradaArchivo, String> {
     Ok(EntradaArchivo {
         ruta: ruta
             .strip_prefix(raiz)
@@ -420,18 +422,19 @@ fn por_ciento(predicho: f64, medido: f64) -> f64 {
 }
 
 /// Nodos ajustados con un dato cada uno (OLMoE, k de la calibracion).
-struct Nodos {
-    principal: NodoGrande,
-    melina: NodoGrande,
-    chico: NodoGrande,
+pub(super) struct Nodos {
+    pub(super) principal: NodoGrande,
+    pub(super) melina: NodoGrande,
+    pub(super) chico: NodoGrande,
 }
 
-fn armar_nodos(
+pub(super) fn armar_nodos(
     cal: &Calibracion,
     c: &Costos,
     k: u32,
     e: u32,
-    t: &GrandeToml,
+    t: &NodosToml,
+    a_ms: f64,
 ) -> Result<Nodos, String> {
     let dato = |n: &str| -> Result<(f64, f64), String> {
         let r = cal
@@ -447,7 +450,7 @@ fn armar_nodos(
                 .ok_or_else(|| format!("falta ms_token_pp de {n}"))?,
         ))
     };
-    let util = |total: f64| total * t.nodos.ram_util_fraccion * GB;
+    let util = |total: f64| total * t.ram_util_fraccion * GB;
     let (tg_p, pp_p) = dato("principal")?;
     let (tg_m, pp_m) = dato("melina")?;
     let principal = grande::ajustar_nodo(
@@ -455,26 +458,26 @@ fn armar_nodos(
         c,
         k,
         e,
-        t.a_ms,
+        a_ms,
         tg_p,
         pp_p,
-        util(t.nodos.ram_total_gb_principal),
+        util(t.ram_total_gb_principal),
     );
     let melina = grande::ajustar_nodo(
         "melina",
         c,
         k,
         e,
-        t.a_ms,
+        a_ms,
         tg_m,
         pp_m,
-        util(t.nodos.ram_total_gb_melina),
+        util(t.ram_total_gb_melina),
     );
     let chico = NodoGrande {
         nombre: "chico".to_string(),
-        bw_bytes_ms: melina.bw_bytes_ms * t.nodos.chico_vs_melina,
-        flops_ms: melina.flops_ms * t.nodos.chico_vs_melina,
-        ram_util_bytes: util(t.nodos.ram_total_gb_chico),
+        bw_bytes_ms: melina.bw_bytes_ms * t.chico_vs_melina,
+        flops_ms: melina.flops_ms * t.chico_vs_melina,
+        ram_util_bytes: util(t.ram_total_gb_chico),
         origen: "supuesto".to_string(),
     };
     Ok(Nodos {
@@ -656,7 +659,7 @@ fn cal_t05(raiz: &Path) -> Result<Fracciones, String> {
     })
 }
 
-fn dispersion(cal: &Calibracion) -> (f64, String) {
+pub(super) fn dispersion(cal: &Calibracion) -> (f64, String) {
     let r = cal.rtt.get("principal_a_melina__b_caliente");
     match r.and_then(|r| Some(r.p95_ms.valor? / r.mediana_ms.valor?)) {
         Some(d) if d >= 1.0 => (
@@ -711,7 +714,7 @@ pub fn generar(raiz: &Path, ruta_esc: &Path, semilla: u64) -> Result<InformeGran
         .expertos
         .valor
         .ok_or("la calibracion no tiene expertos")?;
-    let nodos = armar_nodos(&cal, &g.costos, k_cal, e_cal, &t)?;
+    let nodos = armar_nodos(&cal, &g.costos, k_cal, e_cal, &t.nodos, t.a_ms)?;
     let (disp, _) = dispersion(&cal);
     let consulta = Consulta {
         prompt: t.consulta.prompt,
@@ -843,7 +846,8 @@ pub fn generar(raiz: &Path, ruta_esc: &Path, semilla: u64) -> Result<InformeGran
                             Ok(rep) => {
                                 let comp = grande::computo_anillo(
                                     c, &ring, rep, p.usados, p.expertos, t.a_ms,
-                                );
+                                )
+                                .con_piso(nodos.principal.bw_bytes_ms);
                                 let red = RedGrande {
                                     rtt_ms: rtt,
                                     dispersion_p95: disp,
@@ -1405,7 +1409,7 @@ pub fn markdown(i: &InformeGrande) -> String {
     for etiqueta in ["mixta", "11gb"] {
         let _ = writeln!(
             m,
-            "\n## Anillo de capas, nodos «{etiqueta}» (N mínimo y N + 2; tg en tok/s; desglose de ms/token a 50 Mbps)\n\nN se toma como máximo entre los nodos mínimos y 3. Las filas con N > 10 son informativas (fuera del rango de la spec). El JSON trae las 9 combinaciones de RTT y Mbps con p50 y p95.\n\n| modelo | N | 3–10 | RTT | tg p50 @20 | tg p50 @50 | tg p50 @100 | tg p95 @50 | margen p50 @50 | margen p95 @50 | cómputo ms | RTT ms | bytes ms | prefill s | consulta s | nota |\n|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|"
+            "\n## Anillo de capas, nodos «{etiqueta}» (N mínimo y N + 2; tg en tok/s; desglose de ms/token a 50 Mbps)\n\nN se toma como máximo entre los nodos mínimos y 3. Las filas con N > 10 son informativas (fuera del rango de la spec). El JSON trae las 9 combinaciones de RTT y Mbps con p50 y p95.\n\n| modelo | N | 3–10 | RTT | tg p50 @20 | tg p50 @50 | tg p50 @100 | tg p95 @50 | margen p50 @50 | margen p95 @50 | cómputo ms | RTT ms | bytes ms | otros ms | piso ms | cómputo / piso | prefill s | consulta s | nota |\n|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|"
         );
         let filas: Vec<&FilaAnillo> = i.anillo.iter().filter(|f| f.nodos == etiqueta).collect();
         let mut vistos: Vec<(String, usize, u64)> = Vec::new();
@@ -1432,7 +1436,7 @@ pub fn markdown(i: &InformeGrande) -> String {
             };
             let _ = writeln!(
                 m,
-                "| {} | {} | {} | {} | {} | {} | {} | {} | {} | {} | {} | {} | {} | {} | {} | {} |",
+                "| {} | {} | {} | {} | {} | {} | {} | {} | {} | {} | {} | {} | {} | {} | {} | {} | {} | {} | {} |",
                 f.modelo,
                 f.n,
                 if f.dentro_de_3_a_10 { "sí" } else { "no" },
@@ -1446,6 +1450,9 @@ pub fn markdown(i: &InformeGrande) -> String {
                 c50.map_or("—".into(), |r| format!("{:.1}", r.computo_ms)),
                 c50.map_or("—".into(), |r| format!("{:.1}", r.rtt_ms)),
                 c50.map_or("—".into(), |r| format!("{:.1}", r.bytes_ms)),
+                c50.map_or("—".into(), |r| format!("{:.1}", r.otros_ms)),
+                c50.map_or("—".into(), |r| format!("{:.1}", r.piso_ms)),
+                c50.map_or("—".into(), |r| format!("{:.2}", r.computo_ms / r.piso_ms)),
                 c50.map_or("—".into(), |r| format!("{:.1}", r.prefill_ms / 1000.0)),
                 c50.map_or("—".into(), |r| format!("{:.1}", r.consulta_ms / 1000.0)),
                 f.motivo.clone().unwrap_or_default()
@@ -1649,6 +1656,97 @@ mod tests {
             perfil::cargar(&d.path().join("x.toml"))
                 .unwrap_err()
                 .contains("sha256")
+        );
+    }
+
+    fn perfil_de(id: &str) -> perfil::Perfil {
+        let raiz = rutas::raiz_repo().unwrap();
+        perfil::cargar(&raiz.join(format!("sim/modelos/{id}.toml"))).unwrap()
+    }
+
+    /// Totales de safetensors de la API de Hugging Face (`/api/models/<id>`, campo `total`).
+    #[test]
+    fn gpt_oss_120b_tiene_el_conteo_de_parametros_de_hugging_face_mas_menos_medio_por_ciento() {
+        let p = perfil_de("gpt-oss-120b");
+        assert_eq!((p.capas, p.expertos, p.usados), (36, 128, 4));
+        let b = p.bits.as_ref().unwrap();
+        assert_eq!(
+            (b.expertos, b.resto, b.origen.as_str()),
+            (4.25, 8.5, "supuesto")
+        );
+        assert_eq!(p.campos["moe_inter"].origen, "derivado");
+        let c = p.costos(4.87);
+        // Por capa: atencion 2880*4096 + 2*2880*512 + 4096*2880 y 128 expertos de 3*2880*2880.
+        assert_eq!(c.capas[0].atencion.params, 26_542_080.0);
+        assert_eq!(c.capas[0].expertos.params, 3_185_049_600.0);
+        // Los expertos pesan 4,25 bits y lo demas 8,5.
+        assert!((c.capas[0].expertos.bytes - 3_185_049_600.0 * 4.25 / 8.0).abs() < 1.0);
+        assert!((c.capas[0].atencion.bytes - 26_542_080.0 * 8.5 / 8.0).abs() < 1.0);
+        let hf = 116_829_156_672.0;
+        let error = (c.parametros() - hf).abs() / hf;
+        assert!(
+            error < 0.005,
+            "formula {} contra HF {hf} ({error})",
+            c.parametros()
+        );
+    }
+
+    #[test]
+    fn qwen3_next_tiene_atencion_hibrida_y_le_falta_solo_la_capa_mtp_del_total_de_hugging_face() {
+        let p = perfil_de("qwen3-next-80b-a3b-instruct");
+        assert_eq!((p.capas, p.expertos, p.usados), (48, 512, 10));
+        assert_eq!(p.compartidos, 1);
+        let c = p.costos(4.87);
+        // Capa 0 lineal (Gated DeltaNet) y capa 3 completa (con puerta en q).
+        assert_eq!(c.capas[0].atencion.params, 33_718_272.0);
+        assert_eq!(c.capas[3].atencion.params, 27_262_976.0);
+        assert_eq!(c.capas[4].atencion.params, c.capas[0].atencion.params);
+        let completas = (0..48)
+            .filter(|&i| c.capas[i].atencion.params == 27_262_976.0)
+            .count();
+        assert_eq!(completas, 12);
+        // KV solo de las 12 capas completas, repartido en las 48.
+        assert!((p.kv_bytes_token_capa() - 2.0 * 2.0 * 256.0 * 2.0 * 12.0 / 48.0).abs() < 1e-9);
+        // El total de HF (81.324.862.720) incluye la capa MTP (1553 tensores `mtp.*` en el indice):
+        // lo que le falta a la formula es una capa completa, +- 5 %.
+        let hf = 81_324_862_720.0;
+        let capa: f64 = {
+            let l = &c.capas[3];
+            l.atencion.params + l.router.params + l.fijo.params + l.expertos.params + l.otros.params
+        };
+        let falta = hf - c.parametros();
+        assert!(
+            (falta - capa).abs() / capa < 0.05,
+            "falta {falta} contra una capa {capa}"
+        );
+    }
+
+    #[test]
+    fn qwen3_30b_con_los_bits_del_gguf_da_los_bytes_totales_y_activos_del_gguf_medido() {
+        let raiz = rutas::raiz_repo().unwrap();
+        let q: PerfilGguf = serde_json::from_str(
+            &std::fs::read_to_string(raiz.join("sim/modelos/qwen3-30b-a3b-gguf.json")).unwrap(),
+        )
+        .unwrap();
+        // El mismo archivo que midio T0.8c.
+        assert_eq!(
+            q.sha256,
+            "0d003f6662faee786ed5da3e31b29c978de5ae5d275c8794c606a7f3c01aa8f5"
+        );
+        let p = perfil_de("qwen3-30b-a3b");
+        let c = p.costos(4.87);
+        let total = (c.bytes() - q.bytes).abs() / q.bytes;
+        assert!(
+            total < 0.01,
+            "total {} contra GGUF {} ({total})",
+            c.bytes(),
+            q.bytes
+        );
+        let activos = grande::bytes_activos(&c, p.usados, p.expertos);
+        let gguf = grande::bytes_activos(&q.costos, p.usados, p.expertos);
+        assert!(
+            (activos - gguf).abs() / gguf < 0.01,
+            "{activos} contra {gguf}"
         );
     }
 }

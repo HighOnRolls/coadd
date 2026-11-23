@@ -1,0 +1,1079 @@
+{
+  "archivo": "Qwen3-30B-A3B-Q4_K_M.gguf",
+  "sha256": "0d003f6662faee786ed5da3e31b29c978de5ae5d275c8794c606a7f3c01aa8f5",
+  "parametros": 30532122624.0,
+  "bytes": 18550716416.0,
+  "bits_por_peso": 4.860642450431683,
+  "costos": {
+    "capas": [
+      {
+        "atencion": {
+          "params": 18874368.0,
+          "bytes": 10887168.0
+        },
+        "router": {
+          "params": 262144.0,
+          "bytes": 1048576.0
+        },
+        "fijo": {
+          "params": 0.0,
+          "bytes": 0.0
+        },
+        "expertos": {
+          "params": 603979776.0,
+          "bytes": 391643136.0
+        },
+        "otros": {
+          "params": 4352.0,
+          "bytes": 17408.0
+        }
+      },
+      {
+        "atencion": {
+          "params": 18874368.0,
+          "bytes": 10887168.0
+        },
+        "router": {
+          "params": 262144.0,
+          "bytes": 1048576.0
+        },
+        "fijo": {
+          "params": 0.0,
+          "bytes": 0.0
+        },
+        "expertos": {
+          "params": 603979776.0,
+          "bytes": 391643136.0
+        },
+        "otros": {
+          "params": 4352.0,
+          "bytes": 17408.0
+        }
+      },
+      {
+        "atencion": {
+          "params": 18874368.0,
+          "bytes": 10887168.0
+        },
+        "router": {
+          "params": 262144.0,
+          "bytes": 1048576.0
+        },
+        "fijo": {
+          "params": 0.0,
+          "bytes": 0.0
+        },
+        "expertos": {
+          "params": 603979776.0,
+          "bytes": 391643136.0
+        },
+        "otros": {
+          "params": 4352.0,
+          "bytes": 17408.0
+        }
+      },
+      {
+        "atencion": {
+          "params": 18874368.0,
+          "bytes": 10887168.0
+        },
+        "router": {
+          "params": 262144.0,
+          "bytes": 1048576.0
+        },
+        "fijo": {
+          "params": 0.0,
+          "bytes": 0.0
+        },
+        "expertos": {
+          "params": 603979776.0,
+          "bytes": 391643136.0
+        },
+        "otros": {
+          "params": 4352.0,
+          "bytes": 17408.0
+        }
+      },
+      {
+        "atencion": {
+          "params": 18874368.0,
+          "bytes": 10887168.0
+        },
+        "router": {
+          "params": 262144.0,
+          "bytes": 1048576.0
+        },
+        "fijo": {
+          "params": 0.0,
+          "bytes": 0.0
+        },
+        "expertos": {
+          "params": 603979776.0,
+          "bytes": 391643136.0
+        },
+        "otros": {
+          "params": 4352.0,
+          "bytes": 17408.0
+        }
+      },
+      {
+        "atencion": {
+          "params": 18874368.0,
+          "bytes": 10887168.0
+        },
+        "router": {
+          "params": 262144.0,
+          "bytes": 1048576.0
+        },
+        "fijo": {
+          "params": 0.0,
+          "bytes": 0.0
+        },
+        "expertos": {
+          "params": 603979776.0,
+          "bytes": 391643136.0
+        },
+        "otros": {
+          "params": 4352.0,
+          "bytes": 17408.0
+        }
+      },
+      {
+        "atencion": {
+          "params": 18874368.0,
+          "bytes": 10616832.0
+        },
+        "router": {
+          "params": 262144.0,
+          "bytes": 1048576.0
+        },
+        "fijo": {
+          "params": 0.0,
+          "bytes": 0.0
+        },
+        "expertos": {
+          "params": 603979776.0,
+          "bytes": 339738624.0
+        },
+        "otros": {
+          "params": 4352.0,
+          "bytes": 17408.0
+        }
+      },
+      {
+        "atencion": {
+          "params": 18874368.0,
+          "bytes": 10616832.0
+        },
+        "router": {
+          "params": 262144.0,
+          "bytes": 1048576.0
+        },
+        "fijo": {
+          "params": 0.0,
+          "bytes": 0.0
+        },
+        "expertos": {
+          "params": 603979776.0,
+          "bytes": 339738624.0
+        },
+        "otros": {
+          "params": 4352.0,
+          "bytes": 17408.0
+        }
+      },
+      {
+        "atencion": {
+          "params": 18874368.0,
+          "bytes": 10887168.0
+        },
+        "router": {
+          "params": 262144.0,
+          "bytes": 1048576.0
+        },
+        "fijo": {
+          "params": 0.0,
+          "bytes": 0.0
+        },
+        "expertos": {
+          "params": 603979776.0,
+          "bytes": 391643136.0
+        },
+        "otros": {
+          "params": 4352.0,
+          "bytes": 17408.0
+        }
+      },
+      {
+        "atencion": {
+          "params": 18874368.0,
+          "bytes": 10616832.0
+        },
+        "router": {
+          "params": 262144.0,
+          "bytes": 1048576.0
+        },
+        "fijo": {
+          "params": 0.0,
+          "bytes": 0.0
+        },
+        "expertos": {
+          "params": 603979776.0,
+          "bytes": 339738624.0
+        },
+        "otros": {
+          "params": 4352.0,
+          "bytes": 17408.0
+        }
+      },
+      {
+        "atencion": {
+          "params": 18874368.0,
+          "bytes": 10616832.0
+        },
+        "router": {
+          "params": 262144.0,
+          "bytes": 1048576.0
+        },
+        "fijo": {
+          "params": 0.0,
+          "bytes": 0.0
+        },
+        "expertos": {
+          "params": 603979776.0,
+          "bytes": 339738624.0
+        },
+        "otros": {
+          "params": 4352.0,
+          "bytes": 17408.0
+        }
+      },
+      {
+        "atencion": {
+          "params": 18874368.0,
+          "bytes": 10887168.0
+        },
+        "router": {
+          "params": 262144.0,
+          "bytes": 1048576.0
+        },
+        "fijo": {
+          "params": 0.0,
+          "bytes": 0.0
+        },
+        "expertos": {
+          "params": 603979776.0,
+          "bytes": 391643136.0
+        },
+        "otros": {
+          "params": 4352.0,
+          "bytes": 17408.0
+        }
+      },
+      {
+        "atencion": {
+          "params": 18874368.0,
+          "bytes": 10616832.0
+        },
+        "router": {
+          "params": 262144.0,
+          "bytes": 1048576.0
+        },
+        "fijo": {
+          "params": 0.0,
+          "bytes": 0.0
+        },
+        "expertos": {
+          "params": 603979776.0,
+          "bytes": 339738624.0
+        },
+        "otros": {
+          "params": 4352.0,
+          "bytes": 17408.0
+        }
+      },
+      {
+        "atencion": {
+          "params": 18874368.0,
+          "bytes": 10616832.0
+        },
+        "router": {
+          "params": 262144.0,
+          "bytes": 1048576.0
+        },
+        "fijo": {
+          "params": 0.0,
+          "bytes": 0.0
+        },
+        "expertos": {
+          "params": 603979776.0,
+          "bytes": 339738624.0
+        },
+        "otros": {
+          "params": 4352.0,
+          "bytes": 17408.0
+        }
+      },
+      {
+        "atencion": {
+          "params": 18874368.0,
+          "bytes": 10887168.0
+        },
+        "router": {
+          "params": 262144.0,
+          "bytes": 1048576.0
+        },
+        "fijo": {
+          "params": 0.0,
+          "bytes": 0.0
+        },
+        "expertos": {
+          "params": 603979776.0,
+          "bytes": 391643136.0
+        },
+        "otros": {
+          "params": 4352.0,
+          "bytes": 17408.0
+        }
+      },
+      {
+        "atencion": {
+          "params": 18874368.0,
+          "bytes": 10616832.0
+        },
+        "router": {
+          "params": 262144.0,
+          "bytes": 1048576.0
+        },
+        "fijo": {
+          "params": 0.0,
+          "bytes": 0.0
+        },
+        "expertos": {
+          "params": 603979776.0,
+          "bytes": 339738624.0
+        },
+        "otros": {
+          "params": 4352.0,
+          "bytes": 17408.0
+        }
+      },
+      {
+        "atencion": {
+          "params": 18874368.0,
+          "bytes": 10616832.0
+        },
+        "router": {
+          "params": 262144.0,
+          "bytes": 1048576.0
+        },
+        "fijo": {
+          "params": 0.0,
+          "bytes": 0.0
+        },
+        "expertos": {
+          "params": 603979776.0,
+          "bytes": 339738624.0
+        },
+        "otros": {
+          "params": 4352.0,
+          "bytes": 17408.0
+        }
+      },
+      {
+        "atencion": {
+          "params": 18874368.0,
+          "bytes": 10887168.0
+        },
+        "router": {
+          "params": 262144.0,
+          "bytes": 1048576.0
+        },
+        "fijo": {
+          "params": 0.0,
+          "bytes": 0.0
+        },
+        "expertos": {
+          "params": 603979776.0,
+          "bytes": 391643136.0
+        },
+        "otros": {
+          "params": 4352.0,
+          "bytes": 17408.0
+        }
+      },
+      {
+        "atencion": {
+          "params": 18874368.0,
+          "bytes": 10616832.0
+        },
+        "router": {
+          "params": 262144.0,
+          "bytes": 1048576.0
+        },
+        "fijo": {
+          "params": 0.0,
+          "bytes": 0.0
+        },
+        "expertos": {
+          "params": 603979776.0,
+          "bytes": 339738624.0
+        },
+        "otros": {
+          "params": 4352.0,
+          "bytes": 17408.0
+        }
+      },
+      {
+        "atencion": {
+          "params": 18874368.0,
+          "bytes": 10616832.0
+        },
+        "router": {
+          "params": 262144.0,
+          "bytes": 1048576.0
+        },
+        "fijo": {
+          "params": 0.0,
+          "bytes": 0.0
+        },
+        "expertos": {
+          "params": 603979776.0,
+          "bytes": 339738624.0
+        },
+        "otros": {
+          "params": 4352.0,
+          "bytes": 17408.0
+        }
+      },
+      {
+        "atencion": {
+          "params": 18874368.0,
+          "bytes": 10887168.0
+        },
+        "router": {
+          "params": 262144.0,
+          "bytes": 1048576.0
+        },
+        "fijo": {
+          "params": 0.0,
+          "bytes": 0.0
+        },
+        "expertos": {
+          "params": 603979776.0,
+          "bytes": 391643136.0
+        },
+        "otros": {
+          "params": 4352.0,
+          "bytes": 17408.0
+        }
+      },
+      {
+        "atencion": {
+          "params": 18874368.0,
+          "bytes": 10616832.0
+        },
+        "router": {
+          "params": 262144.0,
+          "bytes": 1048576.0
+        },
+        "fijo": {
+          "params": 0.0,
+          "bytes": 0.0
+        },
+        "expertos": {
+          "params": 603979776.0,
+          "bytes": 339738624.0
+        },
+        "otros": {
+          "params": 4352.0,
+          "bytes": 17408.0
+        }
+      },
+      {
+        "atencion": {
+          "params": 18874368.0,
+          "bytes": 10616832.0
+        },
+        "router": {
+          "params": 262144.0,
+          "bytes": 1048576.0
+        },
+        "fijo": {
+          "params": 0.0,
+          "bytes": 0.0
+        },
+        "expertos": {
+          "params": 603979776.0,
+          "bytes": 339738624.0
+        },
+        "otros": {
+          "params": 4352.0,
+          "bytes": 17408.0
+        }
+      },
+      {
+        "atencion": {
+          "params": 18874368.0,
+          "bytes": 10887168.0
+        },
+        "router": {
+          "params": 262144.0,
+          "bytes": 1048576.0
+        },
+        "fijo": {
+          "params": 0.0,
+          "bytes": 0.0
+        },
+        "expertos": {
+          "params": 603979776.0,
+          "bytes": 391643136.0
+        },
+        "otros": {
+          "params": 4352.0,
+          "bytes": 17408.0
+        }
+      },
+      {
+        "atencion": {
+          "params": 18874368.0,
+          "bytes": 10616832.0
+        },
+        "router": {
+          "params": 262144.0,
+          "bytes": 1048576.0
+        },
+        "fijo": {
+          "params": 0.0,
+          "bytes": 0.0
+        },
+        "expertos": {
+          "params": 603979776.0,
+          "bytes": 339738624.0
+        },
+        "otros": {
+          "params": 4352.0,
+          "bytes": 17408.0
+        }
+      },
+      {
+        "atencion": {
+          "params": 18874368.0,
+          "bytes": 10616832.0
+        },
+        "router": {
+          "params": 262144.0,
+          "bytes": 1048576.0
+        },
+        "fijo": {
+          "params": 0.0,
+          "bytes": 0.0
+        },
+        "expertos": {
+          "params": 603979776.0,
+          "bytes": 339738624.0
+        },
+        "otros": {
+          "params": 4352.0,
+          "bytes": 17408.0
+        }
+      },
+      {
+        "atencion": {
+          "params": 18874368.0,
+          "bytes": 10887168.0
+        },
+        "router": {
+          "params": 262144.0,
+          "bytes": 1048576.0
+        },
+        "fijo": {
+          "params": 0.0,
+          "bytes": 0.0
+        },
+        "expertos": {
+          "params": 603979776.0,
+          "bytes": 391643136.0
+        },
+        "otros": {
+          "params": 4352.0,
+          "bytes": 17408.0
+        }
+      },
+      {
+        "atencion": {
+          "params": 18874368.0,
+          "bytes": 10616832.0
+        },
+        "router": {
+          "params": 262144.0,
+          "bytes": 1048576.0
+        },
+        "fijo": {
+          "params": 0.0,
+          "bytes": 0.0
+        },
+        "expertos": {
+          "params": 603979776.0,
+          "bytes": 339738624.0
+        },
+        "otros": {
+          "params": 4352.0,
+          "bytes": 17408.0
+        }
+      },
+      {
+        "atencion": {
+          "params": 18874368.0,
+          "bytes": 10616832.0
+        },
+        "router": {
+          "params": 262144.0,
+          "bytes": 1048576.0
+        },
+        "fijo": {
+          "params": 0.0,
+          "bytes": 0.0
+        },
+        "expertos": {
+          "params": 603979776.0,
+          "bytes": 339738624.0
+        },
+        "otros": {
+          "params": 4352.0,
+          "bytes": 17408.0
+        }
+      },
+      {
+        "atencion": {
+          "params": 18874368.0,
+          "bytes": 10887168.0
+        },
+        "router": {
+          "params": 262144.0,
+          "bytes": 1048576.0
+        },
+        "fijo": {
+          "params": 0.0,
+          "bytes": 0.0
+        },
+        "expertos": {
+          "params": 603979776.0,
+          "bytes": 391643136.0
+        },
+        "otros": {
+          "params": 4352.0,
+          "bytes": 17408.0
+        }
+      },
+      {
+        "atencion": {
+          "params": 18874368.0,
+          "bytes": 10616832.0
+        },
+        "router": {
+          "params": 262144.0,
+          "bytes": 1048576.0
+        },
+        "fijo": {
+          "params": 0.0,
+          "bytes": 0.0
+        },
+        "expertos": {
+          "params": 603979776.0,
+          "bytes": 339738624.0
+        },
+        "otros": {
+          "params": 4352.0,
+          "bytes": 17408.0
+        }
+      },
+      {
+        "atencion": {
+          "params": 18874368.0,
+          "bytes": 10616832.0
+        },
+        "router": {
+          "params": 262144.0,
+          "bytes": 1048576.0
+        },
+        "fijo": {
+          "params": 0.0,
+          "bytes": 0.0
+        },
+        "expertos": {
+          "params": 603979776.0,
+          "bytes": 339738624.0
+        },
+        "otros": {
+          "params": 4352.0,
+          "bytes": 17408.0
+        }
+      },
+      {
+        "atencion": {
+          "params": 18874368.0,
+          "bytes": 10887168.0
+        },
+        "router": {
+          "params": 262144.0,
+          "bytes": 1048576.0
+        },
+        "fijo": {
+          "params": 0.0,
+          "bytes": 0.0
+        },
+        "expertos": {
+          "params": 603979776.0,
+          "bytes": 391643136.0
+        },
+        "otros": {
+          "params": 4352.0,
+          "bytes": 17408.0
+        }
+      },
+      {
+        "atencion": {
+          "params": 18874368.0,
+          "bytes": 10616832.0
+        },
+        "router": {
+          "params": 262144.0,
+          "bytes": 1048576.0
+        },
+        "fijo": {
+          "params": 0.0,
+          "bytes": 0.0
+        },
+        "expertos": {
+          "params": 603979776.0,
+          "bytes": 339738624.0
+        },
+        "otros": {
+          "params": 4352.0,
+          "bytes": 17408.0
+        }
+      },
+      {
+        "atencion": {
+          "params": 18874368.0,
+          "bytes": 10616832.0
+        },
+        "router": {
+          "params": 262144.0,
+          "bytes": 1048576.0
+        },
+        "fijo": {
+          "params": 0.0,
+          "bytes": 0.0
+        },
+        "expertos": {
+          "params": 603979776.0,
+          "bytes": 339738624.0
+        },
+        "otros": {
+          "params": 4352.0,
+          "bytes": 17408.0
+        }
+      },
+      {
+        "atencion": {
+          "params": 18874368.0,
+          "bytes": 10887168.0
+        },
+        "router": {
+          "params": 262144.0,
+          "bytes": 1048576.0
+        },
+        "fijo": {
+          "params": 0.0,
+          "bytes": 0.0
+        },
+        "expertos": {
+          "params": 603979776.0,
+          "bytes": 391643136.0
+        },
+        "otros": {
+          "params": 4352.0,
+          "bytes": 17408.0
+        }
+      },
+      {
+        "atencion": {
+          "params": 18874368.0,
+          "bytes": 10616832.0
+        },
+        "router": {
+          "params": 262144.0,
+          "bytes": 1048576.0
+        },
+        "fijo": {
+          "params": 0.0,
+          "bytes": 0.0
+        },
+        "expertos": {
+          "params": 603979776.0,
+          "bytes": 339738624.0
+        },
+        "otros": {
+          "params": 4352.0,
+          "bytes": 17408.0
+        }
+      },
+      {
+        "atencion": {
+          "params": 18874368.0,
+          "bytes": 10616832.0
+        },
+        "router": {
+          "params": 262144.0,
+          "bytes": 1048576.0
+        },
+        "fijo": {
+          "params": 0.0,
+          "bytes": 0.0
+        },
+        "expertos": {
+          "params": 603979776.0,
+          "bytes": 339738624.0
+        },
+        "otros": {
+          "params": 4352.0,
+          "bytes": 17408.0
+        }
+      },
+      {
+        "atencion": {
+          "params": 18874368.0,
+          "bytes": 10887168.0
+        },
+        "router": {
+          "params": 262144.0,
+          "bytes": 1048576.0
+        },
+        "fijo": {
+          "params": 0.0,
+          "bytes": 0.0
+        },
+        "expertos": {
+          "params": 603979776.0,
+          "bytes": 391643136.0
+        },
+        "otros": {
+          "params": 4352.0,
+          "bytes": 17408.0
+        }
+      },
+      {
+        "atencion": {
+          "params": 18874368.0,
+          "bytes": 10616832.0
+        },
+        "router": {
+          "params": 262144.0,
+          "bytes": 1048576.0
+        },
+        "fijo": {
+          "params": 0.0,
+          "bytes": 0.0
+        },
+        "expertos": {
+          "params": 603979776.0,
+          "bytes": 339738624.0
+        },
+        "otros": {
+          "params": 4352.0,
+          "bytes": 17408.0
+        }
+      },
+      {
+        "atencion": {
+          "params": 18874368.0,
+          "bytes": 10616832.0
+        },
+        "router": {
+          "params": 262144.0,
+          "bytes": 1048576.0
+        },
+        "fijo": {
+          "params": 0.0,
+          "bytes": 0.0
+        },
+        "expertos": {
+          "params": 603979776.0,
+          "bytes": 339738624.0
+        },
+        "otros": {
+          "params": 4352.0,
+          "bytes": 17408.0
+        }
+      },
+      {
+        "atencion": {
+          "params": 18874368.0,
+          "bytes": 10887168.0
+        },
+        "router": {
+          "params": 262144.0,
+          "bytes": 1048576.0
+        },
+        "fijo": {
+          "params": 0.0,
+          "bytes": 0.0
+        },
+        "expertos": {
+          "params": 603979776.0,
+          "bytes": 391643136.0
+        },
+        "otros": {
+          "params": 4352.0,
+          "bytes": 17408.0
+        }
+      },
+      {
+        "atencion": {
+          "params": 18874368.0,
+          "bytes": 10887168.0
+        },
+        "router": {
+          "params": 262144.0,
+          "bytes": 1048576.0
+        },
+        "fijo": {
+          "params": 0.0,
+          "bytes": 0.0
+        },
+        "expertos": {
+          "params": 603979776.0,
+          "bytes": 391643136.0
+        },
+        "otros": {
+          "params": 4352.0,
+          "bytes": 17408.0
+        }
+      },
+      {
+        "atencion": {
+          "params": 18874368.0,
+          "bytes": 10887168.0
+        },
+        "router": {
+          "params": 262144.0,
+          "bytes": 1048576.0
+        },
+        "fijo": {
+          "params": 0.0,
+          "bytes": 0.0
+        },
+        "expertos": {
+          "params": 603979776.0,
+          "bytes": 391643136.0
+        },
+        "otros": {
+          "params": 4352.0,
+          "bytes": 17408.0
+        }
+      },
+      {
+        "atencion": {
+          "params": 18874368.0,
+          "bytes": 10887168.0
+        },
+        "router": {
+          "params": 262144.0,
+          "bytes": 1048576.0
+        },
+        "fijo": {
+          "params": 0.0,
+          "bytes": 0.0
+        },
+        "expertos": {
+          "params": 603979776.0,
+          "bytes": 391643136.0
+        },
+        "otros": {
+          "params": 4352.0,
+          "bytes": 17408.0
+        }
+      },
+      {
+        "atencion": {
+          "params": 18874368.0,
+          "bytes": 10887168.0
+        },
+        "router": {
+          "params": 262144.0,
+          "bytes": 1048576.0
+        },
+        "fijo": {
+          "params": 0.0,
+          "bytes": 0.0
+        },
+        "expertos": {
+          "params": 603979776.0,
+          "bytes": 391643136.0
+        },
+        "otros": {
+          "params": 4352.0,
+          "bytes": 17408.0
+        }
+      },
+      {
+        "atencion": {
+          "params": 18874368.0,
+          "bytes": 10887168.0
+        },
+        "router": {
+          "params": 262144.0,
+          "bytes": 1048576.0
+        },
+        "fijo": {
+          "params": 0.0,
+          "bytes": 0.0
+        },
+        "expertos": {
+          "params": 603979776.0,
+          "bytes": 391643136.0
+        },
+        "otros": {
+          "params": 4352.0,
+          "bytes": 17408.0
+        }
+      },
+      {
+        "atencion": {
+          "params": 18874368.0,
+          "bytes": 10887168.0
+        },
+        "router": {
+          "params": 262144.0,
+          "bytes": 1048576.0
+        },
+        "fijo": {
+          "params": 0.0,
+          "bytes": 0.0
+        },
+        "expertos": {
+          "params": 603979776.0,
+          "bytes": 391643136.0
+        },
+        "otros": {
+          "params": 4352.0,
+          "bytes": 17408.0
+        }
+      }
+    ],
+    "salida": {
+      "params": 311164928.0,
+      "bytes": 255252480.0
+    },
+    "embedding": {
+      "params": 311164928.0,
+      "bytes": 175030272.0
+    },
+    "otros": {
+      "params": 2048.0,
+      "bytes": 8192.0
+    }
+  }
+}
