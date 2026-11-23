@@ -27,3 +27,14 @@ Lista generada con `git log --all --grep='Signed-off-by: Mateo'`: 10 commits.
 | `abd189ad07dafa5f4ed4fac5034ddef21b597604` | agregar analizar-ruteo y buscar la raiz del repo en trazar |
 | `a6156d11178ecbd8b788ebf2e147a66870c67f1d` | agregar resultados y docs del analisis de ruteo de T0.6 |
 | `897c651b5f8c0a308d77f367b0e998abd0c4d292` | agregar reporte de T0.6 |
+
+## Commits sin Signed-off-by (T0.8e)
+
+Estos dos commits **no llevan ningún trailer `Signed-off-by`** (a diferencia de los de la tabla de arriba, que llevan el valor sin completar). Se olvidó `git commit -s`. Sobre cada uno vale la misma declaración de arriba: son míos y certifico el DCO 1.1. Ya están en `main` (PR #14); no se reescriben.
+
+| Hash | Asunto |
+|---|---|
+| `be898c2d55d72b9a1fb1e08815a3ff77aa8d65e2` | T0.8e: spec, muestreador de disco por CSV incremental y script de analisis |
+| `c6d168c96bdb41c87c943b214d64ddc6879d76f1` | T0.8e: linea base de Qwen3-30B-A3B desde HDD (SSD no corrido: C: con 3,3 GB libres) |
+
+Ambos llevan `Co-Authored-By` (herramienta de IA); la responsabilidad de certificarlos es mía.
