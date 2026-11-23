@@ -1,0 +1,541 @@
+{
+    "equipo":  "DESKTOP-3HOB43F",
+    "fecha":  "2026-11-23T14:18:42.7648145+00:00",
+    "modo":  "seco",
+    "hilos":  4,
+    "principal":  {
+                      "lote512":  {
+                                      "contexto":  512,
+                                      "hilos":  4,
+                                      "repeticiones":  1,
+                                      "lotes":  [
+                                                    {
+                                                        "lote":  1,
+                                                        "avg_tok_s":  5.518,
+                                                        "sd":  0,
+                                                        "t_lote_ms":  181.24,
+                                                        "muestras":  [
+                                                                         5.51751
+                                                                     ]
+                                                    },
+                                                    {
+                                                        "lote":  2,
+                                                        "avg_tok_s":  8.469,
+                                                        "sd":  0,
+                                                        "t_lote_ms":  236.14,
+                                                        "muestras":  [
+                                                                         8.4694
+                                                                     ]
+                                                    },
+                                                    {
+                                                        "lote":  3,
+                                                        "avg_tok_s":  21.073,
+                                                        "sd":  0,
+                                                        "t_lote_ms":  142.36,
+                                                        "muestras":  [
+                                                                         21.0727
+                                                                     ]
+                                                    },
+                                                    {
+                                                        "lote":  4,
+                                                        "avg_tok_s":  19.086,
+                                                        "sd":  0,
+                                                        "t_lote_ms":  209.58,
+                                                        "muestras":  [
+                                                                         19.086
+                                                                     ]
+                                                    },
+                                                    {
+                                                        "lote":  5,
+                                                        "avg_tok_s":  23.403,
+                                                        "sd":  0,
+                                                        "t_lote_ms":  213.65,
+                                                        "muestras":  [
+                                                                         23.403199999999998
+                                                                     ]
+                                                    },
+                                                    {
+                                                        "lote":  8,
+                                                        "avg_tok_s":  32.562,
+                                                        "sd":  0,
+                                                        "t_lote_ms":  245.68,
+                                                        "muestras":  [
+                                                                         32.5625
+                                                                     ]
+                                                    }
+                                                ],
+                                      "carga":  {
+                                                    "cpu_total_pct":  0,
+                                                    "top_proceso":  "WmiPrvSE",
+                                                    "top_pct":  1.2,
+                                                    "carga_externa":  false
+                                                }
+                                  },
+                      "m3":  {
+                                 "modelo":  "OLMoE-1B-7B-0924-Q4_K_M.gguf",
+                                 "ngl":  9,
+                                 "ip":  "127.0.0.1",
+                                 "hilos":  4,
+                                 "repeticiones":  {
+                                                      "locales":  [
+                                                                      0,
+                                                                      1,
+                                                                      2,
+                                                                      3,
+                                                                      4,
+                                                                      5,
+                                                                      6,
+                                                                      7
+                                                                  ],
+                                                      "remotas":  [
+                                                                      8,
+                                                                      9,
+                                                                      10,
+                                                                      11,
+                                                                      12,
+                                                                      13,
+                                                                      14,
+                                                                      15,
+                                                                      16
+                                                                  ],
+                                                      "texto":  "locales 0-7 (8); remotas 8-16 (9)",
+                                                      "verificable":  true
+                                                  },
+                                 "tg_mediana_tok_s":  11.78,
+                                 "tg_muestras":  [
+                                                     11.7803
+                                                 ],
+                                 "pp_mediana_tok_s":  15.977,
+                                 "pp_muestras":  [
+                                                     15.977
+                                                 ],
+                                 "reparto":  "locales 0-7 (8); remotas 8-16 (9)",
+                                 "reparto_verificado":  true,
+                                 "carga":  {
+                                               "cpu_total_pct":  28,
+                                               "top_proceso":  "powershell",
+                                               "top_pct":  23,
+                                               "carga_externa":  true
+                                           },
+                                 "segundos":  41
+                             },
+                      "m4":  {
+                                 "modelo":  "OLMoE-1B-7B-0924-Q4_K_M.gguf",
+                                 "ngl":  13,
+                                 "ip":  "127.0.0.1",
+                                 "hilos":  4,
+                                 "repeticiones":  {
+                                                      "locales":  [
+                                                                      0,
+                                                                      1,
+                                                                      2,
+                                                                      3
+                                                                  ],
+                                                      "remotas":  [
+                                                                      4,
+                                                                      5,
+                                                                      6,
+                                                                      7,
+                                                                      8,
+                                                                      9,
+                                                                      10,
+                                                                      11,
+                                                                      12,
+                                                                      13,
+                                                                      14,
+                                                                      15,
+                                                                      16
+                                                                  ],
+                                                      "texto":  "locales 0-3 (4); remotas 4-16 (13)",
+                                                      "verificable":  true
+                                                  },
+                                 "tg_mediana_tok_s":  13.659,
+                                 "tg_muestras":  [
+                                                     13.6589
+                                                 ],
+                                 "pp_mediana_tok_s":  25.286,
+                                 "pp_muestras":  [
+                                                     25.2858
+                                                 ],
+                                 "reparto":  "locales 0-3 (4); remotas 4-16 (13)",
+                                 "reparto_verificado":  true,
+                                 "carga":  {
+                                               "cpu_total_pct":  2,
+                                               "top_proceso":  "WmiPrvSE",
+                                               "top_pct":  1.2,
+                                               "carga_externa":  false
+                                           },
+                                 "segundos":  31
+                             },
+                      "m2":  {
+                                 "modelo":  "OLMoE-1B-7B-0924-Q4_K_M.gguf",
+                                 "ngl":  9,
+                                 "ip":  "127.0.0.1",
+                                 "hilos":  4,
+                                 "repeticiones":  {
+                                                      "locales":  [
+                                                                      0,
+                                                                      1,
+                                                                      2,
+                                                                      3,
+                                                                      4,
+                                                                      5,
+                                                                      6,
+                                                                      7
+                                                                  ],
+                                                      "remotas":  [
+                                                                      8,
+                                                                      9,
+                                                                      10,
+                                                                      11,
+                                                                      12,
+                                                                      13,
+                                                                      14,
+                                                                      15,
+                                                                      16
+                                                                  ],
+                                                      "texto":  "locales 0-7 (8); remotas 8-16 (9)",
+                                                      "verificable":  true
+                                                  },
+                                 "tg_mediana_tok_s":  21.4,
+                                 "tg_muestras":  [
+                                                     21.3999
+                                                 ],
+                                 "pp_mediana_tok_s":  53.317,
+                                 "pp_muestras":  [
+                                                     53.3168
+                                                 ],
+                                 "reparto":  "locales 0-7 (8); remotas 8-16 (9)",
+                                 "reparto_verificado":  true,
+                                 "carga":  {
+                                               "cpu_total_pct":  5,
+                                               "top_proceso":  "claude",
+                                               "top_pct":  2.8,
+                                               "carga_externa":  false
+                                           },
+                                 "segundos":  13
+                             },
+                      "m5":  {
+                                 "segundos":  5,
+                                 "principal_a_nodo_mbps":  [
+                                                               11924.5,
+                                                               11986.1,
+                                                               12292
+                                                           ],
+                                 "nodo_a_principal_mbps":  [
+                                                               12472.9,
+                                                               12180.3,
+                                                               12377.5
+                                                           ],
+                                 "mediana_normal":  11986.1,
+                                 "mediana_inverso":  12377.5
+                             },
+                      "ping-200":  {
+                                       "destino":  "127.0.0.1",
+                                       "enviados":  200,
+                                       "respuestas":  200,
+                                       "perdidos":  0,
+                                       "mediana_ms":  0,
+                                       "p95_ms":  0,
+                                       "max_ms":  0,
+                                       "sobre_50ms":  0
+                                   },
+                      "extra-qwen-hdd":  null
+                  },
+    "nodo":  {
+                 "inventario-nodo":  {
+                                         "equipo":  "DESKTOP-3HOB43F",
+                                         "cpu":  "Intel(R) Core(TM) i5-6500 CPU @ 3.20GHz",
+                                         "hilos_logicos":  4,
+                                         "ram_total_gb":  15.87,
+                                         "ram_libre_gb":  9.55,
+                                         "pagefile":  [
+                                                          {
+                                                              "ruta":  "D:/pagefile.sys",
+                                                              "asignado_mb":  17507,
+                                                              "pico_mb":  9830
+                                                          }
+                                                      ],
+                                         "modulos_ram":  [
+                                                             {
+                                                                 "ranura":  "DIMM_A2",
+                                                                 "gb":  4,
+                                                                 "mhz":  2187
+                                                             },
+                                                             {
+                                                                 "ranura":  "DIMM_B1",
+                                                                 "gb":  8,
+                                                                 "mhz":  2187
+                                                             },
+                                                             {
+                                                                 "ranura":  "DIMM_B2",
+                                                                 "gb":  4,
+                                                                 "mhz":  2187
+                                                             }
+                                                         ],
+                                         "canales_nota":  "modulos: DIMM_A2,DIMM_B1,DIMM_B2 (los canales reales no los da WMI; se infieren de las ranuras)",
+                                         "disco_de_trabajo":  {
+                                                                  "unidad":  "D:",
+                                                                  "model":  "WDC WD10EZEX-00W",
+                                                                  "media_type":  "HDD",
+                                                                  "bus_type":  "SATA",
+                                                                  "libre_gb":  679.6
+                                                              },
+                                         "plan_energia":  "GUID de plan de energÃ­a: 8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c  (Alto rendimiento)",
+                                         "enchufada":  "sin bateria (escritorio)",
+                                         "suspension_ac_s_original":  0,
+                                         "wifi_ahorro_ac_original":  0,
+                                         "cable_ip":  null,
+                                         "adaptadores":  [
+                                                             {
+                                                                 "nombre":  "Wi-Fi 3",
+                                                                 "estado":  "Up",
+                                                                 "velocidad":  "390 Mbps",
+                                                                 "tipo":  "Native 802.11"
+                                                             },
+                                                             {
+                                                                 "nombre":  "Ethernet",
+                                                                 "estado":  "Disconnected",
+                                                                 "velocidad":  "0 bps",
+                                                                 "tipo":  "802.3"
+                                                             }
+                                                         ]
+                                     },
+                 "m1":  {
+                            "modelo":  "OLMoE-1B-7B-0924-Q4_K_M.gguf",
+                            "hilos":  4,
+                            "repeticiones":  1,
+                            "tg_rep1_tok_s":  3.125,
+                            "tg_mediana_tok_s":  3.125,
+                            "tg_muestras":  [
+                                                3.12462
+                                            ],
+                            "pp_rep1_tok_s":  2.346,
+                            "pp_mediana_tok_s":  2.346,
+                            "disco_lecturas_s_max":  3364.1,
+                            "disco_bytes_leidos_gb":  6.698,
+                            "carga":  {
+                                          "cpu_total_pct":  0,
+                                          "top_proceso":  "WmiPrvSE",
+                                          "top_pct":  1.2,
+                                          "carga_externa":  false
+                                      },
+                            "segundos":  88
+                        },
+                 "m7-d0":  {
+                               "contexto":  0,
+                               "hilos":  4,
+                               "repeticiones":  1,
+                               "lotes":  [
+                                             {
+                                                 "lote":  1,
+                                                 "avg_tok_s":  18.551,
+                                                 "sd":  0,
+                                                 "t_lote_ms":  53.9,
+                                                 "muestras":  [
+                                                                  18.5513
+                                                              ]
+                                             },
+                                             {
+                                                 "lote":  2,
+                                                 "avg_tok_s":  29.751,
+                                                 "sd":  0,
+                                                 "t_lote_ms":  67.23,
+                                                 "muestras":  [
+                                                                  29.7506
+                                                              ]
+                                             },
+                                             {
+                                                 "lote":  3,
+                                                 "avg_tok_s":  13.256,
+                                                 "sd":  0,
+                                                 "t_lote_ms":  226.3,
+                                                 "muestras":  [
+                                                                  13.2565
+                                                              ]
+                                             },
+                                             {
+                                                 "lote":  4,
+                                                 "avg_tok_s":  28.918,
+                                                 "sd":  0,
+                                                 "t_lote_ms":  138.32,
+                                                 "muestras":  [
+                                                                  28.9184
+                                                              ]
+                                             },
+                                             {
+                                                 "lote":  5,
+                                                 "avg_tok_s":  16.493,
+                                                 "sd":  0,
+                                                 "t_lote_ms":  303.15,
+                                                 "muestras":  [
+                                                                  16.4933
+                                                              ]
+                                             },
+                                             {
+                                                 "lote":  8,
+                                                 "avg_tok_s":  18.026,
+                                                 "sd":  0,
+                                                 "t_lote_ms":  443.79,
+                                                 "muestras":  [
+                                                                  18.0264
+                                                              ]
+                                             }
+                                         ],
+                               "carga":  {
+                                             "cpu_total_pct":  0,
+                                             "top_proceso":  "conhost",
+                                             "top_pct":  1.2,
+                                             "carga_externa":  false
+                                         }
+                           },
+                 "m7-d512":  {
+                                 "contexto":  512,
+                                 "hilos":  4,
+                                 "repeticiones":  1,
+                                 "lotes":  [
+                                               {
+                                                   "lote":  1,
+                                                   "avg_tok_s":  20.34,
+                                                   "sd":  0,
+                                                   "t_lote_ms":  49.16,
+                                                   "muestras":  [
+                                                                    20.3398
+                                                                ]
+                                               },
+                                               {
+                                                   "lote":  2,
+                                                   "avg_tok_s":  28.832,
+                                                   "sd":  0,
+                                                   "t_lote_ms":  69.37,
+                                                   "muestras":  [
+                                                                    28.832
+                                                                ]
+                                               },
+                                               {
+                                                   "lote":  3,
+                                                   "avg_tok_s":  33.215,
+                                                   "sd":  0,
+                                                   "t_lote_ms":  90.32,
+                                                   "muestras":  [
+                                                                    33.2153
+                                                                ]
+                                               },
+                                               {
+                                                   "lote":  4,
+                                                   "avg_tok_s":  39.574,
+                                                   "sd":  0,
+                                                   "t_lote_ms":  101.08,
+                                                   "muestras":  [
+                                                                    39.5743
+                                                                ]
+                                               },
+                                               {
+                                                   "lote":  5,
+                                                   "avg_tok_s":  42.058,
+                                                   "sd":  0,
+                                                   "t_lote_ms":  118.88,
+                                                   "muestras":  [
+                                                                    42.0581
+                                                                ]
+                                               },
+                                               {
+                                                   "lote":  8,
+                                                   "avg_tok_s":  45.219,
+                                                   "sd":  0,
+                                                   "t_lote_ms":  176.92,
+                                                   "muestras":  [
+                                                                    45.2186
+                                                                ]
+                                               }
+                                           ],
+                                 "carga":  {
+                                               "cpu_total_pct":  4,
+                                               "top_proceso":  "WmiPrvSE",
+                                               "top_pct":  1.2,
+                                               "carga_externa":  false
+                                           }
+                             }
+             },
+    "resumen":  [
+                    {
+                        "id":  "muestreador",
+                        "ok":  false,
+                        "valor":  "lector 133 MB/s; muestreador disco D:: mediana 52 MB/s, 72.4 lect/s, 730.0302734375 KB/lectura; avail_mb 9794"
+                    },
+                    {
+                        "id":  "M7-p512",
+                        "ok":  true,
+                        "valor":  "1:181ms 2:236ms 3:142ms 4:210ms 5:214ms 8:246ms"
+                    },
+                    {
+                        "id":  "esperarpc",
+                        "ok":  true,
+                        "valor":  "respondio tras 1 min"
+                    },
+                    {
+                        "id":  "M6a",
+                        "ok":  true,
+                        "valor":  "mediana 0 ms, p95 0 ms, max 0 ms, perdidos 0"
+                    },
+                    {
+                        "id":  "m3",
+                        "ok":  true,
+                        "valor":  "tg 11.78 tok/s, pp 16 tok/s; locales 0-7 (8); remotas 8-16 (9)"
+                    },
+                    {
+                        "id":  "m4",
+                        "ok":  true,
+                        "valor":  "tg 13.66 tok/s, pp 25.3 tok/s; locales 0-3 (4); remotas 4-16 (13)"
+                    },
+                    {
+                        "id":  "M4v",
+                        "ok":  true,
+                        "valor":  "locales 0-3 (4); remotas 4-16 (13)"
+                    },
+                    {
+                        "id":  "m2",
+                        "ok":  true,
+                        "valor":  "tg 21.4 tok/s, pp 53.3 tok/s; locales 0-7 (8); remotas 8-16 (9)"
+                    },
+                    {
+                        "id":  "M5",
+                        "ok":  true,
+                        "valor":  "principal-\u003enodo mediana 11986.1 Mbps; nodo-\u003eprincipal 12377.5 Mbps"
+                    },
+                    {
+                        "id":  "M9",
+                        "ok":  true,
+                        "valor":  "sin cable"
+                    },
+                    {
+                        "id":  "hashes",
+                        "ok":  true,
+                        "valor":  "19 verificados, 0 con error"
+                    }
+                ],
+    "extra_qwen_hdd_corrida1":  {
+                                    "origen":  "corrida 1 de seco (CSV crudo recalculado: el script de esa corrida leia mal la coma decimal)",
+                                    "modelo":  "Qwen3-30B-A3B-Q4_K_M.gguf",
+                                    "disco":  "D: (HDD WDC WD10EZEX)",
+                                    "comando":  "llama-bench -p 0 -n 16 -r 1 -t 4 -v",
+                                    "condiciones":  "rpc-server de OLMoE y ping/iperf del nodo activos; RAM disponible durante la generacion: min 10, mediana 427, max 10501 MB",
+                                    "carga":  {
+                                                  "muestras":  132,
+                                                  "lecturas_s_mediana":  152.3,
+                                                  "lecturas_s_max":  375.3,
+                                                  "lecturas_s_min":  20.8,
+                                                  "kb_por_lectura_mediana":  425.7,
+                                                  "mb_leidos_s_mediana":  58.8
+                                              },
+                                    "generacion":  {
+                                                       "muestras":  270,
+                                                       "lecturas_s_mediana":  332.6,
+                                                       "lecturas_s_max":  2109.5,
+                                                       "lecturas_s_min":  15.1,
+                                                       "kb_por_lectura_mediana":  38.8,
+                                                       "mb_leidos_s_mediana":  13.4
+                                                   },
+                                    "tg_tok_s":  0.044178
+                                }
+}
