@@ -1,0 +1,168 @@
+{
+  "tarea": "T0.8c",
+  "host": "DESKTOP-3HOB43F",
+  "fecha": "2026-11-22",
+  "modelo": {
+    "archivo": "Qwen3-30B-A3B-Q4_K_M.gguf",
+    "size_bytes": 18556685824,
+    "sha256_esperado": "0d003f6662faee786ed5da3e31b29c978de5ae5d275c8794c606a7f3c01aa8f5",
+    "sha256_obtenido": "0d003f6662faee786ed5da3e31b29c978de5ae5d275c8794c606a7f3c01aa8f5",
+    "hash_ok": true,
+    "arch": "qwen3moe",
+    "capas": 48,
+    "expertos": 128,
+    "expertos_usados": 8,
+    "metadatos_leidos_de": "header GGUF (gguf-py); el log de llama-completion no los imprime"
+  },
+  "inventario": {
+    "cpu": "Intel Core i5-6500 @ 3.20GHz, 4 hilos (-t 4)",
+    "ram": {
+      "total_visible_mb": 16254,
+      "modulos": [
+        {
+          "gb": 4,
+          "mhz": 2187,
+          "slot": "DIMM_A2"
+        },
+        {
+          "gb": 8,
+          "mhz": 2187,
+          "slot": "DIMM_B1"
+        },
+        {
+          "gb": 4,
+          "mhz": 2187,
+          "slot": "DIMM_B2"
+        }
+      ],
+      "nota": "3 modulos: canal A 4 GB, canal B 12 GB; modo dual/flex sin verificar"
+    },
+    "disco_D": {
+      "modelo": "WDC WD10EZEX-00W",
+      "media_type": "HDD",
+      "bus": "SATA",
+      "size_gb": 1000
+    },
+    "disco_C": {
+      "modelo": "KINGSTON SUV400S",
+      "media_type": "SSD",
+      "bus": "SATA"
+    },
+    "ram_libre_antes_mb": 11102,
+    "llama_cpp": {
+      "build_commit": "d812350",
+      "build_number": 1,
+      "ruta": "D:/dev/llama-rpc/bin/",
+      "nota": "viene de llama-bench; src no es repo git"
+    }
+  },
+  "carga_pc": {
+    "cpu_pct_dos_muestras_3s": [
+      4,
+      5
+    ],
+    "top_procesos": [
+      "powershell=2,6%",
+      "claude=0,5%",
+      "conhost=0,3%",
+      "claude=0,1%",
+      "Battle.net=0,1%"
+    ],
+    "otros_sobre_15pct": false
+  },
+  "control_olmoe": {
+    "pp": {
+      "rep": [
+        42.15,
+        31.2863,
+        64.7875,
+        61.3242,
+        63.0875
+      ],
+      "mediana": 61.3242,
+      "min": 31.2863,
+      "max": 64.7875,
+      "max_min": 2.07
+    },
+    "tg": {
+      "rep": [
+        18.5893,
+        15.0848,
+        22.4253,
+        20.5915,
+        22.8769
+      ],
+      "mediana": 20.5915,
+      "min": 15.0848,
+      "max": 22.8769,
+      "max_min": 1.52
+    },
+    "marca": "ruido grande (max/min 1.52); mediana 20.6 < 22-24 predicho"
+  },
+  "qwen_frio": {
+    "pp": 0.538056,
+    "tg": 0.391105,
+    "nota": "descartada; venia tras hash y llama-completion, no es frio real"
+  },
+  "qwen": {
+    "params": "-p 64 -n 32 -r 5 -t 4 (mmap)",
+    "pp": {
+      "rep": [
+        0.529202,
+        0.820921,
+        0.715758,
+        0.752832,
+        0.367493
+      ],
+      "mediana": 0.715758,
+      "min": 0.367493,
+      "max": 0.820921,
+      "max_min": 2.23
+    },
+    "tg": {
+      "rep": [
+        0.421698,
+        0.33121,
+        0.353872,
+        0.379961,
+        0.371865
+      ],
+      "mediana": 0.371865,
+      "min": 0.33121,
+      "max": 0.421698,
+      "max_min": 1.27
+    },
+    "ruido": "tg max/min 1.27 (<1.5); pp max/min 2.23",
+    "disco": "PERDIDO: muestreador con columnas cruzadas y disco=0 en esa corrida"
+  },
+  "qwen_tg_solo": {
+    "params": "-p 0 -n 32 -r 3 -t 4",
+    "tg": {
+      "rep": [
+        0.0536282,
+        0.186262,
+        0.658166
+      ],
+      "mediana": 0.186262,
+      "min": 0.0536282,
+      "max": 0.658166,
+      "max_min": 12.27
+    },
+    "disco": {
+      "muestras": 1312,
+      "GB_leidos": 28.16,
+      "pico_MBs": 160.6,
+      "media_MBs": 21.5,
+      "avail_mb_min": 6.0,
+      "avail_mb_max": 11130.0,
+      "GB_por_token": 0.293
+    },
+    "marca": "ruido grande (max/min 12.3): la linea de base orienta, no decide; GB incluye lectura de carga, es cota superior"
+  },
+  "bytes_activos_por_token": {
+    "total": 18550716416,
+    "expertos": 17553162240,
+    "no_expertos": 997554176,
+    "activos": 2094626816
+  }
+}
