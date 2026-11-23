@@ -13,6 +13,7 @@ MoE entre máquinas comunes y los coordina como una sola. Licencia MPL-2.0.
 - Nunca correr `find` ni búsquedas recursivas sobre un disco entero; buscar dentro del repo, o con `Get-ChildItem -Depth` acotado y con límite de tiempo.
 - Todo muestreador se prueba 10 s antes de una corrida larga y escribe cada muestra al archivo en el momento (nunca acumular en memoria).
 - Corridas de más de ~10 min: lanzarlas con `Start-Process` como proceso independiente y seguirlas con chequeos cortos (`/loop`), no como tareas en segundo plano de la sesión.
+- Reprocesar el crudo antes de volver a medir. Toda medición guarda su crudo completo (CSV o JSON tal como lo da la herramienta, sin resumir ni pisar; los resúmenes van en archivos aparte). Si se arregla un parser o un cálculo, primero se reprocesan los crudos existentes y se compara contra lo reportado; solo se vuelve a medir si el crudo no alcanza (falta una columna, la medición en sí estuvo mal). En el reporte se dice cuál de los dos caminos se tomó. Origen: T0.8f, el arreglo de la coma decimal se validó sobre el CSV de una corrida de 25 min en vez de repetirla.
 
 ## Idioma
 - Todo en español: identificadores, comentarios, mensajes de error, commits, PR y docs/. Identificadores solo ASCII (anio, tamano). Excepciones: términos de dependencias o estándares (GGUF, tensor, token, backend, hash), el aviso MPL de cada archivo, el texto de LICENSE y el marcador `// SAFETY:` (clippy lo exige con ese texto exacto).
