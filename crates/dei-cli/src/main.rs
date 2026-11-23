@@ -131,7 +131,12 @@ enum AccionSimular {
     },
     /// Lee la cabecera de un GGUF de OLMoE y escribe sim/modelos/olmoe-gguf.json (bytes por
     /// capa y categoria).
-    Gguf { ruta: PathBuf },
+    Gguf {
+        ruta: PathBuf,
+        /// Archivo de salida (por defecto, sim/modelos/olmoe-gguf.json).
+        #[arg(long)]
+        destino: Option<PathBuf>,
+    },
     /// P(remoto) y fragilidad desde las trazas de `dei trazar`: escribe sim/ruteo-OLMoE.json.
     Ruteo {
         /// Carpeta de los .jsonl (por defecto, trazas/<equipo>).
@@ -141,6 +146,16 @@ enum AccionSimular {
     /// Simulador grande (T0.8b): escribe simulacion-grande.json y .md.
     Grande {
         /// Archivo de escenarios (por defecto, sim/escenarios/grande.toml).
+        #[arg(long)]
+        escenario: Option<PathBuf>,
+        #[arg(long)]
+        docs: Option<PathBuf>,
+        #[arg(long, default_value_t = simulador::SEMILLA_POR_DEFECTO)]
+        semilla: u64,
+    },
+    /// Modelos muy esparsos (T0.8d): escribe simulacion-esparsos.json y .md.
+    Esparsos {
+        /// Archivo de escenarios (por defecto, sim/escenarios/esparsos.toml).
         #[arg(long)]
         escenario: Option<PathBuf>,
         #[arg(long)]
@@ -285,9 +300,9 @@ fn ejecutar(comando: Comando, verbose: bool) -> Result<(), String> {
             simulador::calibrar_comando(&motor, modelo)?;
         }
         Comando::Simular {
-            accion: Some(AccionSimular::Gguf { ruta }),
+            accion: Some(AccionSimular::Gguf { ruta, destino }),
             ..
-        } => simulador::grande_cmd::gguf_comando(&ruta)?,
+        } => simulador::grande_cmd::gguf_comando(&ruta, destino)?,
         Comando::Simular {
             accion: Some(AccionSimular::Ruteo { trazas }),
             ..
@@ -301,6 +316,15 @@ fn ejecutar(comando: Comando, verbose: bool) -> Result<(), String> {
                 }),
             ..
         } => simulador::grande_cmd::grande_comando(escenario, docs, semilla)?,
+        Comando::Simular {
+            accion:
+                Some(AccionSimular::Esparsos {
+                    escenario,
+                    docs,
+                    semilla,
+                }),
+            ..
+        } => simulador::esparsos::esparsos_comando(escenario, docs, semilla)?,
         Comando::Simular {
             accion: None,
             escenario,

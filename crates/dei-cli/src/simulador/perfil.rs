@@ -32,9 +32,14 @@ pub struct PerfilToml {
     pub fuente: String,
     pub url: String,
     pub sha256: String,
-    /// "gqa" o "mla" (decision de modelado, no un dato del config.json).
+    /// "gqa", "mla" o "hibrida" (decision de modelado, no un dato del config.json).
     pub atencion: String,
     pub nota: Option<String>,
+    /// Bits por peso de los expertos y del resto (T0.8d). Sin ellos se usa el del GGUF de OLMoE
+    /// en todo. Siempre un SUPUESTO o un dato de un GGUF citado en `bits_origen`.
+    pub bits_expertos: Option<f64>,
+    pub bits_resto: Option<f64>,
+    pub bits_origen: Option<String>,
 }
 
 /// Un campo leido del `config.json`.
@@ -69,7 +74,29 @@ pub struct Perfil {
     pub densas: u32,
     pub tied: bool,
     pub mla: Option<Mla>,
+    /// Atencion hibrida (Qwen3-Next): una de cada `intervalo` capas es completa y el resto lineal.
+    pub hibrida: Option<Hibrida>,
+    /// Bits por peso propios del perfil (expertos, resto, origen); `None` = el del GGUF de OLMoE.
+    pub bits: Option<BitsPerfil>,
     pub campos: BTreeMap<String, Campo>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct BitsPerfil {
+    pub expertos: f64,
+    pub resto: f64,
+    pub origen: String,
+}
+
+/// Capas de atencion lineal (Gated DeltaNet) de un modelo hibrido.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize)]
+pub struct Hibrida {
+    pub intervalo: u32,
+    pub key_heads: u32,
+    pub value_heads: u32,
+    pub key_dim: u32,
+    pub value_dim: u32,
+    pub conv: u32,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Serialize)]
@@ -142,12 +169,23 @@ pub fn desde_json(t: &PerfilToml, json: &serde_json::Value) -> Result<Perfil, St
     let nope = tomar("qk_nope", "qk_nope_head_dim");
     let rope = tomar("qk_rope", "qk_rope_head_dim");
     let v_dim = tomar("v_head", "v_head_dim");
+    let e3 = tomar("expertos_local", "num_local_experts");
+    let shared_inter = tomar("compartido_inter", "shared_expert_intermediate_size");
+    let intervalo = tomar("intervalo_completa", "full_attention_interval");
+    let l_kh = tomar("lineal_key_heads", "linear_num_key_heads");
+    let l_vh = tomar("lineal_value_heads", "linear_num_value_heads");
+    let l_kd = tomar("lineal_key_dim", "linear_key_head_dim");
+    let l_vd = tomar("lineal_value_dim", "linear_value_head_dim");
+    let l_conv = tomar("lineal_conv", "linear_conv_kernel_dim");
     let falta = |v: Option<f64>, que: &str| {
         v.ok_or_else(|| format!("{}: falta `{que}` en el config.json", t.nombre))
     };
     let hidden = falta(hidden, "hidden_size")?;
     let heads = falta(heads, "num_attention_heads")?;
-    let expertos = falta(e1.or(e2), "num_experts / n_routed_experts")?;
+    let expertos = falta(
+        e1.or(e2).or(e3),
+        "num_experts / n_routed_experts / num_local_experts",
+    )?;
     // Derivados y supuestos, marcados.
     let mut marca = |nombre: &str, clave: &str, valor: f64, origen: &str, motivo: &str| {
         campos.insert(
@@ -181,9 +219,29 @@ pub fn desde_json(t: &PerfilToml, json: &serde_json::Value) -> Result<Perfil, St
             "no esta en el config.json: se supone igual a num_attention_heads",
         ),
     };
-    let compartidos = match compartidos {
-        Some(c) => c,
+    // Los expertos usan moe_intermediate_size; gpt-oss solo trae intermediate_size.
+    let moe_inter = match moe_inter {
+        Some(m) => m,
         None => marca(
+            "moe_inter",
+            "intermediate_size",
+            falta(dense_inter, "moe_intermediate_size o intermediate_size")?,
+            "derivado",
+            "moe_intermediate_size no esta: los expertos usan intermediate_size",
+        ),
+    };
+    let compartidos = match (compartidos, shared_inter) {
+        (Some(c), _) => c,
+        // Qwen3-Next: un experto compartido de shared_expert_intermediate_size (su puerta es
+        // un vector de hidden: despreciable).
+        (None, Some(s)) => marca(
+            "compartidos",
+            "shared_expert_intermediate_size",
+            s / moe_inter,
+            "derivado",
+            "shared_expert_intermediate_size / moe_intermediate_size (n_shared_experts no esta)",
+        ),
+        (None, None) => marca(
             "compartidos",
             "n_shared_experts",
             0.0,
@@ -223,13 +281,41 @@ pub fn desde_json(t: &PerfilToml, json: &serde_json::Value) -> Result<Perfil, St
             rope: falta(rope, "qk_rope_head_dim")? as u32,
             v_dim: falta(v_dim, "v_head_dim")? as u32,
         })
-    } else if t.atencion == "gqa" {
+    } else if t.atencion == "gqa" || t.atencion == "hibrida" {
         None
     } else {
         return Err(format!(
-            "{}: atencion `{}` desconocida (gqa o mla)",
+            "{}: atencion `{}` desconocida (gqa, mla o hibrida)",
             t.nombre, t.atencion
         ));
+    };
+    let hibrida = if t.atencion == "hibrida" {
+        let kh = falta(l_kh, "linear_num_key_heads")?;
+        let vh = falta(l_vh, "linear_num_value_heads")?;
+        Some(Hibrida {
+            intervalo: falta(intervalo, "full_attention_interval")? as u32,
+            key_heads: kh as u32,
+            value_heads: vh as u32,
+            key_dim: (kh * falta(l_kd, "linear_key_head_dim")?) as u32,
+            value_dim: (vh * falta(l_vd, "linear_value_head_dim")?) as u32,
+            conv: falta(l_conv, "linear_conv_kernel_dim")? as u32,
+        })
+    } else {
+        None
+    };
+    let bits = match (t.bits_expertos, t.bits_resto, &t.bits_origen) {
+        (Some(e), Some(r), Some(o)) => Some(BitsPerfil {
+            expertos: e,
+            resto: r,
+            origen: o.clone(),
+        }),
+        (None, None, None) => None,
+        _ => {
+            return Err(format!(
+                "{}: bits_expertos, bits_resto y bits_origen van juntos",
+                t.nombre
+            ));
+        }
     };
     let entero =
         |v: Option<f64>, que: &str| -> Result<u32, String> { falta(v, que).map(|x| x as u32) };
@@ -248,26 +334,45 @@ pub fn desde_json(t: &PerfilToml, json: &serde_json::Value) -> Result<Perfil, St
         head_dim: head_dim as u32,
         expertos: expertos as u32,
         usados: entero(usados, "num_experts_per_tok")?,
-        moe_inter: entero(moe_inter, "moe_intermediate_size")
-            .or_else(|_| entero(dense_inter, "intermediate_size"))?,
+        moe_inter: moe_inter as u32,
         dense_inter: dense_inter.unwrap_or(0.0) as u32,
         compartidos: compartidos as u32,
         densas: densas as u32,
         tied,
         mla,
+        hibrida,
+        bits,
         campos,
     })
 }
 
 impl Perfil {
-    fn params_atencion(&self) -> f64 {
+    /// Una capa es de atencion completa salvo en los hibridos, donde lo es una de cada `intervalo`
+    /// (regla de Qwen3-Next: `(i + 1) % intervalo == 0`).
+    fn es_completa(&self, i: u32) -> bool {
+        self.hibrida
+            .is_none_or(|h| (i + 1).is_multiple_of(h.intervalo))
+    }
+
+    fn params_atencion(&self, i: u32) -> f64 {
         let d = f64::from(self.hidden);
         let h = f64::from(self.heads);
+        if let (Some(hb), false) = (self.hibrida, self.es_completa(i)) {
+            // Gated DeltaNet: in_proj_qkvz (2 key_dim + 2 value_dim), in_proj_ba (2 por cabeza de
+            // valor), conv1d sobre q, k y v, out_proj. Normas, A_log y dt_bias no cuentan.
+            let (kd, vd) = (f64::from(hb.key_dim), f64::from(hb.value_dim));
+            return d * (2.0 * kd + 2.0 * vd)
+                + d * 2.0 * f64::from(hb.value_heads)
+                + (2.0 * kd + vd) * f64::from(hb.conv)
+                + vd * d;
+        }
         match self.mla {
             None => {
                 let hd = f64::from(self.head_dim);
                 let hkv = f64::from(self.kv_heads);
-                d * h * hd + 2.0 * d * hkv * hd + h * hd * d
+                // Qwen3-Next: la capa completa tiene q con puerta (q_proj rinde el doble).
+                let q = if self.hibrida.is_some() { 2.0 } else { 1.0 };
+                q * d * h * hd + 2.0 * d * hkv * hd + h * hd * d
             }
             Some(m) => {
                 let (ql, kl) = (f64::from(m.q_lora), f64::from(m.kv_lora));
@@ -277,18 +382,32 @@ impl Perfil {
         }
     }
 
-    /// Costos por capa con `bits` bits por peso (el mismo en todos los tensores: SUPUESTO).
+    /// Costos por capa. Los bits son los del perfil si los trae (expertos y resto por separado);
+    /// si no, `bits` en todos los tensores (el del GGUF de OLMoE: SUPUESTO).
     pub fn costos(&self, bits: f64) -> Costos {
+        let (be, br) = self
+            .bits
+            .as_ref()
+            .map_or((bits, bits), |b| (b.expertos, b.resto));
+        self.costos_con_bits(be, br)
+    }
+
+    /// Costos con `bits_expertos` para los E expertos enrutados y `bits_resto` para lo demas.
+    pub fn costos_con_bits(&self, bits_expertos: f64, bits_resto: f64) -> Costos {
         let d = f64::from(self.hidden);
         let parte = |p: f64| Parte {
             params: p,
-            bytes: p * bits / 8.0,
+            bytes: p * bits_resto / 8.0,
+        };
+        let parte_exp = |p: f64| Parte {
+            params: p,
+            bytes: p * bits_expertos / 8.0,
         };
         let experto = 3.0 * d * f64::from(self.moe_inter);
         let capas = (0..self.capas)
             .map(|i| {
                 let mut c = CapaCosto {
-                    atencion: parte(self.params_atencion()),
+                    atencion: parte(self.params_atencion(i)),
                     otros: parte(2.0 * d),
                     ..CapaCosto::default()
                 };
@@ -296,7 +415,8 @@ impl Perfil {
                     c.fijo = parte(3.0 * d * f64::from(self.dense_inter));
                 } else {
                     c.router = parte(d * f64::from(self.expertos));
-                    c.expertos = parte(f64::from(self.expertos) * experto);
+                    c.expertos = parte_exp(f64::from(self.expertos) * experto);
+                    // El compartido no es de los E enrutados: va con los bits del resto.
                     c.fijo = parte(f64::from(self.compartidos) * experto);
                 }
                 c
@@ -318,7 +438,13 @@ impl Perfil {
     /// llama.cpp con MLA puede ser mayor).
     pub fn kv_bytes_token_capa(&self) -> f64 {
         match self.mla {
-            None => 2.0 * f64::from(self.kv_heads) * f64::from(self.head_dim) * 2.0,
+            // Hibrido: solo las capas completas guardan KV (el estado lineal es fijo y chico: no
+            // cuenta). gpt-oss: las capas de ventana (128) guardan menos; se cuenta todo (cota alta).
+            None => {
+                let completas = (0..self.capas).filter(|&i| self.es_completa(i)).count() as f64;
+                2.0 * f64::from(self.kv_heads) * f64::from(self.head_dim) * 2.0 * completas
+                    / f64::from(self.capas.max(1))
+            }
             Some(m) => f64::from(m.kv_lora + m.rope) * 2.0,
         }
     }
@@ -337,6 +463,9 @@ mod tests {
             sha256: "s".into(),
             atencion: atencion.into(),
             nota: None,
+            bits_expertos: None,
+            bits_resto: None,
+            bits_origen: None,
         }
     }
 

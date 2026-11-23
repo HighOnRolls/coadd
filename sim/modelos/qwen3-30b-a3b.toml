@@ -6,3 +6,11 @@ url = "https://huggingface.co/Qwen/Qwen3-30B-A3B/resolve/main/config.json"
 sha256 = "2850ddb3bf7aecad20b611e2d44f3077fc8193f4827c93beddd4c02ad63c2297"
 atencion = "gqa"
 nota = "Todas las capas son MoE (mlp_only_layers vacio); sin experto compartido en el config.json."
+# T0.8d: bits por clase medidos en el GGUF Qwen3-30B-A3B-Q4_K_M.gguf (sha256 0d003f66...01aa8f5, el
+# de T0.8c; cabecera leida con `dei simular gguf --destino`, ver qwen3-30b-a3b-gguf.json):
+# expertos 17.553.162.240 bytes / 28.991.029.248 parametros = 4,84375 bits; atencion + router +
+# salida (lo que se lee por token fuera de los expertos) 5,345489 bits. Antes (T0.8b) se usaban
+# 4,8696 bits (el del GGUF de OLMoE) en todo: daba 1,85 GB activos contra 2,09 GB de T0.8c.
+bits_expertos = 4.84375
+bits_resto = 5.345488701769345
+bits_origen = "medido: Qwen3-30B-A3B-Q4_K_M.gguf sha256 0d003f6662faee786ed5da3e31b29c978de5ae5d275c8794c606a7f3c01aa8f5"

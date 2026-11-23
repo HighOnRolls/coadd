@@ -7,6 +7,7 @@
 
 pub mod calibracion;
 pub mod escenario;
+pub mod esparsos;
 pub mod gguf;
 pub mod grande;
 pub mod grande_cmd;
@@ -111,8 +112,12 @@ fn listar_escenarios(carpeta: &Path) -> Result<Vec<PathBuf>, String> {
         .map_err(|e| format!("{}: {e}", carpeta.display()))?
         .filter_map(|e| e.ok().map(|e| e.path()))
         .filter(|p| p.extension().is_some_and(|x| x == "toml"))
-        // grande.toml es de otro modo (T0.8b) y lo corre `dei simular grande`.
-        .filter(|p| p.file_stem().is_some_and(|x| x != "grande"))
+        // grande.toml (T0.8b) y esparsos.toml (T0.8d) son de otros modos: los corren
+        // `dei simular grande` y `dei simular esparsos`.
+        .filter(|p| {
+            p.file_stem()
+                .is_some_and(|x| x != "grande" && x != "esparsos")
+        })
         .collect();
     v.sort();
     if v.is_empty() {
@@ -617,7 +622,7 @@ cortes = ["principal", "melina"]
         let cal = calibracion::leer_calibracion(&calibracion::ruta_por_defecto(&raiz)).unwrap();
         let mut esc = Vec::new();
         for a in listar_escenarios(&raiz.join("sim").join("escenarios")).unwrap() {
-            assert!(!a.ends_with("grande.toml"));
+            assert!(!a.ends_with("grande.toml") && !a.ends_with("esparsos.toml"));
             esc.extend(escenario::leer_archivo(&a).unwrap());
         }
         let i = generar(

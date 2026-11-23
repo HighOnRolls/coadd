@@ -1,0 +1,14 @@
+# Perfil de modelo (T0.8d). Cada campo sale del config.json guardado en fuentes/ (ver el sha256);
+# nada viene de memoria. Un campo que falta queda null con el motivo en el informe.
+nombre = "gpt-oss-120b"
+fuente = "fuentes/gpt-oss-120b.config.json"
+url = "https://huggingface.co/openai/gpt-oss-120b/resolve/main/config.json"
+sha256 = "933aeb666a3fd851133ddd7686414f369bc564c4185fb5704416550879f10566"
+atencion = "gqa"
+# SUPUESTO (no medido): expertos en MXFP4 (4,25 bits/peso: 4 bits + escala de 8 bits por bloque de
+# 32; es el formato nativo del checkpoint, quantization_config.quant_method = "mxfp4") y el resto
+# (atencion, router, salida) en Q8_0 (8,5 bits/peso). No hay un GGUF medido que lo respalde.
+bits_expertos = 4.25
+bits_resto = 8.5
+bits_origen = "supuesto"
+nota = "Sin moe_intermediate_size: cada experto usa intermediate_size (2880). No se modelan los sesgos, los sinks de atencion ni la ventana deslizante (128) de las capas pares (el KV se cuenta completo: cota alta)."
