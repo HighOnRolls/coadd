@@ -22,7 +22,9 @@ param(
     [switch]$SinExtra,
     [string]$Raiz = '',
     [string]$UsuarioLector = '',
-    [int]$TopeEsperaMin = 240
+    [int]$TopeEsperaMin = 240,
+    # Segundos del ping caliente; 0 = el de siempre (600 real, 30 en -Seco). En seco sirve para que el ping cubra tambien M2.
+    [int]$SegPingForzado = 0
 )
 $ErrorActionPreference = 'Stop'
 try { [Console]::OutputEncoding = [Text.Encoding]::UTF8 } catch {}
@@ -62,7 +64,7 @@ $Estado = "$Raiz/estado.json"
 $Rep = if ($Seco) { 1 } else { 5 }
 $PP = if ($Seco) { 16 } else { 512 }; $TG = if ($Seco) { 8 } else { 128 }
 $PP1 = if ($Seco) { 16 } else { 64 }; $TG1 = if ($Seco) { 8 } else { 32 }
-$SegPing = if ($Seco) { 30 } else { 600 }
+$SegPing = if ($SegPingForzado -gt 0) { $SegPingForzado } elseif ($Seco) { 30 } else { 600 }
 $SegIperf = if ($Seco) { 5 } else { 30 }
 $Lotes = '1,2,3,4,5,8'
 
@@ -533,24 +535,32 @@ function Rol-Nodo {
             @{ n = 'DEI-rpc-in'; d = 'DEI rpc-server'; p = 'TCP'; lp = "$Puerto" },
             @{ n = 'DEI-iperf-in'; d = 'DEI iperf3'; p = 'TCP'; lp = '5201' },
             @{ n = 'DEI-ping-in'; d = 'DEI ping'; p = 'ICMPv4'; lp = $null })
-        foreach ($r in $reglas) {
-            $a = @{ Name = $r.n; DisplayName = $r.d; Direction = 'Inbound'; Action = 'Allow'; Protocol = $r.p; Profile = 'Private'; RemoteAddress = $IpPrincipal }
-            if ($r.lp) { $a.LocalPort = $r.lp } else { $a.IcmpType = 8 }
-            $txt = "New-NetFirewallRule -Name $($r.n) -Direction Inbound -Action Allow -Protocol $($r.p) $(if ($r.lp) { "-LocalPort $($r.lp)" } else { '-IcmpType 8' }) -Profile Private -RemoteAddress $IpPrincipal"
-            Admin-Accion $txt { Get-NetFirewallRule -Name $r.n -ErrorAction SilentlyContinue | Remove-NetFirewallRule; New-NetFirewallRule @a | Out-Null }
-        }
-        # Cable directo (APIPA): la principal publica su IP 169.254 en principal-cable.json (la escribe mientras espera el puerto RPC).
+        # Con cable en el nodo, la principal publica su IP de cable en principal-cable.json (la escribe mientras espera el puerto RPC).
         $invRed = Get-Content "$DirRes/inventario-nodo.json" -Raw -ErrorAction SilentlyContinue | ConvertFrom-Json
-        if ($invRed -and $invRed.cable_apipa) {
-            "   cable directo (APIPA) en el nodo: espero la IP 169.254 de la principal (hasta 5 min)..."
-            $tc = Get-Date; $pc = $null
+        $pc = $null
+        if ($invRed -and $invRed.cable_ip) {
+            Write-Host "   cable en el nodo ($($invRed.cable_ip)): espero la IP de cable de la principal (hasta 5 min)..."
+            $tc = Get-Date
             while (((Get-Date) - $tc).TotalMinutes -lt 5) {
                 $pc = Get-Content (Win "$Intercambio/principal-cable.json") -Raw -ErrorAction SilentlyContinue | ConvertFrom-Json
                 if ($pc) { break }
                 Start-Sleep -Seconds 5
             }
+        }
+        # Cable al router (IP que no es 169.254, red Privada): las reglas normales (Privado) admiten tambien la IP de cable de la principal.
+        $remotas = @($IpPrincipal)
+        if ($invRed -and $invRed.cable_ip -and -not $invRed.cable_apipa -and $pc -and $pc.ip -and -not $pc.apipa) { $remotas += $pc.ip }
+        $listaRem = $remotas -join ','
+        foreach ($r in $reglas) {
+            $a = @{ Name = $r.n; DisplayName = $r.d; Direction = 'Inbound'; Action = 'Allow'; Protocol = $r.p; Profile = 'Private'; RemoteAddress = $remotas }
+            if ($r.lp) { $a.LocalPort = $r.lp } else { $a.IcmpType = 8 }
+            $txt = "New-NetFirewallRule -Name $($r.n) -Direction Inbound -Action Allow -Protocol $($r.p) $(if ($r.lp) { "-LocalPort $($r.lp)" } else { '-IcmpType 8' }) -Profile Private -RemoteAddress $listaRem"
+            Admin-Accion $txt { Get-NetFirewallRule -Name $r.n -ErrorAction SilentlyContinue | Remove-NetFirewallRule; New-NetFirewallRule @a | Out-Null }
+        }
+        # Cable directo (APIPA): solo ahi se crean las reglas -cable, para Publico y Privado, limitadas a la IP 169.254 de la principal.
+        if ($invRed -and $invRed.cable_apipa) {
             if ($pc -and $pc.ip -and $pc.apipa) { Reglas-Cable $pc.ip }
-            else { "$AV la principal no informo una IP 169.254 de cable: sin reglas de cable (M9 va a fallar con el motivo)" }
+            else { Write-Host "$AV la principal no informo una IP 169.254 de cable: sin reglas de cable (M9 va a fallar con el motivo)" }
         }
         Admin-Accion 'powercfg /change standby-timeout-ac 0' { powercfg /change standby-timeout-ac 0 }
         Registrar 'red' 'reglas DEI-* (Privado, solo la principal) y suspension AC a 0' $true "reglas $(@(Get-NetFirewallRule -Name 'DEI-*' -ErrorAction SilentlyContinue).Count); suspension AC $(Leer-Ac SUB_SLEEP STANDBYIDLE) s$(if ($SinAdmin) { ' (SinAdmin: nada se cambio)' } else { ' (original guardado)' })"
@@ -595,9 +605,10 @@ function Iniciar-PingCaliente {
     if (Get-Job -Name 'dei-ping' -ErrorAction SilentlyContinue) { return }
     Remove-Item "$DirRes/ping-caliente.csv" -ErrorAction SilentlyContinue
     Set-Tramo 'inicio'
-    # En -Seco el destino es localhost (RTT ~0): sin pausa el bucle gira un nucleo entero (~2000 pings/s) y le roba CPU a M3
-    # (T0.8f, ajuste a). Se pausa 6 ms para imitar la cadencia del Wi-Fi real; en la sesion real no hay pausa (spec: "sin pausa").
-    $pausaMs = if ($Seco) { 6 } else { 0 }
+    # El ping que acompana a M3, M4 y M2 va con pausa de 10 ms entre paquetes, en seco y en real: sin pausa, contra localhost,
+    # gira un nucleo entero (~2000 pings/s) y baja M3 un 21 % (T0.8f, ajuste a). Los 200 seguidos SIN pausa (ping200) son una
+    # medicion aislada, sin ningun benchmark corriendo. Windows redondea la pausa a ~15,6 ms: ~64 pings/s en la practica.
+    $pausaMs = 10
     $null = Start-Job -Name 'dei-ping' -ArgumentList $IpNodo, $SegPing, "$DirRes/ping-caliente.csv", "$DirRes/tramo.txt", $pausaMs -ScriptBlock {
         param($ip, $seg, $csv, $tramoArchivo, $pausa)
         $w = New-Object IO.StreamWriter($csv, $false, (New-Object Text.UTF8Encoding $false)); $w.AutoFlush = $true   # una linea por paquete, al momento
@@ -612,6 +623,10 @@ function Iniciar-PingCaliente {
         }
         $w.Close()
     }
+    # Datos medidos (T0.8f), para que el costo quede a la vista en el resumen:
+    #  - aislado (-n 32 -r 3, un solo proceso de ping de 6 ms): tg -1,3 % (22,99 contra 23,30 y 23,40 tok/s sin ping);
+    #  - dentro del script, seco, ping de 10 ms cubriendo M3 y M2: M3 19,17 y M2 19,16 contra 22,66-23,59 sin ping (~-16 %).
+    Registrar 'ping-caliente' "ping caliente en paralelo con M3, M4 y M2 (pausa $pausaMs ms)" $true 'costo medido aislado con 6 ms: -1,3 % en tg (22,99 contra 23,30 y 23,40 tok/s); dentro del script con 10 ms (seco): ~-16 % (M3 19,17 y M2 19,16 contra 22,66-23,59 sin ping)'
 }
 function Set-Tramo([string]$nombre) {
     [IO.File]::WriteAllText((Win "$DirRes/tramo.txt"), $nombre)
@@ -672,7 +687,7 @@ function Rol-Principal {
             Registrar 'M6a' '200 pings seguidos sin trafico' $true "mediana $(Mediana $ok) ms, p95 $($ord[[int][Math]::Floor(0.95 * ($ok.Count - 1))]) ms, max $($ord[-1]) ms, perdidos $(200 - $ok.Count)"
         }
         # Calentamiento descartado (T0.8f, ajuste a): la primera corrida por RPC paga la subida de pesos y el grafo en frio.
-        # Va despues de levantar rpc-server y de los 200 pings sin trafico, y antes del ping caliente y de M3. No entra a ningun resultado.
+        # Va despues de levantar rpc-server y de los 200 pings sin trafico, y antes del ping caliente y de M3: corre SIN ping. No entra a ningun resultado.
         Paso 'calentamiento' {
             Write-Host "   calentamiento DESCARTADO: OLMoE -ngl 9 por RPC, -p 16 -n 8 -r 1, antes de M3 (no se usa en ninguna medicion)"
             $r = Invoke-Bench 'calentamiento' @('-v', '-m', $ModLocalOlmoe, '-t', "$Hilos", '-p', '16', '-n', '8', '-r', '1', '--rpc', "${IpNodo}:$Puerto", '-ngl', '9')
@@ -680,9 +695,9 @@ function Rol-Principal {
             if ($r.codigo -ne 0 -or -not $tg) { throw "el calentamiento salio con codigo $($r.codigo)" }
             Registrar 'calentamiento' 'calentamiento descartado antes de M3' $true "tg $(Redondeo $tg.mediana 2) tok/s (descartado)" '' "$($r.carga.carga_externa)"
         }
-        # M3 es el control del dia: va sin ping caliente en paralelo. El ping arranca despues y cubre M4, M2 (y M5 si dura).
-        Paso 'm3' { Bench-Rpc 'm3' 'OLMoE config B (-ngl 9) por RPC' $ModLocalOlmoe 9 $IpNodo }
+        # El ping caliente (pausa 10 ms) corre en paralelo con M3, M4 y M2, como pide la spec (se deshizo el desvio de T0.8f ajuste a).
         if (-not $Desde -or [array]::IndexOf($pasos, $Desde) -le [array]::IndexOf($pasos, 'm9')) { Iniciar-PingCaliente }
+        Paso 'm3' { Bench-Rpc 'm3' 'OLMoE config B (-ngl 9) por RPC' $ModLocalOlmoe 9 $IpNodo }
         Paso 'm4' {
             Bench-Rpc 'm4' 'OLMoE config E (-ngl 13) por RPC' $ModLocalOlmoe 13 $IpNodo
             $rep = Leer-Reparto "$DirRes/m4.err"
@@ -724,10 +739,16 @@ function Rol-Principal {
             $inv = Get-Content "$Intercambio/inventario-nodo.json" -Raw | ConvertFrom-Json
             if (-not $inv.cable_ip) { Registrar 'M9' 'enlace cableado del nodo' $true 'sin cable' ''; return }
             $ipC = $inv.cable_ip
+            $cabP = Detectar-Cable
             if ($inv.cable_apipa) {
                 # Cable directo sin DHCP: solo es alcanzable si la principal tambien tiene un cable con IP 169.254.
-                $cabP = Detectar-Cable
                 if (-not ($cabP -and $cabP.apipa)) { Registrar 'M9' "cable directo del nodo $ipC (APIPA)" $false '' 'la principal no tiene un adaptador cableado con IP 169.254 y enlace activo'; return }
+                $rutaM9 = "cable directo: principal $($cabP.ip) -> nodo $ipC"
+            } elseif ($cabP -and -not $cabP.apipa) {
+                # Cable al router (IP que no es 169.254, red Privada): se usan las IPs de cable de las dos maquinas con las reglas normales.
+                $rutaM9 = "cable al router: principal $($cabP.ip) -> nodo $ipC"
+            } else {
+                $rutaM9 = "principal por Wi-Fi -> nodo por cable $ipC (la principal no tiene cable con IP de router)"
             }
             Set-Tramo 'm9'
             # ping + iperf3 + M2 por la IP del cable (reutiliza los mismos bloques con otra IP)
@@ -737,7 +758,7 @@ function Rol-Principal {
             foreach ($sentido in 'normal', 'inverso') { $a = @('-c', $ipC, '-t', "$SegIperf", '-J'); if ($sentido -eq 'inverso') { $a += '-R' }; $m5 += [double](((& (Win $Iperf) @a 2>&1 | Out-String) | ConvertFrom-Json).end.sum_received.bits_per_second / 1e6) }
             $modelo = if ($Seco) { $ModLocalOlmoe } else { $ModLocalQwen }; $ngl = if ($Seco) { 9 } else { 25 }
             Bench-Rpc 'm9-m2' "M9: M2 por la IP del cable $ipC" $modelo $ngl $ipC
-            Registrar 'M9' "por cable $ipC" $true "ping mediana $(Mediana $ok) ms; iperf3 $(Redondeo $m5[0] 0)/$(Redondeo $m5[1] 0) Mbps"
+            Registrar 'M9' "por cable $ipC" $true "ping mediana $(Mediana $ok) ms; iperf3 $(Redondeo $m5[0] 0)/$(Redondeo $m5[1] 0) Mbps" "ruta: $rutaM9"
         }
         if ($Seco -and -not $SinExtra) {
             Paso 'extra' {

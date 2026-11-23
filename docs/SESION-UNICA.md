@@ -92,18 +92,22 @@ Cada medición se guarda **apenas termina**: CSV con `Export-Csv -Append` y JSON
 | `esperarpc` | `Test-NetConnection` al puerto RPC de MELINA en bucle, tope 90 min. |
 | `ping200` | **M6a** 200 pings seguidos **sin tráfico** (timestamp por paquete). |
 | `calentamiento` | Corrida **descartada** de OLMoE `-ngl 9` por RPC (`-p 16 -n 8 -r 1`), después de levantar `rpc-server` y antes de M3. La primera corrida por RPC dentro del script dio 11–12 tok/s contra 23 de las siguientes; el paso la absorbe y la anota en el log como `calentamiento DESCARTADO`. |
-| `m3` | **M3** OLMoE config B, `-ngl 9`, `-p 512 -n 128 -r 5`, control del día, **sin ping caliente en paralelo**. Reparto verificado en el log con `-v`. Después arranca el ping caliente (600 s, una línea por paquete, columna `tramo` y `marcas-tramos.csv` con el inicio y el fin de cada benchmark). |
+| `m3` | **M3** OLMoE config B, `-ngl 9`, `-p 512 -n 128 -r 5`, control del día. Reparto verificado en el log con `-v`. Justo antes arranca el **ping caliente** (600 s, **pausa de 10 ms entre paquetes**, una línea por paquete, columna `tramo` y `marcas-tramos.csv` con el inicio y el fin de cada benchmark); corre en paralelo con M3, M4 y M2. |
 | `m4` | **M4** OLMoE config E, `-ngl 13`; comprueba que las capas 0–3 quedan en la principal. |
 | `m2` | **M2** Qwen3-30B-A3B por RPC, `-ngl 25` (24 capas en cada máquina; se verifica en el log: capas 0–23 locales). |
 | `m5` | **M5** iperf3 TCP, normal y `-R`, 30 s, 3 veces cada uno. |
 | `m9` | **M9** si el inventario de MELINA (verificado por hash) trae `cable_ip`: ping 200, iperf3 y M2 por esa IP; si no, `sin cable`. Si esa IP es 169.254.x.x (cable directo), exige que la principal también tenga un adaptador cableado con IP 169.254 y enlace activo; si no, ❌ con el motivo. |
 | `fin` | Escribe `fin.flag`, espera `nodo-listo.flag`, **verifica el SHA256 de cada archivo del nodo contra el manifiesto** antes de usarlo, los copia a `resultados/sesion-real/nodo/` y arma el resumen. |
 
-Orden de M6 respecto de la spec (dos desvíos): (1) el ping caliente corre en paralelo con **M4 y M2**, no con M3: M3 es el control del día y en una corrida de seco, con el ping arrancando junto a M3, dio 18,06 tok/s contra 23,59 sin ping (T0.8f, ajustes). (2) **M5 va después**, para que iperf3 saturando el enlace no contamine ni el ping ni los benchmarks. Con 600 s el ping caliente puede terminar antes que M2: `marcas-tramos.csv` dice hasta dónde llegó. M4 y M2 corren con el ping encendido: su costo en tok/s no está medido por separado.
+Orden de M6 respecto de la spec (un desvío): **M5 va después** del ping caliente y de los benchmarks, para que iperf3 saturando el enlace no contamine ni el ping ni los benchmarks. El ping caliente corre en paralelo con M3, M4 y M2 como pide la spec, con **pausa de 10 ms** entre paquetes (en el Wi-Fi real el ping no gira un núcleo, pero el job sigue siendo un proceso más en una PC de 4 hilos). Los 200 pings seguidos **sin pausa** (`ping200`) son una medición aislada, sin ningún benchmark corriendo, y el `calentamiento` también corre sin ping. Con 600 s el ping caliente puede terminar antes que M2: `marcas-tramos.csv` dice hasta dónde llegó.
+
+**Costo del ping sobre los benchmarks (medido, no despreciable):** aislado, con pausa de 6 ms, bajó el tg −1,3 % (22,99 contra 23,30 y 23,40 tok/s). **Dentro del script**, en seco, con ping de 10 ms cubriendo M3 y M2, los dos dieron ~19,2 tok/s contra 22,7–23,6 sin ping: **~−16 %**. M3 y M2 quedan entre sí dentro de ±10 % (100,1 %) cuando el ping los cubre a los dos; con el ping de 30 s de seco, que no llega a M2, M3 dio 18,13 y M2 22,88 (−20,8 %, asimetría de cobertura). Al leer M3, M4 y M2 de la sesión real hay que tener en cuenta ese sesgo. El resumen lo anota (`ping-caliente`).
 
 ## Cable directo entre las dos PC (sin DHCP, 169.254.x.x)
 
-Sin DHCP, Windows asigna 169.254.x.x (APIPA) y esa red queda en perfil **Público**, donde las reglas `DEI-*` de solo Privado no aplican. El script lo maneja así:
+**Cable al router (IP que no es 169.254, red Privada):** M9 usa las IPs de cable de las dos máquinas con las **reglas normales** (Private): `DEI-rpc-in`, `DEI-iperf-in` y `DEI-ping-in` admiten como `RemoteAddress` tanto la IP de Wi-Fi como la IP de cable de la principal (que publica en `principal-cable.json`). No se crean reglas `-cable`. Si la principal no tiene cable, M9 corre con la principal por Wi-Fi y el nodo por cable, y lo dice en el detalle (`ruta:`). Probado solo simulando el inventario y el archivo de la principal con `-SinAdmin`: el log anota las tres reglas con `-RemoteAddress 127.0.0.1,192.168.1.60`.
+
+**Cable directo sin DHCP (APIPA):** Windows asigna 169.254.x.x y esa red queda en perfil **Público**, donde las reglas `DEI-*` de solo Privado no aplican. **Solo en este caso** se crean las reglas `-cable`. El script lo maneja así:
 
 1. **M8** detecta un adaptador cableado (802.3) con enlace activo e IPv4 (`cable_ip`, `cable_apipa` en `inventario-nodo.json`). Con `cable_ip` el `rpc-server` escucha en `0.0.0.0` (además de la IP del Wi-Fi).
 2. La **principal** publica su propia IP de cable en `principal-cable.json` (carpeta de intercambio) mientras espera el puerto RPC.
@@ -135,7 +139,7 @@ powershell -ExecutionPolicy Bypass -File C:\dei-nodo\sesion-unica.ps1 -Rol Nodo 
 
 `-SinExtra` (solo con `-Seco`): salta el paso `extra`, que tarda ~25 min y deja la RAM casi agotada.
 
-En seco, arrancar la principal **~25 s después** del nodo: las dos pruebas de muestreador de 10 s leen el mismo disco y, si coinciden, el muestreador ve la suma y la prueba da ❌ (pasó en una corrida). En seco el ping caliente se pausa 6 ms (contra localhost sin pausa gira un núcleo entero y baja M3 un 21 %); en la sesión real no hay pausa.
+En seco, arrancar la principal **~25 s después** del nodo: las dos pruebas de muestreador de 10 s leen el mismo disco y, si coinciden, el muestreador ve la suma y la prueba da ❌ (pasó en una corrida). El ping caliente lleva pausa de 10 ms en seco y en real (contra localhost sin pausa gira un núcleo entero y baja M3 un 21 %). `-SegPingForzado <s>` alarga el ping (en seco dura 30 s y no llega a M2); sirve para comparar M3 y M2 bajo la misma condición.
 
 `-SinAdmin`: salta reglas de firewall, `powercfg`, `New-SmbShare`/`icacls` y `net use`, y escribe el comando exacto que habría corrido en `comandos-sinadmin.log`. Sin comparticiones, el nodo escribe en la carpeta local de intercambio.
 
