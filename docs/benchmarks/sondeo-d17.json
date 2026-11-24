@@ -1,0 +1,2413 @@
+{
+  "modelos": [
+    {
+      "archivos": [
+        {
+          "archivo": "ggml-org_gpt-oss-120b-GGUF_gpt-oss-120b-MXFP4.gguf",
+          "cierre_bytes": "0",
+          "fin_cabecera": 13022233,
+          "inicio_datos": 13022240,
+          "n_kv": 36,
+          "n_kv_tokenizador": 9,
+          "n_tensores": 687,
+          "total_bytes": 63387346208,
+          "trozo_bytes": 16777216
+        }
+      ],
+      "arquitectura": "gpt-oss",
+      "bits_por_peso_medios": 4.339623824961748,
+      "bytes_por_tipo": {
+        "F32": {
+          "bytes": 214357248,
+          "gb": 0.214357248
+        },
+        "MXFP4": {
+          "bytes": 60914073600,
+          "gb": 60.9140736
+        },
+        "Q8_0": {
+          "bytes": 2245893120,
+          "gb": 2.24589312
+        }
+      },
+      "bytes_tensores_por_formula": 63374323968,
+      "clases": [
+        {
+          "bits_por_peso": 4.259632072197154,
+          "bytes": 61073326080,
+          "clase": "expertos (routed)",
+          "gb": 61.07332608,
+          "gib": 56.87896728515625,
+          "params": 114701598720,
+          "pct_del_archivo": 96.34939736961579,
+          "tensores": 216
+        },
+        {
+          "bits_por_peso": 0.0,
+          "bytes": 0,
+          "clase": "experto compartido",
+          "gb": 0.0,
+          "gib": 0.0,
+          "params": 0,
+          "pct_del_archivo": 0.0,
+          "tensores": 0
+        },
+        {
+          "bits_por_peso": 8.5071375884063,
+          "bytes": 1016395776,
+          "clase": "atencion",
+          "gb": 1.016395776,
+          "gib": 0.9465923309326172,
+          "params": 955805184,
+          "pct_del_archivo": 1.6034679424262166,
+          "tensores": 324
+        },
+        {
+          "bits_por_peso": 0.0,
+          "bytes": 0,
+          "clase": "Engram/memoria de consulta",
+          "gb": 0.0,
+          "gib": 0.0,
+          "params": 0,
+          "pct_del_archivo": 0.0,
+          "tensores": 0
+        },
+        {
+          "bits_por_peso": 8.5,
+          "bytes": 1230658560,
+          "clase": "embeddings y salida",
+          "gb": 1.23065856,
+          "gib": 1.1461400985717773,
+          "params": 1158266880,
+          "pct_del_archivo": 1.9414893249540723,
+          "tensores": 2
+        },
+        {
+          "bits_por_peso": 32.0,
+          "bytes": 53943552,
+          "clase": "normas y otros",
+          "gb": 0.053943552,
+          "gib": 0.050238847732543945,
+          "params": 13485888,
+          "pct_del_archivo": 0.08510145198852304,
+          "tensores": 145
+        }
+      ],
+      "cuantizacion": "MXFP4",
+      "metadatos": [
+        {
+          "clave": "general.architecture",
+          "valor": "gpt-oss"
+        },
+        {
+          "clave": "general.type",
+          "valor": "model"
+        },
+        {
+          "clave": "general.name",
+          "valor": "gpt-oss-120b"
+        },
+        {
+          "clave": "general.size_label",
+          "valor": "128x3.1B"
+        },
+        {
+          "clave": "general.license",
+          "valor": "apache-2.0"
+        },
+        {
+          "clave": "general.tags",
+          "valor": "[vllm, text-generation]"
+        },
+        {
+          "clave": "gpt-oss.block_count",
+          "valor": "36"
+        },
+        {
+          "clave": "gpt-oss.context_length",
+          "valor": "131072"
+        },
+        {
+          "clave": "gpt-oss.embedding_length",
+          "valor": "2880"
+        },
+        {
+          "clave": "gpt-oss.feed_forward_length",
+          "valor": "2880"
+        },
+        {
+          "clave": "gpt-oss.attention.head_count",
+          "valor": "64"
+        },
+        {
+          "clave": "gpt-oss.attention.head_count_kv",
+          "valor": "8"
+        },
+        {
+          "clave": "gpt-oss.rope.scaling.type",
+          "valor": "yarn"
+        },
+        {
+          "clave": "gpt-oss.rope.scaling.factor",
+          "valor": "32"
+        },
+        {
+          "clave": "gpt-oss.rope.scaling.original_context_length",
+          "valor": "4096"
+        },
+        {
+          "clave": "gpt-oss.rope.scaling.yarn_beta_fast",
+          "valor": "32"
+        },
+        {
+          "clave": "gpt-oss.rope.scaling.yarn_beta_slow",
+          "valor": "1"
+        },
+        {
+          "clave": "gpt-oss.rope.freq_base",
+          "valor": "150000"
+        },
+        {
+          "clave": "gpt-oss.attention.layer_norm_rms_epsilon",
+          "valor": "0.00001"
+        },
+        {
+          "clave": "gpt-oss.expert_count",
+          "valor": "128"
+        },
+        {
+          "clave": "gpt-oss.expert_used_count",
+          "valor": "4"
+        },
+        {
+          "clave": "gpt-oss.attention.key_length",
+          "valor": "64"
+        },
+        {
+          "clave": "gpt-oss.attention.value_length",
+          "valor": "64"
+        },
+        {
+          "clave": "gpt-oss.attention.sliding_window",
+          "valor": "128"
+        },
+        {
+          "clave": "gpt-oss.expert_feed_forward_length",
+          "valor": "2880"
+        },
+        {
+          "clave": "general.quantization_version",
+          "valor": "2"
+        },
+        {
+          "clave": "general.file_type",
+          "valor": "38"
+        }
+      ],
+      "modelo": "gpt-oss-120b",
+      "params": 116829156672,
+      "patrones_de_tensor": [
+        {
+          "cantidad": 36,
+          "patron": "blk.N.attn_k.bias",
+          "tipo": "F32"
+        },
+        {
+          "cantidad": 36,
+          "patron": "blk.N.attn_k.weight",
+          "tipo": "Q8_0"
+        },
+        {
+          "cantidad": 36,
+          "patron": "blk.N.attn_norm.weight",
+          "tipo": "F32"
+        },
+        {
+          "cantidad": 36,
+          "patron": "blk.N.attn_output.bias",
+          "tipo": "F32"
+        },
+        {
+          "cantidad": 36,
+          "patron": "blk.N.attn_output.weight",
+          "tipo": "Q8_0"
+        },
+        {
+          "cantidad": 36,
+          "patron": "blk.N.attn_q.bias",
+          "tipo": "F32"
+        },
+        {
+          "cantidad": 36,
+          "patron": "blk.N.attn_q.weight",
+          "tipo": "Q8_0"
+        },
+        {
+          "cantidad": 36,
+          "patron": "blk.N.attn_sinks.weight",
+          "tipo": "F32"
+        },
+        {
+          "cantidad": 36,
+          "patron": "blk.N.attn_v.bias",
+          "tipo": "F32"
+        },
+        {
+          "cantidad": 36,
+          "patron": "blk.N.attn_v.weight",
+          "tipo": "Q8_0"
+        },
+        {
+          "cantidad": 36,
+          "patron": "blk.N.ffn_down_exps.bias",
+          "tipo": "F32"
+        },
+        {
+          "cantidad": 36,
+          "patron": "blk.N.ffn_down_exps.weight",
+          "tipo": "MXFP4"
+        },
+        {
+          "cantidad": 36,
+          "patron": "blk.N.ffn_gate_exps.bias",
+          "tipo": "F32"
+        },
+        {
+          "cantidad": 36,
+          "patron": "blk.N.ffn_gate_exps.weight",
+          "tipo": "MXFP4"
+        },
+        {
+          "cantidad": 36,
+          "patron": "blk.N.ffn_gate_inp.bias",
+          "tipo": "F32"
+        },
+        {
+          "cantidad": 36,
+          "patron": "blk.N.ffn_gate_inp.weight",
+          "tipo": "F32"
+        },
+        {
+          "cantidad": 36,
+          "patron": "blk.N.ffn_up_exps.bias",
+          "tipo": "F32"
+        },
+        {
+          "cantidad": 36,
+          "patron": "blk.N.ffn_up_exps.weight",
+          "tipo": "MXFP4"
+        },
+        {
+          "cantidad": 36,
+          "patron": "blk.N.post_attention_norm.weight",
+          "tipo": "F32"
+        },
+        {
+          "cantidad": 1,
+          "patron": "output.weight",
+          "tipo": "Q8_0"
+        },
+        {
+          "cantidad": 1,
+          "patron": "output_norm.weight",
+          "tipo": "F32"
+        },
+        {
+          "cantidad": 1,
+          "patron": "token_embd.weight",
+          "tipo": "Q8_0"
+        }
+      ],
+      "repo": "ggml-org/gpt-oss-120b-GGUF",
+      "tensores_engram": [],
+      "tensores_sin_tamano_conocido": [],
+      "total_bytes_archivos": 63387346208,
+      "total_gb": 63.387346208,
+      "total_gib": 59.03406646847725
+    },
+    {
+      "archivos": [
+        {
+          "archivo": "unsloth_Qwen3-Next-80B-A3B-Instruct-GGUF_Qwen3-Next-80B-A3B-Instruct-Q4_K_M.gguf",
+          "cierre_bytes": "0",
+          "fin_cabecera": 5986054,
+          "inicio_datos": 5986080,
+          "n_kv": 53,
+          "n_kv_tokenizador": 9,
+          "n_tensores": 843,
+          "total_bytes": 48506100512,
+          "trozo_bytes": 16777216
+        }
+      ],
+      "arquitectura": "qwen3next",
+      "bits_por_peso_medios": 4.869832190051251,
+      "bytes_por_tipo": {
+        "BF16": {
+          "bytes": 196608,
+          "gb": 0.000196608
+        },
+        "F32": {
+          "bytes": 206892032,
+          "gb": 0.206892032
+        },
+        "Q4_K": {
+          "bytes": 36935516160,
+          "gb": 36.93551616
+        },
+        "Q5_K": {
+          "bytes": 484442112,
+          "gb": 0.484442112
+        },
+        "Q6_K": {
+          "bytes": 10873067520,
+          "gb": 10.87306752
+        }
+      },
+      "bytes_tensores_por_formula": 48500114432,
+      "clases": [
+        {
+          "bits_por_peso": 4.84375,
+          "bytes": 46808432640,
+          "clase": "expertos (routed)",
+          "gb": 46.80843264,
+          "gib": 43.59375,
+          "params": 77309411328,
+          "pct_del_archivo": 96.50009410346229,
+          "tensores": 144
+        },
+        {
+          "bits_por_peso": 5.860767729342876,
+          "bytes": 110690304,
+          "clase": "experto compartido",
+          "gb": 0.110690304,
+          "gib": 0.10308837890625,
+          "params": 151093248,
+          "pct_del_archivo": 0.22819872723558998,
+          "tensores": 192
+        },
+        {
+          "bits_por_peso": 4.924255842546166,
+          "bytes": 948544512,
+          "clase": "atencion",
+          "gb": 0.948544512,
+          "gib": 0.8834009170532227,
+          "params": 1541015808,
+          "pct_del_archivo": 1.9555159082832025,
+          "tensores": 300
+        },
+        {
+          "bits_por_peso": 0.0,
+          "bytes": 0,
+          "clase": "Engram/memoria de consulta",
+          "gb": 0.0,
+          "gib": 0.0,
+          "params": 0,
+          "pct_del_archivo": 0.0,
+          "tensores": 0
+        },
+        {
+          "bits_por_peso": 5.53125,
+          "bytes": 430282752,
+          "clase": "embeddings y salida",
+          "gb": 0.430282752,
+          "gib": 0.40073204040527344,
+          "params": 622329856,
+          "pct_del_archivo": 0.8870693530467403,
+          "tensores": 2
+        },
+        {
+          "bits_por_peso": 32.0,
+          "bytes": 202164224,
+          "clase": "normas y otros",
+          "gb": 0.202164224,
+          "gib": 0.1882801055908203,
+          "params": 50541056,
+          "pct_del_archivo": 0.41678102726477934,
+          "tensores": 205
+        }
+      ],
+      "cuantizacion": "Q4_K_M",
+      "metadatos": [
+        {
+          "clave": "general.architecture",
+          "valor": "qwen3next"
+        },
+        {
+          "clave": "general.type",
+          "valor": "model"
+        },
+        {
+          "clave": "general.sampling.top_k",
+          "valor": "20"
+        },
+        {
+          "clave": "general.sampling.top_p",
+          "valor": "0.8"
+        },
+        {
+          "clave": "general.sampling.temp",
+          "valor": "0.7"
+        },
+        {
+          "clave": "general.name",
+          "valor": "Qwen3-Next-80B-A3B-Instruct"
+        },
+        {
+          "clave": "general.finetune",
+          "valor": "Instruct"
+        },
+        {
+          "clave": "general.basename",
+          "valor": "Qwen3-Next-80B-A3B-Instruct"
+        },
+        {
+          "clave": "general.quantized_by",
+          "valor": "Unsloth"
+        },
+        {
+          "clave": "general.size_label",
+          "valor": "80B-A3B"
+        },
+        {
+          "clave": "general.license",
+          "valor": "apache-2.0"
+        },
+        {
+          "clave": "general.license.link",
+          "valor": "https://huggingface.co/Qwen/Qwen3-Next-80B-A3B-Instruct/blob/main/LICENSE"
+        },
+        {
+          "clave": "general.repo_url",
+          "valor": "https://huggingface.co/unsloth"
+        },
+        {
+          "clave": "general.base_model.count",
+          "valor": "1"
+        },
+        {
+          "clave": "general.base_model.0.name",
+          "valor": "Qwen3 Next 80B A3B Instruct"
+        },
+        {
+          "clave": "general.base_model.0.organization",
+          "valor": "Qwen"
+        },
+        {
+          "clave": "general.base_model.0.repo_url",
+          "valor": "https://huggingface.co/Qwen/Qwen3-Next-80B-A3B-Instruct"
+        },
+        {
+          "clave": "general.tags",
+          "valor": "[unsloth, text-generation]"
+        },
+        {
+          "clave": "qwen3next.block_count",
+          "valor": "48"
+        },
+        {
+          "clave": "qwen3next.context_length",
+          "valor": "262144"
+        },
+        {
+          "clave": "qwen3next.embedding_length",
+          "valor": "2048"
+        },
+        {
+          "clave": "qwen3next.feed_forward_length",
+          "valor": "5120"
+        },
+        {
+          "clave": "qwen3next.attention.head_count",
+          "valor": "16"
+        },
+        {
+          "clave": "qwen3next.attention.head_count_kv",
+          "valor": "2"
+        },
+        {
+          "clave": "qwen3next.rope.freq_base",
+          "valor": "10000000"
+        },
+        {
+          "clave": "qwen3next.attention.layer_norm_rms_epsilon",
+          "valor": "0.000001"
+        },
+        {
+          "clave": "qwen3next.expert_used_count",
+          "valor": "10"
+        },
+        {
+          "clave": "qwen3next.attention.key_length",
+          "valor": "256"
+        },
+        {
+          "clave": "qwen3next.attention.value_length",
+          "valor": "256"
+        },
+        {
+          "clave": "qwen3next.expert_count",
+          "valor": "512"
+        },
+        {
+          "clave": "qwen3next.expert_feed_forward_length",
+          "valor": "512"
+        },
+        {
+          "clave": "qwen3next.expert_shared_feed_forward_length",
+          "valor": "512"
+        },
+        {
+          "clave": "qwen3next.ssm.conv_kernel",
+          "valor": "4"
+        },
+        {
+          "clave": "qwen3next.ssm.state_size",
+          "valor": "128"
+        },
+        {
+          "clave": "qwen3next.ssm.group_count",
+          "valor": "16"
+        },
+        {
+          "clave": "qwen3next.ssm.time_step_rank",
+          "valor": "32"
+        },
+        {
+          "clave": "qwen3next.ssm.inner_size",
+          "valor": "4096"
+        },
+        {
+          "clave": "qwen3next.rope.dimension_count",
+          "valor": "64"
+        },
+        {
+          "clave": "general.quantization_version",
+          "valor": "2"
+        },
+        {
+          "clave": "general.file_type",
+          "valor": "15"
+        },
+        {
+          "clave": "quantize.imatrix.file",
+          "valor": "Qwen3-Next-80B-A3B-Instruct-GGUF/imatrix_unsloth.gguf"
+        },
+        {
+          "clave": "quantize.imatrix.dataset",
+          "valor": "unsloth_calibration_Qwen3-Next-80B-A3B-Instruct.txt"
+        },
+        {
+          "clave": "quantize.imatrix.entries_count",
+          "valor": "576"
+        },
+        {
+          "clave": "quantize.imatrix.chunks_count",
+          "valor": "156"
+        }
+      ],
+      "modelo": "Qwen3-Next-80B-A3B-Instruct",
+      "params": 79674391296,
+      "patrones_de_tensor": [
+        {
+          "cantidad": 36,
+          "patron": "blk.N.attn_gate.weight",
+          "tipo": "Q4_K"
+        },
+        {
+          "cantidad": 12,
+          "patron": "blk.N.attn_k.weight",
+          "tipo": "Q4_K"
+        },
+        {
+          "cantidad": 12,
+          "patron": "blk.N.attn_k_norm.weight",
+          "tipo": "F32"
+        },
+        {
+          "cantidad": 48,
+          "patron": "blk.N.attn_norm.weight",
+          "tipo": "F32"
+        },
+        {
+          "cantidad": 12,
+          "patron": "blk.N.attn_output.weight",
+          "tipo": "Q4_K"
+        },
+        {
+          "cantidad": 12,
+          "patron": "blk.N.attn_q.weight",
+          "tipo": "Q4_K"
+        },
+        {
+          "cantidad": 12,
+          "patron": "blk.N.attn_q_norm.weight",
+          "tipo": "F32"
+        },
+        {
+          "cantidad": 36,
+          "patron": "blk.N.attn_qkv.weight",
+          "tipo": "Q5_K"
+        },
+        {
+          "cantidad": 4,
+          "patron": "blk.N.attn_v.weight",
+          "tipo": "Q4_K"
+        },
+        {
+          "cantidad": 8,
+          "patron": "blk.N.attn_v.weight",
+          "tipo": "Q6_K"
+        },
+        {
+          "cantidad": 24,
+          "patron": "blk.N.ffn_down_exps.weight",
+          "tipo": "Q4_K"
+        },
+        {
+          "cantidad": 24,
+          "patron": "blk.N.ffn_down_exps.weight",
+          "tipo": "Q6_K"
+        },
+        {
+          "cantidad": 48,
+          "patron": "blk.N.ffn_down_shexp.weight",
+          "tipo": "Q6_K"
+        },
+        {
+          "cantidad": 48,
+          "patron": "blk.N.ffn_gate_exps.weight",
+          "tipo": "Q4_K"
+        },
+        {
+          "cantidad": 48,
+          "patron": "blk.N.ffn_gate_inp.weight",
+          "tipo": "F32"
+        },
+        {
+          "cantidad": 48,
+          "patron": "blk.N.ffn_gate_inp_shexp.weight",
+          "tipo": "BF16"
+        },
+        {
+          "cantidad": 48,
+          "patron": "blk.N.ffn_gate_shexp.weight",
+          "tipo": "Q5_K"
+        },
+        {
+          "cantidad": 48,
+          "patron": "blk.N.ffn_up_exps.weight",
+          "tipo": "Q4_K"
+        },
+        {
+          "cantidad": 48,
+          "patron": "blk.N.ffn_up_shexp.weight",
+          "tipo": "Q5_K"
+        },
+        {
+          "cantidad": 48,
+          "patron": "blk.N.post_attention_norm.weight",
+          "tipo": "F32"
+        },
+        {
+          "cantidad": 36,
+          "patron": "blk.N.ssm_a",
+          "tipo": "F32"
+        },
+        {
+          "cantidad": 36,
+          "patron": "blk.N.ssm_ba.weight",
+          "tipo": "Q4_K"
+        },
+        {
+          "cantidad": 36,
+          "patron": "blk.N.ssm_conv1d.weight",
+          "tipo": "F32"
+        },
+        {
+          "cantidad": 36,
+          "patron": "blk.N.ssm_dt.bias",
+          "tipo": "F32"
+        },
+        {
+          "cantidad": 36,
+          "patron": "blk.N.ssm_norm.weight",
+          "tipo": "F32"
+        },
+        {
+          "cantidad": 36,
+          "patron": "blk.N.ssm_out.weight",
+          "tipo": "Q4_K"
+        },
+        {
+          "cantidad": 1,
+          "patron": "output.weight",
+          "tipo": "Q6_K"
+        },
+        {
+          "cantidad": 1,
+          "patron": "output_norm.weight",
+          "tipo": "F32"
+        },
+        {
+          "cantidad": 1,
+          "patron": "token_embd.weight",
+          "tipo": "Q4_K"
+        }
+      ],
+      "repo": "unsloth/Qwen3-Next-80B-A3B-Instruct-GGUF",
+      "tensores_engram": [],
+      "tensores_sin_tamano_conocido": [],
+      "total_bytes_archivos": 48506100512,
+      "total_gb": 48.506100512,
+      "total_gib": 45.17482641339302
+    },
+    {
+      "archivos": [
+        {
+          "archivo": "unsloth_DeepSeek-V4.1-Flash-1017-GGUF_UD-IQ1_S_DeepSeek-V4.1-Flash-1017-UD-IQ1_S-00001-of-00005.gguf",
+          "cierre_bytes": "-28",
+          "fin_cabecera": 5780868,
+          "inicio_datos": 5780896,
+          "n_kv": 96,
+          "n_kv_tokenizador": 11,
+          "n_tensores": 0,
+          "total_bytes": 5780868,
+          "trozo_bytes": 5780868
+        },
+        {
+          "archivo": "unsloth_DeepSeek-V4.1-Flash-1017-GGUF_UD-IQ1_S_DeepSeek-V4.1-Flash-1017-UD-IQ1_S-00002-of-00005.gguf",
+          "cierre_bytes": "0",
+          "fin_cabecera": 28968,
+          "inicio_datos": 28992,
+          "n_kv": 3,
+          "n_kv_tokenizador": 0,
+          "n_tensores": 464,
+          "total_bytes": 49120285248,
+          "trozo_bytes": 16777216
+        },
+        {
+          "archivo": "unsloth_DeepSeek-V4.1-Flash-1017-GGUF_UD-IQ1_S_DeepSeek-V4.1-Flash-1017-UD-IQ1_S-00003-of-00005.gguf",
+          "cierre_bytes": "0",
+          "fin_cabecera": 24676,
+          "inicio_datos": 24704,
+          "n_kv": 3,
+          "n_kv_tokenizador": 0,
+          "n_tensores": 391,
+          "total_bytes": 48899707008,
+          "trozo_bytes": 16777216
+        },
+        {
+          "archivo": "unsloth_DeepSeek-V4.1-Flash-1017-GGUF_UD-IQ1_S_DeepSeek-V4.1-Flash-1017-UD-IQ1_S-00004-of-00005.gguf",
+          "cierre_bytes": "20",
+          "fin_cabecera": 11838,
+          "inicio_datos": 11840,
+          "n_kv": 3,
+          "n_kv_tokenizador": 0,
+          "n_tensores": 187,
+          "total_bytes": 24358544704,
+          "trozo_bytes": 16777216
+        },
+        {
+          "archivo": "unsloth_DeepSeek-V4.1-Flash-1017-GGUF_UD-IQ1_S_DeepSeek-V4.1-Flash-1017-UD-IQ1_S-00005-of-00005.gguf",
+          "cierre_bytes": "0",
+          "fin_cabecera": 173,
+          "inicio_datos": 192,
+          "n_kv": 3,
+          "n_kv_tokenizador": 0,
+          "n_tensores": 1,
+          "total_bytes": 110595290592,
+          "trozo_bytes": 16777216
+        }
+      ],
+      "arquitectura": "deepseek41",
+      "bits_por_peso_medios": 2.4900513279160474,
+      "bytes_por_tipo": {
+        "BF16": {
+          "bytes": 123731968,
+          "gb": 0.123731968
+        },
+        "F32": {
+          "bytes": 474120640,
+          "gb": 0.47412064
+        },
+        "IQ1_S": {
+          "bytes": 77856768000,
+          "gb": 77.856768
+        },
+        "IQ2_XXS": {
+          "bytes": 37371248640,
+          "gb": 37.37124864
+        },
+        "IQ4_NL": {
+          "bytes": 110595290400,
+          "gb": 110.5952904
+        },
+        "Q5_K": {
+          "bytes": 1131626496,
+          "gb": 1.131626496
+        },
+        "Q6_K": {
+          "bytes": 4932157440,
+          "gb": 4.93215744
+        },
+        "Q8_0": {
+          "bytes": 488816640,
+          "gb": 0.48881664
+        }
+      },
+      "bytes_tensores_por_formula": 232973760224,
+      "clases": [
+        {
+          "bits_por_peso": 1.6958333333333333,
+          "bytes": 115228016640,
+          "clase": "expertos (routed)",
+          "gb": 115.22801664,
+          "gib": 107.314453125,
+          "params": 543581798400,
+          "pct_del_archivo": 49.45841287202898,
+          "tensores": 120
+        },
+        {
+          "bits_por_peso": 7.1921875,
+          "bytes": 1272637440,
+          "clase": "experto compartido",
+          "gb": 1.27263744,
+          "gib": 1.1852359771728516,
+          "params": 1415577600,
+          "pct_del_archivo": 0.5462441321069502,
+          "tensores": 120
+        },
+        {
+          "bits_por_peso": 6.335258392935276,
+          "bytes": 4059705344,
+          "clase": "atencion",
+          "gb": 4.059705344,
+          "gib": 3.780895233154297,
+          "params": 5126490624,
+          "pct_del_archivo": 1.742515309185959,
+          "tensores": 267
+        },
+        {
+          "bits_por_peso": 4.503300349725534,
+          "bytes": 110853502240,
+          "clase": "Engram/memoria de consulta",
+          "gb": 110.85350224,
+          "gib": 103.24036911129951,
+          "params": 196928463360,
+          "pct_del_archivo": 47.580774554381065,
+          "tensores": 5
+        },
+        {
+          "bits_por_peso": 6.5625,
+          "bytes": 1085952000,
+          "clase": "embeddings y salida",
+          "gb": 1.085952,
+          "gib": 1.0113716125488281,
+          "params": 1323827200,
+          "pct_del_archivo": 0.4661146129331279,
+          "tensores": 2
+        },
+        {
+          "bits_por_peso": 32.0,
+          "bytes": 473946560,
+          "clase": "normas y otros",
+          "gb": 0.47394656,
+          "gib": 0.44139713048934937,
+          "params": 118486640,
+          "pct_del_archivo": 0.20342834431483847,
+          "tensores": 529
+        }
+      ],
+      "cuantizacion": "UD-IQ1_S",
+      "metadatos": [
+        {
+          "clave": "general.architecture",
+          "valor": "deepseek41"
+        },
+        {
+          "clave": "general.type",
+          "valor": "model"
+        },
+        {
+          "clave": "general.name",
+          "valor": "DeepSeek-V4.1-Flash-1017"
+        },
+        {
+          "clave": "general.version",
+          "valor": "1017"
+        },
+        {
+          "clave": "general.basename",
+          "valor": "DeepSeek-V4.1-Flash"
+        },
+        {
+          "clave": "general.size_label",
+          "valor": "748B-A16B"
+        },
+        {
+          "clave": "general.license",
+          "valor": "mit"
+        },
+        {
+          "clave": "general.tags",
+          "valor": "[unsloth]"
+        },
+        {
+          "clave": "deepseek41.block_count",
+          "valor": "40"
+        },
+        {
+          "clave": "deepseek41.context_length",
+          "valor": "1048576"
+        },
+        {
+          "clave": "deepseek41.embedding_length",
+          "valor": "5120"
+        },
+        {
+          "clave": "deepseek41.attention.head_count",
+          "valor": "64"
+        },
+        {
+          "clave": "deepseek41.attention.head_count_kv",
+          "valor": "1"
+        },
+        {
+          "clave": "deepseek41.rope.scaling.type",
+          "valor": "yarn"
+        },
+        {
+          "clave": "deepseek41.rope.scaling.factor",
+          "valor": "16"
+        },
+        {
+          "clave": "deepseek41.rope.scaling.original_context_length",
+          "valor": "65536"
+        },
+        {
+          "clave": "deepseek41.rope.scaling.yarn_beta_fast",
+          "valor": "32"
+        },
+        {
+          "clave": "deepseek41.rope.scaling.yarn_beta_slow",
+          "valor": "1"
+        },
+        {
+          "clave": "deepseek41.rope.freq_base",
+          "valor": "10000"
+        },
+        {
+          "clave": "deepseek41.attention.layer_norm_rms_epsilon",
+          "valor": "0.00000000000000000001"
+        },
+        {
+          "clave": "deepseek41.expert_count",
+          "valor": "384"
+        },
+        {
+          "clave": "deepseek41.expert_used_count",
+          "valor": "6"
+        },
+        {
+          "clave": "deepseek41.expert_gating_func",
+          "valor": "4"
+        },
+        {
+          "clave": "deepseek41.attention.key_length",
+          "valor": "512"
+        },
+        {
+          "clave": "deepseek41.attention.value_length",
+          "valor": "512"
+        },
+        {
+          "clave": "deepseek41.rope.dimension_count",
+          "valor": "64"
+        },
+        {
+          "clave": "deepseek41.attention.q_lora_rank",
+          "valor": "1280"
+        },
+        {
+          "clave": "deepseek41.attention.sliding_window",
+          "valor": "128"
+        },
+        {
+          "clave": "deepseek41.expert_feed_forward_length",
+          "valor": "2304"
+        },
+        {
+          "clave": "deepseek41.expert_shared_count",
+          "valor": "1"
+        },
+        {
+          "clave": "deepseek41.expert_weights_scale",
+          "valor": "1.5"
+        },
+        {
+          "clave": "deepseek41.expert_weights_norm",
+          "valor": "true"
+        },
+        {
+          "clave": "deepseek41.swiglu_clamp_exp",
+          "valor": "arreglo<6>[40]"
+        },
+        {
+          "clave": "deepseek41.swiglu_clamp_shexp",
+          "valor": "arreglo<6>[40]"
+        },
+        {
+          "clave": "deepseek41.attention.indexer.head_count",
+          "valor": "32"
+        },
+        {
+          "clave": "deepseek41.attention.indexer.key_length",
+          "valor": "128"
+        },
+        {
+          "clave": "deepseek41.attention.indexer.top_k",
+          "valor": "512"
+        },
+        {
+          "clave": "deepseek41.attention.output_group_count",
+          "valor": "8"
+        },
+        {
+          "clave": "deepseek41.attention.output_lora_rank",
+          "valor": "1024"
+        },
+        {
+          "clave": "deepseek41.attention.compress_ratios",
+          "valor": "arreglo<5>[43]"
+        },
+        {
+          "clave": "deepseek41.attention.compress_rope_freq_base",
+          "valor": "160000"
+        },
+        {
+          "clave": "deepseek41.hyper_connection.count",
+          "valor": "4"
+        },
+        {
+          "clave": "deepseek41.hyper_connection.sinkhorn_iterations",
+          "valor": "20"
+        },
+        {
+          "clave": "deepseek41.hyper_connection.epsilon",
+          "valor": "0.000001"
+        },
+        {
+          "clave": "deepseek41.embedding_length_out",
+          "valor": "20480"
+        },
+        {
+          "clave": "deepseek41.attention.kv_source_layers",
+          "valor": "[2, 8, 14, 20]"
+        },
+        {
+          "clave": "deepseek41.attention.indexer.source_layers",
+          "valor": "[2, 8, 14, 20, 24, 28, 32, 36]"
+        },
+        {
+          "clave": "deepseek41.attention.indexer.candidate_source_layer",
+          "valor": "20"
+        },
+        {
+          "clave": "deepseek41.attention.indexer.candidate_top_k_blocks",
+          "valor": "2048"
+        },
+        {
+          "clave": "deepseek41.attention.indexer.candidate_block_size",
+          "valor": "8"
+        },
+        {
+          "clave": "deepseek41.ple.layers",
+          "valor": "[1, 14]"
+        },
+        {
+          "clave": "deepseek41.ple.ngram_size",
+          "valor": "4"
+        },
+        {
+          "clave": "deepseek41.ple.heads_per_ngram",
+          "valor": "8"
+        },
+        {
+          "clave": "deepseek41.embedding_length_per_layer_input",
+          "valor": "256"
+        },
+        {
+          "clave": "deepseek41.ple.layer_multipliers",
+          "valor": "[76632096046245, 4839876093313, 35959672319349, 73987337458391, 67716810739261, 51510806800915, 30921347202721, 82619226485591]"
+        },
+        {
+          "clave": "deepseek41.ple.head_offsets",
+          "valor": "arreglo<10>[48]"
+        },
+        {
+          "clave": "deepseek41.ple.head_vocab_sizes",
+          "valor": "arreglo<10>[48]"
+        },
+        {
+          "clave": "deepseek41.hash_layer_count",
+          "valor": "0"
+        },
+        {
+          "clave": "deepseek41.engram.vocab_size",
+          "valor": "16000000"
+        },
+        {
+          "clave": "deepseek41.engram.pad_token_id",
+          "valor": "2"
+        },
+        {
+          "clave": "deepseek41.engram.compressed_vocab_size",
+          "valor": "99092"
+        },
+        {
+          "clave": "deepseek41.engram.token_map",
+          "valor": "arreglo<5>[129280]"
+        },
+        {
+          "clave": "deepseek41.dspark.block_size",
+          "valor": "5"
+        },
+        {
+          "clave": "deepseek41.dspark.noise_token_id",
+          "valor": "128799"
+        },
+        {
+          "clave": "deepseek41.dspark.target_layers",
+          "valor": "[37, 38, 39]"
+        },
+        {
+          "clave": "deepseek41.dspark.markov_rank",
+          "valor": "256"
+        },
+        {
+          "clave": "deepseek41.dspark.expert_count",
+          "valor": "128"
+        },
+        {
+          "clave": "deepseek41.dspark.expert_used_count",
+          "valor": "3"
+        },
+        {
+          "clave": "general.quantized_by",
+          "valor": "Unsloth"
+        },
+        {
+          "clave": "general.repo_url",
+          "valor": "https://huggingface.co/unsloth"
+        },
+        {
+          "clave": "general.sampling.temp",
+          "valor": "1"
+        },
+        {
+          "clave": "general.sampling.top_p",
+          "valor": "1"
+        },
+        {
+          "clave": "general.base_model.count",
+          "valor": "1"
+        },
+        {
+          "clave": "general.base_model.0.name",
+          "valor": "DeepSeek V4.1 Flash 1017"
+        },
+        {
+          "clave": "general.base_model.0.organization",
+          "valor": "Deepseek Ai"
+        },
+        {
+          "clave": "general.base_model.0.repo_url",
+          "valor": "https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash-1017"
+        },
+        {
+          "clave": "general.quantization_version",
+          "valor": "2"
+        },
+        {
+          "clave": "general.file_type",
+          "valor": "7"
+        },
+        {
+          "clave": "quantize.imatrix.file",
+          "valor": "DeepSeek-V4.1-Flash-1017-GGUF/imatrix_unsloth.gguf_file"
+        },
+        {
+          "clave": "quantize.imatrix.dataset",
+          "valor": "unsloth_calibration_DeepSeek-V4.1-Flash-1017.txt"
+        },
+        {
+          "clave": "quantize.imatrix.entries_count",
+          "valor": "592"
+        },
+        {
+          "clave": "quantize.imatrix.chunks_count",
+          "valor": "558"
+        },
+        {
+          "clave": "split.no",
+          "valor": "0"
+        },
+        {
+          "clave": "split.count",
+          "valor": "5"
+        },
+        {
+          "clave": "split.tensors.count",
+          "valor": "1043"
+        }
+      ],
+      "modelo": "DeepSeek-V4.1-Flash-1017",
+      "params": 748494643824,
+      "patrones_de_tensor": [
+        {
+          "cantidad": 3,
+          "patron": "blk.N.attn_compressor_gate.weight",
+          "tipo": "BF16"
+        },
+        {
+          "cantidad": 4,
+          "patron": "blk.N.attn_compressor_kv.weight",
+          "tipo": "BF16"
+        },
+        {
+          "cantidad": 4,
+          "patron": "blk.N.attn_compressor_norm.weight",
+          "tipo": "F32"
+        },
+        {
+          "cantidad": 13,
+          "patron": "blk.N.attn_kv.weight",
+          "tipo": "Q5_K"
+        },
+        {
+          "cantidad": 27,
+          "patron": "blk.N.attn_kv.weight",
+          "tipo": "Q6_K"
+        },
+        {
+          "cantidad": 40,
+          "patron": "blk.N.attn_kv_a_norm.weight",
+          "tipo": "F32"
+        },
+        {
+          "cantidad": 40,
+          "patron": "blk.N.attn_norm.weight",
+          "tipo": "F32"
+        },
+        {
+          "cantidad": 13,
+          "patron": "blk.N.attn_output_a.weight",
+          "tipo": "Q5_K"
+        },
+        {
+          "cantidad": 27,
+          "patron": "blk.N.attn_output_a.weight",
+          "tipo": "Q6_K"
+        },
+        {
+          "cantidad": 13,
+          "patron": "blk.N.attn_output_b.weight",
+          "tipo": "Q5_K"
+        },
+        {
+          "cantidad": 27,
+          "patron": "blk.N.attn_output_b.weight",
+          "tipo": "Q6_K"
+        },
+        {
+          "cantidad": 13,
+          "patron": "blk.N.attn_q_a.weight",
+          "tipo": "Q5_K"
+        },
+        {
+          "cantidad": 27,
+          "patron": "blk.N.attn_q_a.weight",
+          "tipo": "Q6_K"
+        },
+        {
+          "cantidad": 40,
+          "patron": "blk.N.attn_q_a_norm.weight",
+          "tipo": "F32"
+        },
+        {
+          "cantidad": 13,
+          "patron": "blk.N.attn_q_b.weight",
+          "tipo": "Q5_K"
+        },
+        {
+          "cantidad": 27,
+          "patron": "blk.N.attn_q_b.weight",
+          "tipo": "Q6_K"
+        },
+        {
+          "cantidad": 40,
+          "patron": "blk.N.attn_sinks.weight",
+          "tipo": "F32"
+        },
+        {
+          "cantidad": 2,
+          "patron": "blk.N.engram_gate.weight",
+          "tipo": "F32"
+        },
+        {
+          "cantidad": 2,
+          "patron": "blk.N.engram_kv.weight",
+          "tipo": "Q6_K"
+        },
+        {
+          "cantidad": 40,
+          "patron": "blk.N.exp_probs_b.bias",
+          "tipo": "F32"
+        },
+        {
+          "cantidad": 40,
+          "patron": "blk.N.exp_probs_b_vl.bias",
+          "tipo": "F32"
+        },
+        {
+          "cantidad": 20,
+          "patron": "blk.N.ffn_down_exps.weight",
+          "tipo": "IQ1_S"
+        },
+        {
+          "cantidad": 20,
+          "patron": "blk.N.ffn_down_exps.weight",
+          "tipo": "IQ2_XXS"
+        },
+        {
+          "cantidad": 27,
+          "patron": "blk.N.ffn_down_shexp.weight",
+          "tipo": "Q6_K"
+        },
+        {
+          "cantidad": 13,
+          "patron": "blk.N.ffn_down_shexp.weight",
+          "tipo": "Q8_0"
+        },
+        {
+          "cantidad": 34,
+          "patron": "blk.N.ffn_gate_exps.weight",
+          "tipo": "IQ1_S"
+        },
+        {
+          "cantidad": 6,
+          "patron": "blk.N.ffn_gate_exps.weight",
+          "tipo": "IQ2_XXS"
+        },
+        {
+          "cantidad": 40,
+          "patron": "blk.N.ffn_gate_inp.weight",
+          "tipo": "F32"
+        },
+        {
+          "cantidad": 27,
+          "patron": "blk.N.ffn_gate_shexp.weight",
+          "tipo": "Q6_K"
+        },
+        {
+          "cantidad": 13,
+          "patron": "blk.N.ffn_gate_shexp.weight",
+          "tipo": "Q8_0"
+        },
+        {
+          "cantidad": 40,
+          "patron": "blk.N.ffn_norm.weight",
+          "tipo": "F32"
+        },
+        {
+          "cantidad": 34,
+          "patron": "blk.N.ffn_up_exps.weight",
+          "tipo": "IQ1_S"
+        },
+        {
+          "cantidad": 6,
+          "patron": "blk.N.ffn_up_exps.weight",
+          "tipo": "IQ2_XXS"
+        },
+        {
+          "cantidad": 27,
+          "patron": "blk.N.ffn_up_shexp.weight",
+          "tipo": "Q6_K"
+        },
+        {
+          "cantidad": 13,
+          "patron": "blk.N.ffn_up_shexp.weight",
+          "tipo": "Q8_0"
+        },
+        {
+          "cantidad": 40,
+          "patron": "blk.N.hc_attn_base.weight",
+          "tipo": "F32"
+        },
+        {
+          "cantidad": 40,
+          "patron": "blk.N.hc_attn_fn.weight",
+          "tipo": "F32"
+        },
+        {
+          "cantidad": 40,
+          "patron": "blk.N.hc_attn_scale.weight",
+          "tipo": "F32"
+        },
+        {
+          "cantidad": 40,
+          "patron": "blk.N.hc_ffn_base.weight",
+          "tipo": "F32"
+        },
+        {
+          "cantidad": 40,
+          "patron": "blk.N.hc_ffn_fn.weight",
+          "tipo": "F32"
+        },
+        {
+          "cantidad": 40,
+          "patron": "blk.N.hc_ffn_scale.weight",
+          "tipo": "F32"
+        },
+        {
+          "cantidad": 4,
+          "patron": "blk.N.indexer.attn_k.weight",
+          "tipo": "BF16"
+        },
+        {
+          "cantidad": 8,
+          "patron": "blk.N.indexer.attn_q_b.weight",
+          "tipo": "BF16"
+        },
+        {
+          "cantidad": 4,
+          "patron": "blk.N.indexer.k_norm.weight",
+          "tipo": "F32"
+        },
+        {
+          "cantidad": 8,
+          "patron": "blk.N.indexer.proj.weight",
+          "tipo": "BF16"
+        },
+        {
+          "cantidad": 1,
+          "patron": "output.weight",
+          "tipo": "Q6_K"
+        },
+        {
+          "cantidad": 1,
+          "patron": "output_norm.weight",
+          "tipo": "F32"
+        },
+        {
+          "cantidad": 1,
+          "patron": "per_layer_token_embd.weight",
+          "tipo": "IQ4_NL"
+        },
+        {
+          "cantidad": 1,
+          "patron": "token_embd.weight",
+          "tipo": "Q6_K"
+        }
+      ],
+      "repo": "unsloth/DeepSeek-V4.1-Flash-1017-GGUF",
+      "tensores_engram": [
+        {
+          "bytes": 81920,
+          "dims": [
+            5120,
+            4
+          ],
+          "nombre": "blk.1.engram_gate.weight",
+          "tipo": 0
+        },
+        {
+          "bytes": 129024000,
+          "dims": [
+            6144,
+            25600
+          ],
+          "nombre": "blk.1.engram_kv.weight",
+          "tipo": 14
+        },
+        {
+          "bytes": 81920,
+          "dims": [
+            5120,
+            4
+          ],
+          "nombre": "blk.14.engram_gate.weight",
+          "tipo": 0
+        },
+        {
+          "bytes": 129024000,
+          "dims": [
+            6144,
+            25600
+          ],
+          "nombre": "blk.14.engram_kv.weight",
+          "tipo": 14
+        },
+        {
+          "bytes": 110595290400,
+          "dims": [
+            256,
+            768022850
+          ],
+          "nombre": "per_layer_token_embd.weight",
+          "tipo": 20
+        }
+      ],
+      "tensores_sin_tamano_conocido": [],
+      "total_bytes_archivos": 232979608420,
+      "total_gb": 232.97960842,
+      "total_gib": 216.97916874662042
+    },
+    {
+      "archivos": [
+        {
+          "archivo": "unsloth_DeepSeek-V4.1-Flash-1017-GGUF_UD-Q4_K_XL_DeepSeek-V4.1-Flash-1017-UD-Q4_K_XL-00001-of-00009.gguf",
+          "cierre_bytes": "-19",
+          "fin_cabecera": 5780589,
+          "inicio_datos": 5780608,
+          "n_kv": 92,
+          "n_kv_tokenizador": 11,
+          "n_tensores": 0,
+          "total_bytes": 5780589,
+          "trozo_bytes": 5780589
+        },
+        {
+          "archivo": "unsloth_DeepSeek-V4.1-Flash-1017-GGUF_UD-Q4_K_XL_DeepSeek-V4.1-Flash-1017-UD-Q4_K_XL-00002-of-00009.gguf",
+          "cierre_bytes": "0",
+          "fin_cabecera": 1574,
+          "inicio_datos": 1600,
+          "n_kv": 3,
+          "n_kv_tokenizador": 0,
+          "n_tensores": 20,
+          "total_bytes": 48129640000,
+          "trozo_bytes": 16777216
+        },
+        {
+          "archivo": "unsloth_DeepSeek-V4.1-Flash-1017-GGUF_UD-Q4_K_XL_DeepSeek-V4.1-Flash-1017-UD-Q4_K_XL-00003-of-00009.gguf",
+          "cierre_bytes": "0",
+          "fin_cabecera": 1582,
+          "inicio_datos": 1600,
+          "n_kv": 3,
+          "n_kv_tokenizador": 0,
+          "n_tensores": 20,
+          "total_bytes": 48129640000,
+          "trozo_bytes": 16777216
+        },
+        {
+          "archivo": "unsloth_DeepSeek-V4.1-Flash-1017-GGUF_UD-Q4_K_XL_DeepSeek-V4.1-Flash-1017-UD-Q4_K_XL-00004-of-00009.gguf",
+          "cierre_bytes": "0",
+          "fin_cabecera": 1592,
+          "inicio_datos": 1600,
+          "n_kv": 3,
+          "n_kv_tokenizador": 0,
+          "n_tensores": 20,
+          "total_bytes": 48129640000,
+          "trozo_bytes": 16777216
+        },
+        {
+          "archivo": "unsloth_DeepSeek-V4.1-Flash-1017-GGUF_UD-Q4_K_XL_DeepSeek-V4.1-Flash-1017-UD-Q4_K_XL-00005-of-00009.gguf",
+          "cierre_bytes": "0",
+          "fin_cabecera": 1594,
+          "inicio_datos": 1600,
+          "n_kv": 3,
+          "n_kv_tokenizador": 0,
+          "n_tensores": 20,
+          "total_bytes": 48129640000,
+          "trozo_bytes": 16777216
+        },
+        {
+          "archivo": "unsloth_DeepSeek-V4.1-Flash-1017-GGUF_UD-Q4_K_XL_DeepSeek-V4.1-Flash-1017-UD-Q4_K_XL-00006-of-00009.gguf",
+          "cierre_bytes": "0",
+          "fin_cabecera": 1592,
+          "inicio_datos": 1600,
+          "n_kv": 3,
+          "n_kv_tokenizador": 0,
+          "n_tensores": 20,
+          "total_bytes": 48129640000,
+          "trozo_bytes": 16777216
+        },
+        {
+          "archivo": "unsloth_DeepSeek-V4.1-Flash-1017-GGUF_UD-Q4_K_XL_DeepSeek-V4.1-Flash-1017-UD-Q4_K_XL-00007-of-00009.gguf",
+          "cierre_bytes": "0",
+          "fin_cabecera": 1592,
+          "inicio_datos": 1600,
+          "n_kv": 3,
+          "n_kv_tokenizador": 0,
+          "n_tensores": 20,
+          "total_bytes": 48129640000,
+          "trozo_bytes": 16777216
+        },
+        {
+          "archivo": "unsloth_DeepSeek-V4.1-Flash-1017-GGUF_UD-Q4_K_XL_DeepSeek-V4.1-Flash-1017-UD-Q4_K_XL-00008-of-00009.gguf",
+          "cierre_bytes": "0",
+          "fin_cabecera": 173,
+          "inicio_datos": 192,
+          "n_kv": 3,
+          "n_kv_tokenizador": 0,
+          "n_tensores": 1,
+          "total_bytes": 202758032592,
+          "trozo_bytes": 16777216
+        },
+        {
+          "archivo": "unsloth_DeepSeek-V4.1-Flash-1017-GGUF_UD-Q4_K_XL_DeepSeek-V4.1-Flash-1017-UD-Q4_K_XL-00009-of-00009.gguf",
+          "cierre_bytes": "0",
+          "fin_cabecera": 56380,
+          "inicio_datos": 56384,
+          "n_kv": 3,
+          "n_kv_tokenizador": 0,
+          "n_tensores": 922,
+          "total_bytes": 9165923392,
+          "trozo_bytes": 16777216
+        }
+      ],
+      "arquitectura": "deepseek41",
+      "bits_por_peso_medios": 5.351559772291269,
+      "bytes_por_tipo": {
+        "F32": {
+          "bytes": 474120640,
+          "gb": 0.47412064
+        },
+        "MXFP4": {
+          "bytes": 288777830400,
+          "gb": 288.7778304
+        },
+        "MXFP8*": {
+          "bytes": 202758032400,
+          "gb": 202.7580324
+        },
+        "Q8_0": {
+          "bytes": 8691744768,
+          "gb": 8.691744768
+        }
+      },
+      "bytes_tensores_por_formula": 500701728208,
+      "clases": [
+        {
+          "bits_por_peso": 4.25,
+          "bytes": 288777830400,
+          "clase": "expertos (routed)",
+          "gb": 288.7778304,
+          "gib": 268.9453125,
+          "params": 543581798400,
+          "pct_del_archivo": 57.67394861018206,
+          "tensores": 120
+        },
+        {
+          "bits_por_peso": 8.5,
+          "bytes": 1504051200,
+          "clase": "experto compartido",
+          "gb": 1.5040512,
+          "gib": 1.4007568359375,
+          "params": 1415577600,
+          "pct_del_archivo": 0.30038514901136487,
+          "tensores": 120
+        },
+        {
+          "bits_por_peso": 8.500011735123383,
+          "bytes": 5446903808,
+          "clase": "atencion",
+          "gb": 5.446903808,
+          "gib": 5.072824478149414,
+          "params": 5126490624,
+          "pct_del_archivo": 1.0878412995625752,
+          "tensores": 267
+        },
+        {
+          "bits_por_peso": 8.250404288941484,
+          "bytes": 203092429840,
+          "clase": "Engram/memoria de consulta",
+          "gb": 203.09242984,
+          "gib": 189.14456464350224,
+          "params": 196928463360,
+          "pct_del_archivo": 40.561085819796936,
+          "tensores": 5
+        },
+        {
+          "bits_por_peso": 8.5,
+          "bytes": 1406566400,
+          "clase": "embeddings y salida",
+          "gb": 1.4065664,
+          "gib": 1.309967041015625,
+          "params": 1323827200,
+          "pct_del_archivo": 0.28091574120507273,
+          "tensores": 2
+        },
+        {
+          "bits_por_peso": 32.0,
+          "bytes": 473946560,
+          "clase": "normas y otros",
+          "gb": 0.47394656,
+          "gib": 0.44139713048934937,
+          "params": 118486640,
+          "pct_del_archivo": 0.09465536016927069,
+          "tensores": 529
+        }
+      ],
+      "cuantizacion": "UD-Q4_K_XL",
+      "metadatos": [
+        {
+          "clave": "general.architecture",
+          "valor": "deepseek41"
+        },
+        {
+          "clave": "general.type",
+          "valor": "model"
+        },
+        {
+          "clave": "general.name",
+          "valor": "DeepSeek-V4.1-Flash-1017"
+        },
+        {
+          "clave": "general.version",
+          "valor": "1017"
+        },
+        {
+          "clave": "general.basename",
+          "valor": "DeepSeek-V4.1-Flash"
+        },
+        {
+          "clave": "general.size_label",
+          "valor": "748B-A16B"
+        },
+        {
+          "clave": "general.license",
+          "valor": "mit"
+        },
+        {
+          "clave": "general.tags",
+          "valor": "[unsloth]"
+        },
+        {
+          "clave": "deepseek41.block_count",
+          "valor": "40"
+        },
+        {
+          "clave": "deepseek41.context_length",
+          "valor": "1048576"
+        },
+        {
+          "clave": "deepseek41.embedding_length",
+          "valor": "5120"
+        },
+        {
+          "clave": "deepseek41.attention.head_count",
+          "valor": "64"
+        },
+        {
+          "clave": "deepseek41.attention.head_count_kv",
+          "valor": "1"
+        },
+        {
+          "clave": "deepseek41.rope.scaling.type",
+          "valor": "yarn"
+        },
+        {
+          "clave": "deepseek41.rope.scaling.factor",
+          "valor": "16"
+        },
+        {
+          "clave": "deepseek41.rope.scaling.original_context_length",
+          "valor": "65536"
+        },
+        {
+          "clave": "deepseek41.rope.scaling.yarn_beta_fast",
+          "valor": "32"
+        },
+        {
+          "clave": "deepseek41.rope.scaling.yarn_beta_slow",
+          "valor": "1"
+        },
+        {
+          "clave": "deepseek41.rope.freq_base",
+          "valor": "10000"
+        },
+        {
+          "clave": "deepseek41.attention.layer_norm_rms_epsilon",
+          "valor": "0.00000000000000000001"
+        },
+        {
+          "clave": "deepseek41.expert_count",
+          "valor": "384"
+        },
+        {
+          "clave": "deepseek41.expert_used_count",
+          "valor": "6"
+        },
+        {
+          "clave": "deepseek41.expert_gating_func",
+          "valor": "4"
+        },
+        {
+          "clave": "deepseek41.attention.key_length",
+          "valor": "512"
+        },
+        {
+          "clave": "deepseek41.attention.value_length",
+          "valor": "512"
+        },
+        {
+          "clave": "general.file_type",
+          "valor": "38"
+        },
+        {
+          "clave": "deepseek41.rope.dimension_count",
+          "valor": "64"
+        },
+        {
+          "clave": "deepseek41.attention.q_lora_rank",
+          "valor": "1280"
+        },
+        {
+          "clave": "deepseek41.attention.sliding_window",
+          "valor": "128"
+        },
+        {
+          "clave": "deepseek41.expert_feed_forward_length",
+          "valor": "2304"
+        },
+        {
+          "clave": "deepseek41.expert_shared_count",
+          "valor": "1"
+        },
+        {
+          "clave": "deepseek41.expert_weights_scale",
+          "valor": "1.5"
+        },
+        {
+          "clave": "deepseek41.expert_weights_norm",
+          "valor": "true"
+        },
+        {
+          "clave": "deepseek41.swiglu_clamp_exp",
+          "valor": "arreglo<6>[40]"
+        },
+        {
+          "clave": "deepseek41.swiglu_clamp_shexp",
+          "valor": "arreglo<6>[40]"
+        },
+        {
+          "clave": "deepseek41.attention.indexer.head_count",
+          "valor": "32"
+        },
+        {
+          "clave": "deepseek41.attention.indexer.key_length",
+          "valor": "128"
+        },
+        {
+          "clave": "deepseek41.attention.indexer.top_k",
+          "valor": "512"
+        },
+        {
+          "clave": "deepseek41.attention.output_group_count",
+          "valor": "8"
+        },
+        {
+          "clave": "deepseek41.attention.output_lora_rank",
+          "valor": "1024"
+        },
+        {
+          "clave": "deepseek41.attention.compress_ratios",
+          "valor": "arreglo<5>[43]"
+        },
+        {
+          "clave": "deepseek41.attention.compress_rope_freq_base",
+          "valor": "160000"
+        },
+        {
+          "clave": "deepseek41.hyper_connection.count",
+          "valor": "4"
+        },
+        {
+          "clave": "deepseek41.hyper_connection.sinkhorn_iterations",
+          "valor": "20"
+        },
+        {
+          "clave": "deepseek41.hyper_connection.epsilon",
+          "valor": "0.000001"
+        },
+        {
+          "clave": "deepseek41.embedding_length_out",
+          "valor": "20480"
+        },
+        {
+          "clave": "deepseek41.attention.kv_source_layers",
+          "valor": "[2, 8, 14, 20]"
+        },
+        {
+          "clave": "deepseek41.attention.indexer.source_layers",
+          "valor": "[2, 8, 14, 20, 24, 28, 32, 36]"
+        },
+        {
+          "clave": "deepseek41.attention.indexer.candidate_source_layer",
+          "valor": "20"
+        },
+        {
+          "clave": "deepseek41.attention.indexer.candidate_top_k_blocks",
+          "valor": "2048"
+        },
+        {
+          "clave": "deepseek41.attention.indexer.candidate_block_size",
+          "valor": "8"
+        },
+        {
+          "clave": "deepseek41.ple.layers",
+          "valor": "[1, 14]"
+        },
+        {
+          "clave": "deepseek41.ple.ngram_size",
+          "valor": "4"
+        },
+        {
+          "clave": "deepseek41.ple.heads_per_ngram",
+          "valor": "8"
+        },
+        {
+          "clave": "deepseek41.embedding_length_per_layer_input",
+          "valor": "256"
+        },
+        {
+          "clave": "deepseek41.ple.layer_multipliers",
+          "valor": "[76632096046245, 4839876093313, 35959672319349, 73987337458391, 67716810739261, 51510806800915, 30921347202721, 82619226485591]"
+        },
+        {
+          "clave": "deepseek41.ple.head_offsets",
+          "valor": "arreglo<10>[48]"
+        },
+        {
+          "clave": "deepseek41.ple.head_vocab_sizes",
+          "valor": "arreglo<10>[48]"
+        },
+        {
+          "clave": "deepseek41.hash_layer_count",
+          "valor": "0"
+        },
+        {
+          "clave": "deepseek41.engram.vocab_size",
+          "valor": "16000000"
+        },
+        {
+          "clave": "deepseek41.engram.pad_token_id",
+          "valor": "2"
+        },
+        {
+          "clave": "deepseek41.engram.compressed_vocab_size",
+          "valor": "99092"
+        },
+        {
+          "clave": "deepseek41.engram.token_map",
+          "valor": "arreglo<5>[129280]"
+        },
+        {
+          "clave": "deepseek41.dspark.block_size",
+          "valor": "5"
+        },
+        {
+          "clave": "deepseek41.dspark.noise_token_id",
+          "valor": "128799"
+        },
+        {
+          "clave": "deepseek41.dspark.target_layers",
+          "valor": "[37, 38, 39]"
+        },
+        {
+          "clave": "deepseek41.dspark.markov_rank",
+          "valor": "256"
+        },
+        {
+          "clave": "deepseek41.dspark.expert_count",
+          "valor": "128"
+        },
+        {
+          "clave": "deepseek41.dspark.expert_used_count",
+          "valor": "3"
+        },
+        {
+          "clave": "general.quantization_version",
+          "valor": "2"
+        },
+        {
+          "clave": "general.quantized_by",
+          "valor": "Unsloth"
+        },
+        {
+          "clave": "general.repo_url",
+          "valor": "https://huggingface.co/unsloth"
+        },
+        {
+          "clave": "general.sampling.temp",
+          "valor": "1"
+        },
+        {
+          "clave": "general.sampling.top_p",
+          "valor": "1"
+        },
+        {
+          "clave": "general.base_model.count",
+          "valor": "1"
+        },
+        {
+          "clave": "general.base_model.0.name",
+          "valor": "DeepSeek V4.1 Flash 1017"
+        },
+        {
+          "clave": "general.base_model.0.organization",
+          "valor": "Deepseek Ai"
+        },
+        {
+          "clave": "general.base_model.0.repo_url",
+          "valor": "https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash-1017"
+        },
+        {
+          "clave": "split.no",
+          "valor": "0"
+        },
+        {
+          "clave": "split.count",
+          "valor": "9"
+        },
+        {
+          "clave": "split.tensors.count",
+          "valor": "1043"
+        }
+      ],
+      "modelo": "DeepSeek-V4.1-Flash-1017",
+      "params": 748494643824,
+      "patrones_de_tensor": [
+        {
+          "cantidad": 3,
+          "patron": "blk.N.attn_compressor_gate.weight",
+          "tipo": "Q8_0"
+        },
+        {
+          "cantidad": 4,
+          "patron": "blk.N.attn_compressor_kv.weight",
+          "tipo": "Q8_0"
+        },
+        {
+          "cantidad": 4,
+          "patron": "blk.N.attn_compressor_norm.weight",
+          "tipo": "F32"
+        },
+        {
+          "cantidad": 40,
+          "patron": "blk.N.attn_kv.weight",
+          "tipo": "Q8_0"
+        },
+        {
+          "cantidad": 40,
+          "patron": "blk.N.attn_kv_a_norm.weight",
+          "tipo": "F32"
+        },
+        {
+          "cantidad": 40,
+          "patron": "blk.N.attn_norm.weight",
+          "tipo": "F32"
+        },
+        {
+          "cantidad": 40,
+          "patron": "blk.N.attn_output_a.weight",
+          "tipo": "Q8_0"
+        },
+        {
+          "cantidad": 40,
+          "patron": "blk.N.attn_output_b.weight",
+          "tipo": "Q8_0"
+        },
+        {
+          "cantidad": 40,
+          "patron": "blk.N.attn_q_a.weight",
+          "tipo": "Q8_0"
+        },
+        {
+          "cantidad": 40,
+          "patron": "blk.N.attn_q_a_norm.weight",
+          "tipo": "F32"
+        },
+        {
+          "cantidad": 40,
+          "patron": "blk.N.attn_q_b.weight",
+          "tipo": "Q8_0"
+        },
+        {
+          "cantidad": 40,
+          "patron": "blk.N.attn_sinks.weight",
+          "tipo": "F32"
+        },
+        {
+          "cantidad": 2,
+          "patron": "blk.N.engram_gate.weight",
+          "tipo": "F32"
+        },
+        {
+          "cantidad": 2,
+          "patron": "blk.N.engram_kv.weight",
+          "tipo": "Q8_0"
+        },
+        {
+          "cantidad": 40,
+          "patron": "blk.N.exp_probs_b.bias",
+          "tipo": "F32"
+        },
+        {
+          "cantidad": 40,
+          "patron": "blk.N.exp_probs_b_vl.bias",
+          "tipo": "F32"
+        },
+        {
+          "cantidad": 40,
+          "patron": "blk.N.ffn_down_exps.weight",
+          "tipo": "MXFP4"
+        },
+        {
+          "cantidad": 40,
+          "patron": "blk.N.ffn_down_shexp.weight",
+          "tipo": "Q8_0"
+        },
+        {
+          "cantidad": 40,
+          "patron": "blk.N.ffn_gate_exps.weight",
+          "tipo": "MXFP4"
+        },
+        {
+          "cantidad": 40,
+          "patron": "blk.N.ffn_gate_inp.weight",
+          "tipo": "F32"
+        },
+        {
+          "cantidad": 40,
+          "patron": "blk.N.ffn_gate_shexp.weight",
+          "tipo": "Q8_0"
+        },
+        {
+          "cantidad": 40,
+          "patron": "blk.N.ffn_norm.weight",
+          "tipo": "F32"
+        },
+        {
+          "cantidad": 40,
+          "patron": "blk.N.ffn_up_exps.weight",
+          "tipo": "MXFP4"
+        },
+        {
+          "cantidad": 40,
+          "patron": "blk.N.ffn_up_shexp.weight",
+          "tipo": "Q8_0"
+        },
+        {
+          "cantidad": 40,
+          "patron": "blk.N.hc_attn_base.weight",
+          "tipo": "F32"
+        },
+        {
+          "cantidad": 40,
+          "patron": "blk.N.hc_attn_fn.weight",
+          "tipo": "F32"
+        },
+        {
+          "cantidad": 40,
+          "patron": "blk.N.hc_attn_scale.weight",
+          "tipo": "F32"
+        },
+        {
+          "cantidad": 40,
+          "patron": "blk.N.hc_ffn_base.weight",
+          "tipo": "F32"
+        },
+        {
+          "cantidad": 40,
+          "patron": "blk.N.hc_ffn_fn.weight",
+          "tipo": "F32"
+        },
+        {
+          "cantidad": 40,
+          "patron": "blk.N.hc_ffn_scale.weight",
+          "tipo": "F32"
+        },
+        {
+          "cantidad": 4,
+          "patron": "blk.N.indexer.attn_k.weight",
+          "tipo": "Q8_0"
+        },
+        {
+          "cantidad": 8,
+          "patron": "blk.N.indexer.attn_q_b.weight",
+          "tipo": "Q8_0"
+        },
+        {
+          "cantidad": 4,
+          "patron": "blk.N.indexer.k_norm.weight",
+          "tipo": "F32"
+        },
+        {
+          "cantidad": 8,
+          "patron": "blk.N.indexer.proj.weight",
+          "tipo": "Q8_0"
+        },
+        {
+          "cantidad": 1,
+          "patron": "output.weight",
+          "tipo": "Q8_0"
+        },
+        {
+          "cantidad": 1,
+          "patron": "output_norm.weight",
+          "tipo": "F32"
+        },
+        {
+          "cantidad": 1,
+          "patron": "per_layer_token_embd.weight",
+          "tipo": "MXFP8*"
+        },
+        {
+          "cantidad": 1,
+          "patron": "token_embd.weight",
+          "tipo": "Q8_0"
+        }
+      ],
+      "repo": "unsloth/DeepSeek-V4.1-Flash-1017-GGUF",
+      "tensores_engram": [
+        {
+          "bytes": 202758032400,
+          "dims": [
+            256,
+            768022850
+          ],
+          "nombre": "per_layer_token_embd.weight",
+          "tipo": 43
+        },
+        {
+          "bytes": 81920,
+          "dims": [
+            5120,
+            4
+          ],
+          "nombre": "blk.1.engram_gate.weight",
+          "tipo": 0
+        },
+        {
+          "bytes": 167116800,
+          "dims": [
+            6144,
+            25600
+          ],
+          "nombre": "blk.1.engram_kv.weight",
+          "tipo": 8
+        },
+        {
+          "bytes": 81920,
+          "dims": [
+            5120,
+            4
+          ],
+          "nombre": "blk.14.engram_gate.weight",
+          "tipo": 0
+        },
+        {
+          "bytes": 167116800,
+          "dims": [
+            6144,
+            25600
+          ],
+          "nombre": "blk.14.engram_kv.weight",
+          "tipo": 8
+        }
+      ],
+      "tensores_sin_tamano_conocido": [],
+      "total_bytes_archivos": 500707576573,
+      "total_gb": 500.707576573,
+      "total_gib": 466.3202693434432
+    }
+  ],
+  "soporte": [
+    {
+      "aspecto": "arquitectura gpt-oss",
+      "evidencia": "src/llama-arch.cpp:128",
+      "modelo": "gpt-oss-120b",
+      "soporta": "si"
+    },
+    {
+      "aspecto": "tipo MXFP4",
+      "evidencia": "ggml/include/ggml.h:429; ggml/src/ggml.c:752",
+      "modelo": "gpt-oss-120b",
+      "soporta": "si"
+    },
+    {
+      "aspecto": "attention sinks",
+      "evidencia": "src/models/openai-moe.cpp:42,113; ggml/include/ggml.h:2511",
+      "modelo": "gpt-oss-120b",
+      "soporta": "si"
+    },
+    {
+      "aspecto": "arquitectura qwen3next",
+      "evidencia": "src/llama-arch.cpp:38",
+      "modelo": "Qwen3-Next-80B",
+      "soporta": "si"
+    },
+    {
+      "aspecto": "tipos Q4_K/Q5_K/Q6_K",
+      "evidencia": "ggml/include/ggml.h:402-404",
+      "modelo": "Qwen3-Next-80B",
+      "soporta": "si"
+    },
+    {
+      "aspecto": "Gated DeltaNet",
+      "evidencia": "ggml/include/ggml.h:583; ggml/src/ggml.c:6419; src/models/delta-net-base.cpp:402",
+      "modelo": "Qwen3-Next-80B",
+      "soporta": "si"
+    },
+    {
+      "aspecto": "arquitectura deepseek41",
+      "evidencia": "src/llama-arch.cpp:84,1096-1103; src/llama-model.cpp:373",
+      "modelo": "DeepSeek-V4.1-Flash",
+      "soporta": "no (solo deepseek4)"
+    },
+    {
+      "aspecto": "tipos IQ1_S/IQ2_XXS/IQ4_NL/Q5_K/Q6_K/MXFP4",
+      "evidencia": "ggml/include/ggml.h:409,406,410,403,404,429",
+      "modelo": "DeepSeek-V4.1-Flash",
+      "soporta": "si"
+    },
+    {
+      "aspecto": "tipo 43 (MXFP8, engram de Q4_K_XL)",
+      "evidencia": "ggml/include/ggml.h:433; ggml/src/gguf.cpp:730-731",
+      "modelo": "DeepSeek-V4.1-Flash",
+      "soporta": "no"
+    },
+    {
+      "aspecto": "hyper-connections",
+      "evidencia": "src/llama-arch.cpp:308-312,559-564",
+      "modelo": "DeepSeek-V4.1-Flash",
+      "soporta": "si"
+    },
+    {
+      "aspecto": "PLE per_layer_token_embd",
+      "evidencia": "src/llama-arch.cpp:314-320,583",
+      "modelo": "DeepSeek-V4.1-Flash",
+      "soporta": "si"
+    },
+    {
+      "aspecto": "Engram (tensores engram_gate/engram_kv, claves engram.*)",
+      "evidencia": "sin coincidencias en src/ y ggml/ salvo el comentario src/llama-model-loader.h:88",
+      "modelo": "DeepSeek-V4.1-Flash",
+      "soporta": "no"
+    },
+    {
+      "aspecto": "DSpark (claves dspark.*)",
+      "evidencia": "tensores en src/llama-arch.cpp:727-729, claves sin definir",
+      "modelo": "DeepSeek-V4.1-Flash",
+      "soporta": "no"
+    },
+    {
+      "aspecto": "claves kv_source_layers, indexer.source_layers, indexer.candidate_*",
+      "evidencia": "sin coincidencias en src/llama-arch.cpp",
+      "modelo": "DeepSeek-V4.1-Flash",
+      "soporta": "no"
+    }
+  ],
+  "tarea": "T0.10"
+}

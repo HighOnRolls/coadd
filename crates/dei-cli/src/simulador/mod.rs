@@ -15,6 +15,8 @@ mod informe;
 pub mod motor;
 pub mod perfil;
 pub mod ruteo;
+#[cfg(test)]
+pub mod sondeo;
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
