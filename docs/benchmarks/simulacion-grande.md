@@ -1,20 +1,20 @@
 # Simulación grande (T0.8b)
 
-Semilla 8 · 300 corridas · commit `d649e3a07b63cc2506d522528712949a02739146` · meta 2 tok/s. Solo hechos y supuestos marcados; la interpretación la hace Opus.
+Semilla 8 · 300 corridas · commit `fd0b6f3626031367a68111b314acdeb26f8c8c5b` · meta 2 tok/s. Solo hechos y supuestos marcados; la interpretación la hace Opus.
 
 ## Entradas (sha256)
 
 | archivo | sha256 |
 |---|---|
 | `sim/escenarios/grande.toml` | `a8a5c588b4759f7a` |
-| `sim/calibracion.json` | `06e5abc5878a8513` |
+| `sim/calibracion.json` | `eddc9c0b4a5b4572` |
 | `sim/modelos/olmoe-gguf.json` | `6b4bcf864bcba755` |
 | `sim/ruteo-OLMoE.json` | `f36cd8fadd24378f` |
 | `docs/benchmarks/lote-DESKTOP-3HOB43F.json` | `f72371a441b2d5e5` |
 | `docs/benchmarks/tiempos-capa-DESKTOP-3HOB43F.json` | `04d741b2259cf01e` |
 | `docs/benchmarks/expertos-usados-DESKTOP-3HOB43F.json` | `c5507c64fd61f020` |
 | `docs/benchmarks/expertos-usados-2-DESKTOP-3HOB43F.json` | `babaff9c45cc037f` |
-| `docs/benchmarks/simulacion-dos-nodos.json` | `118579b8c1a91f11` |
+| `docs/benchmarks/simulacion-dos-nodos.json` | `fc50632cf85a6076` |
 | `sim/modelos/qwen3-30b-a3b.toml` | `d7f25c5eaec50f3a` |
 | `sim/modelos/fuentes/qwen3-30b-a3b.config.json` | `2850ddb3bf7aecad` |
 | `sim/modelos/glm-4.5-air.toml` | `ffa41785b3a65dfa` |
@@ -225,7 +225,7 @@ Q4 = 18.6 GB; capas: principal 24, MELINA 24 (más la salida). RAM necesaria por
 
 | protocolo | viajes por token | tg (ms) | tg (tok/s) | pp512 (ms) | pp512 (tok/s) |
 |---|---|---|---|---|---|
-| RPC de llama.cpp (viajes por token calibrados en B) | 2.4975 | 123.5 | 8.10 | 13651 | 37.5 |
+| RPC de llama.cpp (viajes por token calibrados en B) | 1.9243 | 120.6 | 8.29 | 13648 | 37.5 |
 | protocolo propio (1 viaje por pasada) | 1.0000 | 116.0 | 8.62 | 13643 | 37.5 |
 
 Sin latido ni despertares (Wi-Fi en maximo); 50 Mbps supuesto; prefill sin pipeline; la salida va con MELINA; el RPC no esta validado (T0.8, revision de Opus): estas cifras orientan, no prueban.

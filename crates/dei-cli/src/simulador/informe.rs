@@ -19,7 +19,8 @@ pub struct FilaCal {
     pub escenario: String,
     pub config: String,
     pub metrica: String,
-    /// "ajuste" (un dato fijo un parametro) o "validacion" (dato no usado para ajustar).
+    /// "ajuste" (un dato fijo un parametro), "validacion" (dato no usado para ajustar), "control"
+    /// (comparacion sin criterio) o "modelo_nulo".
     pub tipo: String,
     pub medido: f64,
     pub origen_medido: String,
@@ -27,6 +28,8 @@ pub struct FilaCal {
     pub error_rel_pct: f64,
     pub criterio_pct: Option<f64>,
     pub dentro_del_criterio: Option<bool>,
+    /// Aclaracion del escenario (p. ej. "no independiente").
+    pub nota: Option<String>,
     /// Costo de red implicito en lo medido: tiempo medido menos el computo puro (ms por token
     /// en tg128; ms del prefill entero en pp512).
     pub red_medida_ms: f64,
@@ -140,7 +143,9 @@ pub fn a_markdown(i: &Informe) -> String {
             f.escenario,
             f.config,
             f.metrica,
-            f.tipo,
+            f.nota
+                .as_ref()
+                .map_or(f.tipo.clone(), |n| format!("{} ({n})", f.tipo)),
             f2(f.medido),
             f.origen_medido,
             f2(f.predicho),

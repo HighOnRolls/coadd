@@ -29,6 +29,10 @@
 //!   lenta`; la spec lo escribe `llenado + n_trozos * etapa`, que con un solo trozo no daria el
 //!   tiempo sin pipeline (el test lo exige), asi que se usa la forma estandar. Los `viajes * RTT`
 //!   se pagan una sola vez (el anillo se recorre en continuo).
+//! * Retorno (T0.8j): el RPC devuelve al cliente los logits de cada token (`bytes_retorno_por_token`,
+//!   n_vocab x 4 si el logit es f32). Suma `bytes * tokens * 8 / (ancho_banda_mbps * 1e3)` ms a
+//!   cada pasada de generacion (`tokens` = tokens de la pasada: 1 sin adivinar) y una sola vez al
+//!   prefill (solo vuelve el ultimo logit). Solo con red; con 0 bytes no cambia nada.
 //! * RTT por viaje: despierto (lista o lognormal) o dormido (despertar). Sin latido, cada viaje
 //!   paga el despertar con probabilidad `p_despertar`, y el primer viaje de la consulta tambien
 //!   si hubo una pausa (`pausa_s > 0`). Con latido nada de eso ocurre. Las rafagas son un
@@ -160,6 +164,8 @@ pub struct Red {
     /// Viajes (RTT) que paga cada pasada completa.
     pub viajes_por_token: f64,
     pub ancho_banda_mbps: f64,
+    /// Bytes que vuelven al origen por token (logits); 0 = no se modela.
+    pub bytes_retorno_por_token: f64,
     pub despierto: Dist,
     pub dormido: Dist,
     /// Probabilidad de que un viaje pague el despertar (sin latido).
@@ -399,6 +405,12 @@ impl Escenario {
         bytes * 8.0 / (self.red.ancho_banda_mbps * 1e3)
     }
 
+    /// ms de devolver al origen los logits de `tokens` tokens.
+    pub fn ms_retorno(&self, tokens: u32) -> f64 {
+        self.red.bytes_retorno_por_token * f64::from(tokens) * 8.0
+            / (self.red.ancho_banda_mbps * 1e3)
+    }
+
     fn costo_red_fijo(&self, tokens: u32) -> f64 {
         f64::from(self.saltos()) * self.ms_salto(tokens)
     }
@@ -491,6 +503,13 @@ impl Escenario {
             dormido_pendiente: con_red && red.latido_ms.is_none() && red.pausa_s > 0.0,
         };
         let viajes = if con_red { red.viajes_por_token } else { 0.0 };
+        let retorno = |tokens: u32| {
+            if con_red {
+                self.ms_retorno(tokens)
+            } else {
+                0.0
+            }
+        };
         let c = &self.consulta;
         match self.prefill {
             Prefill::SinPipeline => {
@@ -507,9 +526,10 @@ impl Escenario {
                 s.viajes(viajes);
             }
         }
+        s.gastar(retorno(1));
         let prefill_ms = s.t_ms;
         let (pasadas, b) = self.pasadas_generacion();
-        let por_pasada = self.computo_generacion(b)? + self.costo_red_fijo(b);
+        let por_pasada = self.computo_generacion(b)? + self.costo_red_fijo(b) + retorno(b);
         for _ in 0..pasadas {
             s.gastar(por_pasada);
             s.viajes(viajes);
@@ -607,6 +627,7 @@ mod tests {
         Red {
             viajes_por_token: 2.0,
             ancho_banda_mbps: f64::INFINITY,
+            bytes_retorno_por_token: 0.0,
             despierto: Dist::Constante(0.0),
             dormido: Dist::Constante(0.0),
             p_despertar: 0.0,
@@ -699,6 +720,31 @@ mod tests {
         assert_eq!(e.saltos(), 2);
         // 2048 * 4 bytes * 8 bits / 50e6 bit/s = 1,31072 ms por salto.
         assert!((e.ms_salto(1) - 1.31072).abs() < 1e-9);
+    }
+
+    #[test]
+    fn retorno_suma_la_formula_por_token_y_una_sola_vez_al_prefill() {
+        let mut red = red_base();
+        red.ancho_banda_mbps = 170.8;
+        let sin = correr(&dos_nodos(red.clone()));
+        red.bytes_retorno_por_token = 201_216.0;
+        let con = correr(&dos_nodos(red.clone()));
+        let ms = 201_216.0 * 8.0 / (170.8 * 1e3);
+        assert!((con.generacion_ms - sin.generacion_ms - 128.0 * ms).abs() < 1e-6);
+        assert!((con.prefill_ms - sin.prefill_ms - ms).abs() < 1e-6);
+        // con adivinar vuelven los logits de los b tokens verificados
+        let mut e = dos_nodos(red);
+        e.adivinar = Some(Adivinar {
+            d: 1,
+            tokens_por_pasada: 2.0,
+        });
+        assert!((e.ms_retorno(2) - 2.0 * ms).abs() < 1e-9);
+        // sin red no hay retorno
+        let mut local = escenario(vec![bloque("a", 0, 15)], e.red.clone());
+        local.red.ancho_banda_mbps = 170.8;
+        let sin_ret = correr(&local);
+        local.red.bytes_retorno_por_token = 0.0;
+        assert_eq!(correr(&local), sin_ret);
     }
 
     #[test]

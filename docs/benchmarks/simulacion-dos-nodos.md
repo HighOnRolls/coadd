@@ -2,8 +2,8 @@
 
 Solo hechos y supuestos marcados; la interpretacion la hace quien lee. Generado por `dei simular` (no editar a mano).
 
-- Semilla: 8 · corridas por escenario: 2000 · commit: `a9de8b0213dedcda40863d85a365694c25e7d666` · sha256 de `sim/calibracion.json`: `06e5abc5878a8513b03066abb1cc2c8740cf2bea17a98c39b9bc91db2b7763e9`
-- Ajustes (cada uno con un solo dato): viajes por token del RPC = 2,4975; p_despertar sin latido = 0,03235
+- Semilla: 8 · corridas por escenario: 2000 · commit: `fd0b6f3626031367a68111b314acdeb26f8c8c5b` · sha256 de `sim/calibracion.json`: `eddc9c0b4a5b4572b2c17e3ac40b043472ebd341ffe5a694afc7df3ff35c6f4f`
+- Ajustes (cada uno con un solo dato): viajes por token del RPC = 1,9243; p_despertar sin latido = 0,07104
 
 ## 1. Calibracion y validacion
 
@@ -11,12 +11,17 @@ Error = (predicho - medido) / medido. Medido y predicho en tokens/s (pp512 = tok
 
 | Escenario | Config | Metrica | Tipo | Medido (origen) | Predicho | Error | Criterio | Red implicita ms (medida / predicha) |
 | --- | --- | --- | --- | ---: | ---: | ---: | --- | ---: |
-| cal-B-maximo | B_maximo | tg128 (tok/s) | ajuste | 16,80 (crudo) | 16,80 | +0,00 % | - | 17,7 / 17,7 |
-| cal-B-maximo | B_maximo | pp512 (tok/s) | validacion | 76,16 (crudo) | 82,96 | +8,93 % | - | 1908,5 / 1357,4 |
+| cal-M3-sesion | M3_sesion | tg128 (tok/s) | ajuste | 16,24 (resumen) | 16,24 | +0,00 % | - | 19,8 / 19,8 |
+| cal-M3-sesion | M3_sesion | pp512 (tok/s) | validacion | 77,75 (resumen) | 97,96 | +26,00 % | - | 1771,0 / 412,0 |
+| val-M4-sesion | M4_sesion | tg128 (tok/s) | validacion | 16,64 (resumen) | 16,16 | -2,85 % | ±10 %: dentro | 18,0 / 19,8 |
+| val-M4-sesion | M4_sesion | pp512 (tok/s) | validacion | 86,93 (resumen) | 108,98 | +25,36 % | ±10 %: FUERA | 1603,5 / 412,0 |
+| val-M4-sesion | M4_sesion (nulo: tg de M3_sesion) | tg128 (tok/s) | modelo_nulo | 16,64 (resumen) | 16,24 | -2,39 % | ±10 %: dentro | 0,0 / 0,0 |
+| cal-B-maximo | B_maximo | tg128 (tok/s) | control | 16,80 (crudo) | 16,24 | -3,37 % | - | 17,7 / 19,8 |
+| cal-B-maximo | B_maximo | pp512 (tok/s) | control | 76,16 (crudo) | 97,96 | +28,63 % | - | 1908,5 / 412,0 |
 | cal-B-original | B_original | tg128 (tok/s) | ajuste | 14,95 (resumen) | 14,95 | +0,00 % | - | 25,1 / 25,1 |
-| cal-B-original | B_original | pp512 (tok/s) | validacion | 76,20 (resumen) | 82,86 | +8,73 % | - | 1904,3 / 1364,8 |
-| val-C | C | tg128 (tok/s) | validacion | 18,72 (crudo) | 14,82 | -20,86 % | ±15 %: FUERA | 11,1 / 25,1 |
-| val-C | C | pp512 (tok/s) | validacion | 133,96 (crudo) | 99,95 | -25,39 % | ±15 %: FUERA | 64,1 / 1364,8 |
+| cal-B-original | B_original | pp512 (tok/s) | validacion | 76,20 (resumen) | 82,86 | +8,74 % | - | 1904,3 / 1364,5 |
+| val-C | C | tg128 (tok/s) | validacion (no independiente (otro mecanismo)) | 18,72 (crudo) | 14,82 | -20,86 % | ±15 %: FUERA | 11,1 / 25,1 |
+| val-C | C | pp512 (tok/s) | validacion (no independiente (otro mecanismo)) | 133,96 (crudo) | 99,95 | -25,39 % | ±15 %: FUERA | 64,1 / 1364,5 |
 
 ## Escenario 1
 
@@ -45,7 +50,7 @@ Medido en T0.7/T0.4: 66,90 ms/token.
 
 | Variante | ms/token p50 | p95 | media | tok/s (p50) | Texto por viaje | Consulta p50 (s) | p95 (s) | Margen vs 2 tok/s (p50 / p95) |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| rpc-wifi-original | 66,7 | 70,9 | 66,9 | 14,98 | 0,40 | 12,25 | 12,76 | +12,98 / +12,11 |
+| rpc-wifi-original | 66,7 | 71,5 | 66,9 | 14,98 | 0,52 | 12,23 | 12,85 | +12,98 / +11,99 |
 
 ### rpc-wifi-original-con-rafagas - Ídem pero sin p_despertar y con las rafagas de Poisson de los datos (1 rafaga en 200 pings: la tasa es solo indicativa). Muestra que esa tasa no es compatible con B medido
 
@@ -53,7 +58,7 @@ Medido en T0.7/T0.4: 66,90 ms/token.
 
 | Variante | ms/token p50 | p95 | media | tok/s (p50) | Texto por viaje | Consulta p50 (s) | p95 (s) | Margen vs 2 tok/s (p50 / p95) |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| rpc-wifi-original-con-rafagas | 86,3 | 106,4 | 87,8 | 11,58 | 0,40 | 14,95 | 17,51 | +9,58 / +7,40 |
+| rpc-wifi-original-con-rafagas | 82,1 | 101,0 | 82,2 | 12,18 | 0,52 | 14,40 | 16,83 | +10,18 / +7,90 |
 
 
 ## Escenario 3
@@ -64,7 +69,7 @@ Medido en T0.7/T0.4: 66,90 ms/token.
 
 | Variante | ms/token p50 | p95 | media | tok/s (p50) | Texto por viaje | Consulta p50 (s) | p95 (s) | Margen vs 2 tok/s (p50 / p95) |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| rpc-latido | 61,3 | 62,2 | 61,3 | 16,31 | 0,40 | 11,47 | 11,58 | +14,31 / +14,09 |
+| rpc-latido | 57,4 | 58,1 | 57,4 | 17,41 | 0,52 | 10,97 | 11,05 | +15,41 / +15,22 |
 
 
 ## Escenario 4

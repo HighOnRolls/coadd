@@ -2,7 +2,7 @@
   "tarea": "T0.8b",
   "semilla": 8,
   "corridas": 300,
-  "commit": "d649e3a07b63cc2506d522528712949a02739146",
+  "commit": "fd0b6f3626031367a68111b314acdeb26f8c8c5b",
   "entradas": [
     {
       "ruta": "sim/escenarios/grande.toml",
@@ -10,7 +10,7 @@
     },
     {
       "ruta": "sim/calibracion.json",
-      "sha256": "06e5abc5878a8513b03066abb1cc2c8740cf2bea17a98c39b9bc91db2b7763e9"
+      "sha256": "eddc9c0b4a5b4572b2c17e3ac40b043472ebd341ffe5a694afc7df3ff35c6f4f"
     },
     {
       "ruta": "sim/modelos/olmoe-gguf.json",
@@ -38,7 +38,7 @@
     },
     {
       "ruta": "docs/benchmarks/simulacion-dos-nodos.json",
-      "sha256": "118579b8c1a91f11e1259eabad72234079551b0418e235d1ec418db08669b06f"
+      "sha256": "fc50632cf85a60769f273328473a393481da05e74b986304aa5e096335d4629b"
     },
     {
       "ruta": "sim/modelos/qwen3-30b-a3b.toml",
@@ -676,15 +676,15 @@
     "rtt_ms_wifi_maximo": 5.0,
     "ancho_banda_mbps": 50.0,
     "computo_tg_ms": 108.37138352589093,
-    "viajes_por_token_rpc": 2.4975395931594973,
+    "viajes_por_token_rpc": 1.9243009201908856,
     "redes": [
       {
         "protocolo": "RPC de llama.cpp (viajes por token calibrados en B)",
-        "tg_ms": 123.48052149168842,
-        "tg_ts": 8.098443284168596,
-        "pp512_ms": 13650.950256211885,
-        "pp512_ts": 37.50654645943154,
-        "viajes_por_token": 2.4975395931594973
+        "tg_ms": 120.61432812684536,
+        "tg_ts": 8.290888947690686,
+        "pp512_ms": 13648.084062847041,
+        "pp512_ts": 37.51442309721493,
+        "viajes_por_token": 1.9243009201908856
       },
       {
         "protocolo": "protocolo propio (1 viaje por pasada)",
