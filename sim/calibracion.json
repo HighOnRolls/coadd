@@ -187,6 +187,78 @@
         "nota": "1000 / pp512_ts",
         "motivo": null
       }
+    },
+    "M3_sesion": {
+      "equipo": "DESKTOP-3HOB43F",
+      "config": "M3_sesion",
+      "pp512_ts": {
+        "valor": 77.746,
+        "archivo": "docs/benchmarks/sesion-DESKTOP-3HOB43F.json",
+        "sha256": "8a732351cf34f607c033c01583529d6f4c75c9f1ba0aedf4e46bdcbe04c8b84d",
+        "origen": "resumen",
+        "nota": "principal/m3: mediana de 5 repeticiones de la sesion del 2026-11-24",
+        "motivo": null
+      },
+      "tg128_ts": {
+        "valor": 16.238,
+        "archivo": "docs/benchmarks/sesion-DESKTOP-3HOB43F.json",
+        "sha256": "8a732351cf34f607c033c01583529d6f4c75c9f1ba0aedf4e46bdcbe04c8b84d",
+        "origen": "resumen",
+        "nota": "principal/m3: mediana de 5 repeticiones de la sesion del 2026-11-24",
+        "motivo": null
+      },
+      "ms_token_tg": {
+        "valor": 61.583938908732605,
+        "archivo": "docs/benchmarks/sesion-DESKTOP-3HOB43F.json",
+        "sha256": "8a732351cf34f607c033c01583529d6f4c75c9f1ba0aedf4e46bdcbe04c8b84d",
+        "origen": "resumen",
+        "nota": "1000 / tg128_ts",
+        "motivo": null
+      },
+      "ms_token_pp": {
+        "valor": 12.862398065495332,
+        "archivo": "docs/benchmarks/sesion-DESKTOP-3HOB43F.json",
+        "sha256": "8a732351cf34f607c033c01583529d6f4c75c9f1ba0aedf4e46bdcbe04c8b84d",
+        "origen": "resumen",
+        "nota": "1000 / pp512_ts",
+        "motivo": null
+      }
+    },
+    "M4_sesion": {
+      "equipo": "DESKTOP-3HOB43F",
+      "config": "M4_sesion",
+      "pp512_ts": {
+        "valor": 86.931,
+        "archivo": "docs/benchmarks/sesion-DESKTOP-3HOB43F.json",
+        "sha256": "8a732351cf34f607c033c01583529d6f4c75c9f1ba0aedf4e46bdcbe04c8b84d",
+        "origen": "resumen",
+        "nota": "principal/m4: mediana de 5 repeticiones de la sesion del 2026-11-24",
+        "motivo": null
+      },
+      "tg128_ts": {
+        "valor": 16.635,
+        "archivo": "docs/benchmarks/sesion-DESKTOP-3HOB43F.json",
+        "sha256": "8a732351cf34f607c033c01583529d6f4c75c9f1ba0aedf4e46bdcbe04c8b84d",
+        "origen": "resumen",
+        "nota": "principal/m4: mediana de 5 repeticiones de la sesion del 2026-11-24",
+        "motivo": null
+      },
+      "ms_token_tg": {
+        "valor": 60.11421701232341,
+        "archivo": "docs/benchmarks/sesion-DESKTOP-3HOB43F.json",
+        "sha256": "8a732351cf34f607c033c01583529d6f4c75c9f1ba0aedf4e46bdcbe04c8b84d",
+        "origen": "resumen",
+        "nota": "1000 / tg128_ts",
+        "motivo": null
+      },
+      "ms_token_pp": {
+        "valor": 11.503376240926713,
+        "archivo": "docs/benchmarks/sesion-DESKTOP-3HOB43F.json",
+        "sha256": "8a732351cf34f607c033c01583529d6f4c75c9f1ba0aedf4e46bdcbe04c8b84d",
+        "origen": "resumen",
+        "nota": "1000 / pp512_ts",
+        "motivo": null
+      }
     }
   },
   "modelo": {
@@ -1978,6 +2050,58 @@
         "nota": null,
         "motivo": "no aplica: lista en frio"
       }
+    },
+    "principal_a_melina__sesion": {
+      "lista_ms": {
+        "valor": null,
+        "archivo": null,
+        "sha256": null,
+        "origen": null,
+        "nota": null,
+        "motivo": "el JSON de la sesion solo trae mediana y p95 de ping-200"
+      },
+      "mediana_ms": {
+        "valor": 5.0,
+        "archivo": "docs/benchmarks/sesion-DESKTOP-3HOB43F.json",
+        "sha256": "8a732351cf34f607c033c01583529d6f4c75c9f1ba0aedf4e46bdcbe04c8b84d",
+        "origen": "resumen",
+        "nota": "ping principal -> nodo, 200 paquetes",
+        "motivo": null
+      },
+      "p95_ms": {
+        "valor": 7.0,
+        "archivo": "docs/benchmarks/sesion-DESKTOP-3HOB43F.json",
+        "sha256": "8a732351cf34f607c033c01583529d6f4c75c9f1ba0aedf4e46bdcbe04c8b84d",
+        "origen": "resumen",
+        "nota": "ping principal -> nodo, 200 paquetes",
+        "motivo": null
+      },
+      "rafagas": {
+        "valor": null,
+        "archivo": null,
+        "sha256": null,
+        "origen": null,
+        "nota": null,
+        "motivo": "no aplica: la sesion no trae la lista"
+      },
+      "rafagas_por_s": {
+        "valor": null,
+        "archivo": null,
+        "sha256": null,
+        "origen": null,
+        "nota": null,
+        "motivo": "no aplica: la sesion no trae la lista"
+      }
+    }
+  },
+  "ancho_banda_mbps": {
+    "sesion_nodo_a_principal": {
+      "valor": 170.8,
+      "archivo": "docs/benchmarks/sesion-DESKTOP-3HOB43F.json",
+      "sha256": "8a732351cf34f607c033c01583529d6f4c75c9f1ba0aedf4e46bdcbe04c8b84d",
+      "origen": "resumen",
+      "nota": "iperf3 nodo -> principal (Mbps)",
+      "motivo": null
     }
   }
 }

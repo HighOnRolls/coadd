@@ -16,6 +16,7 @@ const CRUDOS: &str = "docs/benchmarks/crudos-rpc";
 const ARCHIVO_RPC: &str = "docs/benchmarks/rpc-DESKTOP-3HOB43F.json";
 const ARCHIVO_T05: &str = "docs/benchmarks/tiempos-capa-DESKTOP-3HOB43F.json";
 const ARCHIVO_LOTE: &str = "docs/benchmarks/lote-DESKTOP-3HOB43F.json";
+const ARCHIVO_SESION: &str = "docs/benchmarks/sesion-DESKTOP-3HOB43F.json";
 /// Umbral (ms) y hueco maximo (paquetes) para agrupar muestras altas en una rafaga.
 pub const UMBRAL_RAFAGA_MS: f64 = 50.0;
 pub const HUECO_RAFAGA: usize = 5;
@@ -129,8 +130,12 @@ pub struct Calibracion {
     pub t05_prompt: FaseT05,
     /// ms de una pasada de `tokens` tokens, por nodo.
     pub lote: BTreeMap<String, Vec<PuntoLote>>,
-    /// `<direccion>__<condicion>`, p. ej. `principal_a_melina__a_frio`.
+    /// `<direccion>__<condicion>`, p. ej. `principal_a_melina__a_frio`; la sesion de T0.8j es
+    /// `principal_a_melina__sesion` (solo mediana y p95: el JSON de la sesion no trae la lista).
     pub rtt: BTreeMap<String, Rtt>,
+    /// Anchos de banda medidos (Mbps); `sesion_nodo_a_principal` = iperf3 `mediana_inverso`.
+    #[serde(default)]
+    pub ancho_banda_mbps: BTreeMap<String, Valor<f64>>,
 }
 
 /// Datos del GGUF leidos por `dei modelo` (el codigo de T0.3).
@@ -410,6 +415,103 @@ fn rtt(raiz: &Path, archivo: &str, direccion: &str, condicion: &str) -> Rtt {
     }
 }
 
+// ---------------------------------------------------------------- sesion (T0.8j)
+
+/// `M3_sesion`/`M4_sesion` (tg y pp medianas de la sesion), RTT de `ping-200` y ancho de banda
+/// `m5/mediana_inverso` (nodo -> principal: el sentido por el que vuelven los logits).
+fn sesion(raiz: &Path) -> (Vec<(String, Rendimiento)>, Rtt, Valor<f64>) {
+    let leido = leer(raiz, ARCHIVO_SESION).and_then(|(t, f)| Ok((json(&t, ARCHIVO_SESION)?, f)));
+    let faltante = |m: String| {
+        let nulo = |clave: &str| {
+            (
+                clave.to_string(),
+                Rendimiento {
+                    equipo: "DESKTOP-3HOB43F".to_string(),
+                    config: clave.to_string(),
+                    pp512_ts: Valor::nulo(m.clone()),
+                    tg128_ts: Valor::nulo(m.clone()),
+                    ms_token_tg: Valor::nulo(m.clone()),
+                    ms_token_pp: Valor::nulo(m.clone()),
+                },
+            )
+        };
+        (
+            vec![nulo("M3_sesion"), nulo("M4_sesion")],
+            Rtt {
+                lista_ms: Valor::nulo(m.clone()),
+                mediana_ms: Valor::nulo(m.clone()),
+                p95_ms: Valor::nulo(m.clone()),
+                rafagas: Valor::nulo(m.clone()),
+                rafagas_por_s: Valor::nulo(m.clone()),
+            },
+            Valor::nulo(m),
+        )
+    };
+    let (j, f) = match leido {
+        Ok(x) => x,
+        Err(m) => return faltante(m),
+    };
+    let p = &j["principal"];
+    let campo = |v: &Json, ruta: &str, nota: &str| match v.as_f64() {
+        Some(x) => Valor::de(x, &f, "resumen", Some(nota)),
+        None => Valor::nulo(format!("{ARCHIVO_SESION} no trae {ruta}")),
+    };
+    let rendimientos = [("m3", "M3_sesion"), ("m4", "M4_sesion")]
+        .iter()
+        .map(|&(m, clave)| {
+            let nota =
+                format!("principal/{m}: mediana de 5 repeticiones de la sesion del 2026-11-24");
+            let pp = campo(
+                &p[m]["pp_mediana_tok_s"],
+                &format!("principal/{m}/pp_mediana_tok_s"),
+                &nota,
+            );
+            let tg = campo(
+                &p[m]["tg_mediana_tok_s"],
+                &format!("principal/{m}/tg_mediana_tok_s"),
+                &nota,
+            );
+            let ms = |v: &Valor<f64>, n: &str| match v.valor {
+                Some(x) => Valor::de(1000.0 / x, &f, "resumen", Some(n)),
+                None => Valor::nulo(v.motivo.clone().unwrap_or_default()),
+            };
+            (
+                clave.to_string(),
+                Rendimiento {
+                    equipo: "DESKTOP-3HOB43F".to_string(),
+                    config: clave.to_string(),
+                    ms_token_tg: ms(&tg, "1000 / tg128_ts"),
+                    ms_token_pp: ms(&pp, "1000 / pp512_ts"),
+                    pp512_ts: pp,
+                    tg128_ts: tg,
+                },
+            )
+        })
+        .collect();
+    let ping = &p["ping-200"];
+    let rtt = Rtt {
+        lista_ms: Valor::nulo("el JSON de la sesion solo trae mediana y p95 de ping-200"),
+        mediana_ms: campo(
+            &ping["mediana_ms"],
+            "principal/ping-200/mediana_ms",
+            "ping principal -> nodo, 200 paquetes",
+        ),
+        p95_ms: campo(
+            &ping["p95_ms"],
+            "principal/ping-200/p95_ms",
+            "ping principal -> nodo, 200 paquetes",
+        ),
+        rafagas: Valor::nulo("no aplica: la sesion no trae la lista"),
+        rafagas_por_s: Valor::nulo("no aplica: la sesion no trae la lista"),
+    };
+    let bw = campo(
+        &p["m5"]["mediana_inverso"],
+        "principal/m5/mediana_inverso",
+        "iperf3 nodo -> principal (Mbps)",
+    );
+    (rendimientos, rtt, bw)
+}
+
 // ---------------------------------------------------------------- T0.5 y lote
 
 fn fase_t05(raiz: &Path, fase: &str) -> FaseT05 {
@@ -610,6 +712,9 @@ pub fn calibrar(raiz: &Path, gguf: Result<InfoGguf, String>) -> Calibracion {
             );
         }
     }
+    let (rend_sesion, rtt_sesion, bw_sesion) = sesion(raiz);
+    configs.extend(rend_sesion);
+    rtts.insert("principal_a_melina__sesion".to_string(), rtt_sesion);
     let tg_melina = nodos["melina"].ms_token_tg.clone();
     Calibracion {
         version: 1,
@@ -627,6 +732,7 @@ pub fn calibrar(raiz: &Path, gguf: Result<InfoGguf, String>) -> Calibracion {
         t05_prompt: fase_t05(raiz, "fase_prompt"),
         lote: lote(raiz, &tg_melina),
         rtt: rtts,
+        ancho_banda_mbps: BTreeMap::from([("sesion_nodo_a_principal".to_string(), bw_sesion)]),
     }
 }
 
@@ -771,6 +877,42 @@ mod tests {
             }
         }
         revisar(&j);
+    }
+
+    #[test]
+    fn calibrar_lee_m3_m4_ping_e_iperf3_de_la_sesion_con_ruta_y_sha256() {
+        let d = tempfile::tempdir().unwrap();
+        escribir_archivo(
+            d.path(),
+            ARCHIVO_SESION,
+            r#"{"principal":{"m3":{"tg_mediana_tok_s":16.0,"pp_mediana_tok_s":80.0},
+                "m4":{"tg_mediana_tok_s":20.0,"pp_mediana_tok_s":100.0},
+                "m5":{"mediana_inverso":170.8},
+                "ping-200":{"mediana_ms":5,"p95_ms":7}}}"#,
+        );
+        let cal = calibrar(d.path(), Err("sin modelo".to_string()));
+        let m3 = &cal.configs["M3_sesion"];
+        assert_eq!(m3.tg128_ts.valor, Some(16.0));
+        assert_eq!(m3.pp512_ts.valor, Some(80.0));
+        assert!((m3.ms_token_tg.valor.unwrap() - 62.5).abs() < 1e-9);
+        assert_eq!(cal.configs["M4_sesion"].tg128_ts.valor, Some(20.0));
+        assert_eq!(m3.tg128_ts.archivo.as_deref(), Some(ARCHIVO_SESION));
+        assert_eq!(m3.tg128_ts.sha256.as_ref().map(String::len), Some(64));
+        let r = &cal.rtt["principal_a_melina__sesion"];
+        assert_eq!(r.mediana_ms.valor, Some(5.0));
+        assert_eq!(r.p95_ms.sha256.as_ref().map(String::len), Some(64));
+        let bw = &cal.ancho_banda_mbps["sesion_nodo_a_principal"];
+        assert_eq!(bw.valor, Some(170.8));
+        assert_eq!(bw.archivo.as_deref(), Some(ARCHIVO_SESION));
+        // sin el archivo: null con motivo, no un error
+        let vacio = tempfile::tempdir().unwrap();
+        let c = calibrar(vacio.path(), Err("sin modelo".to_string()));
+        assert!(c.configs["M3_sesion"].tg128_ts.motivo.is_some());
+        assert!(
+            c.ancho_banda_mbps["sesion_nodo_a_principal"]
+                .valor
+                .is_none()
+        );
     }
 
     #[test]

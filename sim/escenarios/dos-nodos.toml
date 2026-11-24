@@ -4,6 +4,7 @@
 #
 # Reparto de B (T0.7, log de llama-bench): principal capas 0-7, MELINA capas 8-15 + salida.
 # `origen` = nodo que inicia y recibe el resultado (en el RPC de llama.cpp, la principal).
+# T0.8j: `viajes_por_token = "rpc"` sale del ajuste con M3 de la sesion (`cal-M3-sesion`); `p_despertar = "ajustado"` sale de B original.
 # `viajes_por_token = "rpc"` y `p_despertar = "ajustado"` toman los valores ajustados con
 # los escenarios `cal-*` (un dato fija un parametro). `latido_ms = 100` es un parametro de
 # diseno (solo prende el latido: sin despertares), no una medicion.
@@ -12,10 +13,10 @@
 
 [[escenario]]
 numero = 0
-id = "cal-B-maximo"
-descripcion = "Ajuste de viajes_por_token: B con el Wi-Fi en maximo da su ms/token medido"
+id = "cal-M3-sesion"
+descripcion = "Ajuste de viajes_por_token (T0.8j): M3 (config B) de la sesion del 2026-11-24, con la red y los logits de ese dia"
 rol = "ajuste_viajes"
-medido = "B_maximo"
+medido = "M3_sesion"
 prompt_tokens = 512
 [escenario.reparto]
 origen = "principal"
@@ -25,7 +26,50 @@ capas = [
 ]
 [escenario.red]
 viajes_por_token = 1.0      # lo pisa el ajuste
-condicion = "maximo"
+condicion = "sesion"        # RTT (ping-200) y ancho de banda (iperf3 inverso) del JSON de la sesion
+bytes_retorno_por_token = 201216  # n_vocab de OLMoE (50304) x 4 B, T0.8h; f32 supuesto
+p_despertar = 0.0
+pausa_s = 0.0
+
+[[escenario]]
+numero = 0
+id = "val-M4-sesion"
+descripcion = "Validacion (T0.8j): M4 (config E: capas 0-3 en la principal, 4-15 y salida en MELINA), misma red y mismos logits que M3. Valida el reparto del computo, no el termino de red"
+rol = "validacion"
+medido = "M4_sesion"
+nulo = "M3_sesion"           # modelo nulo: tg de M4 = tg de M3
+criterio_pct = 10.0
+prompt_tokens = 512
+[escenario.reparto]
+origen = "principal"
+capas = [
+  { nodo = "principal", desde = 0, hasta = 3 },
+  { nodo = "melina", desde = 4, hasta = 15 },
+]
+[escenario.red]
+viajes_por_token = "rpc"
+condicion = "sesion"
+bytes_retorno_por_token = 201216
+p_despertar = 0.0
+pausa_s = 0.0
+
+[[escenario]]
+numero = 0
+id = "cal-B-maximo"
+descripcion = "Control (T0.8j, ya no ajusta): B de T0.7 con el viaje nuevo y los logits, red de la sesion"
+rol = "control"
+medido = "B_maximo"
+prompt_tokens = 512
+[escenario.reparto]
+origen = "principal"
+capas = [
+  { nodo = "principal", desde = 0, hasta = 7 },
+  { nodo = "melina", desde = 8, hasta = 15 },
+]
+[escenario.red]
+viajes_por_token = "rpc"
+condicion = "sesion"
+bytes_retorno_por_token = 201216
 p_despertar = 0.0
 pausa_s = 0.0
 
@@ -54,6 +98,7 @@ numero = 0
 id = "val-C"
 descripcion = "Validacion: todo en MELINA via RPC con el Wi-Fi original (no se uso para ajustar)"
 rol = "validacion"
+nota = "no independiente (otro mecanismo)"
 medido = "C"
 criterio_pct = 15.0
 prompt_tokens = 512

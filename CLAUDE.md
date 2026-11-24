@@ -5,6 +5,7 @@ DEI (Distributed Expert Inference): runtime que reparte los expertos de un model
 MoE entre máquinas comunes y los coordina como una sola. Licencia MPL-2.0.
 
 ## Cómo se trabaja
+- El repo está en `D:\dev\dei`. Si la sesión arrancó en otra carpeta (por ejemplo `C:\Users\Mateo` tras un corte del control remoto), hacé `cd D:\dev\dei` antes de cualquier otra cosa. No busques el repo en otro lado.
 - Una tarea = una spec en docs/specs/. No hagas nada que la spec no pida.
   Si falta información, anotalo en el reporte; no inventes.
 - Una rama por tarea: t/<id>-<slug>. PR a main; nunca mergees vos.

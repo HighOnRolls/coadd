@@ -38,8 +38,14 @@ pub struct EscToml {
     pub numero: u32,
     pub id: String,
     pub descripcion: String,
-    /// `normal` (por defecto), `ajuste_viajes`, `ajuste_p_despertar` o `validacion`.
+    /// `normal` (por defecto), `ajuste_viajes`, `ajuste_p_despertar`, `validacion` o `control`
+    /// (fila de comparacion sin criterio).
     pub rol: Option<String>,
+    /// Clave de otra config medida: agrega la fila del modelo nulo ("tg de esta config = tg de
+    /// aquella") contra lo medido aqui (T0.8j).
+    pub nulo: Option<String>,
+    /// Texto para el informe (p. ej. "no independiente").
+    pub nota: Option<String>,
     /// Config medida a comparar: clave de `configs` o de `nodos` de la calibracion.
     pub medido: Option<String>,
     /// Tolerancia de la validacion (%).
@@ -69,8 +75,12 @@ pub struct RepartoToml {
 pub struct RedToml {
     /// Numero, o "rpc" = valor ajustado en la calibracion.
     pub viajes_por_token: NumOTexto,
+    /// Con `condicion = "sesion"` el valor por defecto sale de la calibracion, no de 50.
     pub ancho_banda_mbps: Option<f64>,
-    /// "original" (ahorro de energia del Wi-Fi como estaba) o "maximo".
+    /// Bytes que vuelven al origen por token (logits). Por defecto 0.
+    pub bytes_retorno_por_token: Option<f64>,
+    /// "original" (ahorro de energia del Wi-Fi como estaba), "maximo" o "sesion" (RTT y ancho de
+    /// banda de la sesion del 2026-11-24, de la calibracion).
     pub condicion: Option<String>,
     /// Numero, o "ajustado" = valor ajustado con B en Wi-Fi original.
     pub p_despertar: Option<NumOTexto>,
@@ -260,14 +270,28 @@ pub fn construir(
         .as_ref()
         .and_then(|r| r.condicion.clone())
         .unwrap_or_else(|| "original".to_string());
-    if condicion != "original" && condicion != "maximo" {
+    if !["original", "maximo", "sesion"].contains(&condicion.as_str()) {
         return Err(format!(
             "escenario {}: condicion `{condicion}` desconocida",
             t.id
         ));
     }
-    let clave = if condicion == "original" { "a" } else { "b" };
+    let clave = match condicion.as_str() {
+        "original" => "a",
+        "maximo" => "b",
+        _ => "sesion",
+    };
     let rtt_de = |estado: &str| {
+        if clave == "sesion" {
+            // shortcut: un solo ping (mediana) para despierto y dormido; la sesion no midio el RTT
+            // en frio, asi que no admite despertares; mejorar si se mide.
+            let k = "principal_a_melina__sesion";
+            let r = cal
+                .rtt
+                .get(k)
+                .ok_or_else(|| format!("la calibracion no tiene el RTT {k}"))?;
+            return Ok(Dist::Constante(requerido(&r.mediana_ms, k)?));
+        }
         let k = format!("principal_a_melina__{clave}_{estado}");
         let r = cal
             .rtt
@@ -280,6 +304,7 @@ pub fn construir(
         None => Red {
             viajes_por_token: 0.0,
             ancho_banda_mbps: 50.0,
+            bytes_retorno_por_token: 0.0,
             despierto: Dist::Constante(0.0),
             dormido: Dist::Constante(0.0),
             p_despertar: 0.0,
@@ -298,7 +323,22 @@ pub fn construir(
                     &t.id,
                 )?,
             },
-            ancho_banda_mbps: r.ancho_banda_mbps.unwrap_or(50.0),
+            ancho_banda_mbps: match (r.ancho_banda_mbps, clave) {
+                (Some(a), _) => a,
+                (None, "sesion") => requerido(
+                    &cal.ancho_banda_mbps
+                        .get("sesion_nodo_a_principal")
+                        .cloned()
+                        .unwrap_or_else(|| {
+                            super::calibracion::Valor::nulo(
+                                "la calibracion no tiene el ancho de banda de la sesion",
+                            )
+                        }),
+                    "ancho de banda de la sesion",
+                )?,
+                (None, _) => 50.0,
+            },
+            bytes_retorno_por_token: r.bytes_retorno_por_token.unwrap_or(0.0),
             despierto: rtt_de("caliente")?,
             dormido: rtt_de("frio")?,
             p_despertar: match p {

@@ -225,7 +225,7 @@ pub fn generar(
         let r = rol(t);
         match r {
             "normal" => resultados.push(correr_escenario(t, cal, &ajustes, semilla)?),
-            "ajuste_viajes" | "ajuste_p_despertar" | "validacion" => {
+            "ajuste_viajes" | "ajuste_p_despertar" | "validacion" | "control" => {
                 filas_cal.extend(filas_de_calibracion(t, cal, &ajustes, semilla)?);
             }
             otro => return Err(format!("escenario {}: rol `{otro}` desconocido", t.id)),
@@ -290,17 +290,18 @@ fn filas_de_calibracion(
             error_rel_pct: error,
             criterio_pct: t.criterio_pct,
             dentro_del_criterio: t.criterio_pct.map(|c| error.abs() <= c),
+            nota: t.nota.clone(),
             red_medida_ms,
             red_predicha_ms,
         }
     };
-    let tipo_tg = if rol(t) == "validacion" {
-        "validacion"
-    } else {
-        "ajuste"
+    let (tipo_tg, tipo_pp) = match rol(t) {
+        "validacion" => ("validacion", "validacion"),
+        "control" => ("control", "control"),
+        _ => ("ajuste", "validacion"),
     };
     let prompt = f64::from(e.consulta.prompt);
-    Ok(vec![
+    let mut filas = vec![
         fila(
             "tg128 (tok/s)",
             tipo_tg,
@@ -311,13 +312,21 @@ fn filas_de_calibracion(
         ),
         fila(
             "pp512 (tok/s)",
-            "validacion",
+            tipo_pp,
             pp,
             tok_s_pp(&e, &r),
             prompt / pp * 1000.0 - c.prefill_ms.media,
             r.prefill_ms.media - c.prefill_ms.media,
         ),
-    ])
+    ];
+    // Modelo nulo (T0.8j): "predecir" esta config con el tg medido de otra.
+    if let Some(otra) = &t.nulo {
+        let (_, tg_nulo, _) = medido(cal, otra)?;
+        let mut f = fila("tg128 (tok/s)", "modelo_nulo", tg, tg_nulo, 0.0, 0.0);
+        f.config = format!("{clave} (nulo: tg de {otra})");
+        filas.push(f);
+    }
+    Ok(filas)
 }
 
 fn correr_escenario(
@@ -637,6 +646,37 @@ cortes = ["principal", "melina"]
             informe::a_json(&i).unwrap() == commiteado,
             "el JSON de dos nodos cambio"
         );
+    }
+
+    /// T0.8j, control de regresion: sin retorno y con el ajuste en B con el Wi-Fi en maximo a 50
+    /// Mbps (como en T0.8), `viajes_por_token` vuelve a 2,4975.
+    #[test]
+    fn sin_retorno_el_ajuste_de_b_maximo_da_2_4975_de_t08() {
+        let raiz = rutas::raiz_repo().unwrap();
+        let cal = calibracion::leer_calibracion(&calibracion::ruta_por_defecto(&raiz)).unwrap();
+        let t: escenario::Archivo = toml::from_str(
+            r#"
+[[escenario]]
+numero = 0
+id = "cal-B-maximo"
+descripcion = "ajuste como en T0.8"
+rol = "ajuste_viajes"
+medido = "B_maximo"
+prompt_tokens = 512
+[escenario.reparto]
+origen = "principal"
+capas = [{ nodo = "principal", desde = 0, hasta = 7 }, { nodo = "melina", desde = 8, hasta = 15 }]
+[escenario.red]
+viajes_por_token = 1.0
+condicion = "maximo"
+p_despertar = 0.0
+pausa_s = 0.0
+"#,
+        )
+        .unwrap();
+        let i = generar(&cal, &t.escenario, SEMILLA_POR_DEFECTO, "test", "test").unwrap();
+        let v = i.ajustes.viajes_por_token_rpc.unwrap();
+        assert!((v - 2.4975).abs() < 0.001, "{v}");
     }
 
     /// Corre calibrar y simular sobre los archivos reales del repo (sin modelo: usa el JSON de

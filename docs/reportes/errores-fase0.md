@@ -59,3 +59,7 @@ Cada punto: qué pasó · causa · cómo se detectó · regla de CLAUDE.md que l
     - Causa: comparé con `assert_eq!` un promedio de 20 sumas de `f64`; dio 7.999999999999994 contra 8.0.
     - Detección: el test falló en `cargo test`.
     - Regla: Ninguna. Propuesta: los tests con flotantes comparan con tolerancia, salvo valores exactos por construcción.
+
+## T0.8h y T0.8j
+
+11. **Predicciones de Qwen generadas desde TOML no commiteados.** T0.8h y T0.8j: predicciones de Qwen generadas desde TOML no commiteados; el reporte de T0.8h decía que la sección estaba en grande.toml. Corregido en T0.8j con `sim/escenarios/grande-qwen/*.toml (subcarpeta: `dei simular` lee todos los .toml de sim/escenarios/, no recursivo)`.
