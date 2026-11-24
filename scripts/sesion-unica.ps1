@@ -171,6 +171,8 @@ public static class DeiLeer {
 '@
 }
 
+# El nombre de instancia de PhysicalDisk lista las letras del disco ('0 C: D:' en MELINA): hay que buscar la letra como palabra, no al final (T0.8h).
+function Es-DiscoDe([string]$instancia, [string]$letra) { $instancia -match "(^|\s)$([regex]::Escape($letra))(\s|$)" }
 function Probar-Muestreador([string]$archivo) {
     # 10 s de prueba antes de todo: una lectura sin cache de ~1 GB de $archivo; el muestreador tiene que verla en su columna.
     Write-Host "== prueba del muestreador (10 s) con lectura sin cache de $archivo"
@@ -180,16 +182,18 @@ function Probar-Muestreador([string]$archivo) {
     $filas = @()
     for ($i = 0; $i -lt 10; $i++) { Start-Sleep -Seconds 1; $filas += @(Leer-Disco) }
     $lector = if ([DeiLeer]::Seg -gt 0) { [DeiLeer]::Leidos / [DeiLeer]::Seg } else { 0 }
-    $mio = @($filas | Where-Object { $_.disco -like "* $letra" -and $_.bytes_leidos_s -gt 0 })
-    $otro = @($filas | Where-Object { $_.disco -notlike "* $letra" -and $_.bytes_leidos_s -gt 0 })
+    $mio = @($filas | Where-Object { (Es-DiscoDe $_.disco $letra) -and $_.bytes_leidos_s -gt 0 })
+    $otro = @($filas | Where-Object { -not (Es-DiscoDe $_.disco $letra) -and $_.bytes_leidos_s -gt 0 })
     $problemas = @()
     if ([DeiLeer]::Error -ne 0) { $problemas += "no pude abrir el archivo (error $([DeiLeer]::Error))" }
     elseif ($mio.Count -lt 3) { $problemas += "solo $($mio.Count) muestras con lectura en el disco $letra" }
     else {
-        $med = Mediana @($mio | ForEach-Object { [double]$_.bytes_leidos_s })
-        $rel = $med / $lector
-        if ($rel -lt 0.65 -or $rel -gt 1.35) { $problemas += "bytes/s del muestreador ($([int]($med/1MB)) MB/s) no coincide con el lector ($([int]($lector/1MB)) MB/s)" }
-        $lecs = Mediana @($mio | ForEach-Object { [double]$_.lecturas_s }); $bpl = Mediana @($mio | ForEach-Object { [double]$_.bytes_por_lectura })
+        # T0.8h: en un NVMe el lector termina en menos de 1 s y una sola muestra tiene casi todo: se compara el TOTAL (cada muestra cubre ~1 s) y la muestra mas cargada, no la mediana.
+        $tot1 = ($mio | ForEach-Object { [double]$_.bytes_leidos_s } | Measure-Object -Sum).Sum
+        $rel = if ([DeiLeer]::Leidos -gt 0) { $tot1 / [DeiLeer]::Leidos } else { 0 }
+        if ($rel -lt 0.65 -or $rel -gt 1.35) { $problemas += "bytes totales del muestreador ($([int]($tot1/1MB)) MB) no coinciden con los leidos por el lector ($([int]([DeiLeer]::Leidos/1MB)) MB)" }
+        $pico = $mio | Sort-Object { [double]$_.bytes_leidos_s } -Descending | Select-Object -First 1
+        $lecs = [double]$pico.lecturas_s; $bpl = [double]$pico.bytes_por_lectura
         if ($lecs -le 0 -or $bpl -lt 4096 -or $bpl -gt 4MB) { $problemas += "lecturas/s=$lecs bytes/lectura=$bpl fuera de rango" }
     }
     $tot = (Get-CimInstance Win32_OperatingSystem).TotalVisibleMemorySize / 1024
@@ -199,7 +203,7 @@ function Probar-Muestreador([string]$archivo) {
         $mo = Mediana @($otro | ForEach-Object { [double]$_.bytes_leidos_s }); $mm = Mediana @($mio | ForEach-Object { [double]$_.bytes_leidos_s })
         if ($mo -gt 0.5 * $mm) { $problemas += "el otro disco lee $([int]($mo/1MB)) MB/s, comparable con el lector (columnas cruzadas?)" }
     }
-    $detalle = "lector $([int]($lector/1MB)) MB/s; muestreador disco ${letra}: mediana $(if ($mio.Count) { [int]((Mediana @($mio | ForEach-Object { [double]$_.bytes_leidos_s }))/1MB) } else { 0 }) MB/s, $(if ($mio.Count) { Mediana @($mio | ForEach-Object { [double]$_.lecturas_s }) } else { 0 }) lect/s, $(if ($mio.Count) { [int](Mediana @($mio | ForEach-Object { [double]$_.bytes_por_lectura }))/1KB } else { 0 }) KB/lectura; avail_mb $($filas[-1].avail_mb)"
+    $detalle = "lector $([int]($lector/1MB)) MB/s; muestreador disco ${letra}: total $(if ($mio.Count) { [int](($mio | ForEach-Object { [double]$_.bytes_leidos_s } | Measure-Object -Sum).Sum/1MB) } else { 0 }) MB leidos (lector $([int]([DeiLeer]::Leidos/1MB)) MB), pico $(if ($mio.Count) { [int](($mio | ForEach-Object { [double]$_.bytes_leidos_s } | Measure-Object -Maximum).Maximum/1MB) } else { 0 }) MB/s; avail_mb $($filas[-1].avail_mb)"
     $filas | Export-Csv "$DirRes/prueba-muestreador.csv" -NoTypeInformation -Append -Encoding UTF8
     Registrar 'muestreador' 'prueba del muestreador 10 s' ($problemas.Count -eq 0) $detalle ($problemas -join '; ')
     return ($problemas.Count -eq 0)
@@ -503,7 +507,7 @@ function Rol-Nodo {
         $f = @(Resumir-Json $r.json)
         $tg = $f | Where-Object { $_.tg -gt 0 } | Select-Object -First 1; $pp = $f | Where-Object { $_.pp -gt 0 } | Select-Object -First 1
         if ($r.codigo -ne 0 -or -not $tg) { throw "llama-bench salio con codigo $($r.codigo) y $($f.Count) filas" }
-        $disk = @(Import-Csv $r.csv | Where-Object { $_.disco -like "* $($Raiz.Substring(0, 2))" })
+        $disk = @(Import-Csv $r.csv | Where-Object { Es-DiscoDe $_.disco $Raiz.Substring(0, 2) })
         $lecs = @($disk | ForEach-Object { Num $_.lecturas_s })
         Guardar-Json "$DirRes/m1.json" ([ordered]@{ modelo = (Split-Path $modelo -Leaf); hilos = $Hilos; repeticiones = $Rep; tg_rep1_tok_s = (Redondeo $tg.muestras[0] 3); tg_mediana_tok_s = (Redondeo $tg.mediana 3)
                 tg_muestras = $tg.muestras; pp_rep1_tok_s = (Redondeo $pp.muestras[0] 3); pp_mediana_tok_s = (Redondeo $pp.mediana 3); disco_lecturas_s_max = ($lecs | Measure-Object -Maximum).Maximum
