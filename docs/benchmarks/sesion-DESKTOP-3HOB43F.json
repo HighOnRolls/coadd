@@ -1,0 +1,706 @@
+{
+  "equipo": "DESKTOP-3HOB43F",
+  "fecha": "2026-11-24T08:21:51.5447843+00:00",
+  "modo": "real",
+  "hilos": 4,
+  "principal": {
+    "lote512": {
+      "contexto": 512,
+      "hilos": 4,
+      "repeticiones": 5,
+      "lotes": [
+        {
+          "lote": 1,
+          "avg_tok_s": 13.656,
+          "sd": 2.359,
+          "t_lote_ms": 73.23,
+          "muestras": [
+            12.8593,
+            14.013,
+            16.373,
+            10.118,
+            14.919
+          ]
+        },
+        {
+          "lote": 2,
+          "avg_tok_s": 29.139,
+          "sd": 0.536,
+          "t_lote_ms": 68.64,
+          "muestras": [
+            29.2032,
+            28.8745,
+            28.6261,
+            30.0247,
+            28.9688
+          ]
+        },
+        {
+          "lote": 3,
+          "avg_tok_s": 33.614,
+          "sd": 0.718,
+          "t_lote_ms": 89.25,
+          "muestras": [
+            34.015,
+            34.4766,
+            33.0872,
+            32.6952,
+            33.7974
+          ]
+        },
+        {
+          "lote": 4,
+          "avg_tok_s": 35.931,
+          "sd": 4.388,
+          "t_lote_ms": 111.32,
+          "muestras": [
+            35.2298,
+            30.0956,
+            34.0035,
+            38.9547,
+            41.3715
+          ]
+        },
+        {
+          "lote": 5,
+          "avg_tok_s": 39.47,
+          "sd": 3.5,
+          "t_lote_ms": 126.68,
+          "muestras": [
+            42.4904,
+            35.7416,
+            40.4953,
+            42.8395,
+            35.7853
+          ]
+        },
+        {
+          "lote": 8,
+          "avg_tok_s": 47.899,
+          "sd": 0.302,
+          "t_lote_ms": 167.02,
+          "muestras": [
+            48.1325,
+            47.6646,
+            47.7396,
+            48.3087,
+            47.65
+          ]
+        }
+      ],
+      "carga": {
+        "cpu_total_pct": 0,
+        "top_proceso": "WmiPrvSE",
+        "top_pct": 1.2,
+        "carga_externa": false
+      }
+    },
+    "m3": {
+      "modelo": "OLMoE-1B-7B-0924-Q4_K_M.gguf",
+      "ngl": 9,
+      "ip": "192.168.1.166",
+      "hilos": 4,
+      "tg_mediana_tok_s": 16.238,
+      "tg_muestras": [
+        16.2375,
+        16.251,
+        16.5933,
+        15.9071,
+        16.1087
+      ],
+      "pp_mediana_tok_s": 77.746,
+      "pp_muestras": [
+        77.7464,
+        74.5284,
+        76.5589,
+        81.0342,
+        79.334
+      ],
+      "reparto": "locales 0-7 (8); remotas 8-16 (9)",
+      "reparto_verificado": true,
+      "carga": {
+        "cpu_total_pct": 2,
+        "top_proceso": "WmiPrvSE",
+        "top_pct": 1.2,
+        "carga_externa": false
+      },
+      "segundos": 93
+    },
+    "m3p": {
+      "modelo": "OLMoE-1B-7B-0924-Q4_K_M.gguf",
+      "ngl": 9,
+      "ip": "192.168.1.166",
+      "hilos": 4,
+      "tg_mediana_tok_s": 16.621,
+      "tg_muestras": [
+        16.4405,
+        16.6206,
+        16.6956,
+        16.4818,
+        16.6929
+      ],
+      "pp_mediana_tok_s": 78.71,
+      "pp_muestras": [
+        79.2861,
+        77.0732,
+        77.1164,
+        78.7097,
+        79.0513
+      ],
+      "reparto": "locales 0-7 (8); remotas 8-16 (9)",
+      "reparto_verificado": true,
+      "carga": {
+        "cpu_total_pct": 0,
+        "top_proceso": "WmiPrvSE",
+        "top_pct": 4,
+        "carga_externa": false
+      },
+      "segundos": 93
+    },
+    "costo-ping": {
+      "tg_m3_tok_s": 16.238,
+      "tg_m3p_tok_s": 16.621,
+      "costo_pct": 2.4,
+      "cpu_previa_m3": 2,
+      "cpu_previa_m3p": 0
+    },
+    "m4": {
+      "modelo": "OLMoE-1B-7B-0924-Q4_K_M.gguf",
+      "ngl": 13,
+      "ip": "192.168.1.166",
+      "hilos": 4,
+      "tg_mediana_tok_s": 16.635,
+      "tg_muestras": [
+        16.8808,
+        16.9497,
+        16.5603,
+        16.3308,
+        16.6346
+      ],
+      "pp_mediana_tok_s": 86.931,
+      "pp_muestras": [
+        86.9308,
+        86.4868,
+        91.4913,
+        88.4862,
+        86.8866
+      ],
+      "reparto": "locales 0-3 (4); remotas 4-16 (13)",
+      "reparto_verificado": true,
+      "carga": {
+        "cpu_total_pct": 0,
+        "top_proceso": "WmiPrvSE",
+        "top_pct": 1.2,
+        "carga_externa": false
+      },
+      "segundos": 134
+    },
+    "m2": {
+      "modelo": "Qwen3-30B-A3B-Q4_K_M.gguf",
+      "ngl": 25,
+      "ip": "192.168.1.166",
+      "hilos": 4,
+      "tg_mediana_tok_s": 4.835,
+      "tg_muestras": [
+        4.83505,
+        3.51523,
+        4.18533,
+        5.87972,
+        6.37309
+      ],
+      "pp_mediana_tok_s": 21.429,
+      "pp_muestras": [
+        8.40457,
+        14.3845,
+        22.2263,
+        25.2904,
+        21.4292
+      ],
+      "reparto": "locales 0-23 (24); remotas 24-48 (25)",
+      "reparto_verificado": true,
+      "carga": {
+        "cpu_total_pct": 3,
+        "top_proceso": "WmiPrvSE",
+        "top_pct": 1.2,
+        "carga_externa": false
+      },
+      "segundos": 1236
+    },
+    "m5": {
+      "segundos": 30,
+      "principal_a_nodo_mbps": [
+        195,
+        195,
+        184
+      ],
+      "nodo_a_principal_mbps": [
+        166.5,
+        170.8,
+        173.2
+      ],
+      "mediana_normal": 195,
+      "mediana_inverso": 170.8
+    },
+    "ping-200": {
+      "destino": "192.168.1.166",
+      "enviados": 200,
+      "respuestas": 200,
+      "perdidos": 0,
+      "mediana_ms": 5,
+      "p95_ms": 7,
+      "max_ms": 15,
+      "sobre_50ms": 0
+    },
+    "M6b": {
+      "destino": "192.168.1.166",
+      "pausa_ms": 10,
+      "paquetes": 3152,
+      "tramos": [
+        {
+          "tramo": "m3p-ping-previo",
+          "enviados": 200,
+          "respuestas": 200,
+          "perdidos": 0,
+          "p50_ms": 5,
+          "p95_ms": 8,
+          "max_ms": 10
+        },
+        {
+          "tramo": "m3p",
+          "enviados": 2800,
+          "respuestas": 2800,
+          "perdidos": 0,
+          "p50_ms": 6,
+          "p95_ms": 30,
+          "max_ms": 165
+        },
+        {
+          "tramo": "m3p-ping-posterior",
+          "enviados": 152,
+          "respuestas": 152,
+          "perdidos": 0,
+          "p50_ms": 5,
+          "p95_ms": 6,
+          "max_ms": 8
+        }
+      ]
+    },
+    "M6c": {
+      "destino": "192.168.1.166",
+      "pausa_ms": 10,
+      "paquetes": 22646,
+      "tramos": [
+        {
+          "tramo": "ping-largo",
+          "enviados": 22646,
+          "respuestas": 22646,
+          "perdidos": 0,
+          "p50_ms": 5,
+          "p95_ms": 7,
+          "max_ms": 261
+        }
+      ]
+    },
+    "extra-qwen-hdd": null,
+    "m9-m2": {
+      "modelo": "Qwen3-30B-A3B-Q4_K_M.gguf",
+      "ngl": 25,
+      "ip": "169.254.12.28",
+      "hilos": 4,
+      "tg_mediana_tok_s": 7.29,
+      "tg_muestras": [
+        7.28717,
+        7.36649,
+        7.58831,
+        7.15904,
+        7.28957
+      ],
+      "pp_mediana_tok_s": 24.707,
+      "pp_muestras": [
+        14.4101,
+        21.0142,
+        29.8752,
+        24.7069,
+        28.0324
+      ],
+      "reparto": "locales 0-23 (24); remotas 24-48 (25)",
+      "reparto_verificado": true,
+      "carga": {
+        "cpu_total_pct": 0,
+        "top_proceso": "WmiPrvSE",
+        "top_pct": 1.2,
+        "carga_externa": false
+      },
+      "segundos": 911,
+      "nota": "M9: mismo comando que M2 pero por la IP del cable 169.254.12.28 (no es la condicion de la prediccion de M2, que era por Wi-Fi)",
+      "ping_cable_mediana_ms": 0,
+      "ping_cable_nota": "RTT entero en ms (.NET Ping): menor que 1 ms",
+      "iperf3_cable_mbps": {
+        "normal": 947,
+        "inverso": 948
+      }
+    }
+  },
+  "nodo": {
+    "inventario-nodo": {
+      "equipo": "MELINA",
+      "cpu": "AMD Ryzen 5 5625U with Radeon Graphics         ",
+      "hilos_logicos": 12,
+      "ram_total_gb": 15.36,
+      "ram_libre_gb": 7.64,
+      "pagefile": [
+        {
+          "ruta": "C:/pagefile.sys",
+          "asignado_mb": 4608,
+          "pico_mb": 58
+        }
+      ],
+      "modulos_ram": [
+        {
+          "ranura": "DIMM 0",
+          "gb": 16,
+          "mhz": 3200
+        }
+      ],
+      "canales_nota": "modulos: DIMM 0 (los canales reales no los da WMI; se infieren de las ranuras)",
+      "disco_de_trabajo": {
+        "unidad": "C:",
+        "model": "KINGSTON OM8PGP4512Q-AA",
+        "media_type": "SSD",
+        "bus_type": "NVMe",
+        "libre_gb": 221.9
+      },
+      "plan_energia": "GUID de plan de energÃ­a: 381b4222-f694-41f0-9685-ff5bb260df2e  (Equilibrado)",
+      "enchufada": "BatteryStatus=2 (2 = con corriente alterna)",
+      "suspension_ac_s_original": 0,
+      "wifi_ahorro_ac_original": 0,
+      "cable_ip": "169.254.12.28",
+      "cable_apipa": true,
+      "adaptadores": [
+        {
+          "nombre": "Ethernet",
+          "estado": "Up",
+          "velocidad": "1 Gbps",
+          "tipo": "802.3"
+        },
+        {
+          "nombre": "Wi-Fi",
+          "estado": "Up",
+          "velocidad": "1.2 Gbps",
+          "tipo": "Native 802.11"
+        }
+      ]
+    },
+    "m1": {
+      "modelo": "Qwen3-30B-A3B-Q4_K_M.gguf",
+      "hilos": 6,
+      "repeticiones": 5,
+      "tg_rep1_tok_s": 5.244,
+      "tg_mediana_tok_s": 5.244,
+      "tg_muestras": [
+        5.24351,
+        3.54224,
+        5.93258,
+        3.59587,
+        5.97969
+      ],
+      "pp_rep1_tok_s": 7.662,
+      "pp_mediana_tok_s": 7.662,
+      "carga": {
+        "cpu_total_pct": 3,
+        "top_proceso": "MsMpEng",
+        "top_pct": 2.8,
+        "carga_externa": false
+      },
+      "segundos": 196,
+      "disco_lecturas_s_max_corregido": 11682.9,
+      "disco_corregido": {
+        "instancia": "0 C: D:",
+        "muestras": 183,
+        "gb_leidos_en_la_corrida": 43.36,
+        "lecturas": 589194,
+        "kb_por_lectura": 71.9,
+        "lecturas_s_medio": 3033.2,
+        "lecturas_s_max": 11682.9,
+        "tokens_tg_en_la_corrida": 160,
+        "gb_por_token_cota_superior": 0.271,
+        "nota": "reprocesado en T0.8h desde m1-disco.csv; el script grabo 0 porque filtraba la instancia por \"* C:\" y la instancia se llama \"0 C: D:\""
+      }
+    },
+    "m7-d0": {
+      "contexto": 0,
+      "hilos": 6,
+      "repeticiones": 5,
+      "lotes": [
+        {
+          "lote": 1,
+          "avg_tok_s": 18.595,
+          "sd": 1.089,
+          "t_lote_ms": 53.78,
+          "muestras": [
+            18.6553,
+            17.0648,
+            18.0637,
+            19.3549,
+            19.8363
+          ]
+        },
+        {
+          "lote": 2,
+          "avg_tok_s": 24.372,
+          "sd": 1.311,
+          "t_lote_ms": 82.06,
+          "muestras": [
+            22.8572,
+            23.422,
+            25.4896,
+            25.9167,
+            24.1754
+          ]
+        },
+        {
+          "lote": 3,
+          "avg_tok_s": 30.6,
+          "sd": 2.211,
+          "t_lote_ms": 98.04,
+          "muestras": [
+            32.1689,
+            28.9424,
+            32.1439,
+            32.2073,
+            27.537
+          ]
+        },
+        {
+          "lote": 4,
+          "avg_tok_s": 37.522,
+          "sd": 4.301,
+          "t_lote_ms": 106.6,
+          "muestras": [
+            35.5407,
+            40.3386,
+            37.7391,
+            42.5438,
+            31.4493
+          ]
+        },
+        {
+          "lote": 5,
+          "avg_tok_s": 40.938,
+          "sd": 1.852,
+          "t_lote_ms": 122.14,
+          "muestras": [
+            41.9305,
+            38.7211,
+            41.6911,
+            43.0633,
+            39.2853
+          ]
+        },
+        {
+          "lote": 8,
+          "avg_tok_s": 42.977,
+          "sd": 2.553,
+          "t_lote_ms": 186.14,
+          "muestras": [
+            38.9214,
+            42.3603,
+            43.4802,
+            44.6817,
+            45.4432
+          ]
+        }
+      ],
+      "carga": {
+        "cpu_total_pct": 0,
+        "top_proceso": "mpv",
+        "top_pct": 1.9,
+        "carga_externa": false
+      }
+    },
+    "m7-d512": {
+      "contexto": 512,
+      "hilos": 6,
+      "repeticiones": 5,
+      "lotes": [
+        {
+          "lote": 1,
+          "avg_tok_s": 21.498,
+          "sd": 0.609,
+          "t_lote_ms": 46.52,
+          "muestras": [
+            21.8269,
+            22.3807,
+            21.1514,
+            21.2919,
+            20.8409
+          ]
+        },
+        {
+          "lote": 2,
+          "avg_tok_s": 32.417,
+          "sd": 1.034,
+          "t_lote_ms": 61.7,
+          "muestras": [
+            33.3947,
+            32.414,
+            31.432,
+            33.5068,
+            31.3376
+          ]
+        },
+        {
+          "lote": 3,
+          "avg_tok_s": 40.428,
+          "sd": 1.11,
+          "t_lote_ms": 74.21,
+          "muestras": [
+            39.1473,
+            41.8976,
+            41.0691,
+            39.5804,
+            40.4446
+          ]
+        },
+        {
+          "lote": 4,
+          "avg_tok_s": 48.505,
+          "sd": 1.59,
+          "t_lote_ms": 82.47,
+          "muestras": [
+            49.1272,
+            46.5997,
+            47.4574,
+            48.6021,
+            50.7382
+          ]
+        },
+        {
+          "lote": 5,
+          "avg_tok_s": 53.562,
+          "sd": 1.43,
+          "t_lote_ms": 93.35,
+          "muestras": [
+            53.4458,
+            55.4472,
+            54.4048,
+            52.7507,
+            51.7617
+          ]
+        },
+        {
+          "lote": 8,
+          "avg_tok_s": 57.75,
+          "sd": 4.426,
+          "t_lote_ms": 138.53,
+          "muestras": [
+            62.1364,
+            62.9907,
+            55.1941,
+            54.4587,
+            53.9686
+          ]
+        }
+      ],
+      "carga": {
+        "cpu_total_pct": 3,
+        "top_proceso": "dwm",
+        "top_pct": 0.9,
+        "carga_externa": false
+      }
+    }
+  },
+  "resumen": [
+    {
+      "id": "muestreador",
+      "ok": true,
+      "valor": "lector 156 MB/s; muestreador disco D:: mediana 146 MB/s, 147.7 lect/s, 1020.603515625 KB/lectura; avail_mb 10178"
+    },
+    {
+      "id": "M7-p512",
+      "ok": true,
+      "valor": "1:73ms 2:69ms 3:89ms 4:111ms 5:127ms 8:167ms"
+    },
+    {
+      "id": "esperarpc",
+      "ok": true,
+      "valor": "respondio tras 3 min"
+    },
+    {
+      "id": "M6a",
+      "ok": true,
+      "valor": "mediana 5 ms, p95 7 ms, max 15 ms, perdidos 0"
+    },
+    {
+      "id": "calentamiento",
+      "ok": true,
+      "valor": "tg 16.62 tok/s (descartado)"
+    },
+    {
+      "id": "m3",
+      "ok": true,
+      "valor": "tg 16.24 tok/s, pp 77.7 tok/s; locales 0-7 (8); remotas 8-16 (9)"
+    },
+    {
+      "id": "m3p",
+      "ok": true,
+      "valor": "tg 16.62 tok/s, pp 78.7 tok/s; locales 0-7 (8); remotas 8-16 (9)"
+    },
+    {
+      "id": "M6b",
+      "ok": true,
+      "valor": "m3p-ping-previo: p50 5 / p95 8 / max 10 ms (200/200) | m3p: p50 6 / p95 30 / max 165 ms (2800/2800) | m3p-ping-posterior: p50 5 / p95 6 / max 8 ms (152/152)"
+    },
+    {
+      "id": "costo-ping",
+      "ok": true,
+      "valor": "2.4 % (M3 16.238 tok/s -> M3p 16.621 tok/s)"
+    },
+    {
+      "id": "m4",
+      "ok": true,
+      "valor": "tg 16.63 tok/s, pp 86.9 tok/s; locales 0-3 (4); remotas 4-16 (13)"
+    },
+    {
+      "id": "M4v",
+      "ok": true,
+      "valor": "locales 0-3 (4); remotas 4-16 (13)"
+    },
+    {
+      "id": "m2",
+      "ok": true,
+      "valor": "tg 4.84 tok/s, pp 21.4 tok/s; locales 0-23 (24); remotas 24-48 (25)"
+    },
+    {
+      "id": "M2v",
+      "ok": true,
+      "valor": "locales 0-23 (24); remotas 24-48 (25)"
+    },
+    {
+      "id": "M5",
+      "ok": true,
+      "valor": "principal->nodo mediana 195 Mbps; nodo->principal 170.8 Mbps"
+    },
+    {
+      "id": "m9-m2",
+      "ok": true,
+      "valor": "tg 7.29 tok/s, pp 24.7 tok/s; locales 0-23 (24); remotas 24-48 (25)"
+    },
+    {
+      "id": "M9",
+      "ok": true,
+      "valor": "ping mediana 0 ms; iperf3 947/948 Mbps"
+    },
+    {
+      "id": "M6c",
+      "ok": true,
+      "valor": "ping-largo: p50 5 / p95 7 / max 261 ms (22646/22646)"
+    },
+    {
+      "id": "hashes",
+      "ok": true,
+      "valor": "19 verificados, 0 con error"
+    }
+  ],
+  "version_script_sha256": "0BA005C950A73107201FC4BAA635F195C37D9C5071DD5896BBDF8EBDA24D769E"
+}

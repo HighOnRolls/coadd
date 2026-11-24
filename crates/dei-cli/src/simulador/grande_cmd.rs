@@ -34,6 +34,21 @@ pub struct GrandeToml {
     pub d5: D5Toml,
     pub fragilidad: FragilidadToml,
     pub pedidos: PedidosToml,
+    /// Opcional (T0.8h): red del dia para la prediccion de Qwen3-30B-A3B entre las dos maquinas.
+    #[serde(default)]
+    pub dos_maquinas: Option<DosMaquinasToml>,
+}
+
+/// Sin esta seccion la prediccion usa el RTT calibrado, 50 Mbps (supuesto) y nada de retorno.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct DosMaquinasToml {
+    pub rtt_ms: Option<f64>,
+    pub ancho_banda_mbps: Option<f64>,
+    /// Bytes que vuelven a la principal por token (hipotesis de los logits: n_vocab x 4 si la
+    /// capa de salida esta en MELINA). Por defecto 0: no cambia nada.
+    #[serde(default)]
+    pub bytes_retorno_por_token: f64,
 }
 
 #[derive(Debug, Deserialize)]
@@ -1134,6 +1149,20 @@ pub fn generar(raiz: &Path, ruta_esc: &Path, semilla: u64) -> Result<InformeGran
     })
 }
 
+/// ms por token de generacion por RPC: computo + viajes de RTT + bytes de cada salto + bytes que
+/// vuelven a la principal (logits; 0 por defecto).
+pub(super) fn tg_rpc_ms(
+    computo: f64,
+    viajes: f64,
+    rtt: f64,
+    saltos: f64,
+    ms_salto: f64,
+    bytes_retorno: f64,
+    bw_mbps: f64,
+) -> f64 {
+    computo + viajes * rtt + saltos * ms_salto + bytes_retorno * 8.0 / (bw_mbps * 1e3)
+}
+
 /// Prediccion (antes de medir) de `qwen3-30b-a3b` entre la principal y MELINA: capas por RAM,
 /// RPC con los viajes por token calibrados y protocolo propio (1 RTT por pasada con 2 nodos).
 fn prediccion_dos_maquinas(
@@ -1155,12 +1184,17 @@ fn prediccion_dos_maquinas(
     let viajes = j["ajustes"]["viajes_por_token_rpc"]
         .as_f64()
         .ok_or("simulacion-dos-nodos.json no trae viajes_por_token_rpc")?;
-    let rtt = cal
-        .rtt
-        .get("principal_a_melina__b_caliente")
-        .and_then(|r| r.mediana_ms.valor)
-        .ok_or("falta la mediana del RTT en caliente con el Wi-Fi en maximo")?;
-    let bw = 50.0;
+    let dm = t.dos_maquinas.as_ref();
+    let rtt = match dm.and_then(|d| d.rtt_ms) {
+        Some(r) => r,
+        None => cal
+            .rtt
+            .get("principal_a_melina__b_caliente")
+            .and_then(|r| r.mediana_ms.valor)
+            .ok_or("falta la mediana del RTT en caliente con el Wi-Fi en maximo")?,
+    };
+    let bw = dm.and_then(|d| d.ancho_banda_mbps).unwrap_or(50.0);
+    let bytes_retorno = dm.map_or(0.0, |d| d.bytes_retorno_por_token);
     let ring = vec![nodos.principal.clone(), nodos.melina.clone()];
     let carga = Carga {
         contexto,
@@ -1178,7 +1212,15 @@ fn prediccion_dos_maquinas(
     let prompt = 512.0;
     let red_de = |protocolo: &str, v: f64| {
         // v viajes de RTT completo por pasada + los bytes de cada salto
-        let tg = comp.tg_ms + v * rtt + saltos * red.ms_salto(p.hidden, 1);
+        let tg = tg_rpc_ms(
+            comp.tg_ms,
+            v,
+            rtt,
+            saltos,
+            red.ms_salto(p.hidden, 1),
+            bytes_retorno,
+            bw,
+        );
         let pp =
             comp.pp_ms_token * prompt + v * rtt + saltos * red.ms_salto(p.hidden, prompt as u32);
         PrediccionRed {
@@ -1209,11 +1251,22 @@ fn prediccion_dos_maquinas(
         computo_tg_ms: comp.tg_ms,
         viajes_por_token_rpc: viajes,
         redes: vec![
-            red_de("RPC de llama.cpp (viajes por token calibrados en B)", viajes),
+            red_de(
+                "RPC de llama.cpp (viajes por token calibrados en B)",
+                viajes,
+            ),
             red_de("protocolo propio (1 viaje por pasada)", 1.0),
         ],
-        nota: "Sin latido ni despertares (Wi-Fi en maximo); 50 Mbps supuesto; prefill sin pipeline; la salida va con MELINA; el RPC no esta validado (T0.8, revision de Opus): estas cifras orientan, no prueban."
-            .to_string(),
+        nota: format!(
+            "Sin latido ni despertares (Wi-Fi en maximo); 50 Mbps supuesto; prefill sin pipeline; la salida va con MELINA; el RPC no esta validado (T0.8, revision de Opus): estas cifras orientan, no prueban.{}",
+            match dm {
+                Some(d) => format!(
+                    " T0.8h: red del dia fijada por escenario (rtt {rtt} ms, {bw} Mbps; el ancho de banda de [dos_maquinas] reemplaza al supuesto de 50 Mbps), bytes de retorno por token = {} (solo en tg; el prefill no lo lleva).",
+                    d.bytes_retorno_por_token
+                ),
+                None => String::new(),
+            }
+        ),
     }))
 }
 /// Perfil de OLMoE (config.json de Hugging Face) y sus costos con los bytes reales del GGUF.
@@ -1597,6 +1650,47 @@ mod tests {
             .map(|&s| serde_json::to_string_pretty(&generar(&raiz, &ruta, s).unwrap()).unwrap())
             .collect()
     }
+    /// `redes` de la prediccion de Qwen para el escenario con `extra` agregado al final.
+    fn redes_con(extra: &str) -> serde_json::Value {
+        let raiz = rutas::raiz_repo().unwrap();
+        let t = std::fs::read_to_string(raiz.join("sim/escenarios/grande.toml")).unwrap();
+        let d = tempfile::tempdir().unwrap();
+        let ruta = d.path().join("grande.toml");
+        let t = t.replace("corridas = 300", "corridas = 4") + extra;
+        std::fs::write(&ruta, t).unwrap();
+        let v = serde_json::to_value(generar(&raiz, &ruta, 8).unwrap()).unwrap();
+        v["prediccion_qwen3_30b"]["redes"].clone()
+    }
+
+    #[test]
+    fn bytes_retorno_cero_no_cambia_la_prediccion_y_positivo_suma_su_transferencia() {
+        // formula pura: con 0 bytes es exactamente la de antes
+        let antes = 108.4 + 2.4975 * 5.0 + 2.0 * 0.4;
+        assert_eq!(tg_rpc_ms(108.4, 2.4975, 5.0, 2.0, 0.4, 0.0, 170.8), antes);
+        // 607744 bytes a 170,8 Mbps = 28,5 ms
+        let con = tg_rpc_ms(108.4, 2.4975, 5.0, 2.0, 0.4, 607_744.0, 170.8);
+        assert!((con - antes - 28.465).abs() < 0.01, "{con}");
+        // escenario completo: la seccion sin bytes (ni rtt ni ancho de banda) da lo mismo que sin seccion
+        let base = redes_con("");
+        let cero = redes_con(
+            "
+[dos_maquinas]
+bytes_retorno_por_token = 0.0
+",
+        );
+        assert_eq!(base, cero);
+        // con 500000 bytes a 50 Mbps (el supuesto): +80 ms por token exactos
+        let mas = redes_con(
+            "
+[dos_maquinas]
+bytes_retorno_por_token = 500000.0
+",
+        );
+        let d = mas[0]["tg_ms"].as_f64().unwrap() - base[0]["tg_ms"].as_f64().unwrap();
+        assert!((d - 80.0).abs() < 1e-6, "{d}");
+        assert_eq!(mas[0]["pp512_ms"], base[0]["pp512_ms"]);
+    }
+
     #[test]
     fn misma_semilla_mismo_json_byte_a_byte() {
         let v = informes(&[8, 8, 9]);
