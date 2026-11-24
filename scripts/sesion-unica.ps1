@@ -22,9 +22,7 @@ param(
     [switch]$SinExtra,
     [string]$Raiz = '',
     [string]$UsuarioLector = '',
-    [int]$TopeEsperaMin = 240,
-    # Segundos del ping caliente; 0 = el de siempre (600 real, 30 en -Seco). En seco sirve para que el ping cubra tambien M2.
-    [int]$SegPingForzado = 0
+    [int]$TopeEsperaMin = 240
 )
 $ErrorActionPreference = 'Stop'
 try { [Console]::OutputEncoding = [Text.Encoding]::UTF8 } catch {}
@@ -64,7 +62,7 @@ $Estado = "$Raiz/estado.json"
 $Rep = if ($Seco) { 1 } else { 5 }
 $PP = if ($Seco) { 16 } else { 512 }; $TG = if ($Seco) { 8 } else { 128 }
 $PP1 = if ($Seco) { 16 } else { 64 }; $TG1 = if ($Seco) { 8 } else { 32 }
-$SegPing = if ($SegPingForzado -gt 0) { $SegPingForzado } elseif ($Seco) { 30 } else { 600 }
+$SegPing = if ($Seco) { 30 } else { 600 }   # ping caliente largo, solo, al final (T0.8g)
 $SegIperf = if ($Seco) { 5 } else { 30 }
 $Lotes = '1,2,3,4,5,8'
 
@@ -435,7 +433,7 @@ if ($Preparar -and $Rol -eq 'Nodo') {
 }
 
 # ======================= pasos =======================
-$pasos = if ($Rol -eq 'Nodo') { @('m8', 'm1', 'm7', 'qwen', 'red', 'servidor', 'espera', 'limpieza') } else { @('lote512', 'esperarpc', 'ping200', 'calentamiento', 'm3', 'm4', 'm2', 'm5', 'm9', 'extra', 'fin') }
+$pasos = if ($Rol -eq 'Nodo') { @('m8', 'm1', 'm7', 'qwen', 'red', 'servidor', 'espera', 'limpieza') } else { @('lote512', 'esperarpc', 'ping200', 'calentamiento', 'm3', 'm3p', 'm4', 'm2', 'm5', 'm9', 'extra', 'pinglargo', 'fin') }
 if ($Desde -and ($pasos -notcontains $Desde)) { "$STOP -Desde '$Desde' no existe para el rol $Rol. Pasos: $($pasos -join ', ')"; exit 5 }
 function Debe([string]$id) { if (-not $Desde) { return $true }; [array]::IndexOf($pasos, $id) -ge [array]::IndexOf($pasos, $Desde) }
 function Paso([string]$id, [scriptblock]$cuerpo) {
@@ -446,7 +444,7 @@ function Paso([string]$id, [scriptblock]$cuerpo) {
     try { & $cuerpo } catch { Registrar $id $id $false '' "fallo: $($_.Exception.Message) (sigo con el siguiente)" }
 }
 
-$estimado = if ($Rol -eq 'Nodo') { 'M8 1 min; M1 Qwen local 15-25 min; M7 4 min; servidor y espera hasta el fin de la principal' } else { 'lote512 4 min; espera del nodo (hasta 90 min); ping200 1 min; M3 4 min; M4 4 min; M2 20-30 min; M5 4 min; M9 25 min si hay cable' }
+$estimado = if ($Rol -eq 'Nodo') { 'M8 1 min; M1 Qwen local 15-25 min; M7 4 min; servidor y espera hasta el fin de la principal' } else { 'lote512 4 min; espera del nodo (hasta 90 min); ping200 1 min; M3 4 min; M3p 4 min; M4 4 min; M2 20-30 min; M5 4 min; M9 25 min si hay cable; ping largo 10 min' }
 if ($Seco) { $estimado = if ($Rol -eq 'Nodo') { 'SECO: 10-15 min en total' } else { 'SECO: 10-15 min en total' } }
 "Tiempo estimado ($Rol): $estimado"
 $script:inicio = Get-Date
@@ -601,20 +599,20 @@ function Rol-Nodo {
 }
 
 # ======================= PRINCIPAL =======================
-function Iniciar-PingCaliente {
-    if (Get-Job -Name 'dei-ping' -ErrorAction SilentlyContinue) { return }
-    Remove-Item "$DirRes/ping-caliente.csv" -ErrorAction SilentlyContinue
-    Set-Tramo 'inicio'
-    # El ping que acompana a M3, M4 y M2 va con pausa de 10 ms entre paquetes, en seco y en real: sin pausa, contra localhost,
-    # gira un nucleo entero (~2000 pings/s) y baja M3 un 21 % (T0.8f, ajuste a). Los 200 seguidos SIN pausa (ping200) son una
-    # medicion aislada, sin ningun benchmark corriendo. Windows redondea la pausa a ~15,6 ms: ~64 pings/s en la practica.
+# Ping caliente (T0.8g): un job que manda un ping por vez, con pausa de 10 ms, y escribe una linea por paquete con el tramo vigente.
+# Solo corre en dos lugares: M3p (atado al benchmark: se corta con un archivo de parada) y el tramo final, solo, sin benchmark.
+# Nunca en paralelo con M2, M3, M4 ni M9: en T0.8f el ping con pausa de 10 ms bajo tg ~16 % dentro del script (CLAUDE.md).
+# Windows redondea la pausa a ~15,6 ms: ~64 pings/s en la practica.
+function Iniciar-Ping([string]$csv, [int]$segMax) {
+    if (Get-Job -Name 'dei-ping' -ErrorAction SilentlyContinue) { throw 'ya hay un ping caliente en marcha' }
+    Remove-Item $csv, (Win "$DirRes/ping-parar.flag") -ErrorAction SilentlyContinue
     $pausaMs = 10
-    $null = Start-Job -Name 'dei-ping' -ArgumentList $IpNodo, $SegPing, "$DirRes/ping-caliente.csv", "$DirRes/tramo.txt", $pausaMs -ScriptBlock {
-        param($ip, $seg, $csv, $tramoArchivo, $pausa)
+    $null = Start-Job -Name 'dei-ping' -ArgumentList $IpNodo, $segMax, $csv, (Win "$DirRes/tramo.txt"), $pausaMs, (Win "$DirRes/ping-parar.flag") -ScriptBlock {
+        param($ip, $seg, $csv, $tramoArchivo, $pausa, $parar)
         $w = New-Object IO.StreamWriter($csv, $false, (New-Object Text.UTF8Encoding $false)); $w.AutoFlush = $true   # una linea por paquete, al momento
         $w.WriteLine('t,seq,estado,rtt_ms,tramo')
         $p = New-Object System.Net.NetworkInformation.Ping; $fin = (Get-Date).AddSeconds($seg); $i = 0; $tramo = 'inicio'
-        while ((Get-Date) -lt $fin) {
+        while ((Get-Date) -lt $fin -and -not [IO.File]::Exists($parar)) {
             if ($i % 50 -eq 0) { try { $tramo = [IO.File]::ReadAllText($tramoArchivo).Trim() } catch {} }
             $t = (Get-Date).ToString('o')
             try { $r = $p.Send($ip, 1000); $w.WriteLine("$t,$i,$($r.Status),$($r.RoundtripTime),$tramo") } catch { $w.WriteLine("$t,$i,Error,,$tramo") }
@@ -623,10 +621,25 @@ function Iniciar-PingCaliente {
         }
         $w.Close()
     }
-    # Datos medidos (T0.8f), para que el costo quede a la vista en el resumen:
-    #  - aislado (-n 32 -r 3, un solo proceso de ping de 6 ms): tg -1,3 % (22,99 contra 23,30 y 23,40 tok/s sin ping);
-    #  - dentro del script, seco, ping de 10 ms cubriendo M3 y M2: M3 19,17 y M2 19,16 contra 22,66-23,59 sin ping (~-16 %).
-    Registrar 'ping-caliente' "ping caliente en paralelo con M3, M4 y M2 (pausa $pausaMs ms)" $true 'costo medido aislado con 6 ms: -1,3 % en tg (22,99 contra 23,30 y 23,40 tok/s); dentro del script con 10 ms (seco): ~-16 % (M3 19,17 y M2 19,16 contra 22,66-23,59 sin ping)'
+}
+function Detener-Ping {
+    [IO.File]::WriteAllText((Win "$DirRes/ping-parar.flag"), 'parar')
+    Get-Job -Name 'dei-ping' -ErrorAction SilentlyContinue | ForEach-Object { Wait-Job $_ -Timeout 15 | Out-Null; Stop-Job $_ -ErrorAction SilentlyContinue; Remove-Job $_ -Force -ErrorAction SilentlyContinue }
+}
+# RTT p50/p95/max de cada tramo del CSV de ping (el RTT de .NET es entero en ms).
+function Resumir-Ping([string]$csv, [string]$id, [string]$nombre) {
+    $f = @(Import-Csv $csv)
+    if ($f.Count -eq 0) { throw "el CSV de ping $csv esta vacio" }
+    $tramos = @(); $txt = @()
+    foreach ($g in ($f | Group-Object tramo)) {
+        $ok = @($g.Group | Where-Object { $_.estado -eq 'Success' } | ForEach-Object { Num $_.rtt_ms })
+        if ($ok.Count -eq 0) { $tramos += [ordered]@{ tramo = $g.Name; enviados = $g.Count; respuestas = 0; perdidos = $g.Count; p50_ms = $null; p95_ms = $null; max_ms = $null }; $txt += "$($g.Name): sin respuestas ($($g.Count) enviados)"; continue }
+        $o = @($ok | Sort-Object)
+        $q = [ordered]@{ tramo = $g.Name; enviados = $g.Count; respuestas = $ok.Count; perdidos = $g.Count - $ok.Count; p50_ms = (Mediana $ok); p95_ms = $o[[int][Math]::Floor(0.95 * ($o.Count - 1))]; max_ms = $o[-1] }
+        $tramos += $q; $txt += "$($q.tramo): p50 $($q.p50_ms) / p95 $($q.p95_ms) / max $($q.max_ms) ms ($($q.respuestas)/$($q.enviados))"
+    }
+    Guardar-Json "$DirRes/$id.json" ([ordered]@{ destino = $IpNodo; pausa_ms = 10; paquetes = $f.Count; tramos = @($tramos) })
+    Registrar $id $nombre $true ($txt -join ' | ')
 }
 function Set-Tramo([string]$nombre) {
     [IO.File]::WriteAllText((Win "$DirRes/tramo.txt"), $nombre)
@@ -695,9 +708,23 @@ function Rol-Principal {
             if ($r.codigo -ne 0 -or -not $tg) { throw "el calentamiento salio con codigo $($r.codigo)" }
             Registrar 'calentamiento' 'calentamiento descartado antes de M3' $true "tg $(Redondeo $tg.mediana 2) tok/s (descartado)" '' "$($r.carga.carga_externa)"
         }
-        # El ping caliente (pausa 10 ms) corre en paralelo con M3, M4 y M2, como pide la spec (se deshizo el desvio de T0.8f ajuste a).
-        if (-not $Desde -or [array]::IndexOf($pasos, $Desde) -le [array]::IndexOf($pasos, 'm9')) { Iniciar-PingCaliente }
+        # T0.8g: M3, M4, M2 y M9 corren SIN ping en paralelo; el costo del ping se mide aparte en M3p.
         Paso 'm3' { Bench-Rpc 'm3' 'OLMoE config B (-ngl 9) por RPC' $ModLocalOlmoe 9 $IpNodo }
+        # M3p: el mismo comando que M3, con ping caliente en paralelo. El ping arranca 5 s antes del paso y se corta 5 s despues de que termina (atado al benchmark).
+        Paso 'm3p' {
+            Write-Host '   M3p: M3 con ping caliente (pausa 10 ms); el ping arranca 5 s antes y se corta 5 s despues'
+            Set-Tramo 'm3p-ping-previo'
+            Iniciar-Ping "$DirRes/ping-m3p.csv" 900
+            Start-Sleep -Seconds 5
+            try { Bench-Rpc 'm3p' 'M3p: OLMoE config B (-ngl 9) por RPC, CON ping caliente' $ModLocalOlmoe 9 $IpNodo }
+            finally { Set-Tramo 'm3p-ping-posterior'; Start-Sleep -Seconds 5; Detener-Ping }
+            Resumir-Ping "$DirRes/ping-m3p.csv" 'M6b' 'RTT por tramo del ping durante M3p'
+            $a = Get-Content "$DirRes/m3.json" -Raw -ErrorAction SilentlyContinue | ConvertFrom-Json; $b = Get-Content "$DirRes/m3p.json" -Raw | ConvertFrom-Json
+            if (-not $a) { Registrar 'costo-ping' 'costo del ping (tg M3p / tg M3 - 1)' $false '' 'falta m3.json: M3 fallo, no hay base para comparar'; return }
+            $c = Redondeo (($b.tg_mediana_tok_s / $a.tg_mediana_tok_s - 1) * 100) 1
+            Guardar-Json "$DirRes/costo-ping.json" ([ordered]@{ tg_m3_tok_s = $a.tg_mediana_tok_s; tg_m3p_tok_s = $b.tg_mediana_tok_s; costo_pct = $c; cpu_previa_m3 = $a.carga.cpu_total_pct; cpu_previa_m3p = $b.carga.cpu_total_pct })
+            Registrar 'costo-ping' 'costo del ping = tg M3p / tg M3 - 1' $true "$c % (M3 $($a.tg_mediana_tok_s) tok/s -> M3p $($b.tg_mediana_tok_s) tok/s)"
+        }
         Paso 'm4' {
             Bench-Rpc 'm4' 'OLMoE config E (-ngl 13) por RPC' $ModLocalOlmoe 13 $IpNodo
             $rep = Leer-Reparto "$DirRes/m4.err"
@@ -771,6 +798,15 @@ function Rol-Principal {
                 Registrar 'EXTRA' 'Qwen desde D: (HDD), solo generacion' $true "$($s.lecturas_s_mediana) lect/s (max $($s.lecturas_s_max)), $($s.kb_por_lectura_mediana) KB/lectura, $($s.muestras_generacion) muestras"
             }
         }
+        # M6: el ping caliente largo corre SOLO, sin ningun benchmark, al final y antes de fin.flag.
+        Paso 'pinglargo' {
+            Write-Host "   ping caliente largo, solo (sin benchmark): $SegPing s"
+            Set-Tramo 'ping-largo'
+            Iniciar-Ping "$DirRes/ping-largo.csv" $SegPing
+            Get-Job -Name 'dei-ping' | Wait-Job -Timeout ($SegPing + 60) | Out-Null
+            Detener-Ping
+            Resumir-Ping "$DirRes/ping-largo.csv" 'M6c' "ping caliente largo ($SegPing s, sin trafico)"
+        }
     } finally {
         Get-Job -Name 'dei-ping' -ErrorAction SilentlyContinue | ForEach-Object { Wait-Job $_ -Timeout 5 | Out-Null; Stop-Job $_ -ErrorAction SilentlyContinue; Remove-Job $_ -Force -ErrorAction SilentlyContinue }
     }
@@ -791,7 +827,7 @@ function Rol-Principal {
         # JSON consolidado con campos elegidos (los .json de cada medicion ya son asi); lo del nodo solo si su hash coincidio.
         $leer = { param($f) if (Test-Path $f) { Get-Content $f -Raw | ConvertFrom-Json } else { $null } }
         $med = [ordered]@{}
-        foreach ($id in 'lote512', 'm3', 'm4', 'm2', 'm5', 'ping-200', 'extra-qwen-hdd') { $med[$id] = (& $leer "$DirRes/$id.json") }
+        foreach ($id in 'lote512', 'm3', 'm3p', 'costo-ping', 'm4', 'm2', 'm5', 'ping-200', 'M6b', 'M6c', 'extra-qwen-hdd') { $med[$id] = (& $leer "$DirRes/$id.json") }
         $nod = [ordered]@{}
         foreach ($id in 'inventario-nodo', 'm1', 'm7-d0', 'm7-d512') { $nod[$id] = $(if ($buenos -contains "$id.json") { & $leer "$DirRes/nodo/$id.json" } else { $null }) }
         $res = @(Import-Csv $CsvResumen | Group-Object id | ForEach-Object { $_.Group | Select-Object -Last 1 } | ForEach-Object { [ordered]@{ id = $_.id; ok = ($_.ok -eq 'True'); valor = $_.valor } })
