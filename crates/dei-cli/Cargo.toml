@@ -20,6 +20,10 @@ serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 toml = "1.2.2"
 
+[features]
+# Build portable del motor (ADR 0014).
+portable = ["dei-ggml/portable"]
+
 [lints]
 workspace = true
 

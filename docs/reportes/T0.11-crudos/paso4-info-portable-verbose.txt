@@ -1,0 +1,8 @@
+﻿.\dei.exe : load_backend: loaded CPU backend from D:\dev\portable-stage\completo\ggml-cpu-haswell.dll
+En línea: 1 Carácter: 722
++ ... rudos\dlls-portable.txt; cd $s; .\dei.exe --verbose info 2>&1 | Tee-O ...
++                                     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (load_backend: l...cpu-haswell.dll:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+CPU : SSE3 = 1 | SSSE3 = 1 | AVX = 1 | AVX2 = 1 | F16C = 1 | FMA = 1 | BMI2 = 1 | LLAMAFILE = 1 | OPENMP = 1 | REPACK = 1 | 

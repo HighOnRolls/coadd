@@ -1,0 +1,4 @@
+paso 1 variante haswell
+paso 2 variante sandybridge
+paso 3 variante sse42
+paso 4 variante x64

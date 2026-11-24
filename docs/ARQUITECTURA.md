@@ -106,6 +106,9 @@ pub struct Traza { pub ruteo: Vec<PasoRuteo>, pub tiempos: Vec<TiempoDecode> }
 - Segmentos de tiempo: `embd` marca el fin de la entrada; atención = hasta `ffn_inp-N`; router = hasta `ffn_moe_topk-N`; expertos = hasta `l_out-N`; salida = hasta `result_output`. El costo de leer ids y pesos dentro del callback no se cuenta.
 - Con `ruteo` se piden logits de todos los tokens del prompt (si no, llama.cpp descarta tokens antes del FFN de la última capa) y el prompt se limita a 512 tokens (un solo micro-lote).
 
+#### Build portable (T0.11, ADR 0014)
+Feature `portable` de `dei-ggml` (reexportado como `portable` en `dei-cli`), apagado por defecto: activa `dynamic-backends` en `llama-cpp-2` y `llama-cpp-sys-2`, que compila ggml con `GGML_BACKEND_DL` y `GGML_CPU_ALL_VARIANTS` (una DLL `ggml-cpu-<variante>.dll` por variante de CPU, más `ggml.dll`, `ggml-base.dll`, `llama.dll` y `llama-common.dll`). `llama_backend_init` no carga backends solo: con el feature, `Motor::iniciar` llama a `cargar_backends_dinamicos` (carga las DLL de la carpeta del ejecutable con `load_backends_from_path`, antes de iniciar el backend) y ggml elige la mejor variante que soporte el CPU. No agrega `unsafe` en `dei-ggml` (el `unsafe` está dentro del parche vendor). Sin el feature, el build es el de siempre.
+
 ### Interfaz pública de `dei-carga`
 ```rust
 #[derive(Debug, thiserror::Error)]
