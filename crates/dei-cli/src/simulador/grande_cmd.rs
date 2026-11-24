@@ -39,6 +39,34 @@ pub struct GrandeToml {
     pub dos_maquinas: Option<DosMaquinasToml>,
 }
 
+/// Lee un escenario. Si tiene `base = "<ruta relativa al archivo>"` (T0.12), se lee la base
+/// entera y cada seccion de primer nivel presente en el archivo la reemplaza completa (sin mezcla
+/// campo por campo). Una sola base: si la base tiene `base`, es error. Devuelve tambien la ruta
+/// de la base, para que entre al sha de las entradas.
+pub(super) fn leer_grande(ruta: &Path) -> Result<(GrandeToml, Option<PathBuf>), String> {
+    let mut propio: toml::Table = leer_toml(ruta)?;
+    let Some(base) = propio.remove("base") else {
+        return Ok((leer_toml(ruta)?, None));
+    };
+    let rel = base
+        .as_str()
+        .ok_or_else(|| format!("{}: `base` tiene que ser un texto", ruta.display()))?;
+    let ruta_base = ruta.parent().unwrap_or(Path::new("")).join(rel);
+    let mut t: toml::Table = leer_toml(&ruta_base)?;
+    if t.contains_key("base") {
+        return Err(format!(
+            "{}: la base {} tiene `base`; solo se admite una base (sin encadenar)",
+            ruta.display(),
+            ruta_base.display()
+        ));
+    }
+    t.extend(propio);
+    let g = t
+        .try_into()
+        .map_err(|e| format!("{} (con base {}): {e}", ruta.display(), ruta_base.display()))?;
+    Ok((g, Some(ruta_base)))
+}
+
 /// Sin esta seccion la prediccion usa el RTT calibrado, 50 Mbps (supuesto) y nada de retorno.
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -705,7 +733,7 @@ pub fn grande_comando(
 }
 
 pub fn generar(raiz: &Path, ruta_esc: &Path, semilla: u64) -> Result<InformeGrande, String> {
-    let t: GrandeToml = leer_toml(ruta_esc)?;
+    let (t, ruta_base) = leer_grande(ruta_esc)?;
     let ruta_cal = ruta_por_defecto(raiz);
     let cal = leer_calibracion(&ruta_cal)?;
     let ruta_gguf = raiz.join("sim/modelos/olmoe-gguf.json");
@@ -743,6 +771,9 @@ pub fn generar(raiz: &Path, ruta_esc: &Path, semilla: u64) -> Result<InformeGran
         sha(&ruta_cal, raiz)?,
         sha(&ruta_gguf, raiz)?,
     ];
+    if let Some(b) = &ruta_base {
+        entradas.push(sha(b, raiz)?);
+    }
     if ruta_ruteo.exists() {
         entradas.push(sha(&ruta_ruteo, raiz)?);
     }
@@ -1635,6 +1666,69 @@ pub fn markdown(i: &InformeGrande) -> String {
 #[allow(clippy::unwrap_used, clippy::expect_used)]
 mod tests {
     use super::*;
+
+    /// Escenario con `base`: la seccion propia reemplaza a la de la base y el resto queda igual.
+    #[test]
+    fn base_reemplaza_la_seccion_entera_y_conserva_el_resto() {
+        let raiz = rutas::raiz_repo().unwrap();
+        let base = std::fs::read_to_string(raiz.join("sim/escenarios/grande.toml")).unwrap();
+        let d = tempfile::tempdir().unwrap();
+        std::fs::write(d.path().join("grande.toml"), &base).unwrap();
+        let hijo = d.path().join("hijo.toml");
+        std::fs::write(
+            &hijo,
+            "base = \"grande.toml\"
+[consulta]
+prompt = 7
+respuesta = 9
+[dos_maquinas]
+rtt_ms = 5.0
+",
+        )
+        .unwrap();
+        let (h, rb) = leer_grande(&hijo).unwrap();
+        let (b, sin) = leer_grande(&d.path().join("grande.toml")).unwrap();
+        assert!(sin.is_none());
+        assert_eq!(rb.unwrap(), d.path().join("grande.toml"));
+        assert_eq!((h.consulta.prompt, h.consulta.respuesta), (7, 9));
+        assert_ne!(b.consulta.prompt, 7);
+        assert_eq!(h.dos_maquinas.unwrap().rtt_ms, Some(5.0));
+        assert_eq!(h.corridas, b.corridas);
+        assert_eq!(h.red.rtt_ms, b.red.rtt_ms);
+    }
+
+    #[test]
+    fn base_inexistente_da_error_con_la_ruta() {
+        let d = tempfile::tempdir().unwrap();
+        let hijo = d.path().join("hijo.toml");
+        std::fs::write(
+            &hijo,
+            "base = \"no-existe.toml\"
+",
+        )
+        .unwrap();
+        let e = leer_grande(&hijo).unwrap_err();
+        assert!(e.contains("no-existe.toml"), "{e}");
+    }
+
+    #[test]
+    fn base_encadenada_da_error() {
+        let d = tempfile::tempdir().unwrap();
+        std::fs::write(
+            d.path().join("a.toml"),
+            "base = \"b.toml\"
+",
+        )
+        .unwrap();
+        std::fs::write(
+            d.path().join("b.toml"),
+            "base = \"c.toml\"
+",
+        )
+        .unwrap();
+        let e = leer_grande(&d.path().join("a.toml")).unwrap_err();
+        assert!(e.contains("sin encadenar"), "{e}");
+    }
 
     /// Los archivos del repo (calibracion, perfiles, GGUF de OLMoE, lote y T0.5) con 4 corridas.
     /// El mismo archivo de escenario en las tres llamadas: su ruta entra al JSON.
