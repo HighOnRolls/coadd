@@ -570,9 +570,31 @@ fn decodificar(
     Ok(())
 }
 
+/// Con `portable`, ggml no trae el CPU enlazado: hay que cargar las DLL de backends
+/// (una por variante de CPU) de la carpeta del ejecutable antes de iniciar el backend.
+/// ggml elige la mejor variante que soporte el CPU.
+#[cfg(feature = "portable")]
+fn cargar_backends_dinamicos() -> Result<(), ErrorGgml> {
+    let exe = std::env::current_exe().map_err(|e| ErrorGgml::Inicio(e.to_string()))?;
+    let carpeta = exe
+        .parent()
+        .ok_or_else(|| ErrorGgml::Inicio("el ejecutable no tiene carpeta".to_string()))?;
+    // llama-cpp-2 hace expect() sobre la ruta: se valida aca para devolver error.
+    if carpeta.to_str().is_none() {
+        return Err(ErrorGgml::Inicio(format!(
+            "la carpeta {} no es UTF-8",
+            carpeta.display()
+        )));
+    }
+    llama_cpp_2::llama_backend::load_backends_from_path(carpeta);
+    Ok(())
+}
+
 impl Motor {
     /// Inicia el backend de llama.cpp. Llamar una sola vez por proceso.
     pub fn iniciar() -> Result<Motor, ErrorGgml> {
+        #[cfg(feature = "portable")]
+        cargar_backends_dinamicos()?;
         let backend = LlamaBackend::init().map_err(|e| ErrorGgml::Inicio(e.to_string()))?;
         Ok(Motor { backend })
     }

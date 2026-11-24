@@ -1,0 +1,9 @@
+﻿dei.exe : load_backend: loaded CPU backend from D:\dev\portable-stage\quitar\ggml-cpu-haswell.dll
+En D:\dev\dei\scripts\medir-t011.ps1: 31 Carácter: 12
++     $log = & "$tmp\dei.exe" --verbose info 2>&1 | Out-String
++            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (load_backend: l...cpu-haswell.dll:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+CPU : SSE3 = 1 | SSSE3 = 1 | AVX = 1 | AVX2 = 1 | F16C = 1 | FMA = 1 | BMI2 = 1 | LLAMAFILE = 1 | OPENMP = 1 | REPACK = 1 | 
+

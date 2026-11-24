@@ -1,0 +1,9 @@
+﻿The three most important ideas in distributed computing are:
+
+  ÔÇó The network is unreliable.
+  ÔÇó The network is slow
+
+tokens del prompt: 9
+tokens generados: 16
+prompt: 31.7 tokens/s
+generaci├│n: 23.7 tokens/s

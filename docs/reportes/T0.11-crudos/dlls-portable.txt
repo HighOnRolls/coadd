@@ -1,0 +1,14 @@
+﻿dei.exe 3389440
+ggml-base.dll 691712
+ggml-cpu-alderlake.dll 1125376
+ggml-cpu-cannonlake.dll 1240576
+ggml-cpu-cascadelake.dll 1250816
+ggml-cpu-haswell.dll 1127424
+ggml-cpu-icelake.dll 1250816
+ggml-cpu-sandybridge.dll 1115648
+ggml-cpu-skylakex.dll 1240576
+ggml-cpu-sse42.dll 864256
+ggml-cpu-x64.dll 867840
+ggml.dll 60416
+llama-common.dll 8166400
+llama.dll 2702848
