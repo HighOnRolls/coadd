@@ -73,6 +73,7 @@ bytes_retorno_por_token = 201216
 p_despertar = 0.0
 pausa_s = 0.0
 
+# supuestos de T0.8: 50 Mbps, sin logits; el viaje viene del ajuste de T0.8j
 [[escenario]]
 numero = 0
 id = "cal-B-original"
@@ -93,6 +94,7 @@ p_despertar = "ajustado"    # lo fija el ajuste
 pausa_s = 0.0
 rafagas = false
 
+# supuestos de T0.8: 50 Mbps, sin logits; el viaje viene del ajuste de T0.8j
 [[escenario]]
 numero = 0
 id = "val-C"
@@ -132,6 +134,7 @@ local = "melina"
 
 # ---------------------------------------------------------------- 2-3. RPC de llama.cpp
 
+# supuestos de T0.8: 50 Mbps, sin logits; el viaje viene del ajuste de T0.8j
 [[escenario]]
 numero = 2
 id = "rpc-wifi-original"
@@ -149,6 +152,7 @@ condicion = "original"
 p_despertar = "ajustado"
 rafagas = false
 
+# supuestos de T0.8: 50 Mbps, sin logits; el viaje viene del ajuste de T0.8j
 [[escenario]]
 numero = 2
 id = "rpc-wifi-original-con-rafagas"
@@ -166,6 +170,7 @@ condicion = "original"
 p_despertar = 0.0
 rafagas = true
 
+# supuestos de T0.8: 50 Mbps, sin logits; el viaje viene del ajuste de T0.8j
 [[escenario]]
 numero = 3
 id = "rpc-latido"
