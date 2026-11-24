@@ -2,7 +2,7 @@
 
 Un solo script, `scripts/sesion-unica.ps1`, hace en una sesión todas las mediciones pendientes de T0.7 a T0.8e en las dos PC. Un comando por máquina, los dos como administrador. Rutas de este documento con `/` salvo en comandos de Windows.
 
-**Estado de la prueba:** probado de punta a punta solo con `-Seco -SinAdmin` en la principal contra localhost (ver `docs/reportes/T0.8f.md`). Lo que necesita administrador (reglas de firewall, suspensión, comparticiones, `net use` con `dei-lector`) está escrito pero **no probado**; queda para una mini-prueba con admin.
+**Estado de la prueba:** probado de punta a punta solo con `-Seco -SinAdmin` en la principal contra localhost (ver `docs/reportes/T0.8f.md`). Lo que necesita administrador (reglas de firewall, suspensión, comparticiones, `net use` con `dei-lector`) se probó en una mini-prueba con admin (ver al final de este documento); el `-Preparar` real por Wi-Fi y M9 con cable real siguen sin probarse.
 
 ## Antes de la sesión (una vez)
 
@@ -60,8 +60,8 @@ Corridas largas (> 10 min, CLAUDE.md): lanzarlas con `Start-Process` como proces
 | Máquina | Pasos | Estimado |
 |---|---|---|
 | MELINA | M8 1 min, M1 (Qwen local) 15–25 min, M7 4 min, luego espera pasiva hasta el fin de la principal | 20–30 min activos + espera |
-| Principal | lote512 4 min, espera al nodo, ping200 1 min, M3 4 min, M4 4 min, M2 20–30 min, M5 4 min, M9 25 min (solo si hay cable) | 40–50 min (65–75 con M9) desde que el nodo abre el puerto |
-| Total de la sesión | | **≈ 1 h 30 – 2 h** con las dos PC |
+| Principal | lote512 4 min, espera al nodo, ping200 1 min, calentamiento 1 min, M3 4 min, M3p 4 min, M4 4 min, M2 20–30 min, M5 4 min, M9 25 min (solo si hay cable), ping largo 10 min | 55–65 min (80–90 con M9) desde que el nodo abre el puerto |
+| Total de la sesión | | **≈ 1 h 45 – 2 h 15** con las dos PC |
 
 Son estimaciones por tipo de tarea, no mediciones: M1 y M2 dependen del disco de MELINA y del Wi-Fi.
 
@@ -92,16 +92,18 @@ Cada medición se guarda **apenas termina**: CSV con `Export-Csv -Append` y JSON
 | `esperarpc` | `Test-NetConnection` al puerto RPC de MELINA en bucle, tope 90 min. |
 | `ping200` | **M6a** 200 pings seguidos **sin tráfico** (timestamp por paquete). |
 | `calentamiento` | Corrida **descartada** de OLMoE `-ngl 9` por RPC (`-p 16 -n 8 -r 1`), después de levantar `rpc-server` y antes de M3. La primera corrida por RPC dentro del script dio 11–12 tok/s contra 23 de las siguientes; el paso la absorbe y la anota en el log como `calentamiento DESCARTADO`. |
-| `m3` | **M3** OLMoE config B, `-ngl 9`, `-p 512 -n 128 -r 5`, control del día. Reparto verificado en el log con `-v`. Justo antes arranca el **ping caliente** (600 s, **pausa de 10 ms entre paquetes**, una línea por paquete, columna `tramo` y `marcas-tramos.csv` con el inicio y el fin de cada benchmark); corre en paralelo con M3, M4 y M2. |
-| `m4` | **M4** OLMoE config E, `-ngl 13`; comprueba que las capas 0–3 quedan en la principal. |
-| `m2` | **M2** Qwen3-30B-A3B por RPC, `-ngl 25` (24 capas en cada máquina; se verifica en el log: capas 0–23 locales). |
+| `m3` | **M3** OLMoE config B, `-ngl 9`, `-p 512 -n 128 -r 5`, control del día. Reparto verificado en el log con `-v`. **Sin ningún ping en paralelo** (es el control contra T0.7 B, que se midió sin ping). |
+| `m3p` | **M3p** el mismo comando que M3, **con ping caliente** (pausa de 10 ms entre paquetes, una línea por paquete en `ping-m3p.csv`, columna `tramo`). El ping arranca 5 s antes de que empiece el paso y se corta 5 s después de que termina el benchmark (duración atada al benchmark, no fija); `marcas-tramos.csv` marca cada tramo (`m3p-ping-previo`, `m3p`, `m3p-fin`, `m3p-ping-posterior`). Calcula el **costo del ping** = tg M3p ÷ tg M3 − 1 (en %) y el RTT p50/p95/máx de cada tramo. `-Desde m3p` lo acepta. |
+| `m4` | **M4** OLMoE config E, `-ngl 13`; comprueba que las capas 0–3 quedan en la principal. Sin ping en paralelo. |
+| `m2` | **M2** Qwen3-30B-A3B por RPC, `-ngl 25` (24 capas en cada máquina; se verifica en el log: capas 0–23 locales). Sin ping en paralelo: es la medición que valida la predicción de 6,5–9,7 tok/s. |
 | `m5` | **M5** iperf3 TCP, normal y `-R`, 30 s, 3 veces cada uno. |
-| `m9` | **M9** si el inventario de MELINA (verificado por hash) trae `cable_ip`: ping 200, iperf3 y M2 por esa IP; si no, `sin cable`. Si esa IP es 169.254.x.x (cable directo), exige que la principal también tenga un adaptador cableado con IP 169.254 y enlace activo; si no, ❌ con el motivo. |
+| `m9` | **M9** (sin ping en paralelo) si el inventario de MELINA (verificado por hash) trae `cable_ip`: ping 200, iperf3 y M2 por esa IP; si no, `sin cable`. Si esa IP es 169.254.x.x (cable directo), exige que la principal también tenga un adaptador cableado con IP 169.254 y enlace activo; si no, ❌ con el motivo. |
+| `pinglargo` | **M6c** ping caliente largo, **solo, sin ningún benchmark**, al final y antes de `fin.flag`: 600 s (30 s con `-Seco`), pausa de 10 ms, `ping-largo.csv`; resume el RTT p50/p95/máx. |
 | `fin` | Escribe `fin.flag`, espera `nodo-listo.flag`, **verifica el SHA256 de cada archivo del nodo contra el manifiesto** antes de usarlo, los copia a `resultados/sesion-real/nodo/` y arma el resumen. |
 
-Orden de M6 respecto de la spec (un desvío): **M5 va después** del ping caliente y de los benchmarks, para que iperf3 saturando el enlace no contamine ni el ping ni los benchmarks. El ping caliente corre en paralelo con M3, M4 y M2 como pide la spec, con **pausa de 10 ms** entre paquetes (en el Wi-Fi real el ping no gira un núcleo, pero el job sigue siendo un proceso más en una PC de 4 hilos). Los 200 pings seguidos **sin pausa** (`ping200`) son una medición aislada, sin ningún benchmark corriendo, y el `calentamiento` también corre sin ping. Con 600 s el ping caliente puede terminar antes que M2: `marcas-tramos.csv` dice hasta dónde llegó.
+**Estructura del ping (T0.8g):** ninguna medición que valida una predicción corre con algo en paralelo, ni siquiera ping (regla en `CLAUDE.md`). Por eso: M2, M3, M4 y M9 corren **sin ping**; el costo del ping se mide en un paso aparte (`m3p`, que repite M3 con ping y lo compara contra M3); el ping caliente largo corre **solo** al final (`pinglargo`); y los 200 seguidos **sin pausa** (`ping200`, M6a) son una medición aislada, sin ningún benchmark, igual que el `calentamiento`. M5 (iperf3) va después de los benchmarks para que saturar el enlace no los contamine. El resumen de cada rol trae la línea `costo-ping` (tg M3p ÷ tg M3 − 1, en %) y una línea de RTT por tramo (`M6b` y `M6c`).
 
-**Costo del ping sobre los benchmarks (medido, no despreciable):** aislado, con pausa de 6 ms, bajó el tg −1,3 % (22,99 contra 23,30 y 23,40 tok/s). **Dentro del script**, en seco, con ping de 10 ms cubriendo M3 y M2, los dos dieron ~19,2 tok/s contra 22,7–23,6 sin ping: **~−16 %**. M3 y M2 quedan entre sí dentro de ±10 % (100,1 %) cuando el ping los cubre a los dos; con el ping de 30 s de seco, que no llega a M2, M3 dio 18,13 y M2 22,88 (−20,8 %, asimetría de cobertura). Al leer M3, M4 y M2 de la sesión real hay que tener en cuenta ese sesgo. El resumen lo anota (`ping-caliente`).
+**Origen y qué esperar del costo:** en T0.8f, en seco, el ping con pausa de 10 ms en paralelo bajó el tg ~16 % dentro del script (M3 y M2 ~19,2 tok/s contra 22,7–23,6 sin ping), aunque aislado con 6 ms había bajado solo −1,3 %. En seco el `rpc-server` comparte los 4 núcleos con la principal; en la sesión real (dos PC) se espera un costo mucho menor (≥ −3 %). Si `costo-ping` da peor que −10 % en la sesión real, el ping bajo carga sale de las sesiones futuras.
 
 ## Cable directo entre las dos PC (sin DHCP, 169.254.x.x)
 
@@ -118,13 +120,13 @@ Orden de M6 respecto de la spec (un desvío): **M5 va después** del ping calien
 
 ### Dónde queda todo
 
-- Principal: `D:/dev/dei/resultados/sesion-real/` (sin commitear; `resultados/` está en `.gitignore`): `resumen-principal.csv`, un `.json` y un `-disco.csv` por medición, `ping-200.csv`, `ping-caliente.csv`, `marcas-tramos.csv`, y `nodo/` con lo de MELINA ya verificado.
+- Principal: `D:/dev/dei/resultados/sesion-real/` (sin commitear; `resultados/` está en `.gitignore`): `resumen-principal.csv`, un `.json` y un `-disco.csv` por medición, `ping-200.csv`, `ping-m3p.csv`, `ping-largo.csv`, `marcas-tramos.csv`, y `nodo/` con lo de MELINA ya verificado.
 - Intercambio: `D:/dev/dei-resultados/real/` (lo escribe MELINA; fin.flag y nodo-listo.flag).
 - MELINA: `C:/dei-nodo/res-real/` hasta que la principal confirma la entrega; la limpieza **no** borra esa carpeta si falta la entrega.
 
 ## Reanudar y limpiar
 
-- `-Desde <paso>` retoma desde ese paso (los anteriores se dan por hechos). Pasos de Nodo: `m8 m1 m7 qwen red servidor espera limpieza`; de Principal: `lote512 esperarpc ping200 calentamiento m3 m4 m2 m5 m9 extra fin`. Ctrl+C: la limpieza corre (probado en el rol Nodo). Un fallo se registra (❌) y sigue la siguiente medición.
+- `-Desde <paso>` retoma desde ese paso (los anteriores se dan por hechos). Pasos de Nodo: `m8 m1 m7 qwen red servidor espera limpieza`; de Principal: `lote512 esperarpc ping200 calentamiento m3 m3p m4 m2 m5 m9 extra pinglargo fin`. Ctrl+C: la limpieza corre (probado en el rol Nodo). Un fallo se registra (❌) y sigue la siguiente medición.
 - `-Limpiar` es idempotente: mata `ggml-rpc-server` e `iperf3`, borra las reglas `DEI-*`, restaura la suspensión en CA (el valor guardado en `estado.json`; si no hay y está en 0, la pone en 60 min), suelta las conexiones `net use`, borra la caché de `rpc-server` si la creó la sesión y borra `C:/dei-nodo`. Si hay resultados sin entregar, conserva esa carpeta y lo dice.
 
 ```powershell
@@ -135,11 +137,11 @@ powershell -ExecutionPolicy Bypass -File C:\dei-nodo\sesion-unica.ps1 -Rol Nodo 
 
 ## Prueba en seco (`-Seco`, y `-SinAdmin` solo con `-Seco`)
 
-`-Seco`: 1 repetición, `-p 16 -n 8`, ping caliente 30 s, iperf3 5 s, OLMoE en lugar de Qwen en todo lo que usa `rpc-server`. La preparación copia binarios y OLMoE (no Qwen) a `D:/dei-seco` y reporta el chequeo de 28 GB sobre C: sin bloquear. Paso extra `extra`: Qwen desde D: (`-p 0 -n 16 -r 1`) con el muestreador, solo en la fase de generación (desde la línea `sched_reserve: reserving` del log de `-v`).
+`-Seco`: 1 repetición, `-p 16 -n 8`, ping caliente largo 30 s, iperf3 5 s, OLMoE en lugar de Qwen en todo lo que usa `rpc-server`. La preparación copia binarios y OLMoE (no Qwen) a `D:/dei-seco` y reporta el chequeo de 28 GB sobre C: sin bloquear. Paso extra `extra`: Qwen desde D: (`-p 0 -n 16 -r 1`) con el muestreador, solo en la fase de generación (desde la línea `sched_reserve: reserving` del log de `-v`).
 
 `-SinExtra` (solo con `-Seco`): salta el paso `extra`, que tarda ~25 min y deja la RAM casi agotada.
 
-En seco, arrancar la principal **~25 s después** del nodo: las dos pruebas de muestreador de 10 s leen el mismo disco y, si coinciden, el muestreador ve la suma y la prueba da ❌ (pasó en una corrida). El ping caliente lleva pausa de 10 ms en seco y en real (contra localhost sin pausa gira un núcleo entero y baja M3 un 21 %). `-SegPingForzado <s>` alarga el ping (en seco dura 30 s y no llega a M2); sirve para comparar M3 y M2 bajo la misma condición.
+En seco, arrancar la principal **~25 s después** del nodo: las dos pruebas de muestreador de 10 s leen el mismo disco y, si coinciden, el muestreador ve la suma y la prueba da ❌ (pasó en una corrida). El ping caliente lleva pausa de 10 ms en seco y en real (contra localhost sin pausa gira un núcleo entero y baja M3 un 21 %).
 
 `-SinAdmin`: salta reglas de firewall, `powercfg`, `New-SmbShare`/`icacls` y `net use`, y escribe el comando exacto que habría corrido en `comandos-sinadmin.log`. Sin comparticiones, el nodo escribe en la carpeta local de intercambio.
 
@@ -151,4 +153,4 @@ powershell -ExecutionPolicy Bypass -File D:\dev\dei\scripts\sesion-unica.ps1 -Ro
 ... -Rol Principal -Seco -SinAdmin -IpNodo 127.0.0.1 -IpPrincipal 127.0.0.1 -Hilos 4
 ```
 
-**Pendiente (mini-prueba con admin, ~10 min):** reglas `DEI-*` y su limpieza, suspensión a 0 y restauración, `New-SmbShare` con escritura solo para `dei-lector`, `net use` y escritura en `dei-resultados` como `dei-lector` vía `\\127.0.0.1`, y el resto de la limpieza con administrador.
+**Mini-prueba con administrador (2026-11-23, sobre `main` en `727c897`):** probado en la principal contra `127.0.0.1`, con la clave de `dei-lector` tipeada en la consola elevada: reglas `DEI-*` normales (Private, `RemoteAddress` = IP de la principal) y `-cable` (`Public,Private`, `RemoteAddress` = una IP 169.254 de prueba) y su limpieza; suspensión a 0 y restauración; `New-SmbShare dei-resultados` con escritura solo para `dei-lector`; `net use` y escritura como `dei-lector` vía `\\127.0.0.1` (Windows lo permite desde la misma PC); `dei-bin` de solo lectura para `dei-lector`; Ctrl+C en el rol Principal (el `finally` imprime el resumen, no queda `llama-bench` y el CSV del ping se suelta); `-Limpiar` suelto idempotente; reglas, suspensión, recursos compartidos, procesos, `net use`, `icacls` y carpetas quedaron igual que antes. **Dos cosas a tener en cuenta:** (1) `-Limpiar` y la limpieza del nodo borran **todas** las reglas `DEI-*`, también las que no creó la sesión (en la principal se llevó una `DEI-ping-in` preexistente de T0.7); (2) la NTFS de `D:/dev/dei-resultados` hereda de `D:/` que cualquier usuario autenticado puede modificar: la restricción a `dei-lector` está en el permiso del recurso compartido, no en NTFS. **Sin probar:** `-Preparar` real del nodo por Wi-Fi a `192.168.1.85`, M9 con un cable real y una sesión real con MELINA.
