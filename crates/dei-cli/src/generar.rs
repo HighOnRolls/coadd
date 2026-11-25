@@ -129,7 +129,10 @@ pub fn ejecutar(motor: &Motor, o: &Opciones) -> Result<(), String> {
     }
     let plan = Plan::leer(&o.plan)?;
     let hilos = crate::hilos_efectivos(o.hilos);
-    let entero = crate::cargar(motor, &plan.modelo)?;
+    // Solo el vocabulario: cargar el modelo entero (con su repack) agotaria la RAM del coordinador.
+    let entero = motor
+        .cargar_vocabulario(&plan.modelo)
+        .map_err(|e| e.to_string())?;
     let info = entero.info();
     let ultima = plan.nodos.last().map_or(0, |n| n.hasta);
     if ultima + 1 != info.capas {
