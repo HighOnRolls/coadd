@@ -38,6 +38,55 @@ pub enum AccionRed {
         #[arg(long)]
         mdns: bool,
     },
+    /// Genera texto repartiendo el modelo entre este proceso (primer bloque) y los nodos del plan.
+    Generar(ArgsGenerar),
+}
+
+#[derive(clap::Args)]
+pub struct ArgsGenerar {
+    /// Plan TOML: GGUF entero, primer bloque local y nodos (ver `plan.rs`).
+    #[arg(long)]
+    plan: PathBuf,
+    #[arg(long)]
+    prompt: String,
+    /// Tokens a generar (el primero sale del prefill; hay `tokens - 1` decodes).
+    #[arg(long, default_value_t = 32)]
+    tokens: u32,
+    /// Formato de las activaciones por la red: f32 o f16.
+    #[arg(long, default_value = "f32")]
+    formato: String,
+    /// Archivo de la identidad Ed25519 de este proceso (se crea si no existe).
+    #[arg(long)]
+    clave: PathBuf,
+    /// 0 = nucleos fisicos del equipo.
+    #[arg(long, default_value_t = 0)]
+    hilos: u32,
+    /// 0 = greedy.
+    #[arg(long, default_value_t = 0.0)]
+    temperatura: f32,
+    #[arg(long, default_value_t = 40)]
+    top_k: u32,
+    #[arg(long, default_value_t = 0.95)]
+    top_p: f32,
+    #[arg(long, default_value_t = 1)]
+    semilla: u64,
+}
+
+impl ArgsGenerar {
+    pub fn into_opciones(self) -> crate::generar::Opciones {
+        crate::generar::Opciones {
+            plan: self.plan,
+            prompt: self.prompt,
+            tokens: self.tokens,
+            formato: self.formato,
+            clave: self.clave,
+            hilos: self.hilos,
+            temperatura: self.temperatura,
+            top_k: self.top_k,
+            top_p: self.top_p,
+            semilla: self.semilla,
+        }
+    }
 }
 
 pub fn ejecutar(accion: AccionRed) -> Result<(), String> {
@@ -49,7 +98,10 @@ pub fn ejecutar(accion: AccionRed) -> Result<(), String> {
         dim,
         semilla,
         mdns,
-    } = accion;
+    } = accion
+    else {
+        return Err("`red generar` se atiende en main".into());
+    };
     let rt = tokio::runtime::Runtime::new().map_err(|e| e.to_string())?;
     rt.block_on(async {
         let clave = cargar_o_crear_clave(&clave).map_err(|e| e.to_string())?;

@@ -1,0 +1,285 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+//! `dei red generar`: coordinador + terminal en un proceso. Corre el primer bloque de capas
+//! (sin cabeza, con el embedding en Rust) y manda las activaciones por la red al resto del plan.
+
+use std::path::PathBuf;
+use std::time::{Instant, SystemTime, UNIX_EPOCH};
+
+use dei_ggml::{EntradaBloque, Motor, SesionBloque, TablaEmbedding};
+use dei_red::datos::a_bytes;
+use dei_red::eco::percentil;
+use dei_red::mensajes::{
+    AbrirSesion, Activaciones, AsignarBloque, CerrarSesion, Hola, Mensaje, Muestreo,
+};
+use dei_red::transporte::cargar_o_crear_clave;
+use dei_red::{Conexion, Red};
+use serde_json::json;
+
+use crate::plan::Plan;
+
+/// Tokens maximos por lote de prefill (PROTOCOLO seccion 5.4).
+const LOTE_PREFILL: usize = 512;
+
+pub struct Opciones {
+    pub plan: PathBuf,
+    pub prompt: String,
+    pub tokens: u32,
+    pub formato: String,
+    pub clave: PathBuf,
+    pub hilos: u32,
+    pub temperatura: f32,
+    pub top_k: u32,
+    pub top_p: f32,
+    pub semilla: u64,
+}
+
+/// 16 bytes que no se repiten entre corridas (hora + proceso, mezclados con SplitMix64).
+fn id_de_sesion() -> Vec<u8> {
+    let ns = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map_or(0, |d| d.as_nanos() as u64);
+    let mut s = ns ^ (u64::from(std::process::id()) << 32);
+    let mut siguiente = || {
+        s = s.wrapping_add(0x9E37_79B9_7F4A_7C15);
+        let mut z = s;
+        z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
+        z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
+        z ^ (z >> 31)
+    };
+    let (a, b) = (siguiente(), siguiente());
+    [a.to_le_bytes(), b.to_le_bytes()].concat()
+}
+
+/// Siguiente mensaje del nodo; un `error` remoto o un cierre son `Err`.
+async fn esperar(c: &mut Conexion, de: &str) -> Result<Mensaje, String> {
+    match c.recibir().await.map_err(|e| format!("{de}: {e}"))? {
+        Some(Mensaje::Error(e)) => Err(format!("{de} respondio error {}: {}", e.codigo, e.detalle)),
+        Some(m) => Ok(m),
+        None => Err(format!("{de} cerro la conexion")),
+    }
+}
+
+/// Primer bloque local + stream hacia el primer nodo remoto.
+struct Coordinador<'m> {
+    tabla: TablaEmbedding,
+    bloque: SesionBloque<'m>,
+    conn: Conexion,
+    sesion: Vec<u8>,
+    formato: String,
+    dim: u32,
+    paso: u64,
+}
+
+impl Coordinador<'_> {
+    /// Un paso: embedding + primer bloque + red. Con `ultimo` devuelve el token que sigue;
+    /// si no (lote intermedio del prefill) no espera respuesta.
+    async fn avanzar(
+        &mut self,
+        tokens: &[i32],
+        pos: u32,
+        ultimo: bool,
+    ) -> Result<Option<u32>, String> {
+        let emb = self.tabla.filas(tokens).map_err(|e| e.to_string())?;
+        let salida = self
+            .bloque
+            .avanzar(EntradaBloque::Oculto(&emb), pos)
+            .map_err(|e| e.to_string())?;
+        let datos = a_bytes(&salida.oculto, &self.formato).map_err(|e| e.to_string())?;
+        let paso = self.paso;
+        self.paso += 1;
+        self.conn
+            .enviar(Mensaje::Activaciones(Activaciones {
+                sesion: self.sesion.clone(),
+                paso,
+                posicion: pos,
+                n_tokens: u32::try_from(tokens.len()).map_err(|e| e.to_string())?,
+                dim: self.dim,
+                formato: self.formato.clone(),
+                datos,
+                ultimo: (!ultimo).then_some(false),
+            }))
+            .await
+            .map_err(|e| e.to_string())?;
+        if !ultimo {
+            return Ok(None);
+        }
+        match esperar(&mut self.conn, "el primer nodo").await? {
+            Mensaje::Token(t) if t.paso == paso && t.sesion == self.sesion => Ok(Some(t.id)),
+            otro => Err(format!(
+                "se esperaba el token del paso {paso}, llego {otro:?}"
+            )),
+        }
+    }
+}
+
+pub fn ejecutar(motor: &Motor, o: &Opciones) -> Result<(), String> {
+    if o.formato != "f32" && o.formato != "f16" {
+        return Err(format!("--formato {:?}: solo f32 o f16", o.formato));
+    }
+    if o.tokens == 0 {
+        return Err("--tokens tiene que ser al menos 1".into());
+    }
+    let plan = Plan::leer(&o.plan)?;
+    let hilos = crate::hilos_efectivos(o.hilos);
+    let entero = crate::cargar(motor, &plan.modelo)?;
+    let info = entero.info();
+    let ultima = plan.nodos.last().map_or(0, |n| n.hasta);
+    if ultima + 1 != info.capas {
+        return Err(format!(
+            "el plan llega hasta la capa {ultima} y el modelo tiene {} capas",
+            info.capas
+        ));
+    }
+    let prompt = entero.tokenizar(&o.prompt);
+    if prompt.is_empty() {
+        return Err("el prompt no tiene tokens".into());
+    }
+    if prompt.len() + o.tokens as usize > plan.contexto_max as usize {
+        return Err(format!(
+            "prompt ({}) + tokens ({}) superan contexto_max ({})",
+            prompt.len(),
+            o.tokens,
+            plan.contexto_max
+        ));
+    }
+    let tabla = TablaEmbedding::abrir(&plan.modelo).map_err(|e| e.to_string())?;
+    let primero = crate::cargar(motor, &plan.primer_bloque.ruta)?;
+    if primero.info().capas != plan.primer_bloque.hasta + 1 {
+        return Err("el primer bloque no tiene las capas que dice el plan".into());
+    }
+    let bloque = primero
+        .abrir_bloque(motor, plan.contexto_max, hilos, false)
+        .map_err(|e| e.to_string())?;
+    let muestreo = (o.temperatura > 0.0).then_some(Muestreo {
+        temperatura: o.temperatura,
+        top_p: o.top_p,
+        top_k: o.top_k,
+        semilla: o.semilla,
+    });
+
+    let rt = tokio::runtime::Runtime::new().map_err(|e| e.to_string())?;
+    rt.block_on(async {
+        let clave = cargar_o_crear_clave(&o.clave).map_err(|e| e.to_string())?;
+        let red = Red::iniciar(clave, false).map_err(|e| e.to_string())?;
+        let sesion = id_de_sesion();
+        let mut conns = Vec::new();
+        for (i, n) in plan.nodos.iter().enumerate() {
+            let (dir, peer) = n.direccion()?;
+            let de = format!("el nodo {i} ({})", n.multiaddr);
+            red.conectar(dir).await.map_err(|e| format!("{de}: {e}"))?;
+            let mut c = red.abrir(peer).await.map_err(|e| format!("{de}: {e}"))?;
+            c.enviar(Mensaje::Hola(Hola {
+                implementacion: format!("dei {}", env!("CARGO_PKG_VERSION")),
+                roles: vec!["terminal".into(), "calculo".into()],
+                ram_util_bytes: 0,
+                perfil: None,
+                modelos: vec![],
+                latido_ms: 1000,
+            }))
+            .await
+            .map_err(|e| e.to_string())?;
+            match esperar(&mut c, &de).await? {
+                Mensaje::Hola(_) => {}
+                otro => return Err(format!("{de}: se esperaba hola, llego {otro:?}")),
+            }
+            let es_ultimo = i + 1 == plan.nodos.len();
+            c.enviar(Mensaje::AsignarBloque(AsignarBloque {
+                modelo: n.modelo_ref(),
+                desde: n.desde,
+                hasta: n.hasta,
+                embedding: false,
+                salida: es_ultimo,
+                siguiente: plan.nodos.get(i + 1).map(|s| s.multiaddr.clone()),
+                contexto_max: plan.contexto_max,
+                ruta: Some(n.ruta.clone()),
+            }))
+            .await
+            .map_err(|e| e.to_string())?;
+            match esperar(&mut c, &de).await? {
+                Mensaje::BloqueListo(b) => eprintln!(
+                    "{de}: capas {}..={} cargadas ({} bytes, {:.0} ms)",
+                    b.desde, b.hasta, b.bytes_cargados, b.ms_carga
+                ),
+                otro => return Err(format!("{de}: se esperaba bloque_listo, llego {otro:?}")),
+            }
+            c.enviar(Mensaje::AbrirSesion(AbrirSesion {
+                sesion: sesion.clone(),
+                muestreo: if es_ultimo { muestreo.clone() } else { None },
+            }))
+            .await
+            .map_err(|e| e.to_string())?;
+            conns.push(c);
+        }
+        let mut coord = Coordinador {
+            tabla,
+            bloque,
+            conn: conns.remove(0),
+            sesion: sesion.clone(),
+            formato: o.formato.clone(),
+            dim: info.n_embd,
+            paso: 0,
+        };
+
+        // Prefill por lotes; solo el ultimo devuelve token.
+        let t0 = Instant::now();
+        let mut pos = 0u32;
+        let mut actual = 0u32;
+        let lotes: Vec<&[i32]> = prompt.chunks(LOTE_PREFILL).collect();
+        for (i, lote) in lotes.iter().enumerate() {
+            let fin = i + 1 == lotes.len();
+            if let Some(t) = coord.avanzar(lote, pos, fin).await? {
+                actual = t;
+            }
+            pos += u32::try_from(lote.len()).map_err(|e| e.to_string())?;
+        }
+        let ms_prefill = t0.elapsed().as_secs_f64() * 1000.0;
+
+        let mut generados = vec![actual];
+        let mut ms_token = Vec::new();
+        for _ in 1..o.tokens {
+            let t = Instant::now();
+            let id = coord
+                .avanzar(&[i32::try_from(actual).map_err(|e| e.to_string())?], pos, true)
+                .await?
+                .ok_or("el ultimo paso no devolvio token")?;
+            ms_token.push(t.elapsed().as_secs_f64() * 1000.0);
+            pos += 1;
+            actual = id;
+            generados.push(id);
+        }
+
+        // Sin respuesta en el protocolo: se manda y se cierra.
+        for c in std::iter::once(&mut coord.conn).chain(conns.iter_mut()) {
+            let _ = c
+                .enviar(Mensaje::CerrarSesion(CerrarSesion {
+                    sesion: sesion.clone(),
+                }))
+                .await;
+            let _ = c.cerrar().await;
+        }
+
+        let texto: String = generados
+            .iter()
+            .map(|t| entero.texto_de_token(*t as i32))
+            .collect();
+        println!("{texto}");
+        let total_ms: f64 = ms_token.iter().sum();
+        let mut orden = ms_token.clone();
+        orden.sort_by(f64::total_cmp);
+        let resumen = json!({
+            "tokens": generados,
+            "n_prompt": prompt.len(),
+            "formato": o.formato,
+            "ms_prefill": ms_prefill,
+            // `tokens - 1` decodes: el primer token sale del prefill.
+            "tps_generacion": if total_ms > 0.0 { ms_token.len() as f64 / (total_ms / 1000.0) } else { 0.0 },
+            "ms_token": { "mediana": percentil(&orden, 0.5), "p95": percentil(&orden, 0.95) },
+            "ms_token_crudo": ms_token,
+        });
+        println!("{resumen}");
+        Ok(())
+    })
+}

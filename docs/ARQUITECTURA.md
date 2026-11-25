@@ -23,7 +23,7 @@ Se suman de a uno por módulo cuando una spec lo pide (ADR 0011).
 |---|---|---|
 | `dei-ggml` | lib | Única puerta a llama.cpp/ggml. Único crate con `unsafe` permitido (sus propios `[lints]`, no hereda `unsafe_code = "deny"`). |
 | `dei-carga` | lib | Módulo 06 (Model Loading Toolkit). Por ahora solo valida archivos GGUF. |
-| `dei-red` | lib | Capa de red (T1.2, PROTOCOLO v0): mensajes, cuadros y transporte libp2p. Sin modelo; no depende de `dei-ggml`. |
+| `dei-red` | lib | Capa de red (T1.2, PROTOCOLO v0): mensajes, cuadros y transporte libp2p. Sin modelo; no depende de `dei-ggml` (T1.3 suma la conversión f32/f16 de las activaciones). |
 | `dei-cli` | bin `dei` | Línea de comandos (ver abajo). |
 
 ### Interfaz pública de `dei-ggml`
@@ -124,6 +124,8 @@ Un nodo de la fase 1 corre capas contiguas `desde..=hasta`. Interfaz nueva de `d
 - `mensajes`: `Sobre { v, mensaje: Mensaje }` (`#[serde(flatten)]`, tag `tipo`), `Mensaje` con las variantes `Hola`, `AsignarBloque`, `BloqueListo`, `Pedido`, `AbrirSesion`, `CerrarSesion`, `Activaciones`, `Token`, `Latido`, `Error(ErrorMsg)`; `VERSION_MAYOR = 0`. Los campos desconocidos se ignoran. Los `bytes` van como CBOR byte string (`serde_bytes`).
 - `cuadro`: `codificar(&Sobre, limite) -> Vec<u8>` (longitud LEB128 + CBOR), `decodificar(cuerpo)`, `decodificar_cuadro(cuadro, limite)`, `escribir_cuadro` / `leer_cuadro` (async; `leer_cuadro` controla el límite antes de reservar memoria y la versión mayor antes de interpretar el resto). `LIMITE_POR_DEFECTO` = 64 MiB.
 - `transporte`: `Red::iniciar(clave, mdns)` (dentro de un runtime tokio), `escuchar(multiaddr)`, `conectar(multiaddr) -> PeerId`, `abrir(peer) -> Conexion`, `aceptar() -> Receiver<(PeerId, Conexion)>`; `Conexion::{enviar, enviar_sobre, recibir, cerrar}`; `cargar_o_crear_clave(ruta)` (Ed25519, protobuf de libp2p). Protocolo `/dei/pipeline/0` sobre `libp2p-stream` (un stream por par y por sesión; ver reporte T1.2).
+- `datos` (T1.3): `a_bytes(&[f32], "f32"|"f16")` y `de_bytes(&[u8], formato)` para el campo `datos` de `activaciones` (`half` para f16).
+- Campos opcionales nuevos (T1.3): `AsignarBloque.ruta` y `Activaciones.ultimo` (ver PROTOCOLO secciones 5.2 y 5.4). Reexporta `PeerId`, `Multiaddr` y `multiaddr`.
 - `eco`: `servir(entrantes)` y `cliente(red, peer, pasos, dim, semilla) -> Informe` (JSON: pasos, errores, rtt_ms mediana y p95).
 - `ErrorRed` (thiserror): `CuadroGrande`, `LongitudInvalida`, `Version`, `Remoto`, `Cerrada`, etc.
 
@@ -143,6 +145,9 @@ pub fn sha256_archivo(ruta: &Path) -> Result<String, ErrorCarga>;
 `dei-carga` no depende de `dei-ggml` todavía (lectura en Rust puro).
 
 ### Comandos de `dei-cli`
+- `dei nodo --escuchar <multiaddr> --clave <archivo> [--hilos N]` (T1.3, `nodo.rs`): nodo de cálculo. Un hilo propio corre llama.cpp (un solo bloque por proceso; una `SesionBloque` por sesión); las tareas de red le mandan órdenes por un canal. Atiende `hola`, `asignar_bloque` (verifica el sha256 del archivo de `ruta`, carga y responde `bloque_listo`; repetir la misma asignación no recarga), `abrir_sesion`/`cerrar_sesion`, `activaciones` (con `siguiente` reenvía y devuelve hacia atrás el `token` del siguiente; si es el último muestrea con `muestreo.rs`: greedy con temperatura 0, si no temperatura + top_k + top_p con semilla). Paso fuera de orden → `error` `paso_fuera_de_orden`. Imprime por stderr `escuchando en <multiaddr>/p2p/<PeerId>`.
+- `dei red generar --plan <plan.toml> --prompt TEXTO --clave <archivo> [--tokens N] [--formato f32|f16] [--hilos N] [--temperatura T --top-k K --top-p P --semilla S]` (T1.3, `generar.rs`): coordinador + terminal en un proceso; corre el primer bloque (sin cabeza, con `TablaEmbedding`), hace `hola` + `asignar_bloque` + `abrir_sesion` con cada nodo, prefill en lotes de hasta 512 y generación token por token. Imprime el texto y, en la última línea de stdout, un JSON con `tokens`, `tps_generacion` (`tokens - 1` decodes), `ms_token` (mediana, p95), `ms_prefill` y `ms_token_crudo`.
+- Plan TOML (`plan.rs`): `modelo` (GGUF entero: tokeniza y da la tabla de embedding), `contexto_max` (2048 por defecto), `[primer_bloque]` (`ruta`, `hasta`; empieza en la capa 0) y `[[nodos]]` en orden de capas (`multiaddr` con `/p2p/<PeerId>`, `ruta` del bloque en ese nodo, `desde`, `hasta`, `sha256` del archivo del bloque). Se valida: nodo sin PeerId, capas contiguas, sha256 de 64 hexadecimales.
 - `dei red eco --escuchar <multiaddr> --clave <archivo>` / `dei red eco --conectar <multiaddr> --clave <archivo> [--pasos N] [--dim D] [--semilla S] [--mdns]` (T1.2): prueba de eco entre dos procesos; el que conecta imprime el JSON del informe. La clave se crea si no existe.
 - `dei info`: info del sistema de llama.cpp.
 - `dei verificar <ruta>`: valida los bytes mágicos GGUF; salida 1 si falla.

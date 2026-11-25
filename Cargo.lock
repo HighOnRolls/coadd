@@ -771,6 +771,7 @@ version = "0.0.0"
 dependencies = [
  "llama-cpp-2",
  "llama-cpp-sys-2",
+ "serde_json",
  "thiserror 2.0.21",
 ]
 
@@ -779,6 +780,7 @@ name = "dei-red"
 version = "0.0.0"
 dependencies = [
  "ciborium",
+ "half",
  "libp2p",
  "libp2p-stream",
  "serde",
