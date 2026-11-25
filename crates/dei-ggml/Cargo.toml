@@ -10,6 +10,9 @@ thiserror = "2"
 llama-cpp-2 = { version = "=0.1.161", default-features = false, features = ["openmp"] }
 llama-cpp-sys-2 = { version = "=0.1.161", default-features = false }
 
+[dev-dependencies]
+serde_json = "1"
+
 [features]
 # Build portable (ADR 0014): todas las variantes de CPU de ggml como DLL cargadas al arrancar.
 # Apagado por defecto; lo usa solo el build del instalador.
