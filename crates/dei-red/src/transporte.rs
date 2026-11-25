@@ -68,7 +68,8 @@ impl Red {
         let mut swarm = libp2p::SwarmBuilder::with_existing_identity(clave)
             .with_tokio()
             .with_tcp(
-                tcp::Config::default(),
+                // TCP_NODELAY: mensajes chicos de ida y vuelta; DEI_NODELAY=0 lo apaga (solo para medir, T1.3b).
+                tcp::Config::default().nodelay(std::env::var("DEI_NODELAY").as_deref() != Ok("0")),
                 noise::Config::new,
                 yamux::Config::default,
             )

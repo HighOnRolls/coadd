@@ -9,6 +9,7 @@ Objetivo de este documento: que otra implementación, leyendo solo esto, pueda s
 - Un único protocolo de aplicación: **`/dei/pipeline/0`** sobre streams de libp2p. El número es la versión mayor (sección 8).
 - Cada mensaje viaja como **un cuadro**: longitud (varint sin signo, LEB128) + cuerpo en **CBOR** (RFC 8949). Los datos de tensores van como CBOR *byte string*, sin conversión.
 - Todos los números de los tensores son **little-endian**.
+- Recomendación de implementación: desactivar Nagle (`TCP_NODELAY`); los mensajes son chicos y van y vienen en cada token.
 
 ## 2. Identidad
 - Cada nodo tiene un par de claves **Ed25519**; su identidad es el **PeerId** de libp2p. Se genera la primera vez y se guarda en el dispositivo (D7).
