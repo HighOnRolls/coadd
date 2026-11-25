@@ -14,7 +14,7 @@ param(
 $ErrorActionPreference = 'Stop'
 $Salida = "D:\dev\dei\docs\reportes\T1.3c-crudos\$Etiqueta"
 New-Item -ItemType Directory -Force $Salida | Out-Null
-$MmapArg = if ($Mmap -eq 1) { @('--mmap') } else { @() }
+$MmapArg = @(if ($Mmap -eq 1) { '--mmap' })
 $Claves = Join-Path $env:TEMP "dei-t13c-$Etiqueta"
 New-Item -ItemType Directory -Force $Claves | Out-Null
 $sc = Join-Path $Bloques 'olmoe-0-7-sc.gguf'
@@ -33,7 +33,7 @@ try {
     $plan = Join-Path $Salida 'plan.toml'
     $m = $Modelo.Replace('\', '/'); $p0 = $sc.Replace('\', '/'); $p1 = $b2.Replace('\', '/')
     [IO.File]::WriteAllText($plan, "modelo = '$m'`n[primer_bloque]`nruta = '$p0'`nhasta = 7`n[[nodos]]`nmultiaddr = '$dir'`nruta = '$p1'`ndesde = 8`nhasta = 15`nsha256 = '$sha'`n", (New-Object Text.UTF8Encoding($false)))
-    $clave = Join-Path $Salida 'coord.key'
+    $clave = Join-Path $Claves 'coord.key'
     function Generar($nombre) {
         $ErrorActionPreference = 'Continue'
         $out = & $Dei red generar --plan $plan --prompt 'The' --tokens 129 --formato f32 --hilos $Hilos --clave $clave @MmapArg 2>> (Join-Path $Salida 'generar.err')
