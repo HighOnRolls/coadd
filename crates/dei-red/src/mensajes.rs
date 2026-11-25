@@ -1,0 +1,281 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+//! Mensajes de PROTOCOLO.md seccion 5. Los nombres de campo son los del documento.
+
+use serde::{Deserialize, Serialize};
+
+/// Version mayor del protocolo (`/dei/pipeline/0`).
+pub const VERSION_MAYOR: u32 = 0;
+
+/// Todo mensaje lleva `v` y `tipo`; los campos desconocidos se ignoran (seccion 8).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Sobre {
+    pub v: u32,
+    #[serde(flatten)]
+    pub mensaje: Mensaje,
+}
+
+impl Sobre {
+    pub fn nuevo(mensaje: Mensaje) -> Self {
+        Self {
+            v: VERSION_MAYOR,
+            mensaje,
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "tipo", rename_all = "snake_case")]
+pub enum Mensaje {
+    Hola(Hola),
+    AsignarBloque(AsignarBloque),
+    BloqueListo(BloqueListo),
+    Pedido(Pedido),
+    AbrirSesion(AbrirSesion),
+    CerrarSesion(CerrarSesion),
+    Activaciones(Activaciones),
+    Token(Token),
+    Latido(Latido),
+    Error(ErrorMsg),
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct ModeloRef {
+    pub id: String,
+    pub sha256: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Perfil {
+    pub bw_bytes_ms: f64,
+    pub flops_ms: f64,
+    pub avx2: bool,
+    pub enchufado: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Hola {
+    pub implementacion: String,
+    pub roles: Vec<String>,
+    pub ram_util_bytes: u64,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub perfil: Option<Perfil>,
+    pub modelos: Vec<ModeloRef>,
+    pub latido_ms: u64,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct AsignarBloque {
+    pub modelo: ModeloRef,
+    pub desde: u32,
+    pub hasta: u32,
+    pub embedding: bool,
+    pub salida: bool,
+    /// PeerId en texto (el documento dice solo "PeerId"; ver reporte T1.2).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub siguiente: Option<String>,
+    pub contexto_max: u32,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct BloqueListo {
+    pub desde: u32,
+    pub hasta: u32,
+    pub bytes_cargados: u64,
+    pub ms_carga: f64,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Muestreo {
+    pub temperatura: f32,
+    pub top_p: f32,
+    pub top_k: u32,
+    pub semilla: u64,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Pedido {
+    pub tokens: Vec<u32>,
+    pub max_tokens: u32,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub muestreo: Option<Muestreo>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct AbrirSesion {
+    #[serde(with = "serde_bytes")]
+    pub sesion: Vec<u8>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub muestreo: Option<Muestreo>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct CerrarSesion {
+    #[serde(with = "serde_bytes")]
+    pub sesion: Vec<u8>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Activaciones {
+    #[serde(with = "serde_bytes")]
+    pub sesion: Vec<u8>,
+    pub paso: u64,
+    pub posicion: u32,
+    pub n_tokens: u32,
+    pub dim: u32,
+    /// `"f32"` o `"f16"`.
+    pub formato: String,
+    /// `n_tokens x dim` valores little-endian.
+    #[serde(with = "serde_bytes")]
+    pub datos: Vec<u8>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Token {
+    #[serde(with = "serde_bytes")]
+    pub sesion: Vec<u8>,
+    pub paso: u64,
+    pub id: u32,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Latido {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub carga: Option<f32>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ram_libre_bytes: Option<u64>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct ErrorMsg {
+    pub codigo: String,
+    pub detalle: String,
+}
+
+#[cfg(test)]
+#[allow(clippy::unwrap_used, clippy::expect_used)]
+mod tests {
+    use super::*;
+    use crate::cuadro::{codificar, decodificar, decodificar_cuadro};
+
+    fn ida_y_vuelta(m: Mensaje) {
+        let s = Sobre::nuevo(m);
+        let bytes = codificar(&s, 1 << 20).unwrap();
+        assert_eq!(decodificar_cuadro(&bytes, 1 << 20).unwrap(), s);
+    }
+
+    #[test]
+    fn todos_los_mensajes_hacen_ida_y_vuelta() {
+        let modelo = ModeloRef {
+            id: "olmoe".into(),
+            sha256: "ab".into(),
+        };
+        let muestreo = Muestreo {
+            temperatura: 0.5,
+            top_p: 0.9,
+            top_k: 40,
+            semilla: 7,
+        };
+        for m in [
+            Mensaje::Hola(Hola {
+                implementacion: "dei 0.1.0".into(),
+                roles: vec!["terminal".into(), "calculo".into()],
+                ram_util_bytes: 1 << 30,
+                perfil: Some(Perfil {
+                    bw_bytes_ms: 1.5,
+                    flops_ms: 2.5,
+                    avx2: true,
+                    enchufado: false,
+                }),
+                modelos: vec![modelo.clone()],
+                latido_ms: 1000,
+            }),
+            Mensaje::Hola(Hola {
+                implementacion: "x".into(),
+                roles: vec![],
+                ram_util_bytes: 0,
+                perfil: None,
+                modelos: vec![],
+                latido_ms: 1000,
+            }),
+            Mensaje::AsignarBloque(AsignarBloque {
+                modelo,
+                desde: 0,
+                hasta: 7,
+                embedding: true,
+                salida: false,
+                siguiente: Some("12D3KooWabc".into()),
+                contexto_max: 4096,
+            }),
+            Mensaje::BloqueListo(BloqueListo {
+                desde: 0,
+                hasta: 7,
+                bytes_cargados: 99,
+                ms_carga: 12.5,
+            }),
+            Mensaje::Pedido(Pedido {
+                tokens: vec![1, 2, 3],
+                max_tokens: 16,
+                muestreo: Some(muestreo.clone()),
+            }),
+            Mensaje::AbrirSesion(AbrirSesion {
+                sesion: vec![9; 16],
+                muestreo: Some(muestreo),
+            }),
+            Mensaje::CerrarSesion(CerrarSesion {
+                sesion: vec![9; 16],
+            }),
+            Mensaje::Activaciones(Activaciones {
+                sesion: vec![9; 16],
+                paso: 3,
+                posicion: 5,
+                n_tokens: 1,
+                dim: 2,
+                formato: "f32".into(),
+                datos: vec![0, 1, 2, 3, 4, 5, 6, 7],
+            }),
+            Mensaje::Token(Token {
+                sesion: vec![9; 16],
+                paso: 3,
+                id: 42,
+            }),
+            Mensaje::Latido(Latido {
+                carga: Some(0.5),
+                ram_libre_bytes: None,
+            }),
+            Mensaje::Error(ErrorMsg {
+                codigo: "version".into(),
+                detalle: "x".into(),
+            }),
+        ] {
+            ida_y_vuelta(m);
+        }
+    }
+
+    #[test]
+    fn campo_desconocido_se_ignora() {
+        use ciborium::value::Value;
+        let t = |s: &str| Value::Text(s.into());
+        let mapa = Value::Map(vec![
+            (t("v"), Value::Integer(0.into())),
+            (t("tipo"), t("token")),
+            (t("sesion"), Value::Bytes(vec![1; 16])),
+            (t("paso"), Value::Integer(1.into())),
+            (t("id"), Value::Integer(5.into())),
+            (t("campo_futuro"), t("hola")),
+        ]);
+        let mut cuerpo = Vec::new();
+        ciborium::into_writer(&mapa, &mut cuerpo).unwrap();
+        let s = decodificar(&cuerpo).unwrap();
+        assert_eq!(
+            s.mensaje,
+            Mensaje::Token(Token {
+                sesion: vec![1; 16],
+                paso: 1,
+                id: 5
+            })
+        );
+    }
+}

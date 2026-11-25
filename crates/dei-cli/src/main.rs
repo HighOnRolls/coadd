@@ -5,6 +5,7 @@
 mod analisis;
 mod bench;
 mod bloque;
+mod red;
 mod referencia;
 mod rutas;
 mod simulador;
@@ -109,6 +110,11 @@ enum Comando {
     Bloque {
         #[command(subcommand)]
         accion: AccionBloque,
+    },
+    /// Capa de red (T1.2).
+    Red {
+        #[command(subcommand)]
+        accion: red::AccionRed,
     },
     /// Simula el reparto entre dos nodos (T0.8). Sin subcomando corre todos los escenarios de
     /// sim/escenarios/ y escribe simulacion-dos-nodos.json y .md.
@@ -335,6 +341,7 @@ fn ejecutar(comando: Comando, verbose: bool) -> Result<(), String> {
             docs,
             expertos,
         })?,
+        Comando::Red { accion } => red::ejecutar(accion)?,
         Comando::Simular {
             accion: Some(AccionSimular::Calibrar { modelo }),
             ..
