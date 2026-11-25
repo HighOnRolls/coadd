@@ -4,6 +4,7 @@
 
 mod analisis;
 mod bench;
+mod bloque;
 mod referencia;
 mod rutas;
 mod simulador;
@@ -104,6 +105,11 @@ enum Comando {
         #[arg(long)]
         expertos: Option<usize>,
     },
+    /// Bloques de capas contiguas (T1.1).
+    Bloque {
+        #[command(subcommand)]
+        accion: AccionBloque,
+    },
     /// Simula el reparto entre dos nodos (T0.8). Sin subcomando corre todos los escenarios de
     /// sim/escenarios/ y escribe simulacion-dos-nodos.json y .md.
     Simular {
@@ -117,6 +123,36 @@ enum Comando {
         docs: Option<PathBuf>,
         #[arg(long, default_value_t = simulador::SEMILLA_POR_DEFECTO)]
         semilla: u64,
+    },
+}
+
+#[derive(Subcommand)]
+enum AccionBloque {
+    /// Escribe un GGUF con solo las capas desde..=hasta (renumeradas desde 0).
+    Cortar {
+        #[arg(long)]
+        modelo: PathBuf,
+        #[arg(long)]
+        desde: u32,
+        #[arg(long)]
+        hasta: u32,
+        #[arg(long)]
+        salida: PathBuf,
+    },
+    /// tg del modelo entero contra los bloques en serie (JSON crudo por repeticion).
+    Medir {
+        #[arg(long)]
+        entero: PathBuf,
+        /// Los bloques en orden.
+        #[arg(long, num_args = 1.., required = true)]
+        bloques: Vec<PathBuf>,
+        #[arg(long = "tokens", default_value_t = 128)]
+        tokens: u32,
+        #[arg(long, default_value_t = 5)]
+        repeticiones: u32,
+        /// 0 = nucleos fisicos del equipo.
+        #[arg(long, default_value_t = 0)]
+        hilos: u32,
     },
 }
 
@@ -325,6 +361,24 @@ fn ejecutar(comando: Comando, verbose: bool) -> Result<(), String> {
                 }),
             ..
         } => simulador::esparsos::esparsos_comando(escenario, docs, semilla)?,
+        Comando::Bloque { accion } => match accion {
+            AccionBloque::Cortar {
+                modelo,
+                desde,
+                hasta,
+                salida,
+            } => bloque::cortar(&modelo, desde, hasta, &salida)?,
+            AccionBloque::Medir {
+                entero,
+                bloques,
+                tokens,
+                repeticiones,
+                hilos,
+            } => {
+                let motor = iniciar_motor(verbose)?;
+                bloque::medir(&motor, &entero, &bloques, tokens, repeticiones, hilos)?;
+            }
+        },
         Comando::Simular {
             accion: None,
             escenario,

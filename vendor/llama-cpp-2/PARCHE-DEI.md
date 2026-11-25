@@ -49,3 +49,7 @@ diff --git a/src/context/params/get_set.rs b/src/context/params/get_set.rs
 1. Copiar la versión nueva a `vendor/llama-cpp-2/` (con `LICENSE-MIT` y `LICENSE-APACHE` del repo upstream si el paquete no los trae).
 2. Aplicar el diff de arriba (si la versión nueva ya tiene `with_cb_eval`, borrar el parche).
 3. Actualizar este archivo y `THIRD_PARTY.md`.
+
+## Segundo cambio (T1.1, ADR 0016)
+
+En `src/llama_batch.rs`: `LlamaBatch::new_embd` y `LlamaBatch::add_embd`, marcados con `// DEI:`. Crean y llenan un batch de filas de embedding (`llama_batch_init` con `embd > 0`) en vez de tokens; upstream 0.1.161 solo permite tokens y el campo `llama_batch` es `pub(crate)`. Es código nuevo que copia la forma de `add`; no cambia ninguna función existente.
