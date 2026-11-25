@@ -93,6 +93,74 @@ impl<'a> LlamaBatch<'a> {
         Ok(())
     }
 
+    // DEI: parche local (ver PARCHE-DEI.md y ADR 0016). Upstream 0.1.161 no permite batches con `embd`.
+    /// Batch de `n_tokens` filas de embeddings (`n_embd` floats cada una) en vez de tokens.
+    ///
+    /// # Panics
+    /// Si `n_tokens` no entra en un i32 o `n_embd` es 0.
+    #[must_use]
+    pub fn new_embd(n_tokens: usize, n_embd: usize, n_seq_max: i32) -> Self {
+        let n_tokens_i32 = i32::try_from(n_tokens).expect("cannot fit n_tokens into a i32");
+        let n_embd_i32 = i32::try_from(n_embd).expect("cannot fit n_embd into a i32");
+        assert!(n_embd_i32 > 0, "n_embd must be > 0");
+        let batch = unsafe { llama_batch_init(n_tokens_i32, n_embd_i32, n_seq_max) };
+        LlamaBatch {
+            allocated: n_tokens,
+            llama_batch: batch,
+            phantom: PhantomData,
+        }
+    }
+
+    // DEI: parche local, ver `new_embd`.
+    /// Agrega una fila de embedding (`embd.len()` tiene que ser el `n_embd` de `new_embd`).
+    ///
+    /// # Errors
+    /// Si no queda lugar en el batch.
+    ///
+    /// # Panics
+    /// Si el batch no se creo con `new_embd` o los tamanos no entran en sus tipos.
+    pub fn add_embd(
+        &mut self,
+        embd: &[f32],
+        pos: llama_pos,
+        seq_ids: &[i32],
+        logits: bool,
+    ) -> Result<(), BatchAddError> {
+        assert!(
+            !self.llama_batch.embd.is_null(),
+            "el batch no se creo con new_embd"
+        );
+        if self.allocated
+            < usize::try_from(self.n_tokens() + 1).expect("cannot fit n_tokens into a usize")
+        {
+            return Err(BatchAddError::InsufficientSpace(self.allocated));
+        }
+        let offset_usize =
+            usize::try_from(self.llama_batch.n_tokens).expect("cannot fit n_tokens into a usize");
+        unsafe {
+            // El espacio de embd es allocated * n_embd floats; `embd.len()` = n_embd lo fija el llamador.
+            self.llama_batch
+                .embd
+                .add(offset_usize * embd.len())
+                .copy_from_nonoverlapping(embd.as_ptr(), embd.len());
+            self.llama_batch.pos.add(offset_usize).write(pos);
+            self.llama_batch.n_seq_id.add(offset_usize).write(
+                llama_seq_id::try_from(seq_ids.len())
+                    .expect("cannot fit seq_ids.len() into a llama_seq_id"),
+            );
+            for (i, seq_id) in seq_ids.iter().enumerate() {
+                let tmp = *self.llama_batch.seq_id.add(offset_usize);
+                tmp.add(i).write(*seq_id);
+            }
+            self.llama_batch
+                .logits
+                .add(offset_usize)
+                .write(i8::from(logits));
+        }
+        self.llama_batch.n_tokens += 1;
+        Ok(())
+    }
+
     /// Add a sequence of tokens to the batch for the given sequence id. If `logits_all` is true, the
     /// tokens will be initialized and can be read from after the next decode.
     ///
