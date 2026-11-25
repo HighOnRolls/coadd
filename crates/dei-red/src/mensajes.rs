@@ -77,6 +77,10 @@ pub struct AsignarBloque {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub siguiente: Option<String>,
     pub contexto_max: u32,
+    /// Solo fase 1: ruta local del archivo del bloque en el nodo (se reemplaza por descarga
+    /// verificada en la fase 3). `modelo.sha256` es el del archivo del bloque.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ruta: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -130,6 +134,10 @@ pub struct Activaciones {
     /// `n_tokens x dim` valores little-endian.
     #[serde(with = "serde_bytes")]
     pub datos: Vec<u8>,
+    /// `false` en los lotes intermedios del prefill: el ultimo nodo no muestrea ni responde.
+    /// Si falta vale `true`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ultimo: Option<bool>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -208,6 +216,7 @@ mod tests {
                 salida: false,
                 siguiente: Some("12D3KooWabc".into()),
                 contexto_max: 4096,
+                ruta: Some("bloque.gguf".into()),
             }),
             Mensaje::BloqueListo(BloqueListo {
                 desde: 0,
@@ -235,6 +244,7 @@ mod tests {
                 dim: 2,
                 formato: "f32".into(),
                 datos: vec![0, 1, 2, 3, 4, 5, 6, 7],
+                ultimo: Some(false),
             }),
             Mensaje::Token(Token {
                 sesion: vec![9; 16],

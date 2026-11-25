@@ -46,11 +46,12 @@ Todos llevan `v` (versión mayor, entero) y `tipo` (texto). Los campos marcados 
 | `desde`, `hasta` | enteros | capas, inclusive |
 | `embedding` | bool | si el nodo hace el embedding de tokens (solo el primero) |
 | `salida` | bool | si el nodo es el último (norma final + cabeza + muestreo) |
-| `siguiente?` | PeerId | a quién manda sus activaciones (falta en el último) |
-| `contexto_max` | entero | tokens máximos por sesión (dimensiona la caché KV) |
+| `siguiente?` | PeerId | a quién manda sus activaciones (falta en el último). Va en texto base58 (`12D3Koo...`). Fase 1: también se acepta una multiaddr terminada en `/p2p/<PeerId>`, para que el nodo pueda conectarse sin descubrimiento |
+| `contexto_max` | entero (u32) | tokens máximos por sesión (dimensiona la caché KV) |
+| `ruta?` | texto | **Solo fase 1, se reemplaza por descarga verificada en la fase 3.** Ruta local del archivo del bloque en el nodo. En esta fase `modelo.sha256` es el sha256 **del archivo del bloque** (no del GGUF entero) |
 
 **`bloque_listo`** (nodo → coordinador): `{desde, hasta, bytes_cargados, ms_carga}` o **`error`**.
-El nodo verifica el sha256 del GGUF antes de cargar. Si no lo tiene, responde `error` con `codigo = "sin_modelo"` (fase 1: el usuario copia el archivo; [fase 3] transferencia de pesos).
+El nodo verifica el sha256 antes de cargar (`hash_distinto` si no coincide). Si no tiene el archivo (o falta `ruta`), responde `error` con `codigo = "sin_modelo"` (fase 1: el usuario copia el archivo; [fase 3] transferencia de pesos). Repetir la misma asignación (mismo rango, `ruta` y `siguiente`) en un nodo que ya la tiene devuelve `bloque_listo` sin recargar.
 
 ### 5.3 Sesión
 **`pedido`** (terminal → coordinador): `{tokens, max_tokens, muestreo?}`. El coordinador abre la sesión en los nodos y le devuelve a la terminal cada `token` a medida que sale. Si la terminal es también el primer nodo de cálculo, este mensaje es interno.
@@ -65,21 +66,22 @@ Cada nodo guarda la caché KV de **sus** capas para esa sesión.
 | Campo | Tipo | Qué es |
 |---|---|---|
 | `sesion` | bytes | |
-| `paso` | entero | número de paso de la sesión (para detectar desorden y duplicados) |
-| `posicion` | entero | posición del primer token en la secuencia |
-| `n_tokens` | entero | 1 en generación; > 1 en el prefill (lotes de hasta 512) |
-| `dim` | entero | `hidden_size` del modelo |
+| `paso` | entero (u64) | número de paso de la sesión, desde 0 y de a 1 (para detectar desorden y duplicados) |
+| `posicion` | entero (u32) | posición del primer token en la secuencia |
+| `n_tokens` | entero (u32) | 1 en generación; > 1 en el prefill (lotes de hasta 512) |
+| `dim` | entero (u32) | `hidden_size` del modelo |
 | `formato` | texto | `"f32"` (fase 1) o `"f16"` |
 | `datos` | bytes | `n_tokens × dim` valores, little-endian, fila por token |
+| `ultimo?` | bool | `false` en los lotes intermedios del prefill: el último nodo avanza su caché pero no muestrea ni responde. Si falta vale `true` |
 
-**`token`** (último → coordinador → terminal): `{sesion, paso, id}`. En el prefill solo viaja el token que sigue al último del prompt.
+**`token`** (último → coordinador → terminal): `{sesion, paso, id}` (`paso` u64, el de las `activaciones` que lo produjeron). En el prefill solo viaja el token que sigue al último del prompt (el lote con `ultimo` ausente o `true`). Fase 1: el `token` vuelve por el mismo camino que fueron las `activaciones`: cada nodo con `siguiente` reenvía hacia atrás el `token` que le llega de él.
 
 **El ciclo por token** con N nodos es un anillo: primer nodo → … → último → primer nodo (más un tramo a la terminal si está aparte). Son N tramos de ida por token, en vez de los ~1,9 viajes de ida y vuelta por token que midió el RPC de llama.cpp en T0.8j más el retorno de los logits.
 
 Tamaño por tramo con Qwen3-30B-A3B en generación: 2048 × 4 B = **8 KiB** de activaciones; el regreso, **4 B** de id.
 
 ### 5.5 Salud
-**`latido`** (cada nodo → coordinador, cada `latido_ms`): `{carga?, ram_libre_bytes?}`.
+**`latido`** (cada nodo → coordinador, cada `latido_ms`): `{carga?, ram_libre_bytes?}` (`carga` f32, `ram_libre_bytes` u64).
 Si el coordinador no recibe nada de un nodo en 3 × `latido_ms`, lo da por caído: fase 1 aborta la sesión y lo informa. [fase 3] Retomar con otro nodo (módulo 04).
 
 **`error`** (cualquiera): `{codigo, detalle}`. Códigos v0: `sin_modelo`, `hash_distinto`, `sin_ram`, `sesion_desconocida`, `paso_fuera_de_orden`, `version`, `interno`.
@@ -96,7 +98,8 @@ Si el coordinador no recibe nada de un nodo en 3 × `latido_ms`, lo da por caíd
 ## 8. Versionado
 - `v` es la versión mayor y va en el nombre del protocolo (`/dei/pipeline/0`). Un cambio que rompe (campo obligatorio nuevo, significado distinto) sube la mayor.
 - Campos nuevos opcionales no suben la versión: **un nodo ignora los campos que no conoce**.
-- En `hola`, si las versiones mayores no coinciden, se responde `error` con `codigo = "version"` y se cierra.
+- **El receptor mira `v` antes que el resto del mensaje** (no hace falta conocer el `tipo` para detectar la diferencia). Si la `v` de cualquier mensaje (no solo `hola`) no es la suya, el que lo detecta manda `error` con `codigo = "version"` y cierra el stream.
+- El otro lado, al recibir ese `error` (que trae la `v` del que lo mandó, que puede ser distinta de la suya), lo trata como error de versión sin importar su `v`, y no lo interpreta como un mensaje normal.
 
 ## 9. Fuera de la versión 0
 Expertos repartidos dentro de una capa (modo LAN), especulación en pipeline, transferencia de pesos entre nodos, privacidad (relay), créditos.

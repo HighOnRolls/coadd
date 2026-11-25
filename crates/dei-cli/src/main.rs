@@ -5,6 +5,10 @@
 mod analisis;
 mod bench;
 mod bloque;
+mod generar;
+mod muestreo;
+mod nodo;
+mod plan;
 mod red;
 mod referencia;
 mod rutas;
@@ -110,6 +114,18 @@ enum Comando {
     Bloque {
         #[command(subcommand)]
         accion: AccionBloque,
+    },
+    /// Nodo de calculo: carga un bloque de capas y lo sirve por la red (T1.3).
+    Nodo {
+        /// Multiaddr donde escuchar (por ejemplo /ip4/127.0.0.1/tcp/4001).
+        #[arg(long)]
+        escuchar: String,
+        /// Archivo de la identidad Ed25519 (se crea si no existe).
+        #[arg(long)]
+        clave: PathBuf,
+        /// 0 = nucleos fisicos del equipo.
+        #[arg(long, default_value_t = 0)]
+        hilos: u32,
     },
     /// Capa de red (T1.2).
     Red {
@@ -341,7 +357,18 @@ fn ejecutar(comando: Comando, verbose: bool) -> Result<(), String> {
             docs,
             expertos,
         })?,
+        Comando::Red {
+            accion: red::AccionRed::Generar(args),
+        } => {
+            let motor = iniciar_motor(verbose)?;
+            generar::ejecutar(&motor, &args.into_opciones())?;
+        }
         Comando::Red { accion } => red::ejecutar(accion)?,
+        Comando::Nodo {
+            escuchar,
+            clave,
+            hilos,
+        } => nodo::ejecutar(&escuchar, &clave, hilos, verbose)?,
         Comando::Simular {
             accion: Some(AccionSimular::Calibrar { modelo }),
             ..
@@ -423,7 +450,7 @@ pub(crate) fn hilos_efectivos(pedidos: u32) -> u32 {
     }
 }
 
-fn iniciar_motor(verbose: bool) -> Result<Motor, String> {
+pub(crate) fn iniciar_motor(verbose: bool) -> Result<Motor, String> {
     let mut motor = Motor::iniciar().map_err(|e| e.to_string())?;
     if !verbose {
         motor.silenciar_logs();

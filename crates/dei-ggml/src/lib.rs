@@ -1937,6 +1937,37 @@ mod tests {
         let _ = std::fs::remove_dir_all(&carpeta);
     }
 
+    /// Los 32 tokens greedy del modelo entero (OLMoE) para un prompt fijo: la referencia de los
+    /// tests que reparten el modelo (T1.3 en adelante). Con `DEI_ACTUALIZAR_GOLDEN=1` la reescribe.
+    #[test]
+    #[ignore = "necesita el modelo real en DEI_MODELO_PRUEBA"]
+    fn olmoe_entero_da_los_tokens_del_golden() {
+        let modelo = cargar_de_entorno();
+        let prompt = TEXTO_BENCH.repeat(2).trim_end().to_string();
+        let ids: Vec<i32> = modelo.tokenizar(&prompt);
+        let r = correr_bloques(motor(), &[&modelo], None, &ids, 32, 4).unwrap();
+        let ruta = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/golden/olmoe.json");
+        let actual = serde_json::json!({
+            "modelo": "OLMoE-1B-7B-0924-Q4_K_M",
+            "prompt": prompt,
+            "prompt_tokens": ids,
+            "tokens": r.tokens,
+        });
+        if std::env::var("DEI_ACTUALIZAR_GOLDEN").is_ok() {
+            std::fs::create_dir_all(ruta.parent().unwrap()).unwrap();
+            std::fs::write(
+                &ruta,
+                serde_json::to_string_pretty(&actual).unwrap()
+                    + "
+",
+            )
+            .unwrap();
+        }
+        let guardado: serde_json::Value =
+            serde_json::from_str(&std::fs::read_to_string(&ruta).unwrap()).unwrap();
+        assert_eq!(guardado, actual);
+    }
+
     #[test]
     #[ignore = "necesita el modelo real en DEI_MODELO_PRUEBA"]
     fn olmoe_en_dos_bloques_da_lo_mismo_que_entero() {

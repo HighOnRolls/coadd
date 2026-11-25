@@ -1,0 +1,547 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+//! `dei nodo`: nodo de calculo de la fase 1. Carga un bloque de capas y atiende PROTOCOLO v0
+//! (`hola`, `asignar_bloque`, `abrir_sesion`, `cerrar_sesion`, `activaciones`).
+//!
+//! llama.cpp corre en un hilo propio (el `Motor` y las `SesionBloque` no cruzan hilos); las
+//! tareas de red le mandan ordenes por un canal y esperan la respuesta.
+
+use std::collections::HashMap;
+use std::collections::hash_map::Entry;
+use std::path::{Path, PathBuf};
+use std::sync::mpsc::{Receiver, Sender, channel};
+use std::sync::{Arc, Mutex};
+use std::time::Instant;
+
+use dei_ggml::EntradaBloque;
+use dei_red::datos::{a_bytes, de_bytes};
+use dei_red::mensajes::{
+    Activaciones, AsignarBloque, BloqueListo, ErrorMsg, Hola, Mensaje, Muestreo, Token,
+};
+use dei_red::transporte::cargar_o_crear_clave;
+use dei_red::{Conexion, ErrorRed, Multiaddr, PeerId, Red};
+use tokio::sync::oneshot;
+
+use crate::muestreo::Muestreador;
+
+type Resp<T> = oneshot::Sender<Result<T, ErrorMsg>>;
+
+enum Orden {
+    Cargar {
+        ruta: PathBuf,
+        capas: u32,
+        es_ultimo: bool,
+        contexto: u32,
+        hilos: u32,
+        resp: Resp<u32>,
+    },
+    Abrir {
+        sesion: Vec<u8>,
+        muestreo: Option<Muestreo>,
+        resp: Resp<()>,
+    },
+    Cerrar {
+        sesion: Vec<u8>,
+        resp: Resp<()>,
+    },
+    Avanzar {
+        sesion: Vec<u8>,
+        paso: u64,
+        posicion: u32,
+        oculto: Vec<f32>,
+        lote_final: bool,
+        resp: Resp<Salida>,
+    },
+}
+
+enum Salida {
+    Oculto(Vec<f32>),
+    Token(u32),
+    /// Lote intermedio del prefill en el ultimo nodo: no se muestrea.
+    Nada,
+}
+
+impl Orden {
+    fn fallar(self, e: ErrorMsg) {
+        match self {
+            Orden::Cargar { resp, .. } => drop(resp.send(Err(e))),
+            Orden::Abrir { resp, .. } | Orden::Cerrar { resp, .. } => drop(resp.send(Err(e))),
+            Orden::Avanzar { resp, .. } => drop(resp.send(Err(e))),
+        }
+    }
+}
+
+fn error(codigo: &str, detalle: impl std::fmt::Display) -> ErrorMsg {
+    ErrorMsg {
+        codigo: codigo.into(),
+        detalle: detalle.to_string(),
+    }
+}
+
+fn interno(e: impl std::fmt::Display) -> ErrorMsg {
+    error("interno", e)
+}
+
+struct EstadoSesion<'m> {
+    sesion: dei_ggml::SesionBloque<'m>,
+    paso: u64,
+    muestreador: Muestreador,
+}
+
+/// Hilo de llama.cpp: espera `Cargar` y despues atiende sesiones de ese unico bloque.
+fn trabajar(rx: Receiver<Orden>, verbose: bool) {
+    let motor = match crate::iniciar_motor(verbose) {
+        Ok(m) => m,
+        Err(e) => {
+            rx.iter().for_each(|o| o.fallar(interno(&e)));
+            return;
+        }
+    };
+    let mut ordenes = rx.iter();
+    let (modelo, es_ultimo, contexto, hilos) = loop {
+        match ordenes.next() {
+            None => return,
+            Some(Orden::Cargar {
+                ruta,
+                capas,
+                es_ultimo,
+                contexto,
+                hilos,
+                resp,
+            }) => {
+                let cargado = motor.cargar_modelo(&ruta).map_err(interno).and_then(|m| {
+                    let info = m.info();
+                    if info.capas == capas {
+                        Ok((m, info.n_embd))
+                    } else {
+                        Err(interno(format!(
+                            "el bloque tiene {} capas y el mensaje pide {capas}",
+                            info.capas
+                        )))
+                    }
+                });
+                match cargado {
+                    Ok((m, n_embd)) => {
+                        let _ = resp.send(Ok(n_embd));
+                        break (m, es_ultimo, contexto, hilos);
+                    }
+                    Err(e) => {
+                        let _ = resp.send(Err(e));
+                    }
+                }
+            }
+            Some(otra) => otra.fallar(interno("todavia no hay un bloque cargado")),
+        }
+    };
+    let mut sesiones: HashMap<Vec<u8>, EstadoSesion<'_>> = HashMap::new();
+    for orden in ordenes {
+        match orden {
+            Orden::Cargar { resp, .. } => {
+                let _ = resp.send(Err(interno("ya hay un bloque cargado")));
+            }
+            Orden::Abrir {
+                sesion,
+                muestreo,
+                resp,
+            } => {
+                let r = match sesiones.entry(sesion) {
+                    Entry::Occupied(_) => Err(interno("la sesion ya existe")),
+                    Entry::Vacant(hueco) => modelo
+                        .abrir_bloque(&motor, contexto, hilos, es_ultimo)
+                        .map_err(interno)
+                        .map(|s| {
+                            hueco.insert(EstadoSesion {
+                                sesion: s,
+                                paso: 0,
+                                muestreador: Muestreador::nuevo(muestreo),
+                            });
+                        }),
+                };
+                let _ = resp.send(r);
+            }
+            Orden::Cerrar { sesion, resp } => {
+                let r = sesiones
+                    .remove(&sesion)
+                    .map(|_| ())
+                    .ok_or_else(|| error("sesion_desconocida", "no hay esa sesion"));
+                let _ = resp.send(r);
+            }
+            Orden::Avanzar {
+                sesion,
+                paso,
+                posicion,
+                oculto,
+                lote_final,
+                resp,
+            } => {
+                let r = match sesiones.get_mut(&sesion) {
+                    None => Err(error("sesion_desconocida", "no hay esa sesion")),
+                    Some(e) if e.paso != paso => Err(error(
+                        "paso_fuera_de_orden",
+                        format!("se esperaba el paso {} y llego el {paso}", e.paso),
+                    )),
+                    Some(e) => e
+                        .sesion
+                        .avanzar(EntradaBloque::Oculto(&oculto), posicion)
+                        .map_err(interno)
+                        .map(|s| {
+                            e.paso += 1;
+                            if !es_ultimo {
+                                Salida::Oculto(s.oculto)
+                            } else if lote_final {
+                                Salida::Token(e.muestreador.elegir(&s.logits))
+                            } else {
+                                Salida::Nada
+                            }
+                        }),
+                };
+                let _ = resp.send(r);
+            }
+        }
+    }
+}
+
+#[derive(Clone)]
+struct Asignacion {
+    desde: u32,
+    hasta: u32,
+    ruta: PathBuf,
+    bytes: u64,
+    salida: bool,
+    siguiente: Option<String>,
+    dim: u32,
+}
+
+struct Nodo {
+    red: Arc<Red>,
+    ordenes: Sender<Orden>,
+    hilos: u32,
+    asignacion: Mutex<Option<Asignacion>>,
+    /// Stream hacia el nodo siguiente, abierto en el primer reenvio.
+    siguiente: tokio::sync::Mutex<Option<Conexion>>,
+}
+
+fn hola() -> Mensaje {
+    Mensaje::Hola(Hola {
+        implementacion: format!("dei {}", env!("CARGO_PKG_VERSION")),
+        roles: vec!["calculo".into()],
+        // Sin lectura de la RAM del equipo todavia (ver reporte T1.3).
+        ram_util_bytes: 0,
+        perfil: None,
+        modelos: vec![],
+        latido_ms: 1000,
+    })
+}
+
+/// Existe, y su sha256 es el pedido (`hash_distinto` / `sin_modelo`); devuelve su tamano.
+fn verificar_bloque(ruta: &Path, sha256: &str) -> Result<u64, ErrorMsg> {
+    let bytes = std::fs::metadata(ruta)
+        .map_err(|e| error("sin_modelo", format!("{}: {e}", ruta.display())))?
+        .len();
+    let real = dei_carga::sha256_archivo(ruta).map_err(interno)?;
+    if !real.eq_ignore_ascii_case(sha256) {
+        return Err(error(
+            "hash_distinto",
+            format!(
+                "{}: el sha256 es {real} y el plan dice {sha256}",
+                ruta.display()
+            ),
+        ));
+    }
+    Ok(bytes)
+}
+
+impl Nodo {
+    async fn pedir<T>(&self, orden: impl FnOnce(Resp<T>) -> Orden) -> Result<T, ErrorMsg> {
+        let (tx, rx) = oneshot::channel();
+        self.ordenes
+            .send(orden(tx))
+            .map_err(|_| interno("el hilo de llama.cpp termino"))?;
+        rx.await
+            .map_err(|_| interno("el hilo de llama.cpp termino"))?
+    }
+
+    async fn asignar(&self, a: AsignarBloque) -> Result<BloqueListo, ErrorMsg> {
+        if a.embedding {
+            return Err(interno("este nodo no hace el embedding (fase 1)"));
+        }
+        if a.hasta < a.desde {
+            return Err(interno("hasta < desde"));
+        }
+        let ruta = PathBuf::from(a.ruta.clone().ok_or_else(|| {
+            error(
+                "sin_modelo",
+                "falta `ruta`: en la fase 1 el archivo del bloque tiene que estar en disco",
+            )
+        })?);
+        // Repetir la misma asignacion (otra corrida del coordinador) no recarga nada.
+        if let Some(previa) = self.asignacion.lock().map_err(interno)?.as_ref() {
+            let igual = (previa.desde, previa.hasta, previa.salida) == (a.desde, a.hasta, a.salida)
+                && previa.ruta == ruta
+                && previa.siguiente == a.siguiente;
+            return if igual {
+                Ok(BloqueListo {
+                    desde: a.desde,
+                    hasta: a.hasta,
+                    bytes_cargados: previa.bytes,
+                    ms_carga: 0.0,
+                })
+            } else {
+                Err(interno("ya hay otro bloque asignado a este nodo"))
+            };
+        }
+        let (r, sha) = (ruta.clone(), a.modelo.sha256.clone());
+        let bytes = tokio::task::spawn_blocking(move || verificar_bloque(&r, &sha))
+            .await
+            .map_err(interno)??;
+        let t = Instant::now();
+        let hilos = self.hilos;
+        let n_embd = self
+            .pedir(|resp| Orden::Cargar {
+                ruta: ruta.clone(),
+                capas: a.hasta - a.desde + 1,
+                es_ultimo: a.salida,
+                contexto: a.contexto_max,
+                hilos,
+                resp,
+            })
+            .await?;
+        *self.asignacion.lock().map_err(interno)? = Some(Asignacion {
+            desde: a.desde,
+            hasta: a.hasta,
+            ruta,
+            bytes,
+            salida: a.salida,
+            siguiente: a.siguiente,
+            dim: n_embd,
+        });
+        Ok(BloqueListo {
+            desde: a.desde,
+            hasta: a.hasta,
+            bytes_cargados: bytes,
+            ms_carga: t.elapsed().as_secs_f64() * 1000.0,
+        })
+    }
+
+    /// `activaciones` -> `token` (ultimo nodo), o reenvio al siguiente y vuelta de su `token`.
+    async fn activar(&self, a: Activaciones) -> Result<Option<Mensaje>, ErrorMsg> {
+        let asig = self
+            .asignacion
+            .lock()
+            .map_err(interno)?
+            .clone()
+            .ok_or_else(|| interno("no hay un bloque asignado"))?;
+        if a.dim != asig.dim {
+            return Err(interno(format!(
+                "dim {} y el bloque trabaja con {}",
+                a.dim, asig.dim
+            )));
+        }
+        let oculto = de_bytes(&a.datos, &a.formato).map_err(interno)?;
+        if oculto.len() != a.n_tokens as usize * a.dim as usize {
+            return Err(interno(format!(
+                "{} valores para {} tokens de dim {}",
+                oculto.len(),
+                a.n_tokens,
+                a.dim
+            )));
+        }
+        let lote_final = a.ultimo.unwrap_or(true);
+        let (sesion, paso, posicion) = (a.sesion.clone(), a.paso, a.posicion);
+        let salida = self
+            .pedir(|resp| Orden::Avanzar {
+                sesion,
+                paso,
+                posicion,
+                oculto,
+                lote_final,
+                resp,
+            })
+            .await?;
+        match salida {
+            Salida::Nada => Ok(None),
+            Salida::Token(id) => Ok(Some(Mensaje::Token(Token {
+                sesion: a.sesion,
+                paso: a.paso,
+                id,
+            }))),
+            Salida::Oculto(v) => {
+                let dir = asig
+                    .siguiente
+                    .as_deref()
+                    .filter(|_| !asig.salida)
+                    .ok_or_else(|| interno("no es el ultimo bloque y no tiene `siguiente`"))?;
+                let datos = a_bytes(&v, &a.formato).map_err(interno)?;
+                self.reenviar(dir, Activaciones { datos, ..a }, lote_final)
+                    .await
+            }
+        }
+    }
+
+    /// Reenvia al nodo siguiente y, si era el ultimo lote, devuelve el `token` que el vuelve.
+    async fn reenviar(
+        &self,
+        dir: &str,
+        a: Activaciones,
+        espera_token: bool,
+    ) -> Result<Option<Mensaje>, ErrorMsg> {
+        let mut guardia = self.siguiente.lock().await;
+        if guardia.is_none() {
+            *guardia = Some(self.conectar_siguiente(dir).await.map_err(interno)?);
+        }
+        let c = guardia
+            .as_mut()
+            .ok_or_else(|| interno("sin conexion al siguiente"))?;
+        c.enviar(Mensaje::Activaciones(a)).await.map_err(interno)?;
+        if !espera_token {
+            return Ok(None);
+        }
+        match c.recibir().await.map_err(interno)? {
+            Some(Mensaje::Token(t)) => Ok(Some(Mensaje::Token(t))),
+            Some(Mensaje::Error(e)) => Err(e),
+            otro => Err(interno(format!(
+                "el siguiente respondio {otro:?} en vez de un token"
+            ))),
+        }
+    }
+
+    /// `siguiente` es un PeerId ya conectado o una multiaddr con `/p2p/<PeerId>` (fase 1).
+    async fn conectar_siguiente(&self, dir: &str) -> Result<Conexion, ErrorRed> {
+        let peer = if let Ok(m) = dir.parse::<Multiaddr>() {
+            self.red.conectar(m).await?
+        } else {
+            dir.parse::<PeerId>()
+                .map_err(|e| ErrorRed::Transporte(format!("siguiente invalido {dir:?}: {e}")))?
+        };
+        let mut c = self.red.abrir(peer).await?;
+        c.enviar(hola()).await?;
+        match c.recibir().await? {
+            Some(Mensaje::Hola(_)) => Ok(c),
+            otro => Err(ErrorRed::Inesperado(format!(
+                "se esperaba hola del siguiente, llego {otro:?}"
+            ))),
+        }
+    }
+
+    async fn responder(&self, m: Mensaje) -> Option<Mensaje> {
+        let r: Result<Option<Mensaje>, ErrorMsg> = match m {
+            Mensaje::Hola(_) => Ok(Some(hola())),
+            Mensaje::AsignarBloque(a) => {
+                self.asignar(a).await.map(|b| Some(Mensaje::BloqueListo(b)))
+            }
+            Mensaje::AbrirSesion(s) => self
+                .pedir(|resp| Orden::Abrir {
+                    sesion: s.sesion,
+                    muestreo: s.muestreo,
+                    resp,
+                })
+                .await
+                .map(|()| None),
+            Mensaje::CerrarSesion(s) => self
+                .pedir(|resp| Orden::Cerrar {
+                    sesion: s.sesion,
+                    resp,
+                })
+                .await
+                .map(|()| None),
+            Mensaje::Activaciones(a) => self.activar(a).await,
+            Mensaje::Latido(_) => Ok(None),
+            Mensaje::Error(e) => {
+                eprintln!(
+                    "nodo: el otro lado informa error {}: {}",
+                    e.codigo, e.detalle
+                );
+                Ok(None)
+            }
+            otro => Err(interno(format!(
+                "mensaje no soportado por el nodo: {otro:?}"
+            ))),
+        };
+        r.unwrap_or_else(|e| Some(Mensaje::Error(e)))
+    }
+}
+
+async fn atender(nodo: Arc<Nodo>, mut c: Conexion) -> Result<(), ErrorRed> {
+    loop {
+        match c.recibir().await {
+            Ok(None) => return c.cerrar().await,
+            Ok(Some(m)) => {
+                if let Some(r) = nodo.responder(m).await {
+                    c.enviar(r).await?;
+                }
+            }
+            Err(ErrorRed::Version { remota, local }) => {
+                // PROTOCOLO seccion 8: `error` con codigo `version` y cerrar.
+                c.enviar(Mensaje::Error(error(
+                    "version",
+                    format!("version mayor {remota} no soportada (local {local})"),
+                )))
+                .await?;
+                return c.cerrar().await;
+            }
+            Err(e) => return Err(e),
+        }
+    }
+}
+
+/// `dei nodo --escuchar <multiaddr> --clave <archivo>`: corre hasta Ctrl+C.
+pub fn ejecutar(escuchar: &str, clave: &Path, hilos: u32, verbose: bool) -> Result<(), String> {
+    let hilos = crate::hilos_efectivos(hilos);
+    let dir: Multiaddr = escuchar
+        .parse()
+        .map_err(|e| format!("multiaddr invalida: {e}"))?;
+    let rt = tokio::runtime::Runtime::new().map_err(|e| e.to_string())?;
+    rt.block_on(async {
+        let clave = cargar_o_crear_clave(clave).map_err(|e| e.to_string())?;
+        let red = Arc::new(Red::iniciar(clave, false).map_err(|e| e.to_string())?);
+        let real = red.escuchar(dir).await.map_err(|e| e.to_string())?;
+        eprintln!("escuchando en {real}/p2p/{}", red.peer_id);
+        let mut entrantes = red.aceptar().map_err(|e| e.to_string())?;
+        let (tx, rx) = channel();
+        std::thread::spawn(move || trabajar(rx, verbose));
+        let nodo = Arc::new(Nodo {
+            red,
+            ordenes: tx,
+            hilos,
+            asignacion: Mutex::new(None),
+            siguiente: tokio::sync::Mutex::new(None),
+        });
+        let servir = async {
+            while let Some((_, c)) = entrantes.recv().await {
+                let nodo = nodo.clone();
+                tokio::spawn(async move {
+                    if let Err(e) = atender(nodo, c).await {
+                        eprintln!("nodo: conexion terminada con error: {e}");
+                    }
+                });
+            }
+        };
+        tokio::select! {
+            () = servir => {}
+            _ = tokio::signal::ctrl_c() => {}
+        }
+        Ok(())
+    })
+}
+
+#[cfg(test)]
+#[allow(clippy::unwrap_used, clippy::expect_used)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn bloque_con_sha256_distinto_da_hash_distinto_y_sin_archivo_sin_modelo() {
+        let dir = tempfile::tempdir().unwrap();
+        let ruta = dir.path().join("b.gguf");
+        std::fs::write(&ruta, b"contenido").unwrap();
+        let real = dei_carga::sha256_archivo(&ruta).unwrap();
+        assert_eq!(verificar_bloque(&ruta, &real.to_uppercase()).unwrap(), 9);
+        let e = verificar_bloque(&ruta, &"0".repeat(64)).unwrap_err();
+        assert_eq!(e.codigo, "hash_distinto");
+        assert!(e.detalle.contains(&real), "{}", e.detalle);
+        let e = verificar_bloque(&dir.path().join("no-existe"), &real).unwrap_err();
+        assert_eq!(e.codigo, "sin_modelo");
+    }
+}

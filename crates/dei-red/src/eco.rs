@@ -96,7 +96,7 @@ pub struct Informe {
 }
 
 /// Rango mas cercano sobre una muestra ordenada.
-fn percentil(ordenada: &[f64], p: f64) -> f64 {
+pub fn percentil(ordenada: &[f64], p: f64) -> f64 {
     if ordenada.is_empty() {
         return 0.0;
     }
@@ -161,6 +161,7 @@ pub async fn cliente(
             dim,
             formato: "f32".into(),
             datos,
+            ultimo: None,
         }))
         .await?;
         let resp = c.recibir().await?;
