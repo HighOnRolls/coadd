@@ -1,0 +1,7 @@
+cargo :      Removed 561 files, 491.7MiB total
+En D:\Dev\dei\scripts\medir-t012.ps1: 64 Car cter: 33
++ ...        Medir $v 't_limpio' 1 { cargo clean -p dei-cli 2>$null | Out-N ...
++                                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (     Removed 561 files, 491.7MiB total:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
