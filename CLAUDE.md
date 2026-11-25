@@ -1,8 +1,19 @@
 # CLAUDE.md — reglas para trabajar en DEI
 
 ## Qué es
-DEI (Distributed Expert Inference): runtime que reparte los expertos de un modelo
-MoE entre máquinas comunes y los coordina como una sola. Licencia MPL-2.0.
+DEI (Distributed Expert Inference): runtime que reparte un modelo MoE entre máquinas
+comunes, por bloques de capas (ADR 0015), y las coordina como una sola, también por
+internet (ADR 0018). Licencia MPL-2.0.
+
+## Quién decide qué
+- **El usuario no programa.** Aporta ideas, dirección de producto y aprobaciones. No le pidas que lea código, que elija entre opciones técnicas ni que corra comandos que no sean imprescindibles (cosas de administrador, inicio de sesión, hardware).
+- **Las decisiones de desarrollo las toma Opus (el orquestador)**: arquitectura, dependencias, diseño de módulos, cómo medir. Quedan registradas en un ADR o en la spec. Code implementa lo que dice la spec y, si aparece una decisión que la spec no cubre, para y la reporta (para Opus, no para el usuario).
+- **Pasan por el usuario:** lo que cambia qué es DEI para la gente (alcance, quién puede participar, qué se promete), privacidad, licencia, costos y uso de equipos de otras personas.
+- **Principios del usuario** (en caso de duda, elegí lo que más los cumpla):
+  1. **Abierto:** nadie queda afuera. Cualquier equipo que pueda sostener una capa aporta; cualquier dispositivo puede ser terminal.
+  2. **Honesto:** sin promesas. El programa dice qué es posible y a qué velocidad, con números medidos o estimados con el simulador.
+  3. **Se organiza solo:** el sistema decide dónde aporta cada equipo (ligas, aporte según demanda); el usuario final no configura.
+  4. **Con lo que la gente ya tiene:** hardware común, viejo o barato. Se mide el aporte, no la marca.
 
 ## Cómo se trabaja
 - El repo está en `D:\dev\dei`. Si la sesión arrancó en otra carpeta (por ejemplo `C:\Users\Mateo` tras un corte del control remoto), hacé `cd D:\dev\dei` antes de cualquier otra cosa. No busques el repo en otro lado.
