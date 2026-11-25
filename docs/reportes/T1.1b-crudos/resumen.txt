@@ -1,0 +1,15 @@
+5 repeticiones
+  tg_entero_tps: [24.2, 24.12, 23.47, 24.76, 24.68] mediana 24.203  ms/token 41.317
+  tg_bloques_tps: [2.6, 19.33, 22.39, 21.55, 22.32] mediana 21.552  ms/token 46.399
+  tg_sin_cabeza_tps: [22.11, 24.2, 24.81, 23.43, 24.52] mediana 24.201  ms/token 41.321
+  sobrecosto de tg_bloques_tps contra entero: 12.30 %
+  sobrecosto de tg_sin_cabeza_tps contra entero: 0.01 %
+sin la repeticion 1
+  tg_entero_tps: [24.12, 23.47, 24.76, 24.68] mediana 24.399  ms/token 40.985
+  tg_bloques_tps: [19.33, 22.39, 21.55, 22.32] mediana 21.936  ms/token 45.588
+  tg_sin_cabeza_tps: [24.2, 24.81, 23.43, 24.52] mediana 24.361  ms/token 41.050
+  sobrecosto de tg_bloques_tps contra entero: 11.23 %
+  sobrecosto de tg_sin_cabeza_tps contra entero: 0.16 %
+ms_token_bloques bloque 0: ms/token capas 18.527 cabeza+resto 4.242
+ms_token_sin_cabeza bloque 0: ms/token capas 18.604 cabeza+resto 0.028
+remedicion de Opus (T1.1): entero 23.612, bloques 21.239, sobrecosto 11.17 %, diferencia 4.733 ms/token
