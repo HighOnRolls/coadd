@@ -35,6 +35,7 @@ enum Orden {
         es_ultimo: bool,
         contexto: u32,
         hilos: u32,
+        precargar: bool,
         resp: Resp<u32>,
     },
     Abrir {
@@ -109,19 +110,23 @@ fn trabajar(rx: Receiver<Orden>, verbose: bool) {
                 es_ultimo,
                 contexto,
                 hilos,
+                precargar,
                 resp,
             }) => {
-                let cargado = motor.cargar_modelo(&ruta).map_err(interno).and_then(|m| {
-                    let info = m.info();
-                    if info.capas == capas {
-                        Ok((m, info.n_embd))
-                    } else {
-                        Err(interno(format!(
-                            "el bloque tiene {} capas y el mensaje pide {capas}",
-                            info.capas
-                        )))
-                    }
-                });
+                let cargado = motor
+                    .cargar_modelo_con(&ruta, precargar)
+                    .map_err(interno)
+                    .and_then(|m| {
+                        let info = m.info();
+                        if info.capas == capas {
+                            Ok((m, info.n_embd))
+                        } else {
+                            Err(interno(format!(
+                                "el bloque tiene {} capas y el mensaje pide {capas}",
+                                info.capas
+                            )))
+                        }
+                    });
                 match cargado {
                     Ok((m, n_embd)) => {
                         let _ = resp.send(Ok(n_embd));
@@ -218,6 +223,7 @@ struct Nodo {
     red: Arc<Red>,
     ordenes: Sender<Orden>,
     hilos: u32,
+    precargar: bool,
     asignacion: Mutex<Option<Asignacion>>,
     /// Stream hacia el nodo siguiente, abierto en el primer reenvio.
     siguiente: tokio::sync::Mutex<Option<Conexion>>,
@@ -297,7 +303,7 @@ impl Nodo {
             .await
             .map_err(interno)??;
         let t = Instant::now();
-        let hilos = self.hilos;
+        let (hilos, precargar) = (self.hilos, self.precargar);
         let n_embd = self
             .pedir(|resp| Orden::Cargar {
                 ruta: ruta.clone(),
@@ -305,6 +311,7 @@ impl Nodo {
                 es_ultimo: a.salida,
                 contexto: a.contexto_max,
                 hilos,
+                precargar,
                 resp,
             })
             .await?;
@@ -487,7 +494,13 @@ async fn atender(nodo: Arc<Nodo>, mut c: Conexion) -> Result<(), ErrorRed> {
 }
 
 /// `dei nodo --escuchar <multiaddr> --clave <archivo>`: corre hasta Ctrl+C.
-pub fn ejecutar(escuchar: &str, clave: &Path, hilos: u32, verbose: bool) -> Result<(), String> {
+pub fn ejecutar(
+    escuchar: &str,
+    clave: &Path,
+    hilos: u32,
+    precargar: bool,
+    verbose: bool,
+) -> Result<(), String> {
     let hilos = crate::hilos_efectivos(hilos);
     let dir: Multiaddr = escuchar
         .parse()
@@ -505,6 +518,7 @@ pub fn ejecutar(escuchar: &str, clave: &Path, hilos: u32, verbose: bool) -> Resu
             red,
             ordenes: tx,
             hilos,
+            precargar,
             asignacion: Mutex::new(None),
             siguiente: tokio::sync::Mutex::new(None),
         });

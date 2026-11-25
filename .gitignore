@@ -7,3 +7,4 @@ trazas/
 .DS_Store
 Thumbs.db
 resultados/
+*.key

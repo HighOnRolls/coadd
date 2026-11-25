@@ -623,8 +623,13 @@ impl Motor {
         }
     }
 
-    /// Carga un modelo GGUF solo en CPU.
+    /// Carga un modelo GGUF solo en CPU, con mmap (las paginas se leen del disco al usarlas).
     pub fn cargar_modelo(&self, ruta: &Path) -> Result<Modelo, ErrorGgml> {
+        self.cargar_modelo_con(ruta, false)
+    }
+
+    /// Igual que `cargar_modelo`; con `precargar` lee el archivo entero a RAM (sin mmap).
+    pub fn cargar_modelo_con(&self, ruta: &Path, precargar: bool) -> Result<Modelo, ErrorGgml> {
         // llama-cpp-2 hace un debug_assert (panico) si la ruta no existe: se evita aca.
         if !ruta.is_file() {
             return Err(ErrorGgml::Carga(format!(
@@ -632,7 +637,9 @@ impl Motor {
                 ruta.display()
             )));
         }
-        let params = LlamaModelParams::default().with_n_gpu_layers(0);
+        let params = LlamaModelParams::default()
+            .with_n_gpu_layers(0)
+            .with_use_mmap(!precargar);
         let modelo = LlamaModel::load_from_file(&self.backend, ruta, &params)
             .map_err(|e| ErrorGgml::Carga(e.to_string()))?;
         Ok(Modelo { modelo })

@@ -70,6 +70,9 @@ pub struct ArgsGenerar {
     top_p: f32,
     #[arg(long, default_value_t = 1)]
     semilla: u64,
+    /// Usa mmap en vez de cargar el primer bloque entero en RAM (solo para medir, T1.3c).
+    #[arg(long)]
+    mmap: bool,
 }
 
 impl ArgsGenerar {
@@ -85,6 +88,7 @@ impl ArgsGenerar {
             top_k: self.top_k,
             top_p: self.top_p,
             semilla: self.semilla,
+            precargar: !self.mmap,
         }
     }
 }

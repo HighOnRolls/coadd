@@ -34,6 +34,7 @@ pub struct Opciones {
     pub top_k: u32,
     pub top_p: f32,
     pub semilla: u64,
+    pub precargar: bool,
 }
 
 /// 16 bytes que no se repiten entre corridas (hora + proceso, mezclados con SplitMix64).
@@ -146,7 +147,9 @@ pub fn ejecutar(motor: &Motor, o: &Opciones) -> Result<(), String> {
         ));
     }
     let tabla = TablaEmbedding::abrir(&plan.modelo).map_err(|e| e.to_string())?;
-    let primero = crate::cargar(motor, &plan.primer_bloque.ruta)?;
+    let primero = motor
+        .cargar_modelo_con(&plan.primer_bloque.ruta, o.precargar)
+        .map_err(|e| e.to_string())?;
     if primero.info().capas != plan.primer_bloque.hasta + 1 {
         return Err("el primer bloque no tiene las capas que dice el plan".into());
     }
