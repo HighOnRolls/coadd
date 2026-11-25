@@ -1,0 +1,8 @@
+generar (calentamiento.out.txt) no dejo JSON; ver D:\dev\dei\docs\reportes\T1.4-crudos\wifi\calentamiento.out.txt.err
+En D:\dev\dei\scripts\sesion-t14.ps1: 167 Car cter: 60
++ ... rtsWith('{')) { throw "generar ($archivo) no dejo JSON; ver $o.err" }
++                     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : OperationStopped: (generar (calent...nto.out.txt.err:String) [], RuntimeException
+    + FullyQualifiedErrorId : generar (calentamiento.out.txt) no dejo JSON; ver D:\dev\dei\docs\reportes\T1.4-crudos\w 
+   ifi\calentamiento.out.txt.err
+ 
