@@ -1,0 +1,47 @@
+warning: unused imports: `CStr` and `CString`
+  --> vendor\llama-cpp-2\src\lib.rs:17:24
+   |
+17 | use std::ffi::{c_char, CStr, CString, NulError};
+   |                        ^^^^  ^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused import: `crate::context::params::LlamaContextParams`
+ --> vendor\llama-cpp-2\src\model\params.rs:3:5
+  |
+3 | use crate::context::params::LlamaContextParams;
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `SamplerAcceptError`
+  --> vendor\llama-cpp-2\src\sampling.rs:16:27
+   |
+16 | use crate::{GrammarError, SamplerAcceptError};
+   |                           ^^^^^^^^^^^^^^^^^^
+
+warning: variant `Mtmd` is never constructed
+  --> vendor\llama-cpp-2\src\log.rs:75:5
+   |
+71 | pub(super) enum Module {
+   |                 ------ variant in this enum
+...
+75 |     Mtmd,
+   |     ^^^^
+   |
+   = note: `Module` has a derived impl for the trait `Clone`, but this is intentionally ignored during dead code analysis
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: associated function `sanitize_trigger_words` is never used
+   --> vendor\llama-cpp-2\src\sampling.rs:523:8
+    |
+ 53 | impl LlamaSampler {
+    | ----------------- associated function in this implementation
+...
+523 |     fn sanitize_trigger_words(
+    |        ^^^^^^^^^^^^^^^^^^^^^^
+
+warning: `llama-cpp-2` (lib) generated 5 warnings (run `cargo fix --lib -p llama-cpp-2` to apply 3 suggestions)
+   Compiling dei-cli v0.0.0 (D:\Dev\dei\crates\dei-cli)
+    Finished `test` profile [optimized + debuginfo] target(s) in 3.20s
+  Executable unittests src\lib.rs (target\debug\build\dei-carga/06b40f6de26bd274\out\dei_carga-06b40f6de26bd274.exe)
+  Executable unittests src\main.rs (target\debug\build\dei-cli/2dfe87475d228430\out\dei-2dfe87475d228430.exe)
+  Executable unittests src\lib.rs (target\debug\build\dei-ggml/909e30878a02716e\out\dei_ggml-909e30878a02716e.exe)

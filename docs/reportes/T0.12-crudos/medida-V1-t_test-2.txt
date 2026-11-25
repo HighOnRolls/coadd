@@ -1,0 +1,16 @@
+
+
+Days              : 0
+Hours             : 0
+Minutes           : 0
+Seconds           : 10
+Milliseconds      : 957
+Ticks             : 109575724
+TotalDays         : 0,00012682375462963
+TotalHours        : 0,00304377011111111
+TotalMinutes      : 0,182626206666667
+TotalSeconds      : 10,9575724
+TotalMilliseconds : 10957,5724
+
+
+

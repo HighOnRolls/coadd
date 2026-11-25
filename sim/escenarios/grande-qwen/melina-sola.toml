@@ -1,21 +1,8 @@
 # T0.8k: Qwen3-30B-A3B entero (48 capas + salida) en MELINA, sin red (computo del simulador, para compararlo con M1).
-# Copia de cable-con-logits.toml; solo cambia la RAM de la seccion [nodos] (ver abajo). Lo corre scripts/computo-qwen.ps1.
+# Parte de grande.toml (base) y reemplaza [nodos] (solo cambia la RAM, ver abajo) y [dos_maquinas] (igual que cable-con-logits.toml). Lo corre scripts/computo-qwen.ps1.
 # Solo importa `computo_tg_ms` de la salida: el reparto sale [0, 48] y los terminos de red de [dos_maquinas] no se usan.
-# Escenario grande de T0.8b (`dei simular grande`). No lo lee `dei simular` (el de T0.8).
-# Los tiempos de los nodos salen de sim/calibracion.json; los modelos, de sim/modelos/*.toml
-# (config.json de Hugging Face); los bytes por capa de OLMoE, de sim/modelos/olmoe-gguf.json.
-# Todo lo que dice SUPUESTO no esta medido.
-
-modelos = ["qwen3-30b-a3b", "glm-4.5-air", "qwen3-235b-a22b", "deepseek-v3"]
-# Monte Carlo por escenario (cada corrida es una respuesta entera). Menos que en T0.8 porque los
-# anillos de decenas de nodos hacen miles de saltos por corrida.
-corridas = 300
-# Latencia fija por token (ms). SUPUESTO: 0.
-a_ms = 0.0
-
-[consulta]
-prompt = 300
-respuesta = 128
+# T0.12: base = grande.toml; cada seccion de abajo reemplaza entera a la de la base.
+base = "../grande.toml"
 
 [nodos]
 # RAM total (GB). La principal es medida; el 16 GB de MELINA es SUPUESTO (no esta en un archivo);
@@ -29,35 +16,6 @@ ram_total_gb_chico = 8.0
 ram_util_fraccion = 0.6875
 # BW y FLOPS del chico respecto de MELINA (SUPUESTO).
 chico_vs_melina = 0.5
-
-[red]
-# RTT despierto: 6 ms = LAN (medido en T0.7, ver la mediana); 20 y 40 ms = ciudad (SUPUESTO).
-rtt_ms = [6.0, 20.0, 40.0]
-ancho_banda_mbps = [20.0, 50.0, 100.0]
-
-[anillo]
-# El simulador usa N = max(minimo, 3). La spec limita N a 3-10: si el minimo pasa de 10, "no entra".
-n_minimo_simulado = 3
-n_maximo_de_la_spec = 10
-n_extra = [0, 2]
-tope_busqueda = 400
-
-[d5]
-# Cantidad de nodos de expertos que se prueban con OLMoE (E = 64).
-m_olmoe = [2, 4, 8, 16]
-# RAM util por nodo para D5 contra capas (GB); 11 = 16 GB, 27 = 32 GB, 59 = 64 GB, 123 = 128 GB.
-ram_util_gb = [11.0, 27.0, 59.0, 123.0]
-ancho_banda_mbps = 50.0
-tope_m = 1000
-
-[fragilidad]
-m = [2, 4, 8, 16]
-u = [0.0, 0.02, 0.05, 0.10]
-
-[pedidos]
-k = [1, 2, 4, 8]
-rtt_ms = 20.0
-ancho_banda_mbps = 50.0
 
 [dos_maquinas]
 # rtt_ms = docs/benchmarks/sesion-DESKTOP-3HOB43F.json: principal/m9-m2/ping_cable_mediana_ms (0; entero de .NET, < 1 ms)
