@@ -23,6 +23,7 @@ Se suman de a uno por módulo cuando una spec lo pide (ADR 0011).
 |---|---|---|
 | `dei-ggml` | lib | Única puerta a llama.cpp/ggml. Único crate con `unsafe` permitido (sus propios `[lints]`, no hereda `unsafe_code = "deny"`). |
 | `dei-carga` | lib | Módulo 06 (Model Loading Toolkit). Por ahora solo valida archivos GGUF. |
+| `dei-red` | lib | Capa de red (T1.2, PROTOCOLO v0): mensajes, cuadros y transporte libp2p. Sin modelo; no depende de `dei-ggml`. |
 | `dei-cli` | bin `dei` | Línea de comandos (ver abajo). |
 
 ### Interfaz pública de `dei-ggml`
@@ -119,6 +120,13 @@ Un nodo de la fase 1 corre capas contiguas `desde..=hasta`. Interfaz nueva de `d
 - `correr_bloques(motor, bloques, tabla, prompt, n_gen, hilos) -> CorridaBloques`: encadena bloques en serie en el proceso, greedy; con un modelo entero es la línea de base. Con `tabla: Some(..)` el primer bloque recibe el embedding de `TablaEmbedding` en vez de los tokens. `SalidaBloque`/`CorridaBloques.ms_partes` separan, por bloque no final, ms hasta `l_out-(n-1)` (capas) y ms hasta el fin del decode (norma + cabeza).
 - `ErrorGgml` suma `Corte` y `Bloque`.
 
+### Interfaz pública de `dei-red` (T1.2)
+- `mensajes`: `Sobre { v, mensaje: Mensaje }` (`#[serde(flatten)]`, tag `tipo`), `Mensaje` con las variantes `Hola`, `AsignarBloque`, `BloqueListo`, `Pedido`, `AbrirSesion`, `CerrarSesion`, `Activaciones`, `Token`, `Latido`, `Error(ErrorMsg)`; `VERSION_MAYOR = 0`. Los campos desconocidos se ignoran. Los `bytes` van como CBOR byte string (`serde_bytes`).
+- `cuadro`: `codificar(&Sobre, limite) -> Vec<u8>` (longitud LEB128 + CBOR), `decodificar(cuerpo)`, `decodificar_cuadro(cuadro, limite)`, `escribir_cuadro` / `leer_cuadro` (async; `leer_cuadro` controla el límite antes de reservar memoria y la versión mayor antes de interpretar el resto). `LIMITE_POR_DEFECTO` = 64 MiB.
+- `transporte`: `Red::iniciar(clave, mdns)` (dentro de un runtime tokio), `escuchar(multiaddr)`, `conectar(multiaddr) -> PeerId`, `abrir(peer) -> Conexion`, `aceptar() -> Receiver<(PeerId, Conexion)>`; `Conexion::{enviar, enviar_sobre, recibir, cerrar}`; `cargar_o_crear_clave(ruta)` (Ed25519, protobuf de libp2p). Protocolo `/dei/pipeline/0` sobre `libp2p-stream` (un stream por par y por sesión; ver reporte T1.2).
+- `eco`: `servir(entrantes)` y `cliente(red, peer, pasos, dim, semilla) -> Informe` (JSON: pasos, errores, rtt_ms mediana y p95).
+- `ErrorRed` (thiserror): `CuadroGrande`, `LongitudInvalida`, `Version`, `Remoto`, `Cerrada`, etc.
+
 ### Interfaz pública de `dei-carga`
 ```rust
 #[derive(Debug, thiserror::Error)]
@@ -135,6 +143,7 @@ pub fn sha256_archivo(ruta: &Path) -> Result<String, ErrorCarga>;
 `dei-carga` no depende de `dei-ggml` todavía (lectura en Rust puro).
 
 ### Comandos de `dei-cli`
+- `dei red eco --escuchar <multiaddr> --clave <archivo>` / `dei red eco --conectar <multiaddr> --clave <archivo> [--pasos N] [--dim D] [--semilla S] [--mdns]` (T1.2): prueba de eco entre dos procesos; el que conecta imprime el JSON del informe. La clave se crea si no existe.
 - `dei info`: info del sistema de llama.cpp.
 - `dei verificar <ruta>`: valida los bytes mágicos GGUF; salida 1 si falla.
 - `dei modelo <ruta>`: arquitectura, parámetros (miles de millones), tamaño (GB), capas, expertos, contexto y vocabulario.
