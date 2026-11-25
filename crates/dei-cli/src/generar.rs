@@ -72,6 +72,8 @@ struct Coordinador<'m> {
     formato: String,
     dim: u32,
     paso: u64,
+    /// ms de calculo del primer bloque por paso (T1.4).
+    ms_local: Vec<f64>,
 }
 
 impl Coordinador<'_> {
@@ -84,10 +86,12 @@ impl Coordinador<'_> {
         ultimo: bool,
     ) -> Result<Option<u32>, String> {
         let emb = self.tabla.filas(tokens).map_err(|e| e.to_string())?;
+        let t = Instant::now();
         let salida = self
             .bloque
             .avanzar(EntradaBloque::Oculto(&emb), pos)
             .map_err(|e| e.to_string())?;
+        self.ms_local.push(t.elapsed().as_secs_f64() * 1000.0);
         let datos = a_bytes(&salida.oculto, &self.formato).map_err(|e| e.to_string())?;
         let paso = self.paso;
         self.paso += 1;
@@ -224,6 +228,7 @@ pub fn ejecutar(motor: &Motor, o: &Opciones) -> Result<(), String> {
             formato: o.formato.clone(),
             dim: info.n_embd,
             paso: 0,
+            ms_local: Vec::new(),
         };
 
         // Prefill por lotes; solo el ultimo devuelve token.
@@ -281,6 +286,8 @@ pub fn ejecutar(motor: &Motor, o: &Opciones) -> Result<(), String> {
             "tps_generacion": if total_ms > 0.0 { ms_token.len() as f64 / (total_ms / 1000.0) } else { 0.0 },
             "ms_token": { "mediana": percentil(&orden, 0.5), "p95": percentil(&orden, 0.95) },
             "ms_token_crudo": ms_token,
+            // ms de calculo del primer bloque: uno por paso (el primero es el prefill).
+            "ms_local_crudo": coord.ms_local,
         });
         println!("{resumen}");
         Ok(())
