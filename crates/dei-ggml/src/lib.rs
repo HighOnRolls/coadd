@@ -939,6 +939,46 @@ fn cstring(texto: &str) -> Result<CString, ErrorGgml> {
     CString::new(texto).map_err(|_| ErrorGgml::Corte(format!("{texto:?} tiene un NUL")))
 }
 
+/// Deja el vocabulario de `dst` en un token (el primero de `src`): `tokenizer.ggml.tokens`,
+/// `scores` y `token_type`. llama.cpp solo exige que `scores` y `token_type` tengan al menos tantos
+/// elementos como `tokens` (llama-vocab.cpp:2519 y :2537); los ids especiales fuera de rango se
+/// desactivan con una advertencia (:2653) y `merges` no se valida contra el vocabulario.
+///
+/// # Safety
+/// `src` y `dst` tienen que ser contextos GGUF validos.
+unsafe fn recortar_vocabulario(
+    src: *mut llama_cpp_sys_2::gguf_context,
+    dst: *mut llama_cpp_sys_2::gguf_context,
+) -> Result<(), ErrorGgml> {
+    use llama_cpp_sys_2 as sys;
+    let corte = |m: String| ErrorGgml::Corte(m);
+    // SAFETY: contextos validos por el contrato; los punteros que devuelve gguf viven en `src`
+    // y se copian (cadena) o se leen 4 bytes (numeros) antes de seguir.
+    unsafe {
+        let clave = cstring("tokenizer.ggml.tokens")?;
+        let id = sys::gguf_find_key(src, clave.as_ptr());
+        if id < 0 || sys::gguf_get_arr_n(src, id) == 0 {
+            return Err(corte("el modelo no tiene tokenizer.ggml.tokens".into()));
+        }
+        let primero = CString::from(CStr::from_ptr(sys::gguf_get_arr_str(src, id, 0)));
+        let mut ptr = primero.as_ptr();
+        sys::gguf_set_arr_str(dst, clave.as_ptr(), &raw mut ptr, 1);
+        for nombre in ["tokenizer.ggml.scores", "tokenizer.ggml.token_type"] {
+            let c = cstring(nombre)?;
+            let id = sys::gguf_find_key(src, c.as_ptr());
+            if id < 0 {
+                continue;
+            }
+            let tipo = sys::gguf_get_arr_type(src, id);
+            if tipo != sys::GGUF_TYPE_FLOAT32 && tipo != sys::GGUF_TYPE_INT32 {
+                return Err(corte(format!("{nombre} no es un arreglo de 4 bytes")));
+            }
+            sys::gguf_set_arr_data(dst, c.as_ptr(), tipo, sys::gguf_get_arr_data(src, id), 1);
+        }
+    }
+    Ok(())
+}
+
 /// Libera los contextos de GGUF y de ggml al salir, aunque el corte falle. `dst` se libera
 /// antes que `ggml` porque sus tensores apuntan a ese contexto.
 struct Liberar {
@@ -967,11 +1007,16 @@ impl Drop for Liberar {
 /// Escribe un GGUF con solo las capas `desde..=hasta` del original, renumeradas desde 0.
 /// Siempre lleva `token_embd`, `output_norm` y `output` (llama.cpp los exige al cargar, ver
 /// docs/reportes/T1.1.md). No carga los tensores en memoria: los copia por tramos.
+///
+/// `sin_cabeza` (solo si el bloque no es el ultimo, T1.1b): `token_embd` y `output` salen con
+/// forma `{n_embd, 1}` y el vocabulario del tokenizador se recorta a un token. Un bloque asi no
+/// tokeniza ni da logits utiles: solo recibe `embd` (ver `TablaEmbedding`).
 pub fn cortar_bloque(
     origen: &Path,
     desde: u32,
     hasta: u32,
     salida: &Path,
+    sin_cabeza: bool,
 ) -> Result<InformeCorte, ErrorGgml> {
     let ruta_c = |p: &Path| {
         cstring(
@@ -1003,7 +1048,16 @@ pub fn cortar_bloque(
         )));
     }
     // SAFETY: `src` y `ctx_ggml` son validos hasta que `liberar` se destruya.
-    unsafe { cortar_interno(&mut liberar, origen, desde, hasta, &c_salida, salida) }
+    unsafe {
+        cortar_interno(
+            &mut liberar,
+            origen,
+            (desde, hasta),
+            sin_cabeza,
+            &c_salida,
+            salida,
+        )
+    }
 }
 
 /// # Safety
@@ -1011,8 +1065,8 @@ pub fn cortar_bloque(
 unsafe fn cortar_interno(
     liberar: &mut Liberar,
     origen: &Path,
-    desde: u32,
-    hasta: u32,
+    (desde, hasta): (u32, u32),
+    sin_cabeza: bool,
     c_salida: &CStr,
     salida: &Path,
 ) -> Result<InformeCorte, ErrorGgml> {
@@ -1044,10 +1098,18 @@ unsafe fn cortar_interno(
             )));
         }
 
+        if sin_cabeza && hasta + 1 == capas {
+            return Err(corte(
+                "--sin-cabeza no vale para el ultimo bloque: necesita su cabeza".into(),
+            ));
+        }
         let dst = sys::gguf_init_empty();
         liberar.dst = dst;
         sys::gguf_set_kv(dst, src);
         sys::gguf_set_val_u32(dst, c_clave_bloques.as_ptr(), hasta - desde + 1);
+        if sin_cabeza {
+            recortar_vocabulario(src, dst)?;
+        }
 
         // (offset en el origen, bytes) de cada tensor, en el orden en que entran a `dst`.
         let mut copias: Vec<(u64, u64)> = Vec::new();
@@ -1063,13 +1125,7 @@ unsafe fn cortar_interno(
                 Some(_) => continue,
                 None => nombre.clone(),
             };
-            let bytes = sys::gguf_get_tensor_size(src, i) as u64;
-            let sobra = (nombre == "token_embd.weight" && desde > 0)
-                || (matches!(nombre.as_str(), "output_norm.weight" | "output.weight")
-                    && hasta + 1 < capas);
-            if sobra {
-                agregados += bytes;
-            }
+            let mut bytes = sys::gguf_get_tensor_size(src, i) as u64;
             let c_nombre = cstring(&nombre)?;
             let t = sys::ggml_get_tensor(ctx, c_nombre.as_ptr());
             if t.is_null() {
@@ -1077,6 +1133,21 @@ unsafe fn cortar_interno(
             }
             let c_nuevo = cstring(&nuevo)?;
             sys::ggml_set_name(t, c_nuevo.as_ptr());
+            if sin_cabeza && matches!(nombre.as_str(), "token_embd.weight" | "output.weight") {
+                // Una sola fila: `nb[1]` es el tamano de una fila en bytes, de cualquier tipo.
+                (*t).ne[1] = 1;
+                (*t).nb[2] = (*t).nb[1];
+                (*t).nb[3] = (*t).nb[1];
+                bytes = (*t).nb[1] as u64;
+                // El cuantizado exige que el tensor ocupe lo que dice la forma.
+                debug_assert_eq!(sys::ggml_nbytes(t) as u64, bytes);
+            }
+            let sobra = (nombre == "token_embd.weight" && desde > 0)
+                || (matches!(nombre.as_str(), "output_norm.weight" | "output.weight")
+                    && hasta + 1 < capas);
+            if sobra {
+                agregados += bytes;
+            }
             sys::gguf_add_tensor(dst, t);
             copias.push((sys::gguf_get_tensor_offset(src, i) as u64, bytes));
         }
@@ -1147,6 +1218,8 @@ struct Captura {
 
 #[derive(Default)]
 struct DatosCaptura {
+    /// Momento en que termino de calcularse `l_out-(n-1)` (separa las capas de la cabeza).
+    instante: Option<Instant>,
     filas: usize,
     oculto: Vec<f32>,
     error: Option<String>,
@@ -1195,6 +1268,7 @@ impl Captura {
                 d.oculto.push(v);
             }
         }
+        d.instante = Some(Instant::now());
         true
     }
 }
@@ -1236,6 +1310,10 @@ pub enum EntradaBloque<'a> {
 pub struct SalidaBloque {
     pub oculto: Vec<f32>,
     pub logits: Vec<f32>,
+    /// Solo bloques no finales: ms hasta que `l_out-(n-1)` esta calculado (las capas).
+    pub ms_capas: f64,
+    /// Solo bloques no finales: ms desde ahi hasta el fin del decode (norma + cabeza de salida).
+    pub ms_cabeza: f64,
 }
 
 /// Contexto de llama.cpp (con su cache KV) para correr un bloque de capas.
@@ -1357,8 +1435,11 @@ impl SesionBloque<'_> {
             d.filas = n;
             d.oculto.clear();
             d.error = None;
+            d.instante = None;
         }
+        let t0 = Instant::now();
         let resultado = self.ctx.decode(&mut lote);
+        let t1 = Instant::now();
         let mut salida = SalidaBloque::default();
         if let Some(c) = &self.captura {
             if c.panico.load(Ordering::Relaxed) {
@@ -1369,6 +1450,10 @@ impl SesionBloque<'_> {
                 return Err(err(m));
             }
             salida.oculto = std::mem::take(&mut d.oculto);
+            if let Some(t) = d.instante {
+                salida.ms_capas = (t - t0).as_secs_f64() * 1000.0;
+                salida.ms_cabeza = (t1 - t).as_secs_f64() * 1000.0;
+            }
         }
         resultado.map_err(|e| ErrorGgml::Decodificacion(e.to_string()))?;
         if self.es_ultimo {
@@ -1384,6 +1469,125 @@ impl SesionBloque<'_> {
     }
 }
 
+/// Filas de `token_embd` leidas del GGUF original y pasadas a f32: el embedding que un bloque sin
+/// cabeza (vocabulario de 1 token) no puede hacer solo. Lee de a una fila por token, sin cargar la
+/// tabla entera.
+pub struct TablaEmbedding {
+    archivo: File,
+    inicio: u64,
+    n_embd: usize,
+    n_vocab: usize,
+    bytes_fila: usize,
+    a_f32: llama_cpp_sys_2::ggml_to_float_t,
+}
+
+impl TablaEmbedding {
+    /// Abre `token_embd.weight` del GGUF `origen` (el modelo entero).
+    pub fn abrir(origen: &Path) -> Result<TablaEmbedding, ErrorGgml> {
+        use llama_cpp_sys_2 as sys;
+        let err = |m: String| ErrorGgml::Bloque(m);
+        let ruta = cstring(
+            origen
+                .to_str()
+                .ok_or_else(|| err(format!("{} no es UTF-8", origen.display())))?,
+        )?;
+        let mut ctx: *mut sys::ggml_context = std::ptr::null_mut();
+        // SAFETY: `ctx` es un puntero de salida valido y `ruta` termina en NUL.
+        let gguf = unsafe {
+            sys::gguf_init_from_file(
+                ruta.as_ptr(),
+                sys::gguf_init_params {
+                    no_alloc: true,
+                    ctx: &raw mut ctx,
+                },
+            )
+        };
+        // `Liberar` suelta los dos contextos al salir, tambien si algo falla.
+        let _liberar = Liberar {
+            src: gguf,
+            dst: std::ptr::null_mut(),
+            ggml: ctx,
+        };
+        if gguf.is_null() {
+            return Err(err(format!("{} no es un GGUF valido", origen.display())));
+        }
+        let nombre = cstring("token_embd.weight")?;
+        // SAFETY: `gguf` y `ctx` son validos hasta que `_liberar` se destruya; el tensor, si
+        // existe, es del contexto y solo se leen sus campos.
+        let (tipo, desplazamiento, ne, bytes_fila, a_f32) = unsafe {
+            let id = sys::gguf_find_tensor(gguf, nombre.as_ptr());
+            let t = sys::ggml_get_tensor(ctx, nombre.as_ptr());
+            if id < 0 || t.is_null() {
+                return Err(err("el GGUF no tiene token_embd.weight".into()));
+            }
+            let tipo = sys::gguf_get_tensor_type(gguf, id);
+            let desplazamiento = sys::gguf_get_data_offset(gguf) as u64
+                + sys::gguf_get_tensor_offset(gguf, id) as u64;
+            let ne = ((*t).ne[0], (*t).ne[1]);
+            let bytes_fila = sys::ggml_row_size(tipo, ne.0);
+            let traits = sys::ggml_get_type_traits(tipo);
+            let a_f32 = if traits.is_null() {
+                None
+            } else {
+                (*traits).to_float
+            };
+            (tipo, desplazamiento, ne, bytes_fila, a_f32)
+        };
+        // F32 no trae `to_float` en ggml: se copia tal cual.
+        if a_f32.is_none() && tipo != sys::GGML_TYPE_F32 {
+            return Err(err(format!("ggml no des-cuantiza el tipo {tipo}")));
+        }
+        Ok(TablaEmbedding {
+            archivo: File::open(origen).map_err(|e| err(e.to_string()))?,
+            inicio: desplazamiento,
+            n_embd: usize::try_from(ne.0).map_err(|e| err(e.to_string()))?,
+            n_vocab: usize::try_from(ne.1).map_err(|e| err(e.to_string()))?,
+            bytes_fila,
+            a_f32,
+        })
+    }
+
+    /// `ids.len() * n_embd` floats, una fila por token, como espera `EntradaBloque::Oculto`.
+    pub fn filas(&mut self, ids: &[i32]) -> Result<Vec<f32>, ErrorGgml> {
+        let err = |m: String| ErrorGgml::Bloque(m);
+        let mut salida = vec![0f32; ids.len() * self.n_embd];
+        let mut crudo = vec![0u8; self.bytes_fila];
+        for (fila, &id) in salida.chunks_exact_mut(self.n_embd).zip(ids) {
+            let fila_id = usize::try_from(id)
+                .ok()
+                .filter(|&i| i < self.n_vocab)
+                .ok_or_else(|| {
+                    err(format!(
+                        "token {id} fuera del vocabulario ({})",
+                        self.n_vocab
+                    ))
+                })?;
+            self.archivo
+                .seek(SeekFrom::Start(
+                    self.inicio + (fila_id * self.bytes_fila) as u64,
+                ))
+                .map_err(|e| err(e.to_string()))?;
+            self.archivo
+                .read_exact(&mut crudo)
+                .map_err(|e| err(e.to_string()))?;
+            match self.a_f32 {
+                // SAFETY: `crudo` tiene `bytes_fila` = `ggml_row_size(tipo, n_embd)` bytes, justo
+                // lo que `to_float` lee para `n_embd` elementos, y `fila` tiene `n_embd` floats.
+                Some(a_f32) => unsafe {
+                    a_f32(crudo.as_ptr().cast(), fila.as_mut_ptr(), self.n_embd as i64);
+                },
+                None => {
+                    let (bloques, _) = crudo.as_chunks::<4>();
+                    for (x, b) in fila.iter_mut().zip(bloques) {
+                        *x = f32::from_le_bytes(*b);
+                    }
+                }
+            }
+        }
+        Ok(salida)
+    }
+}
+
 /// Resultado de `correr_bloques`.
 #[derive(Debug, Clone)]
 pub struct CorridaBloques {
@@ -1393,6 +1597,9 @@ pub struct CorridaBloques {
     pub tokens: Vec<i32>,
     /// Tiempo de la generacion (despues del prompt), con `tokens.len() - 1` decodes.
     pub ms_generacion: f64,
+    /// Por bloque, en la generacion: suma de `(ms_capas, ms_cabeza)` de `SalidaBloque`
+    /// (el ultimo bloque queda en 0).
+    pub ms_partes: Vec<(f64, f64)>,
 }
 
 fn argmax(v: &[f32]) -> i32 {
@@ -1407,10 +1614,12 @@ fn argmax(v: &[f32]) -> i32 {
 
 /// Pasa el prompt y genera `n_gen` tokens greedy encadenando `bloques` en serie en este
 /// proceso: el primero recibe tokens, cada uno entrega su estado oculto al siguiente y el
-/// ultimo da los logits. Con un solo modelo entero es la linea de base.
+/// ultimo da los logits. Con un solo modelo entero es la linea de base. Con `tabla`, el primer
+/// bloque (sin cabeza, no tokeniza) recibe el embedding hecho aca en vez de los tokens.
 pub fn correr_bloques(
     motor: &Motor,
     bloques: &[&Modelo],
+    mut tabla: Option<&mut TablaEmbedding>,
     prompt: &[i32],
     n_gen: u32,
     hilos: u32,
@@ -1427,24 +1636,32 @@ pub fn correr_bloques(
         .enumerate()
         .map(|(i, b)| b.abrir_bloque(motor, contexto, hilos, i + 1 == bloques.len()))
         .collect::<Result<Vec<_>, _>>()?;
-    let mut paso = |tokens: &[i32], pos0: u32| -> Result<Vec<f32>, ErrorGgml> {
-        let mut oculto: Vec<f32> = Vec::new();
-        let ultimo = sesiones.len() - 1;
-        for (i, s) in sesiones.iter_mut().enumerate() {
-            let entrada = if i == 0 {
-                EntradaBloque::Tokens(tokens)
-            } else {
-                EntradaBloque::Oculto(&oculto)
+    let mut ms_partes = vec![(0.0, 0.0); sesiones.len()];
+    let mut paso =
+        |tokens: &[i32], pos0: u32, partes: &mut [(f64, f64)]| -> Result<Vec<f32>, ErrorGgml> {
+            let mut oculto: Vec<f32> = match tabla.as_deref_mut() {
+                Some(t) => t.filas(tokens)?,
+                None => Vec::new(),
             };
-            let salida = s.avanzar(entrada, pos0)?;
-            if i == ultimo {
-                return Ok(salida.logits);
+            let ultimo = sesiones.len() - 1;
+            for (i, s) in sesiones.iter_mut().enumerate() {
+                let entrada = if i == 0 && tabla.is_none() {
+                    EntradaBloque::Tokens(tokens)
+                } else {
+                    EntradaBloque::Oculto(&oculto)
+                };
+                let salida = s.avanzar(entrada, pos0)?;
+                partes[i].0 += salida.ms_capas;
+                partes[i].1 += salida.ms_cabeza;
+                if i == ultimo {
+                    return Ok(salida.logits);
+                }
+                oculto = salida.oculto;
             }
-            oculto = salida.oculto;
-        }
-        Err(ErrorGgml::Bloque("sin bloques".into()))
-    };
-    let logits_prompt = paso(prompt, 0)?;
+            Err(ErrorGgml::Bloque("sin bloques".into()))
+        };
+    let logits_prompt = paso(prompt, 0, &mut ms_partes)?;
+    ms_partes.fill((0.0, 0.0));
     let mut logits = logits_prompt.clone();
     let mut tokens = Vec::new();
     let mut pos = n_prompt;
@@ -1453,7 +1670,7 @@ pub fn correr_bloques(
         let token = argmax(&logits);
         tokens.push(token);
         if i + 1 < n_gen {
-            logits = paso(&[token], pos)?;
+            logits = paso(&[token], pos, &mut ms_partes)?;
             pos += 1;
         }
     }
@@ -1461,6 +1678,7 @@ pub fn correr_bloques(
         logits_prompt,
         tokens,
         ms_generacion: inicio.elapsed().as_secs_f64() * 1000.0,
+        ms_partes,
     })
 }
 
@@ -1682,15 +1900,16 @@ mod tests {
     }
 
     /// Corta `ruta` en dos bloques (`corte` es la primera capa del segundo), corre prompt de 32
-    /// tokens + 32 generados en serie y lo compara con el modelo entero.
-    fn comparar_bloques(ruta: &Path, corte: u32) {
+    /// tokens + 32 generados en serie y lo compara con el modelo entero. Con `sin_cabeza` el
+    /// primer bloque sale sin cabeza ni vocabulario y el embedding se hace con `TablaEmbedding`.
+    fn comparar_bloques(ruta: &Path, corte: u32, sin_cabeza: bool) {
         let entero = motor().cargar_modelo(ruta).expect("el modelo debe cargar");
         let capas = entero.info().capas;
         let carpeta = std::env::temp_dir().join(format!("dei-t11-{}", std::process::id()));
         std::fs::create_dir_all(&carpeta).unwrap();
         let (a, b) = (carpeta.join("a.gguf"), carpeta.join("b.gguf"));
-        cortar_bloque(ruta, 0, corte - 1, &a).unwrap();
-        cortar_bloque(ruta, corte, capas - 1, &b).unwrap();
+        cortar_bloque(ruta, 0, corte - 1, &a, sin_cabeza).unwrap();
+        cortar_bloque(ruta, corte, capas - 1, &b, false).unwrap();
         let (ba, bb) = (
             motor().cargar_modelo(&a).unwrap(),
             motor().cargar_modelo(&b).unwrap(),
@@ -1699,8 +1918,10 @@ mod tests {
         prompt.truncate(32);
         assert_eq!(prompt.len(), 32);
         let hilos = 8;
-        let ref_ = correr_bloques(motor(), &[&entero], &prompt, 32, hilos).unwrap();
-        let por_bloques = correr_bloques(motor(), &[&ba, &bb], &prompt, 32, hilos).unwrap();
+        let ref_ = correr_bloques(motor(), &[&entero], None, &prompt, 32, hilos).unwrap();
+        let mut tabla = sin_cabeza.then(|| TablaEmbedding::abrir(ruta).unwrap());
+        let por_bloques =
+            correr_bloques(motor(), &[&ba, &bb], tabla.as_mut(), &prompt, 32, hilos).unwrap();
         let maximo = ref_.logits_prompt.iter().fold(0f32, |m, x| m.max(x.abs()));
         let diff = ref_
             .logits_prompt
@@ -1720,13 +1941,20 @@ mod tests {
     #[ignore = "necesita el modelo real en DEI_MODELO_PRUEBA"]
     fn olmoe_en_dos_bloques_da_lo_mismo_que_entero() {
         let ruta = std::env::var("DEI_MODELO_PRUEBA").expect("falta DEI_MODELO_PRUEBA");
-        comparar_bloques(Path::new(&ruta), 8);
+        comparar_bloques(Path::new(&ruta), 8, false);
+    }
+
+    #[test]
+    #[ignore = "necesita el modelo real en DEI_MODELO_PRUEBA"]
+    fn olmoe_sin_cabeza_da_lo_mismo_que_entero() {
+        let ruta = std::env::var("DEI_MODELO_PRUEBA").expect("falta DEI_MODELO_PRUEBA");
+        comparar_bloques(Path::new(&ruta), 8, true);
     }
 
     #[test]
     #[ignore = "necesita Qwen3-30B-A3B en DEI_MODELO_PRUEBA_QWEN"]
     fn qwen_en_dos_bloques_da_lo_mismo_que_entero() {
         let ruta = std::env::var("DEI_MODELO_PRUEBA_QWEN").expect("falta DEI_MODELO_PRUEBA_QWEN");
-        comparar_bloques(Path::new(&ruta), 24);
+        comparar_bloques(Path::new(&ruta), 24, false);
     }
 }

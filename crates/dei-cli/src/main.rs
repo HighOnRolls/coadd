@@ -138,14 +138,21 @@ enum AccionBloque {
         hasta: u32,
         #[arg(long)]
         salida: PathBuf,
+        /// Sin cabeza de salida ni vocabulario (T1.1b); solo si no es el ultimo bloque.
+        #[arg(long)]
+        sin_cabeza: bool,
     },
     /// tg del modelo entero contra los bloques en serie (JSON crudo por repeticion).
     Medir {
         #[arg(long)]
         entero: PathBuf,
-        /// Los bloques en orden.
-        #[arg(long, num_args = 1.., required = true)]
+        /// Los bloques en orden (normales, T1.1).
+        #[arg(long, num_args = 1..)]
         bloques: Vec<PathBuf>,
+        /// Bloques cortados con --sin-cabeza (el primero lee el embedding de `--entero`); el
+        /// ultimo tiene que ser un bloque normal.
+        #[arg(long, num_args = 1..)]
+        bloques_sin_cabeza: Vec<PathBuf>,
         #[arg(long = "tokens", default_value_t = 128)]
         tokens: u32,
         #[arg(long, default_value_t = 5)]
@@ -367,16 +374,22 @@ fn ejecutar(comando: Comando, verbose: bool) -> Result<(), String> {
                 desde,
                 hasta,
                 salida,
-            } => bloque::cortar(&modelo, desde, hasta, &salida)?,
+                sin_cabeza,
+            } => bloque::cortar(&modelo, desde, hasta, &salida, sin_cabeza)?,
             AccionBloque::Medir {
                 entero,
                 bloques,
+                bloques_sin_cabeza,
                 tokens,
                 repeticiones,
                 hilos,
             } => {
                 let motor = iniciar_motor(verbose)?;
-                bloque::medir(&motor, &entero, &bloques, tokens, repeticiones, hilos)?;
+                let casos = bloque::Casos {
+                    bloques: &bloques,
+                    sin_cabeza: &bloques_sin_cabeza,
+                };
+                bloque::medir(&motor, &entero, casos, tokens, repeticiones, hilos)?;
             }
         },
         Comando::Simular {
