@@ -1,0 +1,2 @@
+RAM libre inicial GB: 10.23 (pares)
+RAM libre inicial GB: 12.73 (extra)
