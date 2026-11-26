@@ -187,11 +187,15 @@ fn trabajar(rx: Receiver<Orden>, verbose: bool) {
                         "paso_fuera_de_orden",
                         format!("se esperaba el paso {} y llego el {paso}", e.paso),
                     )),
-                    Some(e) => e
-                        .sesion
-                        .avanzar(EntradaBloque::Oculto(&oculto), posicion)
-                        .map_err(interno)
-                        .map(|s| {
+                    Some(e) => {
+                        let t = Instant::now();
+                        let r = e.sesion.avanzar(EntradaBloque::Oculto(&oculto), posicion);
+                        // T1.4: ms de calculo del bloque por paso (el desglose de la puerta 1).
+                        eprintln!(
+                            "calculo paso {paso} {:.4}",
+                            t.elapsed().as_secs_f64() * 1000.0
+                        );
+                        r.map_err(interno).map(|s| {
                             e.paso += 1;
                             if !es_ultimo {
                                 Salida::Oculto(s.oculto)
@@ -200,7 +204,8 @@ fn trabajar(rx: Receiver<Orden>, verbose: bool) {
                             } else {
                                 Salida::Nada
                             }
-                        }),
+                        })
+                    }
                 };
                 let _ = resp.send(r);
             }

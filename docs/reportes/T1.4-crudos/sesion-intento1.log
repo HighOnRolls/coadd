@@ -1,0 +1,13 @@
+2026-11-25T21:42:24 copiando dei.exe por el cable
+2026-11-25T21:42:26 dei.exe copiado y verificado (92b2ce7c8f9ef5f5e779ba404673d658ca0004f60873ee47a5a5496da9a09946)
+2026-11-25T21:43:15 copiando qwen-26-47.gguf por el cable
+2026-11-25T21:44:57 qwen-26-47.gguf copiado y verificado (6354a13e493731ab58ecf803517f99b3d006dc6f28ca4f0dcbd1d9bddf2f876e)
+2026-11-25T21:47:08 copiando Qwen3-30B-A3B-Q4_K_M.gguf por el cable
+2026-11-25T21:50:35 Qwen3-30B-A3B-Q4_K_M.gguf copiado y verificado (0d003f6662faee786ed5da3e31b29c978de5ae5d275c8794c606a7f3c01aa8f5)
+2026-11-25T21:52:08 M1 con 4 hilos
+2026-11-25T22:09:37 M1 h4 mediana tg bloques = 2.329009414543839
+2026-11-25T22:09:37 M1 con 6 hilos
+2026-11-25T22:26:01 M1 h6 mediana tg bloques = 2.320129415803757
+2026-11-25T22:26:03 M1: mejor = 4 hilos
+2026-11-25T22:28:34 repartido wifi (192.168.1.166)
+2026-11-25T22:30:47 procesos dei que quedan en MELINA: 0

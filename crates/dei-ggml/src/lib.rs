@@ -628,6 +628,19 @@ impl Motor {
         self.cargar_modelo_con(ruta, false)
     }
 
+    /// Carga solo el vocabulario y los metadatos (sin pesos): para tokenizar y leer la info sin gastar RAM.
+    pub fn cargar_vocabulario(&self, ruta: &Path) -> Result<Modelo, ErrorGgml> {
+        if !ruta.is_file() {
+            return Err(ErrorGgml::Carga(format!(
+                "{} no existe o no es un archivo",
+                ruta.display()
+            )));
+        }
+        let params = LlamaModelParams::default().with_vocab_only(true);
+        let modelo = LlamaModel::load_from_file(&self.backend, ruta, &params)
+            .map_err(|e| ErrorGgml::Carga(e.to_string()))?;
+        Ok(Modelo { modelo })
+    }
     /// Igual que `cargar_modelo`; con `precargar` lee el archivo entero a RAM (sin mmap).
     pub fn cargar_modelo_con(&self, ruta: &Path, precargar: bool) -> Result<Modelo, ErrorGgml> {
         // llama-cpp-2 hace un debug_assert (panico) si la ruta no existe: se evita aca.
