@@ -126,6 +126,9 @@ enum Comando {
         /// 0 = nucleos fisicos del equipo.
         #[arg(long, default_value_t = 0)]
         hilos: u32,
+        /// Usa mmap en vez de cargar el bloque entero en RAM (solo para medir, T1.3c).
+        #[arg(long)]
+        mmap: bool,
     },
     /// Capa de red (T1.2).
     Red {
@@ -368,7 +371,8 @@ fn ejecutar(comando: Comando, verbose: bool) -> Result<(), String> {
             escuchar,
             clave,
             hilos,
-        } => nodo::ejecutar(&escuchar, &clave, hilos, verbose)?,
+            mmap,
+        } => nodo::ejecutar(&escuchar, &clave, hilos, !mmap, verbose)?,
         Comando::Simular {
             accion: Some(AccionSimular::Calibrar { modelo }),
             ..
