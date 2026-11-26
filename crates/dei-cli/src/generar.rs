@@ -21,7 +21,7 @@ use serde_json::json;
 use crate::plan::Plan;
 
 /// Tokens maximos por lote de prefill (PROTOCOLO seccion 5.4).
-const LOTE_PREFILL: usize = 512;
+pub(crate) const LOTE_PREFILL: usize = 512;
 
 pub struct Opciones {
     pub plan: PathBuf,
@@ -35,10 +35,13 @@ pub struct Opciones {
     pub top_p: f32,
     pub semilla: u64,
     pub precargar: bool,
+    /// El prompt ya viene armado con la plantilla de chat: se leen los marcadores como tokens
+    /// especiales (igual que `dei red servir`).
+    pub especiales: bool,
 }
 
 /// 16 bytes que no se repiten entre corridas (hora + proceso, mezclados con SplitMix64).
-fn id_de_sesion() -> Vec<u8> {
+pub(crate) fn id_de_sesion() -> Vec<u8> {
     let ns = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .map_or(0, |d| d.as_nanos() as u64);
@@ -55,7 +58,7 @@ fn id_de_sesion() -> Vec<u8> {
 }
 
 /// Siguiente mensaje del nodo; un `error` remoto o un cierre son `Err`.
-async fn esperar(c: &mut Conexion, de: &str) -> Result<Mensaje, String> {
+pub(crate) async fn esperar(c: &mut Conexion, de: &str) -> Result<Mensaje, String> {
     match c.recibir().await.map_err(|e| format!("{de}: {e}"))? {
         Some(Mensaje::Error(e)) => Err(format!("{de} respondio error {}: {}", e.codigo, e.detalle)),
         Some(m) => Ok(m),
@@ -64,22 +67,22 @@ async fn esperar(c: &mut Conexion, de: &str) -> Result<Mensaje, String> {
 }
 
 /// Primer bloque local + stream hacia el primer nodo remoto.
-struct Coordinador<'m> {
-    tabla: TablaEmbedding,
-    bloque: SesionBloque<'m>,
-    conn: Conexion,
-    sesion: Vec<u8>,
-    formato: String,
-    dim: u32,
-    paso: u64,
+pub(crate) struct Coordinador<'m> {
+    pub(crate) tabla: TablaEmbedding,
+    pub(crate) bloque: SesionBloque<'m>,
+    pub(crate) conn: Conexion,
+    pub(crate) sesion: Vec<u8>,
+    pub(crate) formato: String,
+    pub(crate) dim: u32,
+    pub(crate) paso: u64,
     /// ms de calculo del primer bloque por paso (T1.4).
-    ms_local: Vec<f64>,
+    pub(crate) ms_local: Vec<f64>,
 }
 
 impl Coordinador<'_> {
     /// Un paso: embedding + primer bloque + red. Con `ultimo` devuelve el token que sigue;
     /// si no (lote intermedio del prefill) no espera respuesta.
-    async fn avanzar(
+    pub(crate) async fn avanzar(
         &mut self,
         tokens: &[i32],
         pos: u32,
@@ -120,6 +123,82 @@ impl Coordinador<'_> {
     }
 }
 
+/// Conecta con cada nodo del plan, le asigna su bloque y espera `bloque_listo`.
+pub(crate) async fn conectar_nodos(red: &Red, plan: &Plan) -> Result<Vec<Conexion>, String> {
+    let mut conns = Vec::new();
+    for (i, n) in plan.nodos.iter().enumerate() {
+        let (dir, peer) = n.direccion()?;
+        let de = format!("el nodo {i} ({})", n.multiaddr);
+        red.conectar(dir).await.map_err(|e| format!("{de}: {e}"))?;
+        let mut c = red.abrir(peer).await.map_err(|e| format!("{de}: {e}"))?;
+        c.enviar(Mensaje::Hola(Hola {
+            implementacion: format!("dei {}", env!("CARGO_PKG_VERSION")),
+            roles: vec!["terminal".into(), "calculo".into()],
+            ram_util_bytes: 0,
+            perfil: None,
+            modelos: vec![],
+            latido_ms: 1000,
+        }))
+        .await
+        .map_err(|e| e.to_string())?;
+        match esperar(&mut c, &de).await? {
+            Mensaje::Hola(_) => {}
+            otro => return Err(format!("{de}: se esperaba hola, llego {otro:?}")),
+        }
+        let es_ultimo = i + 1 == plan.nodos.len();
+        c.enviar(Mensaje::AsignarBloque(AsignarBloque {
+            modelo: n.modelo_ref(),
+            desde: n.desde,
+            hasta: n.hasta,
+            embedding: false,
+            salida: es_ultimo,
+            siguiente: plan.nodos.get(i + 1).map(|s| s.multiaddr.clone()),
+            contexto_max: plan.contexto_max,
+            ruta: Some(n.ruta.clone()),
+        }))
+        .await
+        .map_err(|e| e.to_string())?;
+        match esperar(&mut c, &de).await? {
+            Mensaje::BloqueListo(b) => eprintln!(
+                "{de}: capas {}..={} cargadas ({} bytes, {:.0} ms)",
+                b.desde, b.hasta, b.bytes_cargados, b.ms_carga
+            ),
+            otro => return Err(format!("{de}: se esperaba bloque_listo, llego {otro:?}")),
+        }
+        conns.push(c);
+    }
+    Ok(conns)
+}
+
+/// Abre la sesion en cada nodo; el muestreo solo lo usa el ultimo (el que tiene la cabeza).
+pub(crate) async fn abrir_sesiones(
+    conns: &mut [Conexion],
+    sesion: &[u8],
+    muestreo: Option<Muestreo>,
+) -> Result<(), String> {
+    let n = conns.len();
+    for (i, c) in conns.iter_mut().enumerate() {
+        c.enviar(Mensaje::AbrirSesion(AbrirSesion {
+            sesion: sesion.to_vec(),
+            muestreo: if i + 1 == n { muestreo.clone() } else { None },
+        }))
+        .await
+        .map_err(|e| e.to_string())?;
+    }
+    Ok(())
+}
+
+/// Sin respuesta en el protocolo: se manda `cerrar_sesion` a cada nodo.
+pub(crate) async fn cerrar_sesiones(conns: &mut [Conexion], sesion: &[u8]) {
+    for c in conns {
+        let _ = c
+            .enviar(Mensaje::CerrarSesion(CerrarSesion {
+                sesion: sesion.to_vec(),
+            }))
+            .await;
+    }
+}
+
 pub fn ejecutar(motor: &Motor, o: &Opciones) -> Result<(), String> {
     if o.formato != "f32" && o.formato != "f16" {
         return Err(format!("--formato {:?}: solo f32 o f16", o.formato));
@@ -141,7 +220,11 @@ pub fn ejecutar(motor: &Motor, o: &Opciones) -> Result<(), String> {
             info.capas
         ));
     }
-    let prompt = entero.tokenizar(&o.prompt);
+    let prompt = if o.especiales {
+        entero.tokenizar_chat(&o.prompt)
+    } else {
+        entero.tokenizar(&o.prompt)
+    };
     if prompt.is_empty() {
         return Err("el prompt no tiene tokens".into());
     }
@@ -175,54 +258,8 @@ pub fn ejecutar(motor: &Motor, o: &Opciones) -> Result<(), String> {
         let clave = cargar_o_crear_clave(&o.clave).map_err(|e| e.to_string())?;
         let red = Red::iniciar(clave, false).map_err(|e| e.to_string())?;
         let sesion = id_de_sesion();
-        let mut conns = Vec::new();
-        for (i, n) in plan.nodos.iter().enumerate() {
-            let (dir, peer) = n.direccion()?;
-            let de = format!("el nodo {i} ({})", n.multiaddr);
-            red.conectar(dir).await.map_err(|e| format!("{de}: {e}"))?;
-            let mut c = red.abrir(peer).await.map_err(|e| format!("{de}: {e}"))?;
-            c.enviar(Mensaje::Hola(Hola {
-                implementacion: format!("dei {}", env!("CARGO_PKG_VERSION")),
-                roles: vec!["terminal".into(), "calculo".into()],
-                ram_util_bytes: 0,
-                perfil: None,
-                modelos: vec![],
-                latido_ms: 1000,
-            }))
-            .await
-            .map_err(|e| e.to_string())?;
-            match esperar(&mut c, &de).await? {
-                Mensaje::Hola(_) => {}
-                otro => return Err(format!("{de}: se esperaba hola, llego {otro:?}")),
-            }
-            let es_ultimo = i + 1 == plan.nodos.len();
-            c.enviar(Mensaje::AsignarBloque(AsignarBloque {
-                modelo: n.modelo_ref(),
-                desde: n.desde,
-                hasta: n.hasta,
-                embedding: false,
-                salida: es_ultimo,
-                siguiente: plan.nodos.get(i + 1).map(|s| s.multiaddr.clone()),
-                contexto_max: plan.contexto_max,
-                ruta: Some(n.ruta.clone()),
-            }))
-            .await
-            .map_err(|e| e.to_string())?;
-            match esperar(&mut c, &de).await? {
-                Mensaje::BloqueListo(b) => eprintln!(
-                    "{de}: capas {}..={} cargadas ({} bytes, {:.0} ms)",
-                    b.desde, b.hasta, b.bytes_cargados, b.ms_carga
-                ),
-                otro => return Err(format!("{de}: se esperaba bloque_listo, llego {otro:?}")),
-            }
-            c.enviar(Mensaje::AbrirSesion(AbrirSesion {
-                sesion: sesion.clone(),
-                muestreo: if es_ultimo { muestreo.clone() } else { None },
-            }))
-            .await
-            .map_err(|e| e.to_string())?;
-            conns.push(c);
-        }
+        let mut conns = conectar_nodos(&red, &plan).await?;
+        abrir_sesiones(&mut conns, &sesion, muestreo).await?;
         let mut coord = Coordinador {
             tabla,
             bloque,

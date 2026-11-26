@@ -3,6 +3,7 @@
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 mod analisis;
+mod api;
 mod bench;
 mod bloque;
 mod generar;
@@ -12,6 +13,7 @@ mod plan;
 mod red;
 mod referencia;
 mod rutas;
+mod servir;
 mod simulador;
 mod trazar;
 
@@ -365,6 +367,12 @@ fn ejecutar(comando: Comando, verbose: bool) -> Result<(), String> {
         } => {
             let motor = iniciar_motor(verbose)?;
             generar::ejecutar(&motor, &args.into_opciones())?;
+        }
+        Comando::Red {
+            accion: red::AccionRed::Servir(args),
+        } => {
+            let motor = iniciar_motor(verbose)?;
+            servir::ejecutar(&motor, &args.into_opciones())?;
         }
         Comando::Red { accion } => red::ejecutar(accion)?,
         Comando::Nodo {
