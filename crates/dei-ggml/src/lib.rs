@@ -18,8 +18,8 @@ use llama_cpp_2::context::LlamaContext;
 use llama_cpp_2::context::params::LlamaContextParams;
 use llama_cpp_2::llama_backend::LlamaBackend;
 use llama_cpp_2::llama_batch::LlamaBatch;
-use llama_cpp_2::model::LlamaModel;
 use llama_cpp_2::model::params::LlamaModelParams;
+use llama_cpp_2::model::{LlamaChatMessage, LlamaModel};
 use llama_cpp_2::sampling::LlamaSampler;
 use llama_cpp_2::token::LlamaToken;
 use llama_cpp_sys_2::ggml_tensor;
@@ -177,6 +177,10 @@ pub enum ErrorGgml {
     Corte(String),
     #[error("fallo al ejecutar el bloque: {0}")]
     Bloque(String),
+    #[error("el modelo no trae plantilla de chat (tokenizer.chat_template)")]
+    SinPlantilla,
+    #[error("no se pudo aplicar la plantilla de chat: {0}")]
+    Plantilla(String),
 }
 
 /// Tensor del grafo que nos interesa, identificado por su nombre exacto
@@ -1348,6 +1352,51 @@ pub struct SesionBloque<'m> {
 type FnCallback = unsafe extern "C" fn(*mut ggml_tensor, bool, *mut c_void) -> bool;
 
 impl Modelo {
+    /// Arma el prompt con la plantilla de chat del propio GGUF (`tokenizer.chat_template`),
+    /// dejando abierto el turno del asistente. `mensajes`: pares (rol, contenido).
+    pub fn plantilla_chat(&self, mensajes: &[(String, String)]) -> Result<String, ErrorGgml> {
+        let plantilla = self
+            .modelo
+            .chat_template(None)
+            .map_err(|_| ErrorGgml::SinPlantilla)?;
+        let mensajes = mensajes
+            .iter()
+            .map(|(r, c)| LlamaChatMessage::new(r.clone(), c.clone()))
+            .collect::<Result<Vec<_>, _>>()
+            .map_err(|e| ErrorGgml::Plantilla(e.to_string()))?;
+        self.modelo
+            .apply_chat_template(&plantilla, &mensajes, true)
+            .map_err(|e| ErrorGgml::Plantilla(e.to_string()))
+    }
+
+    /// Tokeniza un prompt ya armado con la plantilla: los marcadores del chat (`<|user|>`)
+    /// se leen como tokens especiales y no se agrega un BOS si el texto ya empieza con el.
+    pub fn tokenizar_chat(&self, texto: &str) -> Vec<i32> {
+        let vocab = self.modelo.vocab();
+        // Solo se consulta el texto del BOS si el modelo agrega uno (si no, el id puede ser -1).
+        let agregar_bos = vocab.should_add_bos() && {
+            let bos = vocab.detokenize(&[vocab.bos()], false, true);
+            bos.is_empty() || !texto.as_bytes().starts_with(&bos)
+        };
+        vocab
+            .tokenize(texto.as_bytes(), agregar_bos, true)
+            .iter()
+            .map(|t| t.0)
+            .collect()
+    }
+
+    /// El token termina la generacion (EOS, EOT, etc.).
+    pub fn es_fin_de_generacion(&self, token: i32) -> bool {
+        self.modelo.vocab().is_eog(LlamaToken(token))
+    }
+
+    /// Bytes de un token (pueden ser medio caracter UTF-8).
+    pub fn bytes_de_token(&self, token: i32) -> Vec<u8> {
+        self.modelo
+            .vocab()
+            .detokenize(&[LlamaToken(token)], false, false)
+    }
+
     /// Tokeniza con BOS si el modelo lo pide (igual que `generar`).
     pub fn tokenizar(&self, texto: &str) -> Vec<i32> {
         let vocab = self.modelo.vocab();
@@ -1714,6 +1763,32 @@ mod tests {
     fn motor() -> &'static Motor {
         static MOTOR: OnceLock<Motor> = OnceLock::new();
         MOTOR.get_or_init(|| Motor::iniciar().expect("el motor debe iniciar"))
+    }
+
+    #[test]
+    #[ignore = "necesita DEI_MODELO_PRUEBA (OLMoE base, sin plantilla) y DEI_MODELO_PLANTILLA (un GGUF con plantilla)"]
+    fn plantilla_de_chat_del_gguf() {
+        let sin = motor()
+            .cargar_vocabulario(Path::new(
+                &std::env::var("DEI_MODELO_PRUEBA").expect("falta DEI_MODELO_PRUEBA"),
+            ))
+            .unwrap();
+        let m = [("user".to_string(), "hola".to_string())];
+        assert!(matches!(
+            sin.plantilla_chat(&m),
+            Err(ErrorGgml::SinPlantilla)
+        ));
+        let con = motor()
+            .cargar_vocabulario(Path::new(
+                &std::env::var("DEI_MODELO_PLANTILLA").expect("falta DEI_MODELO_PLANTILLA"),
+            ))
+            .unwrap();
+        let texto = con.plantilla_chat(&m).unwrap();
+        assert!(texto.contains("hola"), "{texto}");
+        assert!(texto.contains("assistant"), "{texto}");
+        // Los marcadores del chat se leen como un solo token especial, no como texto suelto.
+        assert!(con.tokenizar_chat(&texto).len() < con.tokenizar(&texto).len());
+        eprintln!("{texto:?}");
     }
 
     fn cargar_de_entorno() -> Modelo {

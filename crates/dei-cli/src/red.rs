@@ -40,6 +40,47 @@ pub enum AccionRed {
     },
     /// Genera texto repartiendo el modelo entre este proceso (primer bloque) y los nodos del plan.
     Generar(ArgsGenerar),
+    /// Igual que `generar` pero queda escuchando pedidos HTTP compatibles con la API de OpenAI (T1.6).
+    Servir(ArgsServir),
+}
+
+#[derive(clap::Args)]
+pub struct ArgsServir {
+    /// Plan TOML (el mismo de `generar`).
+    #[arg(long)]
+    plan: PathBuf,
+    /// Direccion HTTP donde escuchar. Solo local por defecto.
+    #[arg(long, default_value = "127.0.0.1:8080")]
+    escuchar: std::net::SocketAddr,
+    /// Permite escuchar en una direccion que no es local (no hay autenticacion).
+    #[arg(long)]
+    permitir_red: bool,
+    /// Formato de las activaciones por la red: f32 o f16.
+    #[arg(long, default_value = "f32")]
+    formato: String,
+    /// Archivo de la identidad Ed25519 de este proceso (se crea si no existe).
+    #[arg(long)]
+    clave: PathBuf,
+    /// 0 = nucleos fisicos del equipo.
+    #[arg(long, default_value_t = 0)]
+    hilos: u32,
+    /// Usa mmap en vez de cargar el primer bloque entero en RAM.
+    #[arg(long)]
+    mmap: bool,
+}
+
+impl ArgsServir {
+    pub fn into_opciones(self) -> crate::servir::Opciones {
+        crate::servir::Opciones {
+            plan: self.plan,
+            escuchar: self.escuchar,
+            permitir_red: self.permitir_red,
+            formato: self.formato,
+            clave: self.clave,
+            hilos: self.hilos,
+            precargar: !self.mmap,
+        }
+    }
 }
 
 #[derive(clap::Args)]
@@ -73,6 +114,9 @@ pub struct ArgsGenerar {
     /// Usa mmap en vez de cargar el primer bloque entero en RAM (solo para medir, T1.3c).
     #[arg(long)]
     mmap: bool,
+    /// El prompt ya trae los marcadores de la plantilla de chat: leerlos como tokens especiales.
+    #[arg(long)]
+    especiales: bool,
 }
 
 impl ArgsGenerar {
@@ -89,6 +133,7 @@ impl ArgsGenerar {
             top_p: self.top_p,
             semilla: self.semilla,
             precargar: !self.mmap,
+            especiales: self.especiales,
         }
     }
 }
@@ -104,7 +149,7 @@ pub fn ejecutar(accion: AccionRed) -> Result<(), String> {
         mdns,
     } = accion
     else {
-        return Err("`red generar` se atiende en main".into());
+        return Err("`red generar` y `red servir` se atienden en main".into());
     };
     let rt = tokio::runtime::Runtime::new().map_err(|e| e.to_string())?;
     rt.block_on(async {
