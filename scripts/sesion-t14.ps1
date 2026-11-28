@@ -1,4 +1,5 @@
-# T1.4: puerta 1 (ADR 0017). Qwen3-30B-A3B repartido entre la principal (bloque 0..=25 sin cabeza) y MELINA (26..=47).
+# T1.4: puerta 1 (ADR 0017). Qwen3-30B-A3B repartido entre la principal (bloque 0..=K sin cabeza) y MELINA (K+1..=Ultima).
+# Por defecto: Q4_K_M, K=25, Ultima=47, prefijo 'qwen' (T1.4). Q5 (T1.5b): -Modelo ...Q5_K_M.gguf -K <K> -Prefijo qwen5.
 #   -Fase preparar : corta los bloques, los copia a MELINA por el cable y verifica sha256 (idempotente).
 #   -Fase medir    : M1 (MELINA sola, 4 y 6 hilos), repartido por Wi-Fi y por cable, tokens y desglose.
 #   -Fase repartido: solo el repartido (reusa los crudos de M1 de una corrida anterior de -Fase medir).
@@ -13,7 +14,11 @@ param(
     [string]$IpCable = '169.254.12.28',
     [string]$IpWifi = '192.168.1.166',
     [int]$Repeticiones = 5,
-    [int]$HilosPrincipal = 4
+    [int]$HilosPrincipal = 4,
+    # Ultima capa del primer bloque (la principal corre 0..=K sin cabeza, MELINA K+1..=Ultima) y prefijo de los bloques.
+    [int]$K = 25,
+    [int]$Ultima = 47,
+    [string]$Prefijo = 'qwen'
 )
 $ErrorActionPreference = 'Stop'
 $Salida = 'D:\dev\dei\docs\reportes\T1.4-crudos'
@@ -22,8 +27,10 @@ $Remoto = 'C:\Users\dei\dei-nodo'
 $RemotoFs = $Remoto.Replace('\', '/')
 $Puerto = 47001
 $NombreModelo = Split-Path $Modelo -Leaf
-$PrimerBloque = Join-Path $Bloques 'qwen-0-25-sc.gguf'
-$SegundoBloque = Join-Path $Bloques 'qwen-26-47.gguf'
+$K1 = $K + 1
+$NombreSegundo = "$Prefijo-$K1-$Ultima.gguf"
+$PrimerBloque = Join-Path $Bloques "$Prefijo-0-$K-sc.gguf"
+$SegundoBloque = Join-Path $Bloques $NombreSegundo
 $SshBase = @('-i', $Llave, '-o', 'BatchMode=yes', '-o', 'StrictHostKeyChecking=accept-new')
 $Utf8 = New-Object Text.UTF8Encoding($false)
 
@@ -74,10 +81,10 @@ function Copiar-A-Melina([string]$local) {
 
 if ($Fase -eq 'preparar') {
     if (-not (Test-Path $PrimerBloque)) {
-        & $Dei bloque cortar --modelo $Modelo --desde 0 --hasta 25 --sin-cabeza --salida $PrimerBloque
+        & $Dei bloque cortar --modelo $Modelo --desde 0 --hasta $K --sin-cabeza --salida $PrimerBloque
     }
     if (-not (Test-Path $SegundoBloque)) {
-        & $Dei bloque cortar --modelo $Modelo --desde 26 --hasta 47 --salida $SegundoBloque
+        & $Dei bloque cortar --modelo $Modelo --desde $K1 --hasta $Ultima --salida $SegundoBloque
     }
     Instantanea-Ram 'preparar-inicio'
     Copiar-A-Melina $Dei
@@ -160,7 +167,7 @@ function Medir-Repartido([string]$modo, [string]$ipDatos) {
         $dir = "/ip4/$ipDatos/tcp/$Puerto/p2p/$pid2"
         $plan = Join-Path $d 'plan.toml'
         $m = $Modelo.Replace('\', '/'); $p0 = $PrimerBloque.Replace('\', '/')
-        [IO.File]::WriteAllText($plan, "modelo = '$m'`n[primer_bloque]`nruta = '$p0'`nhasta = 25`n[[nodos]]`nmultiaddr = '$dir'`nruta = '$RemotoFs/qwen-26-47.gguf'`ndesde = 26`nhasta = 47`nsha256 = '$ShaSegundo'`n", $Utf8)
+        [IO.File]::WriteAllText($plan, "modelo = '$m'`n[primer_bloque]`nruta = '$p0'`nhasta = $K`n[[nodos]]`nmultiaddr = '$dir'`nruta = '$RemotoFs/$NombreSegundo'`ndesde = $K1`nhasta = $Ultima`nsha256 = '$ShaSegundo'`n", $Utf8)
         $clave = Join-Path $Claves "coord-$modo.key"
         function Generar($tokens, $prompt, $archivo) {
             $ErrorActionPreference = 'Continue'

@@ -1,0 +1,25 @@
+fuera de capas: output.weight 0.238
+fuera de capas: output_norm.weight 0.0
+fuera de capas: token_embd.weight 0.199
+capas 48, capa media 0.412 GiB, total 20.23 GiB
+K | GiB bloque principal (0..=K, sin cabeza) | GiB bloque MELINA (K+1..=47 + cabeza) | libre principal | libre MELINA | cumple
+14 | 6.22 | 13.81 | 3.06 | -1.41 | False
+15 | 6.62 | 13.41 | 2.66 | -1.01 | False
+16 | 7.02 | 13.01 | 2.26 | -0.61 | False
+17 | 7.45 | 12.58 | 1.83 | -0.18 | False
+18 | 7.85 | 12.18 | 1.43 | 0.22 | False
+19 | 8.25 | 11.78 | 1.03 | 0.62 | False
+20 | 8.67 | 11.36 | 0.61 | 1.04 | False
+21 | 9.07 | 10.96 | 0.21 | 1.44 | False
+22 | 9.47 | 10.56 | -0.19 | 1.84 | False
+23 | 9.90 | 10.13 | -0.62 | 2.27 | False
+24 | 10.30 | 9.73 | -1.02 | 2.67 | False
+25 | 10.70 | 9.33 | -1.42 | 3.07 | False
+26 | 11.12 | 8.91 | -1.84 | 3.49 | False
+27 | 11.52 | 8.51 | -2.24 | 3.89 | False
+28 | 11.92 | 8.11 | -2.64 | 4.29 | False
+29 | 12.34 | 7.68 | -3.06 | 4.72 | False
+30 | 12.74 | 7.28 | -3.46 | 5.12 | False
+31 | 13.14 | 6.88 | -3.86 | 5.52 | False
+32 | 13.57 | 6.46 | -4.29 | 5.94 | False
+K posibles: [] -> elegido (mas capas en MELINA = K minimo): NINGUNO
