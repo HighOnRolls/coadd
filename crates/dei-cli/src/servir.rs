@@ -92,7 +92,13 @@ async fn ping(red: &Red, n: &NodoPlan) -> Result<f64, String> {
 }
 
 /// Ping a todos los nodos del plan en paralelo, en el orden del plan.
-async fn sondear(red: Arc<Red>, plan: Arc<Plan>, espera: Duration) -> Vec<EstadoNodo> {
+/// Con `publico` el estado no lleva multiaddr ni el motivo del error (puede traer direcciones o identidades).
+async fn sondear(
+    red: Arc<Red>,
+    plan: Arc<Plan>,
+    espera: Duration,
+    publico: bool,
+) -> Vec<EstadoNodo> {
     let mut tareas = JoinSet::new();
     for i in 0..plan.nodos.len() {
         let (red, plan) = (red.clone(), plan.clone());
@@ -113,12 +119,19 @@ async fn sondear(red: Arc<Red>, plan: Arc<Plan>, espera: Duration) -> Vec<Estado
     plan.nodos
         .iter()
         .zip(res)
-        .map(|(n, r)| {
+        .enumerate()
+        .map(|(i, (n, r))| {
             let r = r.unwrap_or_else(|| Err("el ping se interrumpio".into()));
             EstadoNodo {
-                nodo: format!("{} (capas {}..={})", n.multiaddr, n.desde, n.hasta),
+                nodo: if publico {
+                    format!("nodo {i} (capas {}..={})", n.desde, n.hasta)
+                } else {
+                    format!("{} (capas {}..={})", n.multiaddr, n.desde, n.hasta)
+                },
                 rtt_ms: r.as_ref().ok().copied(),
-                error: r.err(),
+                error: r
+                    .err()
+                    .map(|e| if publico { "no responde".into() } else { e }),
             }
         })
         .collect()
@@ -139,6 +152,8 @@ struct Servidor<'m> {
     formato: String,
     n_embd: u32,
     reconexion: Duration,
+    /// La API escucha fuera de loopback: los errores no muestran multiaddr ni identidad.
+    publico: bool,
 }
 
 impl Servidor<'_> {
@@ -150,7 +165,7 @@ impl Servidor<'_> {
             if self.conns[i].is_some() {
                 continue;
             }
-            let nombre = nombre_nodo(&self.plan, i);
+            let nombre = nombre_nodo(&self.plan, i, self.publico);
             let desde = Instant::now();
             let mut espera = ESPERA_INICIAL;
             loop {
@@ -170,9 +185,15 @@ impl Servidor<'_> {
                 };
                 let restante = limite.saturating_duration_since(Instant::now());
                 if es_error_de_identidad(&e) || restante.is_zero() {
+                    let segundos = desde.elapsed().as_secs_f64();
+                    let detalle = if self.publico {
+                        eprintln!("{nombre} no responde: {e}");
+                        String::new()
+                    } else {
+                        format!(": {e}")
+                    };
                     return Err(ErrorApi::nodo_caido(format!(
-                        "{nombre} no responde: {e} (se reintento durante {:.0} s)",
-                        desde.elapsed().as_secs_f64()
+                        "{nombre} no responde{detalle} (se reintento durante {segundos:.0} s)"
                     )));
                 }
                 eprintln!("{nombre}: reconexion fallida ({e}); reintento en {espera:?}");
@@ -188,20 +209,25 @@ impl Servidor<'_> {
     /// pasa a ser un 503 que lo nombra.
     async fn atribuir(&mut self, e: ErrorApi) -> ErrorApi {
         self.conns.iter_mut().for_each(|c| *c = None);
-        let estados = sondear(self.red.clone(), self.plan.clone(), PING_MAX).await;
+        let estados = sondear(self.red.clone(), self.plan.clone(), PING_MAX, self.publico).await;
         let caidos: Vec<String> = estados
             .iter()
             .enumerate()
             .filter_map(|(i, s)| {
                 let motivo = s.error.as_ref()?;
-                Some(format!(
-                    "{} no responde: {motivo}",
-                    nombre_nodo(&self.plan, i)
-                ))
+                let nombre = nombre_nodo(&self.plan, i, self.publico);
+                Some(if self.publico {
+                    format!("{nombre} no responde")
+                } else {
+                    format!("{nombre} no responde: {motivo}")
+                })
             })
             .collect();
         if caidos.is_empty() {
             e
+        } else if self.publico {
+            eprintln!("error original: {}", e.mensaje);
+            ErrorApi::nodo_caido(caidos.join("; "))
         } else {
             ErrorApi::nodo_caido(format!(
                 "{} (error original: {})",
@@ -460,13 +486,14 @@ pub fn ejecutar(motor: &Motor, o: &Opciones) -> Result<(), String> {
             .map_err(|e| format!("no se pudo escuchar en {}: {e}", o.escuchar))?;
         let (tx, mut rx) = mpsc::channel::<Trabajo>(1);
         let (red_salud, plan_salud) = (red.clone(), plan.clone());
+        let publico = !o.escuchar.ip().is_loopback();
         let estado = Estado {
             trabajos: tx,
             libre: Arc::new(Semaphore::new(1)),
             modelo: modelo_id.clone().into(),
             salud: Arc::new(move || {
                 let (r, p) = (red_salud.clone(), plan_salud.clone());
-                Box::pin(sondear(r, p, PING_MAX))
+                Box::pin(sondear(r, p, PING_MAX, publico))
             }),
         };
         let http = tokio::spawn(axum::serve(listener, api::router(estado)).into_future());
@@ -489,6 +516,7 @@ pub fn ejecutar(motor: &Motor, o: &Opciones) -> Result<(), String> {
             formato: o.formato.clone(),
             n_embd: info.n_embd,
             reconexion: Duration::from_secs_f64(o.reconexion_s),
+            publico,
         };
         loop {
             tokio::select! {
@@ -522,6 +550,58 @@ mod tests {
         // Sin ningun decode (el primer token ya era el fin) no hay velocidad que medir.
         assert!(timings(5.0, 0.0, 0).tok_s.abs() < 1e-9);
         assert!(timings(5.0, 10.0, 0).tok_s.abs() < 1e-9);
+    }
+
+    /// Plan con un nodo en un puerto cerrado de loopback: el ping falla rapido.
+    async fn estado_de_nodo_caido(publico: bool) -> (Arc<Plan>, EstadoNodo) {
+        const PEER: &str = "12D3KooWDpJ7As7BWAwRMfu1VU2WCqNjvq387JEYKDBj4kx6nXTN";
+        let plan = Arc::new(
+            Plan::desde_texto(&format!(
+                "modelo = \"m.gguf\"
+[primer_bloque]
+ruta = \"a.gguf\"
+hasta = 7
+[[nodos]]
+                 multiaddr = \"/ip4/127.0.0.1/tcp/1/p2p/{PEER}\"
+ruta = \"b.gguf\"
+desde = 8
+hasta = 15
+sha256 = \"{}\"
+",
+                "ab".repeat(32)
+            ))
+            .unwrap(),
+        );
+        let dir = tempfile::tempdir().unwrap();
+        let red = Arc::new(
+            Red::iniciar(cargar_o_crear_clave(&dir.path().join("k")).unwrap(), false).unwrap(),
+        );
+        let mut v = sondear(red, plan.clone(), PING_MAX, publico).await;
+        (plan, v.remove(0))
+    }
+
+    #[tokio::test]
+    async fn con_la_api_publica_no_se_muestra_multiaddr_ni_identidad() {
+        let (plan, e) = estado_de_nodo_caido(true).await;
+        let todo = format!("{e:?} {}", nombre_nodo(&plan, 0, true));
+        assert!(
+            !todo.contains("127.0.0.1") && !todo.contains("12D3Koo"),
+            "{todo}"
+        );
+        assert_eq!(e.nodo, "nodo 0 (capas 8..=15)");
+        assert_eq!(e.error.as_deref(), Some("no responde"));
+        assert_eq!(nombre_nodo(&plan, 0, true), "el nodo 0 (capas 8..=15)");
+    }
+
+    #[tokio::test]
+    async fn en_loopback_se_muestra_como_en_t1_9() {
+        let (plan, e) = estado_de_nodo_caido(false).await;
+        assert!(
+            e.nodo.contains("127.0.0.1") && e.nodo.contains("capas 8..=15"),
+            "{e:?}"
+        );
+        assert!(e.error.is_some_and(|m| m != "no responde"));
+        assert!(nombre_nodo(&plan, 0, false).contains("12D3Koo"));
     }
 
     #[test]

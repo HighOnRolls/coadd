@@ -13,7 +13,7 @@ use std::collections::hash_map::Entry;
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::{Receiver, Sender, channel};
 use std::sync::{Arc, Mutex};
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 use dei_ggml::EntradaBloque;
 use dei_red::datos::{a_bytes, de_bytes};
@@ -224,7 +224,47 @@ struct Asignacion {
     dim: u32,
 }
 
+/// Demora artificial solo para pruebas (T1.7): L/2 (+- V/2 uniforme) por cada mensaje que el nodo
+/// recibe de la red y por cada mensaje que envia por la conexion que atiende. Asi cada enlace
+/// entrante suma un RTT de ~L. No cambia el protocolo ni el orden (la espera es en linea, antes de
+/// procesar o de enviar). Con la cadena coordinador -> n1 -> n2: n1 demora el enlace coordinador-n1
+/// y n2 el enlace n1-n2 (el reenvio de n1 a n2 y el token de vuelta no demoran en n1, sino en n2),
+/// o sea un ciclo completo suma N*L con N nodos. Sin soporte de demora en el coordinador.
+#[derive(Clone, Copy, Default)]
+pub struct Demora {
+    pub latencia_ms: f64,
+    pub variacion_ms: f64,
+}
+
+impl Demora {
+    fn media_ms(self) -> f64 {
+        let u: f64 = rand::random();
+        (self.latencia_ms / 2.0 + (u - 0.5) * self.variacion_ms).max(0.0)
+    }
+
+    async fn esperar(self) {
+        if self.latencia_ms > 0.0 || self.variacion_ms > 0.0 {
+            esperar_exacto(Duration::from_secs_f64(self.media_ms() / 1000.0)).await;
+        }
+    }
+}
+
+/// El timer de Windows redondea los sleeps hacia arriba (~15,6 ms): se duerme hasta ~18 ms antes
+/// del plazo y el resto se espera cediendo el hilo.
+/// shortcut: espera activa en el ultimo tramo, es solo para pruebas; cambiar si deja de serlo.
+async fn esperar_exacto(d: Duration) {
+    const TIMER: Duration = Duration::from_millis(18);
+    let plazo = Instant::now() + d;
+    if d > TIMER {
+        tokio::time::sleep(d - TIMER).await;
+    }
+    while Instant::now() < plazo {
+        tokio::task::yield_now().await;
+    }
+}
+
 struct Nodo {
+    demora: Demora,
     red: Arc<Red>,
     ordenes: Sender<Orden>,
     hilos: u32,
@@ -493,7 +533,9 @@ async fn atender(nodo: Arc<Nodo>, mut c: Conexion) -> Result<(), ErrorRed> {
         match c.recibir().await {
             Ok(None) => return c.cerrar().await,
             Ok(Some(m)) => {
+                nodo.demora.esperar().await;
                 if let Some(r) = nodo.responder(m).await {
+                    nodo.demora.esperar().await;
                     c.enviar(r).await?;
                 }
             }
@@ -518,7 +560,13 @@ pub fn ejecutar(
     hilos: u32,
     precargar: bool,
     verbose: bool,
+    demora: Demora,
 ) -> Result<(), String> {
+    if !(demora.latencia_ms.is_finite() && demora.latencia_ms >= 0.0)
+        || !(demora.variacion_ms.is_finite() && demora.variacion_ms >= 0.0)
+    {
+        return Err("--latencia-artificial-ms y --variacion-ms tienen que ser numeros >= 0".into());
+    }
     let hilos = crate::hilos_efectivos(hilos);
     let dir: Multiaddr = escuchar
         .parse()
@@ -533,6 +581,7 @@ pub fn ejecutar(
         let (tx, rx) = channel();
         std::thread::spawn(move || trabajar(rx, verbose));
         let nodo = Arc::new(Nodo {
+            demora,
             red,
             ordenes: tx,
             hilos,
@@ -562,6 +611,83 @@ pub fn ejecutar(
 #[allow(clippy::unwrap_used, clippy::expect_used)]
 mod tests {
     use super::*;
+
+    /// Nodo sin hilo de llama.cpp: alcanza para `hola`, que se contesta sin tocar el motor.
+    async fn rtts_de_hola(demora: Demora, n: usize) -> Vec<f64> {
+        let dir = tempfile::tempdir().unwrap();
+        let red = |f: &str| {
+            Arc::new(
+                Red::iniciar(cargar_o_crear_clave(&dir.path().join(f)).unwrap(), false).unwrap(),
+            )
+        };
+        let (a, b) = (red("a"), red("b"));
+        let dir_a = a
+            .escuchar("/ip4/127.0.0.1/tcp/0".parse().unwrap())
+            .await
+            .unwrap();
+        let mut entrantes = a.aceptar().unwrap();
+        let (tx, _rx) = channel();
+        let nodo = Arc::new(Nodo {
+            demora,
+            red: a.clone(),
+            ordenes: tx,
+            hilos: 1,
+            precargar: true,
+            asignacion: Mutex::new(None),
+            siguiente: tokio::sync::Mutex::new(None),
+        });
+        tokio::spawn(async move {
+            while let Some((_, c)) = entrantes.recv().await {
+                tokio::spawn(atender(nodo.clone(), c));
+            }
+        });
+        let peer = b.conectar(dir_a).await.unwrap();
+        let mut c = b.abrir(peer).await.unwrap();
+        let mut v = Vec::new();
+        for _ in 0..n {
+            let t = Instant::now();
+            c.enviar(hola()).await.unwrap();
+            assert!(matches!(c.recibir().await.unwrap(), Some(Mensaje::Hola(_))));
+            v.push(t.elapsed().as_secs_f64() * 1000.0);
+        }
+        v
+    }
+
+    fn media_y_desvio(v: &[f64]) -> (f64, f64) {
+        let m = v.iter().sum::<f64>() / v.len() as f64;
+        let var = v.iter().map(|x| (x - m).powi(2)).sum::<f64>() / v.len() as f64;
+        (m, var.sqrt())
+    }
+
+    #[tokio::test]
+    async fn la_demora_suma_un_rtt_de_l_por_enlace() {
+        let n = 40;
+        let (base, _) = media_y_desvio(&rtts_de_hola(Demora::default(), n).await);
+        let con_l = rtts_de_hola(
+            Demora {
+                latencia_ms: 40.0,
+                variacion_ms: 0.0,
+            },
+            n,
+        )
+        .await;
+        let (m, d) = media_y_desvio(&con_l);
+        eprintln!("RTT base {base:.2} ms; con L=40: {m:.2} ms (desvio {d:.2})");
+        assert!((m - base - 40.0).abs() <= 3.0, "sube {:.2} ms", m - base);
+        let con_v = rtts_de_hola(
+            Demora {
+                latencia_ms: 40.0,
+                variacion_ms: 20.0,
+            },
+            n,
+        )
+        .await;
+        let (m, d) = media_y_desvio(&con_v);
+        eprintln!("con L=40 V=20: {m:.2} ms (desvio {d:.2})");
+        // El desvio de V=0 es solo del reloj y la red local; el de V=20 (dos esperas uniformes de ancho 20) es ~8 ms.
+        assert!((m - base - 40.0).abs() <= 5.0, "sube {:.2} ms", m - base);
+        assert!(d > 1.0, "desvio {d:.2}");
+    }
 
     #[test]
     fn bloque_con_sha256_distinto_da_hash_distinto_y_sin_archivo_sin_modelo() {
