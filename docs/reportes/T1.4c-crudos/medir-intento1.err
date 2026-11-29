@@ -1,0 +1,8 @@
+C:\Windows\System32\OpenSSH\scp.exe: C:/Users/dei/dei-nodo/ram-melina-wifi.csv: No such file or directory
+scp de ram-melina-wifi.csv fallo
+En D:\dev\dei\scripts\sesion-t14.ps1: 120 Car cter: 32
++     if ($LASTEXITCODE -ne 0) { throw "scp de $remotoNombre fallo" }
++                                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : OperationStopped: (scp de ram-melina-wifi.csv fallo:String) [], RuntimeException
+    + FullyQualifiedErrorId : scp de ram-melina-wifi.csv fallo
+ 

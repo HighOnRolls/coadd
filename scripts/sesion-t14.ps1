@@ -18,10 +18,15 @@ param(
     # Ultima capa del primer bloque (la principal corre 0..=K sin cabeza, MELINA K+1..=Ultima) y prefijo de los bloques.
     [int]$K = 25,
     [int]$Ultima = 47,
-    [string]$Prefijo = 'qwen'
+    [string]$Prefijo = 'qwen',
+    # T1.4c: carpeta de crudos, --mmap para el nodo remoto, y M1 con dos caminos (llama-bench y dei) intercalados.
+    [string]$Salida = 'D:\dev\dei\docs\reportes\T1.4-crudos',
+    [switch]$MmapRemoto,
+    [switch]$M1Doble,
+    [int]$HilosM1 = 6,
+    [int]$ParesM1 = 3
 )
 $ErrorActionPreference = 'Stop'
-$Salida = 'D:\dev\dei\docs\reportes\T1.4-crudos'
 New-Item -ItemType Directory -Force $Salida | Out-Null
 $Remoto = 'C:\Users\dei\dei-nodo'
 $RemotoFs = $Remoto.Replace('\', '/')
@@ -120,6 +125,27 @@ function Traer([string]$remotoNombre, [string]$destino) {
 if ($Fase -eq 'repartido') {
     $mejor = [int](Get-Content (Join-Path $Salida 'M1\mejor-hilos.txt'))
     $Prompt = 'The three most important ideas in distributed computing are'
+} elseif ($M1Doble) {
+    # A = llama-bench, C = dei bloque medir --entero, intercalados A1 C1 A2 C2 ...; M1 = max de las medianas.
+    $mejor = $HilosM1
+    $d = Join-Path $Salida 'M1'
+    New-Item -ItemType Directory -Force $d | Out-Null
+    $llama = "$Remoto\bin\llama-bench.exe"
+    for ($i = 1; $i -le $ParesM1; $i++) {
+        Registrar "M1 par $i : A (llama-bench)"
+        [void](Ejecutar-Remoto $IpCable "Start-Process -FilePath '$llama' -ArgumentList @('-m','$RemotoModelo','-p','64','-n','128','-r','1','-t','$HilosM1','-o','json') -RedirectStandardOutput '$Remoto\m1-A$i.json' -RedirectStandardError '$Remoto\m1-A$i.err' -Wait -NoNewWindow")
+        Traer "m1-A$i.json" (Join-Path $d "A$i.json"); Traer "m1-A$i.err" (Join-Path $d "A$i.err")
+        Registrar "M1 par $i : C (dei --entero)"
+        [void](Ejecutar-Remoto $IpCable (Lanzar-Remoto "m1-C$i" "'bloque','medir','--entero','$RemotoModelo','--tokens','128','--repeticiones','1','--hilos','$HilosM1'"))
+        Traer "m1-C$i.json" (Join-Path $d "C$i.json"); Traer "m1-C$i.err" (Join-Path $d "C$i.err")
+        Instantanea-Ram "M1-par$i"
+    }
+    Registrar "M1: $ParesM1 pares hechos con $HilosM1 hilos"
+    $mejor | Set-Content (Join-Path $d 'mejor-hilos.txt')
+    $Prompt = 'The three most important ideas in distributed computing are'
+    [void](Ejecutar-Remoto $IpCable (Lanzar-Remoto 'm1-ref' "'referencia','$RemotoModelo','--prompt','`"$Prompt`"','--tokens','32','--hilos','$mejor'"))
+    Traer 'm1-ref.json' (Join-Path $Salida 'M1\referencia.json')
+    Traer 'm1-ref.err' (Join-Path $Salida 'M1\referencia.err')
 } else {
     $mejor = $null; $mejorTps = -1
     foreach ($h in 4, 6) {
@@ -153,7 +179,7 @@ function Medir-Repartido([string]$modo, [string]$ipDatos) {
     Registrar "repartido $modo ($ipDatos)"
     $nodoErr = "nodo-$modo.err"
     $guion = Join-Path $env:TEMP "dei-t14-nodo-$modo.ps1"
-    [IO.File]::WriteAllText($guion, (Lanzar-Remoto "nodo-$modo" "'nodo','--escuchar','/ip4/0.0.0.0/tcp/$Puerto','--clave','$Remoto\nodo.key','--hilos','$mejor'" "$Remoto\$nodoErr"), $Utf8)
+    [IO.File]::WriteAllText($guion, (Lanzar-Remoto "nodo-$modo" "'nodo','--escuchar','/ip4/0.0.0.0/tcp/$Puerto','--clave','$Remoto\nodo.key','--hilos','$mejor'$(if ($MmapRemoto) { ",'--mmap'" })" "$Remoto\$nodoErr"), $Utf8)
     $ssh = Start-Process -FilePath ssh.exe -ArgumentList ($SshBase + @("dei@$IpCable", 'powershell -NoProfile -Command -')) `
         -RedirectStandardInput $guion -RedirectStandardOutput (Join-Path $d 'ssh-nodo.out') -RedirectStandardError (Join-Path $d 'ssh-nodo.err') -PassThru -WindowStyle Hidden
     try {
@@ -179,22 +205,48 @@ function Medir-Repartido([string]$modo, [string]$ipDatos) {
             $ult = Get-Content $o | Select-Object -Last 1
             if (-not $ult -or -not $ult.StartsWith('{')) { throw "generar ($archivo) no dejo JSON; ver $o.err" }
         }
+        # Muestreador (1 s, cada muestra al archivo en el momento) de RAM libre, fallos de pagina/s y paginas leidas/s
+        # en las dos maquinas. CIM en vez de Get-Counter: no depende del idioma de los contadores.
+        $mu = Join-Path $d 'ram-principal.csv'
+        'hora,ram_libre_bytes,fallos_pagina_s,paginas_leidas_s' | Set-Content $mu
+        $job = Start-Job -ScriptBlock {
+            param($mu)
+            while ($true) {
+                $m = Get-CimInstance Win32_PerfFormattedData_PerfOS_Memory
+                Add-Content -Path $mu -Value ('{0},{1},{2},{3}' -f (Get-Date -Format 'HH:mm:ss.fff'), ([int64]$m.AvailableBytes), $m.PageFaultsPersec, $m.PagesInputPersec)
+                Start-Sleep -Seconds 1
+            }
+        } -ArgumentList $mu
+        $muRemoto = "$Remoto\ram-melina-$modo.csv"; $parar = "$Remoto\parar-muestreo"
+        # MELINA: Get-CimInstance devuelve 0 en esa sesion; se usan los contadores en espanol (la tilde va como [char]0xE1).
+        $guionMu = @"
+Remove-Item '$parar' -ErrorAction SilentlyContinue
+'hora,ram_libre_bytes,fallos_pagina_s,paginas_leidas_s' | Set-Content '$muRemoto'
+while (-not (Test-Path '$parar')) {
+    `$a = [string][char]0xE1
+    `$c = (Get-Counter '\Memoria\Bytes disponibles',('\Memoria\Errores de p' + `$a + 'gina/s'),('\Memoria\Lecturas de p' + `$a + 'ginas/s')).CounterSamples
+    Add-Content -Path '$muRemoto' -Value ('{0},{1},{2},{3}' -f (Get-Date -Format 'HH:mm:ss.fff'), [int64](`$c | ? Path -like '*bytes disponibles').CookedValue, [int64](`$c | ? Path -like '*errores de p*gina/s').CookedValue, [int64](`$c | ? Path -like '*lecturas de p*ginas/s').CookedValue)
+}
+"@
+        [IO.File]::WriteAllText((Join-Path $env:TEMP 'dei-t14-muestreo.ps1'), $guionMu, $Utf8)
+        & scp.exe @SshBase (Join-Path $env:TEMP 'dei-t14-muestreo.ps1') "dei@${IpCable}:$RemotoFs/muestreo.ps1"
+        # El muestreador vive dentro de una sesion SSH propia y abierta (lanzado desde una sesion corta lo mata el cierre).
+        $guionLanza = Join-Path $env:TEMP "dei-t14-lanza-$modo.ps1"
+        [IO.File]::WriteAllText($guionLanza, "& powershell -NoProfile -ExecutionPolicy Bypass -File '$Remoto\muestreo.ps1'`n", $Utf8)
+        $sshMu = Start-Process -FilePath ssh.exe -ArgumentList ($SshBase + @("dei@$IpCable", 'powershell -NoProfile -Command -')) `
+            -RedirectStandardInput $guionLanza -RedirectStandardOutput (Join-Path $d 'ssh-muestreo.out') -RedirectStandardError (Join-Path $d 'ssh-muestreo.err') -PassThru -WindowStyle Hidden
         Generar 129 'The' 'calentamiento.out.txt'     # carga el bloque en el nodo; no cuenta
         for ($r = 1; $r -le $Repeticiones; $r++) { Generar 129 'The' "rep-$r.out.txt" }
         Instantanea-Ram "$modo-tras-reps"
-        # Tokens: prompt fijo, 32 tokens, con muestreo de la RAM de la principal (no es una medicion de velocidad).
-        $mu = Join-Path $d 'ram-principal.csv'
-        $job = Start-Job -ScriptBlock {
-            param($mu)
-            Add-Type -AssemblyName Microsoft.VisualBasic
-            while ($true) {
-                Add-Content -Path $mu -Value ('{0},{1}' -f (Get-Date -Format 'HH:mm:ss.fff'), [int64](New-Object Microsoft.VisualBasic.Devices.ComputerInfo).AvailablePhysicalMemory)
-                Start-Sleep -Milliseconds 500
-            }
-        } -ArgumentList $mu
-        try { Generar 32 $Prompt 'tokens32.out.txt' } finally { Stop-Job $job; Remove-Job $job }
+        # Tokens: prompt fijo, 32 tokens (no es una medicion de velocidad).
+        Generar 32 $Prompt 'tokens32.out.txt'
         Instantanea-Ram "$modo-tras-tokens"
     } finally {
+        if ($job) { Stop-Job $job; Remove-Job $job }
+        [void](Ejecutar-Remoto $IpCable "New-Item -ItemType File -Force '$Remoto\parar-muestreo' | Out-Null")
+        Start-Sleep -Seconds 3
+        if ($sshMu) { Stop-Process -Id $sshMu.Id -Force -ErrorAction SilentlyContinue }
+        try { Traer "ram-melina-$modo.csv" (Join-Path $d 'ram-melina.csv') } catch { Registrar "no se pudo traer ram-melina-$modo.csv" }
         Stop-Process -Id $ssh.Id -Force -ErrorAction SilentlyContinue
         [void](Ejecutar-Remoto $IpCable 'Get-Process dei -ErrorAction SilentlyContinue | Stop-Process -Force')
         Start-Sleep -Seconds 3
