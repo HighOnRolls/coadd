@@ -1,0 +1,58 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+//! Ayudas compartidas de las pruebas de integracion que lanzan procesos `dei`.
+
+#![allow(clippy::unwrap_used, clippy::expect_used, dead_code)]
+
+use std::io::{BufRead, BufReader};
+use std::path::Path;
+use std::process::{Child, Command, Stdio};
+use std::sync::mpsc;
+use std::time::Duration;
+
+const DEI: &str = env!("CARGO_BIN_EXE_dei");
+
+pub struct Proceso(Child);
+
+impl Proceso {
+    pub fn matar(&mut self) {
+        let _ = self.0.kill();
+        let _ = self.0.wait();
+    }
+}
+
+impl Drop for Proceso {
+    fn drop(&mut self) {
+        self.matar();
+    }
+}
+
+pub fn texto_ruta(p: &Path) -> String {
+    p.to_string_lossy().replace('\\', "/")
+}
+
+/// Lanza un proceso y espera la linea de stderr que empieza con `marca`; devuelve el resto.
+pub fn lanzar(args: &[&str], marca: &'static str, etiqueta: &'static str) -> (Proceso, String) {
+    let mut hijo = Command::new(DEI)
+        .args(args)
+        .stderr(Stdio::piped())
+        .spawn()
+        .unwrap();
+    let err = hijo.stderr.take().unwrap();
+    let proceso = Proceso(hijo);
+    let (tx, rx) = mpsc::channel();
+    std::thread::spawn(move || {
+        for linea in BufReader::new(err).lines().map_while(Result::ok) {
+            eprintln!("[{etiqueta}] {linea}");
+            if let Some(resto) = linea.strip_prefix(marca) {
+                let _ = tx.send(resto.trim().to_string());
+            }
+        }
+    });
+    let resto = rx
+        .recv_timeout(Duration::from_secs(300))
+        .unwrap_or_else(|_| panic!("{etiqueta} no dijo {marca:?}"));
+    (proceso, resto)
+}
