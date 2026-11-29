@@ -89,3 +89,11 @@ docs/reportes/<id>.md, cinco líneas exactas:
 4. Dudas: decisiones que tuviste que tomar o que quedaron abiertas.
 5. Siguiente: qué conviene hacer después.
 Si cambió algún módulo o interfaz, actualizá docs/ARQUITECTURA.md.
+
+## Ahorro de tokens
+- No leas crudos enteros (`*-crudos`, `*.jsonl`, CSV grandes): usá el script de resumen de la tarea o leé solo la cola.
+- No imprimas salidas largas: filtrá (`Select-String`, `grep`) o guardá a archivo y leé las últimas líneas.
+- `cargo test` pasa por el hook de `scripts/hooks/`, que deja solo fallos y `test result:`.
+- Al terminar devolvé solo conclusiones (las cinco líneas del reporte), sin volcar logs.
+- No releas archivos que ya leíste en la sesión.
+- Línea base de consumo: `docs/reportes/T1.15-tokens-linea-base.md` (se regenera con `scripts/medir-tokens.py`).
