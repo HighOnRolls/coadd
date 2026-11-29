@@ -213,7 +213,6 @@ fn trabajar(rx: Receiver<Orden>, verbose: bool) {
     }
 }
 
-#[derive(Clone)]
 struct Asignacion {
     desde: u32,
     hasta: u32,
@@ -269,7 +268,7 @@ struct Nodo {
     ordenes: Sender<Orden>,
     hilos: u32,
     precargar: bool,
-    asignacion: Mutex<Option<Asignacion>>,
+    asignacion: Mutex<Option<Arc<Asignacion>>>,
     /// Stream hacia el nodo siguiente, abierto en el primer reenvio.
     siguiente: tokio::sync::Mutex<Option<Conexion>>,
 }
@@ -360,7 +359,7 @@ impl Nodo {
                 resp,
             })
             .await?;
-        *self.asignacion.lock().map_err(interno)? = Some(Asignacion {
+        *self.asignacion.lock().map_err(interno)? = Some(Arc::new(Asignacion {
             desde: a.desde,
             hasta: a.hasta,
             ruta,
@@ -368,7 +367,7 @@ impl Nodo {
             salida: a.salida,
             siguiente: a.siguiente,
             dim: n_embd,
-        });
+        }));
         Ok(BloqueListo {
             desde: a.desde,
             hasta: a.hasta,
