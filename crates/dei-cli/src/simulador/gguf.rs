@@ -8,6 +8,7 @@
 //! Los bytes de un tensor salen de la diferencia de offsets (el ultimo, del tamano del archivo);
 //! incluyen el relleno de alineacion (menos de 32 bytes por tensor).
 
+use std::collections::HashMap;
 use std::io::{BufReader, Read, Seek, SeekFrom};
 use std::path::Path;
 
@@ -81,6 +82,11 @@ fn valor<R: Read + Seek>(r: &mut R, tipo: u32) -> Result<Option<u64>, String> {
 
 /// Tensores de un GGUF (v2 o v3) con sus bytes.
 pub fn leer_tensores(ruta: &Path) -> Result<Vec<TensorGguf>, String> {
+    leer_cabecera(ruta).map(|c| c.0)
+}
+
+/// Tensores y metadatos enteros u32 (clave -> valor) de un GGUF.
+pub fn leer_cabecera(ruta: &Path) -> Result<(Vec<TensorGguf>, HashMap<String, u64>), String> {
     let archivo = std::fs::File::open(ruta).map_err(|e| format!("{}: {e}", ruta.display()))?;
     let tamano = archivo.metadata().map_err(|e| e.to_string())?.len();
     let mut r = BufReader::new(archivo);
@@ -94,12 +100,16 @@ pub fn leer_tensores(ruta: &Path) -> Result<Vec<TensorGguf>, String> {
     let n_tensores = u64_de(&mut r)?;
     let n_kv = u64_de(&mut r)?;
     let mut alineacion = 32u64;
+    let mut enteros = HashMap::new();
     for _ in 0..n_kv {
         let clave = texto(&mut r)?;
         let tipo = u32_de(&mut r)?;
         let v = valor(&mut r, tipo)?;
         if clave == "general.alignment" {
             alineacion = v.filter(|a| *a > 0).unwrap_or(32);
+        }
+        if let Some(v) = v {
+            enteros.insert(clave, v);
         }
     }
     let mut v: Vec<(TensorGguf, u64)> = Vec::new();
@@ -135,7 +145,7 @@ pub fn leer_tensores(ruta: &Path) -> Result<Vec<TensorGguf>, String> {
             .map_or(tamano.saturating_sub(inicio_datos), |o| *o);
         t.bytes = siguiente.saturating_sub(*off);
     }
-    Ok(v.into_iter().map(|x| x.0).collect())
+    Ok((v.into_iter().map(|x| x.0).collect(), enteros))
 }
 
 /// Parametros y bytes de un grupo de tensores.

@@ -1,0 +1,27 @@
+Get-CimInstance : Acceso denegado 
+En l¡nea: 1 Car cter: 1
++ Get-CimInstance Win32_OperatingSystem | Select-Object TotalVisibleMem ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : PermissionDenied: (root\cimv2:Win32_OperatingSystem:String) [Get-Ci 
+   mInstance], CimException
+    + FullyQualifiedErrorId : HRESULT 0x80041003,Microsoft.Management.Infrastructure.CimCmdlets.G 
+   etCimInstanceCommand
+ 
+New-CimSession : Acceso denegado 
+En C:\WINDOWS\system32\WindowsPowerShell\v1.0\Modules\Storage\StorageScripts.psm1: 3233 Car cter: 
+33
++             $CimSession       = New-CimSession
++                                 ~~~~~~~~~~~~~~
+    + CategoryInfo          : PermissionDenied: (:) [New-CimSession], CimException
+    + FullyQualifiedErrorId : HRESULT 0x80041003,Microsoft.Management.Infrastructure.CimCmdlets.N 
+   ewCimSessionCommand
+ 
+No se puede llamar a un m‚todo en una expresi¢n con valor NULL.
+En C:\WINDOWS\system32\WindowsPowerShell\v1.0\Modules\Storage\StorageScripts.psm1: 3269 Car cter: 
+21
++ ...             $results = $CimSession.EnumerateInstances($StorageNamespa ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : InvalidOperation: (:) [], RuntimeException
+    + FullyQualifiedErrorId : InvokeMethodOnNull
+ 
+Error: Acceso denegado

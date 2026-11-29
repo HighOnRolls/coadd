@@ -1,0 +1,21 @@
+{
+  "equipo": "MELINA",
+  "nucleos_fisicos": 6,
+  "nucleos_logicos": 12,
+  "ram_total_bytes": null,
+  "ram_libre_bytes": null,
+  "memoria_buffer_bytes": 1073741824,
+  "memoria_gb_s_1_hilo": 20.54980744755573,
+  "memoria_gb_s_n_hilos": 20.951304015266523,
+  "memoria_hilos": 6,
+  "memoria_muestras": 5,
+  "disco": null,
+  "techo": {
+    "modelo": "Qwen3.6-35B-A3B-Q4_K_M.gguf",
+    "expertos": 256,
+    "expertos_usados": 8,
+    "bytes_por_token": 2692516352.0,
+    "bytes_por_token_sin_otros": 1480130560.0,
+    "techo_tok_s": 7.781309851546083
+  }
+}

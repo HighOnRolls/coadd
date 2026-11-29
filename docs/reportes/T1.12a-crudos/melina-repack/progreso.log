@@ -1,0 +1,13 @@
+2026-11-29T21:28:39 Qwen3-30B-A3B-Q6_K repack=1 par=1 fin
+2026-11-29T21:29:46 Qwen3-30B-A3B-Q6_K repack=0 par=1 fin
+2026-11-29T21:30:52 Qwen3-30B-A3B-Q6_K repack=0 par=2 fin
+2026-11-29T21:31:58 Qwen3-30B-A3B-Q6_K repack=1 par=2 fin
+2026-11-29T21:33:02 Qwen3-30B-A3B-Q6_K repack=1 par=3 fin
+2026-11-29T21:34:05 Qwen3-30B-A3B-Q6_K repack=0 par=3 fin
+2026-11-29T21:35:29 Qwen3-30B-A3B-Q4_K_M repack=1 par=1 fin
+2026-11-29T21:36:02 Qwen3-30B-A3B-Q4_K_M repack=0 par=1 fin
+2026-11-29T21:36:44 Qwen3-30B-A3B-Q4_K_M repack=0 par=2 fin
+2026-11-29T21:38:11 Qwen3-30B-A3B-Q4_K_M repack=1 par=2 fin
+2026-11-29T21:39:41 Qwen3-30B-A3B-Q4_K_M repack=1 par=3 fin
+2026-11-29T21:40:15 Qwen3-30B-A3B-Q4_K_M repack=0 par=3 fin
+FIN
