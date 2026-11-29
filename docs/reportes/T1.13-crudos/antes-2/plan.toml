@@ -1,0 +1,10 @@
+modelo = 'D:/dev/modelos/OLMoE-1B-7B-0924-Q4_K_M.gguf'
+[primer_bloque]
+ruta = 'D:/dev/modelos/bloques/olmoe-0-7-sc.gguf'
+hasta = 7
+[[nodos]]
+multiaddr = '/ip4/127.0.0.1/tcp/58241/p2p/12D3KooWAnTD9xLqgxeo1JhfFmyuZHSdusmTPjRMBfq6KTpUBtBf'
+ruta = 'D:/dev/modelos/bloques/olmoe-8-15.gguf'
+desde = 8
+hasta = 15
+sha256 = '5891df7c2acf6b32f779af9714dba5e42a7ecb665705f030579d98b18e1f65bc'
