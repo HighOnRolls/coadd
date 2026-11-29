@@ -123,49 +123,75 @@ impl Coordinador<'_> {
     }
 }
 
-/// Conecta con cada nodo del plan, le asigna su bloque y espera `bloque_listo`.
+/// "el nodo 1 (<multiaddr>, capas 8..=15)": como se nombra un nodo en los errores.
+pub(crate) fn nombre_nodo(plan: &Plan, i: usize) -> String {
+    let n = &plan.nodos[i];
+    format!(
+        "el nodo {i} ({}, capas {}..={})",
+        n.multiaddr, n.desde, n.hasta
+    )
+}
+
+/// `hola` del coordinador; tambien sirve de ping (el nodo siempre contesta con el suyo).
+pub(crate) fn hola_coordinador() -> Mensaje {
+    Mensaje::Hola(Hola {
+        implementacion: format!("dei {}", env!("CARGO_PKG_VERSION")),
+        roles: vec!["terminal".into(), "calculo".into()],
+        ram_util_bytes: 0,
+        perfil: None,
+        modelos: vec![],
+        latido_ms: 1000,
+    })
+}
+
+/// Conecta con el nodo `i` del plan, le asigna su bloque y espera `bloque_listo`.
+/// Si el nodo contesta con otra identidad que la del plan, es un error (no se acepta en silencio).
+pub(crate) async fn conectar_nodo(red: &Red, plan: &Plan, i: usize) -> Result<Conexion, String> {
+    let n = &plan.nodos[i];
+    let (dir, peer) = n.direccion()?;
+    let de = nombre_nodo(plan, i);
+    let real = red.conectar(dir).await.map_err(|e| format!("{de}: {e}"))?;
+    if real != peer {
+        return Err(format!(
+            "{de}: contesto otra identidad ({real}) que la del plan ({peer})"
+        ));
+    }
+    let mut c = red.abrir(peer).await.map_err(|e| format!("{de}: {e}"))?;
+    c.enviar(hola_coordinador())
+        .await
+        .map_err(|e| e.to_string())?;
+    match esperar(&mut c, &de).await? {
+        Mensaje::Hola(_) => {}
+        otro => return Err(format!("{de}: se esperaba hola, llego {otro:?}")),
+    }
+    let es_ultimo = i + 1 == plan.nodos.len();
+    c.enviar(Mensaje::AsignarBloque(AsignarBloque {
+        modelo: n.modelo_ref(),
+        desde: n.desde,
+        hasta: n.hasta,
+        embedding: false,
+        salida: es_ultimo,
+        siguiente: plan.nodos.get(i + 1).map(|s| s.multiaddr.clone()),
+        contexto_max: plan.contexto_max,
+        ruta: Some(n.ruta.clone()),
+    }))
+    .await
+    .map_err(|e| e.to_string())?;
+    match esperar(&mut c, &de).await? {
+        Mensaje::BloqueListo(b) => eprintln!(
+            "{de}: capas {}..={} cargadas ({} bytes, {:.0} ms)",
+            b.desde, b.hasta, b.bytes_cargados, b.ms_carga
+        ),
+        otro => return Err(format!("{de}: se esperaba bloque_listo, llego {otro:?}")),
+    }
+    Ok(c)
+}
+
+/// Conecta con cada nodo del plan en orden.
 pub(crate) async fn conectar_nodos(red: &Red, plan: &Plan) -> Result<Vec<Conexion>, String> {
     let mut conns = Vec::new();
-    for (i, n) in plan.nodos.iter().enumerate() {
-        let (dir, peer) = n.direccion()?;
-        let de = format!("el nodo {i} ({})", n.multiaddr);
-        red.conectar(dir).await.map_err(|e| format!("{de}: {e}"))?;
-        let mut c = red.abrir(peer).await.map_err(|e| format!("{de}: {e}"))?;
-        c.enviar(Mensaje::Hola(Hola {
-            implementacion: format!("dei {}", env!("CARGO_PKG_VERSION")),
-            roles: vec!["terminal".into(), "calculo".into()],
-            ram_util_bytes: 0,
-            perfil: None,
-            modelos: vec![],
-            latido_ms: 1000,
-        }))
-        .await
-        .map_err(|e| e.to_string())?;
-        match esperar(&mut c, &de).await? {
-            Mensaje::Hola(_) => {}
-            otro => return Err(format!("{de}: se esperaba hola, llego {otro:?}")),
-        }
-        let es_ultimo = i + 1 == plan.nodos.len();
-        c.enviar(Mensaje::AsignarBloque(AsignarBloque {
-            modelo: n.modelo_ref(),
-            desde: n.desde,
-            hasta: n.hasta,
-            embedding: false,
-            salida: es_ultimo,
-            siguiente: plan.nodos.get(i + 1).map(|s| s.multiaddr.clone()),
-            contexto_max: plan.contexto_max,
-            ruta: Some(n.ruta.clone()),
-        }))
-        .await
-        .map_err(|e| e.to_string())?;
-        match esperar(&mut c, &de).await? {
-            Mensaje::BloqueListo(b) => eprintln!(
-                "{de}: capas {}..={} cargadas ({} bytes, {:.0} ms)",
-                b.desde, b.hasta, b.bytes_cargados, b.ms_carga
-            ),
-            otro => return Err(format!("{de}: se esperaba bloque_listo, llego {otro:?}")),
-        }
-        conns.push(c);
+    for i in 0..plan.nodos.len() {
+        conns.push(conectar_nodo(red, plan, i).await?);
     }
     Ok(conns)
 }

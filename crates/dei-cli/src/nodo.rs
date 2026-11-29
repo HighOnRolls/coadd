@@ -406,6 +406,19 @@ impl Nodo {
         let c = guardia
             .as_mut()
             .ok_or_else(|| interno("sin conexion al siguiente"))?;
+        let r = Self::ida_y_vuelta(c, a, espera_token).await;
+        // Si el siguiente se cayo, la conexion vieja no sirve mas: se reabre en el proximo pedido.
+        if r.is_err() {
+            *guardia = None;
+        }
+        r
+    }
+
+    async fn ida_y_vuelta(
+        c: &mut Conexion,
+        a: Activaciones,
+        espera_token: bool,
+    ) -> Result<Option<Mensaje>, ErrorMsg> {
         c.enviar(Mensaje::Activaciones(a)).await.map_err(interno)?;
         if !espera_token {
             return Ok(None);

@@ -67,6 +67,9 @@ pub struct ArgsServir {
     /// Usa mmap en vez de cargar el primer bloque entero en RAM.
     #[arg(long)]
     mmap: bool,
+    /// Segundos maximos que `servir` insiste en reconectar con un nodo caido antes de responder 503.
+    #[arg(long, default_value_t = 15.0)]
+    reconexion_s: f64,
 }
 
 impl ArgsServir {
@@ -79,6 +82,7 @@ impl ArgsServir {
             clave: self.clave,
             hilos: self.hilos,
             precargar: !self.mmap,
+            reconexion_s: self.reconexion_s,
         }
     }
 }
