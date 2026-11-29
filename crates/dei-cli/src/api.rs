@@ -26,7 +26,8 @@ use tokio::sync::{OwnedSemaphorePermit, Semaphore, mpsc};
 use tokio_stream::StreamExt;
 use tokio_stream::wrappers::UnboundedReceiverStream;
 
-/// Tokens de respuesta por defecto si el pedido no trae `max_tokens`.
+/// Tokens de respuesta por defecto si el pedido no trae `max_tokens` ni se pasa
+/// `--max-tokens-defecto` al servidor.
 pub const MAX_TOKENS_POR_DEFECTO: u32 = 256;
 
 /// Error ya listo para devolver: codigo HTTP + `{"error": {"message", "type"}}`.
@@ -127,6 +128,13 @@ struct PedidoEntrada {
     stop: Option<Stop>,
     #[serde(default)]
     stream: bool,
+    chat_template_kwargs: Option<KwargsPlantilla>,
+}
+
+/// `chat_template_kwargs` de los clientes compatibles con OpenAI; solo se lee `enable_thinking`.
+#[derive(Deserialize)]
+struct KwargsPlantilla {
+    enable_thinking: Option<bool>,
 }
 
 /// Pedido validado.
@@ -134,12 +142,15 @@ struct PedidoEntrada {
 pub struct Pedido {
     /// Pares (rol, texto).
     pub mensajes: Vec<(String, String)>,
-    pub max_tokens: u32,
+    /// `None` = el pedido no lo trae: se usa el valor por defecto del servidor.
+    pub max_tokens: Option<u32>,
     pub temperatura: f32,
     pub top_p: f32,
     pub semilla: Option<u64>,
     pub stop: Vec<String>,
     pub stream: bool,
+    /// `chat_template_kwargs.enable_thinking`; `None` = el valor por defecto del servidor.
+    pub pensar: Option<bool>,
 }
 
 pub fn validar(cuerpo: &[u8]) -> Result<Pedido, ErrorApi> {
@@ -200,12 +211,13 @@ pub fn validar(cuerpo: &[u8]) -> Result<Pedido, ErrorApi> {
     }
     Ok(Pedido {
         mensajes,
-        max_tokens: e.max_tokens.unwrap_or(MAX_TOKENS_POR_DEFECTO),
+        max_tokens: e.max_tokens,
         temperatura,
         top_p,
         semilla: e.seed,
         stop,
         stream: e.stream,
+        pensar: e.chat_template_kwargs.and_then(|k| k.enable_thinking),
     })
 }
 
@@ -582,9 +594,24 @@ mod tests {
     fn pedido_valido_con_valores_por_defecto() {
         let p = pedido(r#"{"messages":[{"role":"user","content":"hola"}]}"#).unwrap();
         assert_eq!(p.mensajes, vec![("user".to_string(), "hola".to_string())]);
-        assert_eq!(p.max_tokens, MAX_TOKENS_POR_DEFECTO);
+        assert_eq!(p.max_tokens, None);
+        assert_eq!(p.pensar, None);
         assert!((p.temperatura - 1.0).abs() < 1e-6);
         assert!(!p.stream && p.stop.is_empty() && p.semilla.is_none());
+    }
+
+    #[test]
+    fn enable_thinking_se_lee_de_chat_template_kwargs() {
+        let con = |k: &str| {
+            pedido(&format!(
+                r#"{{"messages":[{{"role":"user","content":"x"}}],"chat_template_kwargs":{k}}}"#
+            ))
+            .unwrap()
+            .pensar
+        };
+        assert_eq!(con(r#"{"enable_thinking":true}"#), Some(true));
+        assert_eq!(con(r#"{"enable_thinking":false}"#), Some(false));
+        assert_eq!(con(r#"{"otra":1}"#), None);
     }
 
     #[test]

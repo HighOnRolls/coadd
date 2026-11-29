@@ -70,11 +70,30 @@ pub struct ArgsServir {
     /// Segundos maximos que `servir` insiste en reconectar con un nodo caido antes de responder 503.
     #[arg(long, default_value_t = 15.0)]
     reconexion_s: f64,
+    /// Deja el pensamiento encendido por defecto en modelos con bloque <think> (Qwen3). Un pedido
+    /// lo cambia con `chat_template_kwargs.enable_thinking`.
+    #[arg(long)]
+    pensar: bool,
+    /// Tokens de respuesta si el pedido no trae `max_tokens`.
+    #[arg(long, default_value_t = crate::api::MAX_TOKENS_POR_DEFECTO)]
+    max_tokens_defecto: u32,
+    /// Archivo de texto con un mensaje de sistema fijo, que se antepone si el pedido no trae uno.
+    #[arg(long)]
+    sistema: Option<PathBuf>,
 }
 
 impl ArgsServir {
-    pub fn into_opciones(self) -> crate::servir::Opciones {
-        crate::servir::Opciones {
+    pub fn into_opciones(self) -> Result<crate::servir::Opciones, String> {
+        let sistema = match &self.sistema {
+            Some(ruta) => Some(
+                std::fs::read_to_string(ruta)
+                    .map_err(|e| format!("--sistema {}: {e}", ruta.display()))?
+                    .trim()
+                    .to_string(),
+            ),
+            None => None,
+        };
+        Ok(crate::servir::Opciones {
             plan: self.plan,
             escuchar: self.escuchar,
             permitir_red: self.permitir_red,
@@ -83,7 +102,10 @@ impl ArgsServir {
             hilos: self.hilos,
             precargar: !self.mmap,
             reconexion_s: self.reconexion_s,
-        }
+            pensar: self.pensar,
+            max_tokens_defecto: self.max_tokens_defecto,
+            sistema,
+        })
     }
 }
 
