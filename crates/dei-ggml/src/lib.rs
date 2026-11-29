@@ -1369,6 +1369,37 @@ impl Modelo {
             .map_err(|e| ErrorGgml::Plantilla(e.to_string()))
     }
 
+    /// Como `plantilla_chat`, pero respeta `enable_thinking` en las plantillas con bloque
+    /// `<think>` (Qwen3, Qwen3.6): con `pensar = false` agrega el bloque de pensamiento vacio
+    /// despues del marcador del asistente, igual que la plantilla Jinja con `enable_thinking=false`.
+    /// En plantillas sin `<think>` no cambia nada.
+    pub fn plantilla_chat_pensando(
+        &self,
+        mensajes: &[(String, String)],
+        pensar: bool,
+    ) -> Result<String, ErrorGgml> {
+        let mut texto = self.plantilla_chat(mensajes)?;
+        if !pensar && self.plantilla_tiene_pensamiento() {
+            texto.push_str(
+                "<think>
+
+</think>
+
+",
+            );
+        }
+        Ok(texto)
+    }
+
+    /// La plantilla de chat del GGUF menciona un bloque `<think>`.
+    pub fn plantilla_tiene_pensamiento(&self) -> bool {
+        self.modelo
+            .chat_template(None)
+            .ok()
+            .and_then(|p| p.to_str().ok().map(|t| t.contains("<think>")))
+            .unwrap_or(false)
+    }
+
     /// Tokeniza un prompt ya armado con la plantilla: los marcadores del chat (`<|user|>`)
     /// se leen como tokens especiales y no se agrega un BOS si el texto ya empieza con el.
     pub fn tokenizar_chat(&self, texto: &str) -> Vec<i32> {
@@ -1789,6 +1820,25 @@ mod tests {
         // Los marcadores del chat se leen como un solo token especial, no como texto suelto.
         assert!(con.tokenizar_chat(&texto).len() < con.tokenizar(&texto).len());
         eprintln!("{texto:?}");
+        // T1.14: sin pensar, el prompt de Qwen3 termina con el bloque de pensamiento vacio.
+        assert!(
+            con.plantilla_tiene_pensamiento(),
+            "la plantilla de prueba debe ser Qwen3"
+        );
+        let apagado = con.plantilla_chat_pensando(&m, false).unwrap();
+        assert!(
+            apagado.ends_with(
+                "<think>
+
+</think>
+
+"
+            ),
+            "{apagado:?}"
+        );
+        assert!(apagado.starts_with(&texto), "{apagado:?}");
+        assert_eq!(con.plantilla_chat_pensando(&m, true).unwrap(), texto);
+        assert!(!sin.plantilla_tiene_pensamiento());
     }
 
     fn cargar_de_entorno() -> Modelo {

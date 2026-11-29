@@ -1,0 +1,10 @@
+[prueba] prompt_tokens pensar=false 20, pensar=true 16
+[prueba] prompt_tokens con sistema del archivo 81, con sistema propio corto 20
+TURNO,prompt_tokens,prompt_ms
+1,87,488.4
+2,118,638.7
+3,155,848.2
+4,185,997.5
+5,207,1146.0
+test pensamiento_sistema_largo_y_chat_de_cinco_turnos ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 14.27s

@@ -53,6 +53,25 @@ pub struct Opciones {
     pub precargar: bool,
     /// Segundos maximos para reconectar con un nodo caido antes de responder 503.
     pub reconexion_s: f64,
+    /// Pensamiento encendido por defecto en plantillas con `<think>` (T1.14).
+    pub pensar: bool,
+    /// Tokens de respuesta si el pedido no trae `max_tokens`.
+    pub max_tokens_defecto: u32,
+    /// Mensaje de sistema que se antepone si el pedido no trae uno.
+    pub sistema: Option<String>,
+}
+
+/// Antepone `sistema` si hay uno y los mensajes no traen ninguno con rol system.
+fn con_sistema(
+    mut mensajes: Vec<(String, String)>,
+    sistema: Option<&str>,
+) -> Vec<(String, String)> {
+    if let Some(s) = sistema
+        && !mensajes.iter().any(|(r, _)| r == "system")
+    {
+        mensajes.insert(0, ("system".into(), s.into()));
+    }
+    mensajes
 }
 
 /// Un nodo con otra identidad no se reintenta: no va a cambiar solo.
@@ -154,6 +173,9 @@ struct Servidor<'m> {
     reconexion: Duration,
     /// La API escucha fuera de loopback: los errores no muestran multiaddr ni identidad.
     publico: bool,
+    pensar: bool,
+    max_tokens_defecto: u32,
+    sistema: Option<String>,
 }
 
 impl Servidor<'_> {
@@ -240,7 +262,9 @@ impl Servidor<'_> {
     /// Atiende un pedido. Devuelve el evento final; los trozos de texto salen por `eventos`.
     async fn atender(&mut self, t: &Trabajo) -> Result<(), ErrorApi> {
         let p = &t.pedido;
-        let texto = self.entero.plantilla_chat(&p.mensajes).map_err(|e| match e {
+        let mensajes = con_sistema(p.mensajes.clone(), self.sistema.as_deref());
+        let pensar = p.pensar.unwrap_or(self.pensar);
+        let texto = self.entero.plantilla_chat_pensando(&mensajes, pensar).map_err(|e| match e {
             ErrorGgml::SinPlantilla => ErrorApi::pedido_invalido(
                 "el modelo no trae plantilla de chat (tokenizer.chat_template): no se puede armar el prompt",
             ),
@@ -262,7 +286,10 @@ impl Servidor<'_> {
             });
         }
         // Se recorta a lo que entra en el contexto; si se llega al tope, finish_reason = length.
-        let max_tokens = p.max_tokens.min(self.contexto_max - n_prompt);
+        let max_tokens = p
+            .max_tokens
+            .unwrap_or(self.max_tokens_defecto)
+            .min(self.contexto_max - n_prompt);
 
         let sesion = id_de_sesion();
         let semilla = p
@@ -433,6 +460,9 @@ pub fn ejecutar(motor: &Motor, o: &Opciones) -> Result<(), String> {
             o.reconexion_s
         ));
     }
+    if o.max_tokens_defecto == 0 {
+        return Err("--max-tokens-defecto: tiene que ser al menos 1".into());
+    }
     if !o.escuchar.ip().is_loopback() {
         if !o.permitir_red {
             return Err(format!(
@@ -517,6 +547,9 @@ pub fn ejecutar(motor: &Motor, o: &Opciones) -> Result<(), String> {
             n_embd: info.n_embd,
             reconexion: Duration::from_secs_f64(o.reconexion_s),
             publico,
+            pensar: o.pensar,
+            max_tokens_defecto: o.max_tokens_defecto,
+            sistema: o.sistema.clone(),
         };
         loop {
             tokio::select! {
@@ -541,6 +574,17 @@ pub fn ejecutar(motor: &Motor, o: &Opciones) -> Result<(), String> {
 #[allow(clippy::unwrap_used, clippy::expect_used)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn el_sistema_fijo_solo_se_antepone_si_el_pedido_no_trae_uno() {
+        let u = vec![("user".to_string(), "hola".to_string())];
+        assert_eq!(con_sistema(u.clone(), None), u);
+        let con = con_sistema(u.clone(), Some("breve"));
+        assert_eq!(con[0], ("system".to_string(), "breve".to_string()));
+        assert_eq!(con[1..], u[..]);
+        let propio = vec![("system".to_string(), "mio".to_string()), u[0].clone()];
+        assert_eq!(con_sistema(propio.clone(), Some("breve")), propio);
+    }
 
     #[test]
     fn timings_cuentan_solo_decodes() {

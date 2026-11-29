@@ -398,7 +398,7 @@ fn ejecutar(comando: Comando, verbose: bool) -> Result<(), String> {
             accion: red::AccionRed::Servir(args),
         } => {
             let motor = iniciar_motor(verbose)?;
-            servir::ejecutar(&motor, &args.into_opciones())?;
+            servir::ejecutar(&motor, &args.into_opciones()?)?;
         }
         Comando::Equipo {
             accion: AccionEquipo::Medir { archivo, modelo },
