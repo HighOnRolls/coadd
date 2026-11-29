@@ -212,7 +212,9 @@ pub fn ruteo_comando(trazas: Option<PathBuf>) -> Result<(), String> {
     let t = analisis::leer_carpeta(&carpeta, None)?;
     let mut archivos: Vec<PathBuf> = std::fs::read_dir(&carpeta)
         .map_err(|e| e.to_string())?
-        .filter_map(|e| e.ok().map(|e| e.path()))
+        .map(|e| e.map(|e| e.path()).map_err(|e| e.to_string()))
+        .collect::<Result<Vec<_>, _>>()?
+        .into_iter()
         .filter(|p| p.extension().is_some_and(|x| x == "jsonl"))
         .collect();
     archivos.sort();
