@@ -1,0 +1,43 @@
+{
+  "equipo": "MELINA",
+  "nucleos_fisicos": 6,
+  "nucleos_logicos": 12,
+  "ram_total_bytes": null,
+  "ram_libre_bytes": null,
+  "memoria_buffer_bytes": 1073741824,
+  "memoria_gb_s_1_hilo": 21.045219371745194,
+  "memoria_gb_s_n_hilos": 20.98200975487744,
+  "memoria_hilos": 6,
+  "memoria_muestras": 5,
+  "disco": {
+    "archivo": "C:\\Users\\dei\\dei-nodo\\Qwen3-30B-A3B-Q4_K_M.gguf",
+    "archivo_bytes": 18556685824,
+    "secuencial_bytes_leidos": 2147483648,
+    "secuencial_mb_s": 1814.3775395670382,
+    "aleatoria_4k": {
+      "bloque_bytes": 4096,
+      "lecturas": 4000,
+      "mb_s": 25.941819958639385,
+      "iops": 6333.452138339694,
+      "latencia_mediana_us": 154.4,
+      "latencia_p95_us": 205.70000000000002
+    },
+    "aleatoria_64k": {
+      "bloque_bytes": 65536,
+      "lecturas": 2000,
+      "mb_s": 208.9741609074892,
+      "iops": 3188.692640800311,
+      "latencia_mediana_us": 326.9,
+      "latencia_p95_us": 391.40000000000003
+    },
+    "clase": "NVMe"
+  },
+  "techo": {
+    "modelo": "Qwen3-30B-A3B-Q4_K_M.gguf",
+    "expertos": 128,
+    "expertos_usados": 8,
+    "bytes_por_token": 1919596544.0,
+    "bytes_por_token_sin_otros": 1918752768.0,
+    "techo_tok_s": 10.930426927710409
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "equipo": "DESKTOP-3HOB43F",
+  "nucleos_fisicos": 4,
+  "nucleos_logicos": 4,
+  "ram_total_bytes": 17044987904,
+  "ram_libre_bytes": 11367481344,
+  "memoria_buffer_bytes": 1073741824,
+  "memoria_gb_s_1_hilo": 17.361540342140156,
+  "memoria_gb_s_n_hilos": 21.143351022666632,
+  "memoria_hilos": 4,
+  "memoria_muestras": 5,
+  "disco": null,
+  "techo": {
+    "modelo": "Qwen3.6-35B-A3B-Q4_K_M.gguf",
+    "expertos": 256,
+    "expertos_usados": 8,
+    "bytes_por_token": 2692516352.0,
+    "bytes_por_token_sin_otros": 1480130560.0,
+    "techo_tok_s": 7.85263606921509
+  }
+}
