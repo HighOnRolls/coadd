@@ -6,6 +6,7 @@ mod analisis;
 mod api;
 mod bench;
 mod bloque;
+mod equipo;
 mod generar;
 mod muestreo;
 mod nodo;
@@ -33,6 +34,19 @@ struct Cli {
     verbose: bool,
     #[command(subcommand)]
     comando: Comando,
+}
+
+#[derive(Subcommand)]
+enum AccionEquipo {
+    /// Imprime un JSON con nucleos, RAM, ancho de banda de memoria y, si se pasan, disco y techo.
+    Medir {
+        /// Archivo grande sobre el que medir el disco (lectura sin cache del sistema).
+        #[arg(long)]
+        archivo: Option<PathBuf>,
+        /// GGUF del que calcular los bytes por token y el techo de tok/s.
+        #[arg(long)]
+        modelo: Option<PathBuf>,
+    },
 }
 
 #[derive(Subcommand)]
@@ -138,6 +152,11 @@ enum Comando {
         /// SOLO PARA PRUEBAS: variacion uniforme +-V/2 ms de cada demora de --latencia-artificial-ms.
         #[arg(long, default_value_t = 0.0)]
         variacion_ms: f64,
+    },
+    /// Mide el equipo: memoria, disco y techo de tok/s de un modelo (T1.12a).
+    Equipo {
+        #[command(subcommand)]
+        accion: AccionEquipo,
     },
     /// Capa de red (T1.2).
     Red {
@@ -381,6 +400,9 @@ fn ejecutar(comando: Comando, verbose: bool) -> Result<(), String> {
             let motor = iniciar_motor(verbose)?;
             servir::ejecutar(&motor, &args.into_opciones())?;
         }
+        Comando::Equipo {
+            accion: AccionEquipo::Medir { archivo, modelo },
+        } => equipo::medir(archivo.as_deref(), modelo.as_deref())?,
         Comando::Red { accion } => red::ejecutar(accion)?,
         Comando::Nodo {
             escuchar,
