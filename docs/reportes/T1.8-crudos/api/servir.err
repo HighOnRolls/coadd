@@ -1,0 +1,8 @@
+el nodo 0 (/ip4/169.254.12.28/tcp/47001/p2p/12D3KooWMLcUH6vNiggXwWPJ68SQaoeYmNFbj2vueXZHr7bNYuuH): capas 18..=47 cargadas (15876499680 bytes, 4695 ms)
+sirviendo Qwen3-30B-A3B-Q6_K en http://127.0.0.1:8080/v1 (un pedido a la vez; Ctrl+C para terminar)
+pedido chatcmpl-1fae68ce8d5e6ef0 atendido
+pedido chatcmpl-400f936605e6deea atendido
+pedido chatcmpl-ee8165b53028ef41 atendido
+pedido chatcmpl-fd9268b45f9853c6 atendido
+pedido chatcmpl-d51f47ba9ee30a3d atendido
+pedido chatcmpl-6c3c4b58f84320b9 atendido

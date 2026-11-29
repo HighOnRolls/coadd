@@ -1,0 +1,17 @@
+2026-11-29T09:59:40 RAM libre principal antes de M1 par 1: 10,31 GB (intento 0)
+2026-11-29T09:59:40 M1 par 1 : A (llama-bench)
+2026-11-29T10:00:38 M1 par 1 : C (dei --entero)
+2026-11-29T10:02:00 RAM libre principal antes de M1 par 2: 10,21 GB (intento 0)
+2026-11-29T10:02:00 M1 par 2 : A (llama-bench)
+2026-11-29T10:03:00 M1 par 2 : C (dei --entero)
+2026-11-29T10:04:23 M1: 2 pares hechos con 6 hilos
+2026-11-29T10:05:07 procesos dei que quedan en MELINA: 0
+2026-11-29T10:07:50 RAM libre principal antes de repartido cable-p1: 10,46 GB (intento 0)
+2026-11-29T10:07:50 repartido cable-p1 (169.254.12.28)
+2026-11-29T10:16:44 RAM libre principal antes de repartido wifi-p1: 10,77 GB (intento 0)
+2026-11-29T10:16:44 repartido wifi-p1 (192.168.1.166)
+2026-11-29T10:25:40 RAM libre principal antes de repartido cable-p2: 10,85 GB (intento 0)
+2026-11-29T10:25:40 repartido cable-p2 (169.254.12.28)
+2026-11-29T10:34:29 RAM libre principal antes de repartido wifi-p2: 10,86 GB (intento 0)
+2026-11-29T10:34:29 repartido wifi-p2 (192.168.1.166)
+2026-11-29T10:43:25 procesos dei que quedan en MELINA: 0

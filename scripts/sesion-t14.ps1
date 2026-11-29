@@ -24,7 +24,9 @@ param(
     [switch]$MmapRemoto,
     [switch]$M1Doble,
     [int]$HilosM1 = 6,
-    [int]$ParesM1 = 3
+    [int]$ParesM1 = 3,
+    # T1.8: lista de pasadas del repartido, 'modo' o 'modo-pN' (modo = wifi|cable); vacia = solo M1. El orden es el dado.
+    [string]$Modos = 'wifi,cable'
 )
 $ErrorActionPreference = 'Stop'
 New-Item -ItemType Directory -Force $Salida | Out-Null
@@ -67,6 +69,15 @@ function Ram-Libre-Melina {
 function Instantanea-Ram($etiqueta) {
     $linea = '{0},{1},{2},{3}' -f (Get-Date -Format 's'), $etiqueta, (Ram-Libre-Principal), (Ram-Libre-Melina)
     Add-Content -Path (Join-Path $Salida 'ram.csv') -Value $linea
+}
+# T1.8: la principal tiene que tener >= 9,5 GB libres; si no, espera 2 min y mira de nuevo (max 3 veces) y lo anota.
+function Esperar-Ram($etiqueta) {
+    for ($i = 0; $i -lt 4; $i++) {
+        $gb = (Ram-Libre-Principal) / 1GB
+        Registrar ('RAM libre principal antes de {0}: {1:N2} GB (intento {2})' -f $etiqueta, $gb, $i)
+        if ($gb -ge 9.5 -or $i -eq 3) { return }
+        Start-Sleep -Seconds 120
+    }
 }
 function Sha-Remoto([string]$archivo) {
     $t = Ejecutar-Remoto $IpCable "if (Test-Path '$Remoto\$archivo') { (Get-FileHash '$Remoto\$archivo' -Algorithm SHA256).Hash.ToLower() } else { 'no_existe' }"
@@ -132,6 +143,7 @@ if ($Fase -eq 'repartido') {
     New-Item -ItemType Directory -Force $d | Out-Null
     $llama = "$Remoto\bin\llama-bench.exe"
     for ($i = 1; $i -le $ParesM1; $i++) {
+        Esperar-Ram "M1 par $i"
         Registrar "M1 par $i : A (llama-bench)"
         [void](Ejecutar-Remoto $IpCable "Start-Process -FilePath '$llama' -ArgumentList @('-m','$RemotoModelo','-p','64','-n','128','-r','1','-t','$HilosM1','-o','json') -RedirectStandardOutput '$Remoto\m1-A$i.json' -RedirectStandardError '$Remoto\m1-A$i.err' -Wait -NoNewWindow")
         Traer "m1-A$i.json" (Join-Path $d "A$i.json"); Traer "m1-A$i.err" (Join-Path $d "A$i.err")
@@ -176,6 +188,7 @@ if ($Fase -eq 'repartido') {
 function Medir-Repartido([string]$modo, [string]$ipDatos) {
     $d = Join-Path $Salida $modo
     New-Item -ItemType Directory -Force $d | Out-Null
+    Esperar-Ram "repartido $modo"
     Registrar "repartido $modo ($ipDatos)"
     $nodoErr = "nodo-$modo.err"
     $guion = Join-Path $env:TEMP "dei-t14-nodo-$modo.ps1"
@@ -254,8 +267,9 @@ while (-not (Test-Path '$parar')) {
     }
 }
 try {
-    Medir-Repartido 'wifi' $IpWifi
-    Medir-Repartido 'cable' $IpCable
+    foreach ($m in ($Modos -split ',' | Where-Object { $_ })) {
+        Medir-Repartido $m $(if ($m.StartsWith('wifi')) { $IpWifi } else { $IpCable })
+    }
 } finally {
     $quedan = Ejecutar-Remoto $IpCable 'Get-Process dei -ErrorAction SilentlyContinue | Measure-Object | Select-Object -ExpandProperty Count'
     Registrar "procesos dei que quedan en MELINA: $($quedan.Trim())"

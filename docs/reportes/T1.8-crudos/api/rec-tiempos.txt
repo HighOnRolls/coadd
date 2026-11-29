@@ -1,0 +1,1 @@
+﻿servir arriba (/v1/models) a los 97,0 s; primera respuesta buena a los 109,5 s del arranque

@@ -1,0 +1,8 @@
+el nodo 0 (/ip4/169.254.12.28/tcp/47001/p2p/12D3KooWMLcUH6vNiggXwWPJ68SQaoeYmNFbj2vueXZHr7bNYuuH): capas 18..=47 cargadas (15876499680 bytes, 0 ms)
+sirviendo Qwen3-30B-A3B-Q6_K en http://127.0.0.1:8080/v1 (un pedido a la vez; Ctrl+C para terminar)
+pedido chatcmpl-f123bd613647027e atendido
+pedido chatcmpl-8ebbc9d8e7cdaec2 atendido
+pedido chatcmpl-2d256d3396ed8036 con error: error de E/S: 00000001/1: connection is closed
+pedido chatcmpl-c32e1864d5988abd con error: error de E/S: 00000001/1: connection is closed
+pedido chatcmpl-597ffc9c5b1490ee con error: error de E/S: 00000001/1: connection is closed
+pedido chatcmpl-bca301cd39f4e46a con error: error de E/S: 00000001/1: connection is closed
