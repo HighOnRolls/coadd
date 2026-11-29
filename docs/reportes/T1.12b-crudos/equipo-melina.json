@@ -1,0 +1,15 @@
+{
+  "equipo": "MELINA",
+  "nucleos_fisicos": 6,
+  "nucleos_logicos": 12,
+  "ram_total_bytes": null,
+  "ram_libre_bytes": 13314398617,
+  "memoria_buffer_bytes": 1073741824,
+  "memoria_gb_s_1_hilo": 21.045219371745194,
+  "memoria_gb_s_n_hilos": 20.98200975487744,
+  "memoria_hilos": 6,
+  "memoria_muestras": 5,
+  "disco": {
+    "clase": "NVMe"
+  }
+}

@@ -7,6 +7,7 @@ mod api;
 mod bench;
 mod bloque;
 mod equipo;
+mod estimador;
 mod generar;
 mod muestreo;
 mod nodo;
@@ -156,6 +157,21 @@ enum Comando {
         /// SOLO PARA PRUEBAS: variacion uniforme +-V/2 ms de cada demora de --latencia-artificial-ms.
         #[arg(long, default_value_t = 0.0)]
         variacion_ms: f64,
+    },
+    /// Estima tok/s de cada equipo solo y repartido, y recomienda (T1.12b).
+    Estimar {
+        /// GGUF del modelo.
+        #[arg(long)]
+        modelo: PathBuf,
+        /// JSON de `dei equipo medir` (1 o 2; con 2, el primero es el coordinador).
+        #[arg(long = "equipo", required = true)]
+        equipos: Vec<PathBuf>,
+        /// Latencia por mensaje del enlace entre los dos equipos, en ms.
+        #[arg(long, default_value_t = 0.0)]
+        latencia_ms: f64,
+        /// Ultima capa del primer equipo; sin esto se busca el mejor corte.
+        #[arg(long)]
+        corte: Option<usize>,
     },
     /// Mide el equipo: memoria, disco y techo de tok/s de un modelo (T1.12a).
     Equipo {
@@ -425,6 +441,12 @@ fn ejecutar(comando: Comando, verbose: bool) -> Result<(), String> {
         Comando::Equipo {
             accion: AccionEquipo::Medir { archivo, modelo },
         } => equipo::medir(archivo.as_deref(), modelo.as_deref())?,
+        Comando::Estimar {
+            modelo,
+            equipos,
+            latencia_ms,
+            corte,
+        } => estimador::ejecutar(&modelo, &equipos, latencia_ms, corte)?,
         Comando::Red { accion } => red::ejecutar(accion)?,
         Comando::Relay {
             escuchar,
