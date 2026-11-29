@@ -123,9 +123,13 @@ impl Coordinador<'_> {
     }
 }
 
-/// "el nodo 1 (<multiaddr>, capas 8..=15)": como se nombra un nodo en los errores.
-pub(crate) fn nombre_nodo(plan: &Plan, i: usize) -> String {
+/// "el nodo 1 (<multiaddr>, capas 8..=15)": como se nombra un nodo en los errores. Con `publico`
+/// (la API escucha fuera de loopback, T1.7) no lleva la multiaddr ni la identidad: "el nodo 1 (capas 8..=15)".
+pub(crate) fn nombre_nodo(plan: &Plan, i: usize, publico: bool) -> String {
     let n = &plan.nodos[i];
+    if publico {
+        return format!("el nodo {i} (capas {}..={})", n.desde, n.hasta);
+    }
     format!(
         "el nodo {i} ({}, capas {}..={})",
         n.multiaddr, n.desde, n.hasta
@@ -149,7 +153,7 @@ pub(crate) fn hola_coordinador() -> Mensaje {
 pub(crate) async fn conectar_nodo(red: &Red, plan: &Plan, i: usize) -> Result<Conexion, String> {
     let n = &plan.nodos[i];
     let (dir, peer) = n.direccion()?;
-    let de = nombre_nodo(plan, i);
+    let de = nombre_nodo(plan, i, false);
     let real = red.conectar(dir).await.map_err(|e| format!("{de}: {e}"))?;
     if real != peer {
         return Err(format!(

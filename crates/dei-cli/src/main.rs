@@ -131,6 +131,13 @@ enum Comando {
         /// Usa mmap en vez de cargar el bloque entero en RAM (solo para medir, T1.3c).
         #[arg(long)]
         mmap: bool,
+        /// SOLO PARA PRUEBAS: RTT artificial (ms) que este nodo suma a su enlace entrante (L/2 al
+        /// recibir y L/2 al enviar cada mensaje). Con N nodos en cadena el ciclo suma N*L.
+        #[arg(long, default_value_t = 0.0)]
+        latencia_artificial_ms: f64,
+        /// SOLO PARA PRUEBAS: variacion uniforme +-V/2 ms de cada demora de --latencia-artificial-ms.
+        #[arg(long, default_value_t = 0.0)]
+        variacion_ms: f64,
     },
     /// Capa de red (T1.2).
     Red {
@@ -380,7 +387,15 @@ fn ejecutar(comando: Comando, verbose: bool) -> Result<(), String> {
             clave,
             hilos,
             mmap,
-        } => nodo::ejecutar(&escuchar, &clave, hilos, !mmap, verbose)?,
+            latencia_artificial_ms,
+            variacion_ms,
+        } => {
+            let demora = nodo::Demora {
+                latencia_ms: latencia_artificial_ms,
+                variacion_ms,
+            };
+            nodo::ejecutar(&escuchar, &clave, hilos, !mmap, verbose, demora)?
+        }
         Comando::Simular {
             accion: Some(AccionSimular::Calibrar { modelo }),
             ..
