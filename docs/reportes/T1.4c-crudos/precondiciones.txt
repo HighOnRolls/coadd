@@ -1,0 +1,1 @@
+2026-11-29T08:11:28 principal libre 7.37 GB (<9.7, no habia nada mio para cerrar); MELINA libre 12.38 GB; dei.exe sha256 1134cf2f...252a verificado en MELINA; 0 procesos dei/llama en MELINA

@@ -1,0 +1,13 @@
+2026-11-29T08:14:04 M1 par 1 : A (llama-bench)
+2026-11-29T08:15:03 M1 par 1 : C (dei --entero)
+2026-11-29T08:16:28 M1 par 2 : A (llama-bench)
+2026-11-29T08:17:29 M1 par 2 : C (dei --entero)
+2026-11-29T08:18:54 M1 par 3 : A (llama-bench)
+2026-11-29T08:19:55 M1 par 3 : C (dei --entero)
+2026-11-29T08:21:19 M1: 3 pares hechos con 6 hilos
+2026-11-29T08:22:02 repartido wifi (192.168.1.166)
+2026-11-29T08:31:19 procesos dei que quedan en MELINA: 1
+2026-11-29T08:37:36 repartido wifi (192.168.1.166)
+2026-11-29T08:46:37 repartido cable (169.254.12.28)
+2026-11-29T08:55:21 no se pudo traer ram-melina-cable.csv
+2026-11-29T08:55:27 procesos dei que quedan en MELINA: 0
