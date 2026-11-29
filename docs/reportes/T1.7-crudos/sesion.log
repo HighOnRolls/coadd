@@ -1,0 +1,15 @@
+2026-11-29T14:42:34 copiando dei.exe por el cable
+2026-11-29T14:45:36 qwen6-18-47.gguf ya estaba en MELINA con el sha256 correcto
+2026-11-29T14:45:36 RAM libre principal antes de L0-V0: 10,44 GB (intento 0)
+2026-11-29T14:45:36 configuracion L0-V0
+2026-11-29T14:54:13 RAM libre principal antes de L20-V0: 10,75 GB (intento 0)
+2026-11-29T14:54:13 configuracion L20-V0
+2026-11-29T15:02:59 RAM libre principal antes de L50-V0: 10,91 GB (intento 0)
+2026-11-29T15:02:59 configuracion L50-V0
+2026-11-29T15:12:03 RAM libre principal antes de L100-V0: 11,24 GB (intento 0)
+2026-11-29T15:12:03 configuracion L100-V0
+2026-11-29T15:21:32 RAM libre principal antes de L200-V0: 11,13 GB (intento 0)
+2026-11-29T15:21:32 configuracion L200-V0
+2026-11-29T15:32:01 RAM libre principal antes de L50-V20: 11,13 GB (intento 0)
+2026-11-29T15:32:01 configuracion L50-V20
+2026-11-29T15:41:03 procesos dei que quedan en MELINA: 0
