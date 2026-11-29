@@ -10,6 +10,8 @@
 //! a la vez: si llega otro mientras se genera, responde 429 (no se encola).
 
 use std::convert::Infallible;
+use std::future::Future;
+use std::pin::Pin;
 use std::sync::Arc;
 
 use axum::Router;
@@ -52,6 +54,15 @@ impl ErrorApi {
         }
     }
 
+    /// Un nodo del plan no responde (T1.9): 503, con el nombre del nodo en el mensaje.
+    pub fn nodo_caido(mensaje: impl Into<String>) -> Self {
+        Self {
+            estado: 503,
+            tipo: "server_error",
+            mensaje: mensaje.into(),
+        }
+    }
+
     pub fn json(&self) -> Value {
         json!({"error": {"message": self.mensaje, "type": self.tipo}})
     }
@@ -61,9 +72,14 @@ impl IntoResponse for ErrorApi {
     fn into_response(self) -> Response {
         let estado = StatusCode::from_u16(self.estado).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR);
         let mut r = (estado, axum::Json(self.json())).into_response();
-        if self.estado == 429 {
+        let espera = match self.estado {
+            429 => Some("5"),
+            503 => Some("15"),
+            _ => None,
+        };
+        if let Some(e) = espera {
             r.headers_mut()
-                .insert(header::RETRY_AFTER, header::HeaderValue::from_static("5"));
+                .insert(header::RETRY_AFTER, header::HeaderValue::from_static(e));
         }
         r
     }
@@ -195,14 +211,33 @@ pub fn validar(cuerpo: &[u8]) -> Result<Pedido, ErrorApi> {
 
 // ---------- salida ----------
 
+/// Tiempos de un pedido (T1.9). `tok_s` cuenta solo los pasos de decodificacion (el primer token
+/// sale del prefill), la misma definicion que `tps_generacion` de `dei red generar`.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Timings {
+    pub prompt_ms: f64,
+    pub generacion_ms: f64,
+    pub tok_s: f64,
+}
+
+impl Timings {
+    pub fn json(&self) -> Value {
+        json!({
+            "prompt_ms": self.prompt_ms,
+            "generacion_ms": self.generacion_ms,
+            "tok_s": self.tok_s,
+        })
+    }
+}
+
 pub fn respuesta_json(
     id: &str,
     creado: u64,
     modelo: &str,
     texto: &str,
     razon: &str,
-    n_prompt: u32,
-    n_generados: u32,
+    (n_prompt, n_generados): (u32, u32),
+    timings: Timings,
 ) -> Value {
     json!({
         "id": id,
@@ -219,6 +254,7 @@ pub fn respuesta_json(
             "completion_tokens": n_generados,
             "total_tokens": n_prompt + n_generados,
         },
+        "timings": timings.json(),
     })
 }
 
@@ -252,6 +288,7 @@ pub enum Evento {
         razon: &'static str,
         n_prompt: u32,
         n_generados: u32,
+        timings: Timings,
     },
     Error(ErrorApi),
 }
@@ -262,11 +299,26 @@ pub struct Trabajo {
     pub eventos: mpsc::UnboundedSender<Evento>,
 }
 
+/// Estado de un nodo segun el ping (`GET /health`).
+#[derive(Debug, Clone, PartialEq)]
+pub struct EstadoNodo {
+    /// "<multiaddr> (capas a..=b)".
+    pub nodo: String,
+    /// Tiempo de ida y vuelta del ping, si respondio.
+    pub rtt_ms: Option<f64>,
+    /// Por que no respondio, si no lo hizo.
+    pub error: Option<String>,
+}
+
+pub type FuturoSalud = Pin<Box<dyn Future<Output = Vec<EstadoNodo>> + Send>>;
+
 #[derive(Clone)]
 pub struct Estado {
     pub trabajos: mpsc::Sender<Trabajo>,
     pub libre: Arc<Semaphore>,
     pub modelo: Arc<str>,
+    /// Hace el ping a todos los nodos del plan.
+    pub salud: Arc<dyn Fn() -> FuturoSalud + Send + Sync>,
 }
 
 fn ahora() -> u64 {
@@ -278,6 +330,7 @@ fn ahora() -> u64 {
 pub fn router(estado: Estado) -> Router {
     Router::new()
         .route("/v1/models", get(modelos))
+        .route("/health", get(salud))
         .route("/v1/chat/completions", post(chat))
         .fallback(|| async {
             ErrorApi {
@@ -291,6 +344,27 @@ pub fn router(estado: Estado) -> Router {
 
 async fn modelos(State(e): State<Estado>) -> axum::Json<Value> {
     axum::Json(modelos_json(&e.modelo, ahora()))
+}
+
+/// 200 con el estado de cada nodo si todos responden el ping; 503 con el mismo detalle si no.
+async fn salud(State(e): State<Estado>) -> Response {
+    let nodos = (e.salud)().await;
+    let ok = nodos.iter().all(|n| n.error.is_none());
+    let cuerpo = json!({
+        "estado": if ok { "ok" } else { "degradado" },
+        "nodos": nodos.iter().map(|n| json!({
+            "nodo": n.nodo,
+            "ok": n.error.is_none(),
+            "rtt_ms": n.rtt_ms,
+            "error": n.error,
+        })).collect::<Vec<_>>(),
+    });
+    let estado = if ok {
+        StatusCode::OK
+    } else {
+        StatusCode::SERVICE_UNAVAILABLE
+    };
+    (estado, axum::Json(cuerpo)).into_response()
 }
 
 async fn chat(State(e): State<Estado>, cuerpo: Bytes) -> Result<Response, ErrorApi> {
@@ -323,10 +397,18 @@ async fn chat(State(e): State<Estado>, cuerpo: Bytes) -> Result<Response, ErrorA
                     razon,
                     n_prompt,
                     n_generados,
+                    timings,
                 }) => {
                     drop(permiso);
-                    let v =
-                        respuesta_json(&id, creado, &modelo, &texto, razon, n_prompt, n_generados);
+                    let v = respuesta_json(
+                        &id,
+                        creado,
+                        &modelo,
+                        &texto,
+                        razon,
+                        (n_prompt, n_generados),
+                        timings,
+                    );
                     return Ok(axum::Json(v).into_response());
                 }
                 Some(Evento::Error(err)) => return Err(err),
@@ -361,14 +443,10 @@ async fn chat(State(e): State<Estado>, cuerpo: Bytes) -> Result<Response, ErrorA
                     json!({"content": t}),
                     None,
                 ))),
-                Evento::Fin { razon, .. } => {
-                    salida.extend(sse(&trozo_json(
-                        &id,
-                        creado,
-                        &modelo,
-                        json!({}),
-                        Some(razon),
-                    )));
+                Evento::Fin { razon, timings, .. } => {
+                    let mut ultimo = trozo_json(&id, creado, &modelo, json!({}), Some(razon));
+                    ultimo["timings"] = timings.json();
+                    salida.extend(sse(&ultimo));
                     salida.extend_from_slice(
                         b"data: [DONE]
 
@@ -550,7 +628,7 @@ mod tests {
 
     #[test]
     fn json_de_respuesta_y_de_trozos() {
-        let v = respuesta_json("id1", 5, "m", "hola", "length", 10, 3);
+        let v = respuesta_json("id1", 5, "m", "hola", "length", (10, 3), TIMINGS);
         assert_eq!(v["object"], "chat.completion");
         assert_eq!(v["choices"][0]["message"]["content"], "hola");
         assert_eq!(v["choices"][0]["finish_reason"], "length");
@@ -595,14 +673,31 @@ mod tests {
         assert_eq!(sin.empujar("todo"), ("todo".to_string(), false));
     }
 
+    const TIMINGS: Timings = Timings {
+        prompt_ms: 12.5,
+        generacion_ms: 100.0,
+        tok_s: 20.0,
+    };
+
     /// Servidor real en un puerto libre con un trabajador falso que contesta `eventos`.
     async fn levantar(eventos: Vec<Evento>) -> (std::net::SocketAddr, Arc<Semaphore>) {
+        levantar_con_salud(eventos, vec![]).await
+    }
+
+    async fn levantar_con_salud(
+        eventos: Vec<Evento>,
+        nodos: Vec<EstadoNodo>,
+    ) -> (std::net::SocketAddr, Arc<Semaphore>) {
         let (tx, mut rx) = mpsc::channel::<Trabajo>(1);
         let libre = Arc::new(Semaphore::new(1));
         let estado = Estado {
             trabajos: tx,
             libre: libre.clone(),
             modelo: "olmoe".into(),
+            salud: Arc::new(move || {
+                let n = nodos.clone();
+                Box::pin(async move { n })
+            }),
         };
         tokio::spawn(async move {
             while let Some(t) = rx.recv().await {
@@ -665,6 +760,7 @@ mod tests {
                 razon: "stop",
                 n_prompt: 4,
                 n_generados: 2,
+                timings: TIMINGS,
             },
         ])
         .await;
@@ -674,6 +770,9 @@ mod tests {
         assert_eq!(v["choices"][0]["message"]["content"], "hola");
         assert_eq!(v["choices"][0]["finish_reason"], "stop");
         assert_eq!(v["usage"]["total_tokens"], 6);
+        assert_eq!(v["timings"]["prompt_ms"], 12.5);
+        assert_eq!(v["timings"]["generacion_ms"], 100.0);
+        assert_eq!(v["timings"]["tok_s"], 20.0);
     }
 
     #[tokio::test]
@@ -685,6 +784,7 @@ mod tests {
                 razon: "length",
                 n_prompt: 4,
                 n_generados: 2,
+                timings: TIMINGS,
             },
         ])
         .await;
@@ -707,6 +807,57 @@ mod tests {
         assert_eq!(trozos[1]["choices"][0]["delta"]["content"], "ho");
         assert_eq!(trozos[2]["choices"][0]["delta"]["content"], "la");
         assert_eq!(trozos[3]["choices"][0]["finish_reason"], "length");
+        // Los timings van en el ultimo trozo antes de [DONE] (y en ningun otro).
+        assert_eq!(trozos[3]["timings"]["tok_s"], 20.0);
+        assert!(trozos[..3].iter().all(|t| t.get("timings").is_none()));
+    }
+
+    #[tokio::test]
+    async fn http_nodo_caido_es_503_con_el_nombre() {
+        let msg = "el nodo 1 (/ip4/1.2.3.4/tcp/4001/p2p/X, capas 8..=15) no responde";
+        let (dir, _) = levantar(vec![Evento::Error(ErrorApi::nodo_caido(msg))]).await;
+        for extra in ["", ",\"stream\":true"] {
+            let (e, c) = http(
+                dir,
+                "POST",
+                "/v1/chat/completions",
+                &format!("{PIDE}{extra}}}"),
+            )
+            .await;
+            assert_eq!(e, 503, "{c}");
+            assert!(c.contains("capas 8..=15"), "{c}");
+            assert!(c.contains("\"type\":\"server_error\""), "{c}");
+        }
+    }
+
+    #[tokio::test]
+    async fn health_200_si_todos_responden_y_503_con_detalle_si_alguno_no() {
+        let bien = EstadoNodo {
+            nodo: "A (capas 8..=15)".into(),
+            rtt_ms: Some(1.5),
+            error: None,
+        };
+        let (dir, _) = levantar_con_salud(vec![], vec![bien.clone()]).await;
+        let (e, c) = http(dir, "GET", "/health", "").await;
+        assert_eq!(e, 200, "{c}");
+        let v: Value = serde_json::from_str(&c).unwrap();
+        assert_eq!(v["estado"], "ok");
+        assert_eq!(v["nodos"][0]["rtt_ms"], 1.5);
+        let mal = EstadoNodo {
+            nodo: "B (capas 16..=23)".into(),
+            rtt_ms: None,
+            error: Some("sin respuesta en 3 s".into()),
+        };
+        let (dir, _) = levantar_con_salud(vec![], vec![bien, mal]).await;
+        let (e, c) = http(dir, "GET", "/health", "").await;
+        assert_eq!(e, 503, "{c}");
+        let v: Value = serde_json::from_str(&c).unwrap();
+        assert_eq!(v["nodos"][0]["ok"], true);
+        assert_eq!(v["nodos"][1]["ok"], false);
+        assert!(
+            c.contains("B (capas 16..=23)") && c.contains("sin respuesta"),
+            "{c}"
+        );
     }
 
     #[tokio::test]

@@ -5,24 +5,43 @@
 //! `dei red servir` (T1.6): el coordinador de `dei red generar` que queda escuchando pedidos
 //! HTTP con formato compatible con la API de OpenAI (ver `api.rs`).
 //!
-//! Los nodos se conectan una sola vez al arrancar; cada pedido abre una sesion nueva
-//! (contexto KV limpio en el primer bloque y en los nodos) y la cierra al terminar.
+//! Los nodos se conectan al arrancar; cada pedido abre una sesion nueva (contexto KV limpio en
+//! el primer bloque y en los nodos) y la cierra al terminar.
+//!
+//! T1.9: si un nodo se cae, el pedido en curso falla con un 503 que nombra al nodo (no se
+//! reintenta a mitad de generacion). Tras cualquier error de red se descartan las conexiones y
+//! el pedido siguiente reconecta solo, con espera creciente hasta `reconexion_s`; un nodo que
+//! vuelve con otra identidad es un error, no se acepta en silencio.
 
 use std::net::SocketAddr;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
+use std::time::{Duration, Instant};
 
 use dei_ggml::{ErrorGgml, Modelo, Motor, TablaEmbedding};
-use dei_red::mensajes::Muestreo;
+use dei_red::mensajes::{Mensaje, Muestreo};
 use dei_red::transporte::cargar_o_crear_clave;
 use dei_red::{Conexion, Red};
 use tokio::sync::{Semaphore, mpsc};
+use tokio::task::JoinSet;
 
-use crate::api::{self, ErrorApi, Estado, Evento, FiltroStop, Trabajo, Utf8Parcial};
-use crate::generar::{
-    Coordinador, LOTE_PREFILL, abrir_sesiones, cerrar_sesiones, conectar_nodos, id_de_sesion,
+use crate::api::{
+    self, ErrorApi, Estado, EstadoNodo, Evento, FiltroStop, Timings, Trabajo, Utf8Parcial,
 };
-use crate::plan::Plan;
+use crate::generar::{
+    Coordinador, LOTE_PREFILL, abrir_sesiones, cerrar_sesiones, conectar_nodo, conectar_nodos,
+    esperar, hola_coordinador, id_de_sesion, nombre_nodo,
+};
+use crate::plan::{NodoPlan, Plan};
+
+/// Espera maxima de un ping (`/health` y atribucion de un error a un nodo).
+const PING_MAX: Duration = Duration::from_secs(3);
+/// Primera espera entre reintentos de reconexion; se duplica en cada uno (0,5 s, 1 s, 2 s, 4 s...).
+const ESPERA_INICIAL: Duration = Duration::from_millis(500);
+const ESPERA_MAXIMA: Duration = Duration::from_secs(4);
+/// Un intento en curso no se corta antes de esto: cargar un bloque en un nodo recien arrancado
+/// puede tardar (cortarlo a mitad dejaria la carga corriendo en el nodo).
+const INTENTO_MAX: Duration = Duration::from_secs(300);
 
 pub struct Opciones {
     pub plan: PathBuf,
@@ -32,6 +51,77 @@ pub struct Opciones {
     pub clave: PathBuf,
     pub hilos: u32,
     pub precargar: bool,
+    /// Segundos maximos para reconectar con un nodo caido antes de responder 503.
+    pub reconexion_s: f64,
+}
+
+/// Un nodo con otra identidad no se reintenta: no va a cambiar solo.
+fn es_error_de_identidad(e: &str) -> bool {
+    let e = e.to_ascii_lowercase();
+    e.contains("otra identidad") || e.contains("peer id")
+}
+
+/// Ping del protocolo: `hola` por un stream aparte (no toca la conexion de los pedidos) y
+/// espera del `hola` del nodo. Devuelve los ms de ida y vuelta.
+async fn ping(red: &Red, n: &NodoPlan) -> Result<f64, String> {
+    let (dir, peer) = n.direccion()?;
+    let mut c = match tokio::time::timeout(Duration::from_secs(1), red.abrir(peer)).await {
+        Ok(Ok(c)) => c,
+        // Sin conexion viva con el nodo (se cayo y volvio): se vuelve a marcar.
+        _ => {
+            let real = red.conectar(dir).await.map_err(|e| e.to_string())?;
+            if real != peer {
+                return Err(format!(
+                    "contesto otra identidad ({real}) que la del plan ({peer})"
+                ));
+            }
+            red.abrir(peer).await.map_err(|e| e.to_string())?
+        }
+    };
+    let t = Instant::now();
+    c.enviar(hola_coordinador())
+        .await
+        .map_err(|e| e.to_string())?;
+    match esperar(&mut c, "el nodo").await? {
+        Mensaje::Hola(_) => {}
+        otro => return Err(format!("se esperaba hola, llego {otro:?}")),
+    }
+    let ms = t.elapsed().as_secs_f64() * 1000.0;
+    let _ = c.cerrar().await;
+    Ok(ms)
+}
+
+/// Ping a todos los nodos del plan en paralelo, en el orden del plan.
+async fn sondear(red: Arc<Red>, plan: Arc<Plan>, espera: Duration) -> Vec<EstadoNodo> {
+    let mut tareas = JoinSet::new();
+    for i in 0..plan.nodos.len() {
+        let (red, plan) = (red.clone(), plan.clone());
+        tareas.spawn(async move {
+            let r = match tokio::time::timeout(espera, ping(&red, &plan.nodos[i])).await {
+                Ok(r) => r,
+                Err(_) => Err(format!("sin respuesta en {:.0} s", espera.as_secs_f64())),
+            };
+            (i, r)
+        });
+    }
+    let mut res: Vec<Option<Result<f64, String>>> = vec![None; plan.nodos.len()];
+    while let Some(t) = tareas.join_next().await {
+        if let Ok((i, r)) = t {
+            res[i] = Some(r);
+        }
+    }
+    plan.nodos
+        .iter()
+        .zip(res)
+        .map(|(n, r)| {
+            let r = r.unwrap_or_else(|| Err("el ping se interrumpio".into()));
+            EstadoNodo {
+                nodo: format!("{} (capas {}..={})", n.multiaddr, n.desde, n.hasta),
+                rtt_ms: r.as_ref().ok().copied(),
+                error: r.err(),
+            }
+        })
+        .collect()
 }
 
 /// Todo lo que vive entre pedidos (no cruza hilos: llama.cpp corre en el hilo del trabajador).
@@ -40,16 +130,87 @@ struct Servidor<'m> {
     entero: &'m Modelo,
     primero: &'m Modelo,
     tabla: Option<TablaEmbedding>,
-    /// Conexion con el primer nodo (`None` solo mientras la usa un pedido).
-    primera: Option<Conexion>,
-    resto: Vec<Conexion>,
+    red: Arc<Red>,
+    plan: Arc<Plan>,
+    /// Una conexion por nodo del plan; `None` = caida o por reabrir.
+    conns: Vec<Option<Conexion>>,
     contexto_max: u32,
     hilos: u32,
     formato: String,
     n_embd: u32,
+    reconexion: Duration,
 }
 
 impl Servidor<'_> {
+    /// Reabre la conexion de los nodos que no la tienen, con espera creciente hasta `reconexion`
+    /// (una sola cuenta para todos). 503 que nombra al nodo si no se logra.
+    async fn asegurar_nodos(&mut self) -> Result<(), ErrorApi> {
+        let limite = Instant::now() + self.reconexion;
+        for i in 0..self.conns.len() {
+            if self.conns[i].is_some() {
+                continue;
+            }
+            let nombre = nombre_nodo(&self.plan, i);
+            let desde = Instant::now();
+            let mut espera = ESPERA_INICIAL;
+            loop {
+                let r = tokio::time::timeout(INTENTO_MAX, conectar_nodo(&self.red, &self.plan, i))
+                    .await
+                    .unwrap_or_else(|_| Err(format!("{nombre}: sin respuesta en {INTENTO_MAX:?}")));
+                let e = match r {
+                    Ok(c) => {
+                        eprintln!(
+                            "{nombre} reconectado en {:.1} s",
+                            desde.elapsed().as_secs_f64()
+                        );
+                        self.conns[i] = Some(c);
+                        break;
+                    }
+                    Err(e) => e,
+                };
+                let restante = limite.saturating_duration_since(Instant::now());
+                if es_error_de_identidad(&e) || restante.is_zero() {
+                    return Err(ErrorApi::nodo_caido(format!(
+                        "{nombre} no responde: {e} (se reintento durante {:.0} s)",
+                        desde.elapsed().as_secs_f64()
+                    )));
+                }
+                eprintln!("{nombre}: reconexion fallida ({e}); reintento en {espera:?}");
+                tokio::time::sleep(espera.min(restante)).await;
+                espera = (espera * 2).min(ESPERA_MAXIMA);
+            }
+        }
+        Ok(())
+    }
+
+    /// Tras un error de red: descarta todas las conexiones (pueden haber quedado a mitad de un
+    /// mensaje; el proximo pedido las reabre) y, si algun nodo no contesta el ping, el error
+    /// pasa a ser un 503 que lo nombra.
+    async fn atribuir(&mut self, e: ErrorApi) -> ErrorApi {
+        self.conns.iter_mut().for_each(|c| *c = None);
+        let estados = sondear(self.red.clone(), self.plan.clone(), PING_MAX).await;
+        let caidos: Vec<String> = estados
+            .iter()
+            .enumerate()
+            .filter_map(|(i, s)| {
+                let motivo = s.error.as_ref()?;
+                Some(format!(
+                    "{} no responde: {motivo}",
+                    nombre_nodo(&self.plan, i)
+                ))
+            })
+            .collect();
+        if caidos.is_empty() {
+            e
+        } else {
+            ErrorApi::nodo_caido(format!(
+                "{} (error original: {})",
+                caidos.join("; "),
+                e.mensaje
+            ))
+        }
+    }
+
     /// Atiende un pedido. Devuelve el evento final; los trozos de texto salen por `eventos`.
     async fn atender(&mut self, t: &Trabajo) -> Result<(), ErrorApi> {
         let p = &t.pedido;
@@ -88,60 +249,60 @@ impl Servidor<'_> {
             semilla,
         });
 
-        let (Some(tabla), Some(primera)) = (self.tabla.take(), self.primera.take()) else {
+        self.asegurar_nodos().await?;
+        let Some(tabla) = self.tabla.take() else {
             return Err(ErrorApi::interno(
-                "el servidor quedo sin conexion tras un error anterior: reinicialo",
+                "el servidor perdio la tabla de embedding",
             ));
         };
+        let mut conns: Vec<Conexion> = self.conns.iter_mut().filter_map(Option::take).collect();
         // Las sesiones se abren en todos los nodos antes de tocar el primer bloque.
-        let abierto = {
-            let mut tmp = vec![primera];
-            tmp.append(&mut self.resto);
-            let r = abrir_sesiones(&mut tmp, &sesion, muestreo).await;
-            let primera = tmp.remove(0);
-            self.resto = tmp;
-            (r, primera)
-        };
-        let (r, primera) = abierto;
-        if let Err(e) = r {
-            self.primera = Some(primera);
-            self.tabla = Some(tabla);
-            return Err(ErrorApi::interno(e));
-        }
-        let bloque =
-            match self
-                .primero
-                .abrir_bloque(self.motor, self.contexto_max, self.hilos, false)
-            {
-                Ok(b) => b,
-                Err(e) => {
-                    self.primera = Some(primera);
-                    self.tabla = Some(tabla);
-                    return Err(ErrorApi::interno(e.to_string()));
+        let r: Result<(), ErrorApi>;
+        let tabla = match abrir_sesiones(&mut conns, &sesion, muestreo).await {
+            Err(e) => {
+                r = Err(ErrorApi::interno(e));
+                tabla
+            }
+            Ok(()) => {
+                match self
+                    .primero
+                    .abrir_bloque(self.motor, self.contexto_max, self.hilos, false)
+                {
+                    Err(e) => {
+                        r = Err(ErrorApi::interno(e.to_string()));
+                        tabla
+                    }
+                    Ok(bloque) => {
+                        let mut coord = Coordinador {
+                            tabla,
+                            bloque,
+                            conn: conns.remove(0),
+                            sesion: sesion.clone(),
+                            formato: self.formato.clone(),
+                            dim: self.n_embd,
+                            paso: 0,
+                            ms_local: Vec::new(),
+                        };
+                        r = self
+                            .generar(&mut coord, t, &prompt, max_tokens, n_prompt)
+                            .await;
+                        let Coordinador { tabla, conn, .. } = coord;
+                        conns.insert(0, conn);
+                        tabla
+                    }
                 }
-            };
-        let mut coord = Coordinador {
-            tabla,
-            bloque,
-            conn: primera,
-            sesion: sesion.clone(),
-            formato: self.formato.clone(),
-            dim: self.n_embd,
-            paso: 0,
-            ms_local: Vec::new(),
+            }
         };
-        let r = self
-            .generar(&mut coord, t, &prompt, max_tokens, n_prompt)
-            .await;
         // Se cierra siempre, haya salido bien o no.
-        let Coordinador { tabla, conn, .. } = coord;
-        let mut tmp = vec![conn];
-        tmp.append(&mut self.resto);
-        cerrar_sesiones(&mut tmp, &sesion).await;
-        self.primera = Some(tmp.remove(0));
-        self.resto = tmp;
+        cerrar_sesiones(&mut conns, &sesion).await;
         self.tabla = Some(tabla);
-        r
+        match r {
+            Ok(()) => {
+                self.conns = conns.into_iter().map(Some).collect();
+                Ok(())
+            }
+            Err(e) => Err(self.atribuir(e).await),
+        }
     }
 
     async fn generar(
@@ -153,6 +314,7 @@ impl Servidor<'_> {
         n_prompt: u32,
     ) -> Result<(), ErrorApi> {
         let interno = |e: String| ErrorApi::interno(e);
+        let inicio = Instant::now();
         let mut pos = 0u32;
         let mut actual = 0u32;
         let lotes: Vec<&[i32]> = prompt.chunks(LOTE_PREFILL).collect();
@@ -163,6 +325,9 @@ impl Servidor<'_> {
             }
             pos += u32::try_from(lote.len()).unwrap_or(u32::MAX);
         }
+        let prompt_ms = inicio.elapsed().as_secs_f64() * 1000.0;
+        let inicio_gen = Instant::now();
+        let mut decodes = 0u32;
 
         let mut utf8 = Utf8Parcial::default();
         let mut filtro = FiltroStop::nuevo(t.pedido.stop.clone());
@@ -192,6 +357,7 @@ impl Servidor<'_> {
                 .map_err(interno)?
                 .ok_or_else(|| interno("el ultimo paso no devolvio token".into()))?;
             pos += 1;
+            decodes += 1;
         };
         // Sin stop encontrado: se sueltan los bytes sueltos y lo retenido como posible stop.
         if !cortado {
@@ -201,12 +367,28 @@ impl Servidor<'_> {
                 let _ = t.eventos.send(Evento::Texto(cola));
             }
         }
+        let generacion_ms = inicio_gen.elapsed().as_secs_f64() * 1000.0;
         let _ = t.eventos.send(Evento::Fin {
             razon,
             n_prompt,
             n_generados: generados,
+            timings: timings(prompt_ms, generacion_ms, decodes),
         });
         Ok(())
+    }
+}
+
+/// `tok_s` = pasos de decodificacion por segundo (0 si no hubo ninguno).
+fn timings(prompt_ms: f64, generacion_ms: f64, decodes: u32) -> Timings {
+    let tok_s = if decodes > 0 && generacion_ms > 0.0 {
+        f64::from(decodes) / (generacion_ms / 1000.0)
+    } else {
+        0.0
+    };
+    Timings {
+        prompt_ms,
+        generacion_ms,
+        tok_s,
     }
 }
 
@@ -218,6 +400,12 @@ fn nombre_modelo(plan: &Path) -> String {
 pub fn ejecutar(motor: &Motor, o: &Opciones) -> Result<(), String> {
     if o.formato != "f32" && o.formato != "f16" {
         return Err(format!("--formato {:?}: solo f32 o f16", o.formato));
+    }
+    if !(o.reconexion_s.is_finite() && o.reconexion_s >= 0.0) {
+        return Err(format!(
+            "--reconexion-s {}: tiene que ser un numero de segundos >= 0",
+            o.reconexion_s
+        ));
     }
     if !o.escuchar.ip().is_loopback() {
         if !o.permitir_red {
@@ -232,7 +420,7 @@ pub fn ejecutar(motor: &Motor, o: &Opciones) -> Result<(), String> {
             o.escuchar
         );
     }
-    let plan = Plan::leer(&o.plan)?;
+    let plan = Arc::new(Plan::leer(&o.plan)?);
     let hilos = crate::hilos_efectivos(o.hilos);
     let entero = motor
         .cargar_vocabulario(&plan.modelo)
@@ -265,16 +453,21 @@ pub fn ejecutar(motor: &Motor, o: &Opciones) -> Result<(), String> {
     let rt = tokio::runtime::Runtime::new().map_err(|e| e.to_string())?;
     rt.block_on(async {
         let clave = cargar_o_crear_clave(&o.clave).map_err(|e| e.to_string())?;
-        let red = Red::iniciar(clave, false).map_err(|e| e.to_string())?;
-        let mut conns = conectar_nodos(&red, &plan).await?;
+        let red = Arc::new(Red::iniciar(clave, false).map_err(|e| e.to_string())?);
+        let conns = conectar_nodos(&red, &plan).await?;
         let listener = tokio::net::TcpListener::bind(o.escuchar)
             .await
             .map_err(|e| format!("no se pudo escuchar en {}: {e}", o.escuchar))?;
         let (tx, mut rx) = mpsc::channel::<Trabajo>(1);
+        let (red_salud, plan_salud) = (red.clone(), plan.clone());
         let estado = Estado {
             trabajos: tx,
             libre: Arc::new(Semaphore::new(1)),
             modelo: modelo_id.clone().into(),
+            salud: Arc::new(move || {
+                let (r, p) = (red_salud.clone(), plan_salud.clone());
+                Box::pin(sondear(r, p, PING_MAX))
+            }),
         };
         let http = tokio::spawn(axum::serve(listener, api::router(estado)).into_future());
         // Linea que esperan los scripts y las pruebas, igual que `dei nodo`.
@@ -282,17 +475,20 @@ pub fn ejecutar(motor: &Motor, o: &Opciones) -> Result<(), String> {
             "sirviendo {modelo_id} en http://{}/v1 (un pedido a la vez; Ctrl+C para terminar)",
             o.escuchar
         );
+        let contexto_max = plan.contexto_max;
         let mut srv = Servidor {
             motor,
             entero: &entero,
             primero: &primero,
             tabla: Some(tabla),
-            primera: Some(conns.remove(0)),
-            resto: conns,
-            contexto_max: plan.contexto_max,
+            red,
+            plan,
+            conns: conns.into_iter().map(Some).collect(),
+            contexto_max,
             hilos,
             formato: o.formato.clone(),
             n_embd: info.n_embd,
+            reconexion: Duration::from_secs_f64(o.reconexion_s),
         };
         loop {
             tokio::select! {
@@ -311,4 +507,29 @@ pub fn ejecutar(motor: &Motor, o: &Opciones) -> Result<(), String> {
         http.abort();
         Ok(())
     })
+}
+
+#[cfg(test)]
+#[allow(clippy::unwrap_used, clippy::expect_used)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn timings_cuentan_solo_decodes() {
+        let t = timings(50.0, 2000.0, 20);
+        assert!((t.tok_s - 10.0).abs() < 1e-9);
+        assert!((t.prompt_ms - 50.0).abs() < 1e-9);
+        // Sin ningun decode (el primer token ya era el fin) no hay velocidad que medir.
+        assert!(timings(5.0, 0.0, 0).tok_s.abs() < 1e-9);
+        assert!(timings(5.0, 10.0, 0).tok_s.abs() < 1e-9);
+    }
+
+    #[test]
+    fn la_identidad_distinta_no_se_reintenta() {
+        assert!(es_error_de_identidad(
+            "el nodo 0 (x): contesto otra identidad (A) que la del plan (B)"
+        ));
+        assert!(es_error_de_identidad("Dial error: Unexpected peer ID abc"));
+        assert!(!es_error_de_identidad("el nodo 0 (x): connection refused"));
+    }
 }
