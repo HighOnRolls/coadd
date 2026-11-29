@@ -1,0 +1,22 @@
+modelo = 'D:/dev/modelos/Qwen3-30B-A3B-Q4_K_M.gguf'
+[primer_bloque]
+ruta = 'D:/dev/modelos/bloques/q4n-0-11-sc.gguf'
+hasta = 11
+[[nodos]]
+multiaddr = '/ip4/127.0.0.1/tcp/47011/p2p/12D3KooWD33QL8mkJLsQFxwqZ7rGvs1dmzKQpeLw6JDCxM6Jw2RB'
+ruta = 'D:/dev/modelos/bloques/q4n-12-23-sc.gguf'
+desde = 12
+hasta = 23
+sha256 = 'a2c2781ee01a85382b83a928c101af375f7eb46d1ae70bfddb2cc36cf1c87528'
+[[nodos]]
+multiaddr = '/ip4/169.254.12.28/tcp/47002/p2p/12D3KooWGyW54HtyK1XaZtmmc99WFph1vPzukPd6VXvkLQmCWQEk'
+ruta = 'C:/Users/dei/dei-nodo/q4n-24-35-sc.gguf'
+desde = 24
+hasta = 35
+sha256 = 'ba1170b0332fd1c66eaf1c22fd33382c3c783fd90c7d9233eab7c8c115a4255b'
+[[nodos]]
+multiaddr = '/ip4/169.254.12.28/tcp/47003/p2p/12D3KooWPEDUjDmybzhgRL8ropBUN6erPkTHdgTS5ZsV9JpxS9z6'
+ruta = 'C:/Users/dei/dei-nodo/q4n-36-47.gguf'
+desde = 36
+hasta = 47
+sha256 = '1826c066910c043ea62268a462c63888c1168c63fe4fd3addf81eee25b333970'

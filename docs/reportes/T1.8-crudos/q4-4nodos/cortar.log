@@ -1,0 +1,9 @@
+10:56:55
+D:/dev/modelos/bloques/q4n-0-11-sc.gguf: capas 0..=11 de 48 (qwen3moe), 147 tensores, 4637.2 MB; agregado que llama.cpp exige: 0.0 MB
+10:58:00
+D:/dev/modelos/bloques/q4n-12-23-sc.gguf: capas 12..=23 de 48 (qwen3moe), 147 tensores, 4428.5 MB; agregado que llama.cpp exige: 0.0 MB
+10:59:15
+D:/dev/modelos/bloques/q4n-24-35-sc.gguf: capas 24..=35 de 48 (qwen3moe), 147 tensores, 4428.5 MB; agregado que llama.cpp exige: 0.0 MB
+11:00:27
+D:/dev/modelos/bloques/q4n-36-47.gguf: capas 36..=47 de 48 (qwen3moe), 147 tensores, 5070.7 MB; agregado que llama.cpp exige: 175.0 MB
+11:01:54
