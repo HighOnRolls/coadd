@@ -154,11 +154,30 @@ pub(crate) async fn conectar_nodo(red: &Red, plan: &Plan, i: usize) -> Result<Co
     let n = &plan.nodos[i];
     let (dir, peer) = n.direccion()?;
     let de = nombre_nodo(plan, i, false);
+    let por_relay = dir
+        .iter()
+        .any(|p| matches!(p, dei_red::multiaddr::Protocol::P2pCircuit));
+    let t0 = std::time::Instant::now();
     let real = red.conectar(dir).await.map_err(|e| format!("{de}: {e}"))?;
     if real != peer {
         return Err(format!(
             "{de}: contesto otra identidad ({real}) que la del plan ({peer})"
         ));
+    }
+    let ms = t0.elapsed().as_secs_f64() * 1000.0;
+    if por_relay {
+        // DCUtR corre solo apenas hay circuito; se le dan unos segundos antes de abrir el stream.
+        let via = match red
+            .esperar_directo(peer, std::time::Duration::from_secs(5))
+            .await
+        {
+            Some(true) => "directo (DCUtR)",
+            Some(false) => "por relay (DCUtR fallo)",
+            None => "por relay (DCUtR sin resultado)",
+        };
+        eprintln!("{de}: conectado {via}; circuito en {ms:.0} ms");
+    } else {
+        eprintln!("{de}: conectado directo en {ms:.0} ms");
     }
     let mut c = red.abrir(peer).await.map_err(|e| format!("{de}: {e}"))?;
     c.enviar(hola_coordinador())

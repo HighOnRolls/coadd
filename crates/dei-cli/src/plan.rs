@@ -64,10 +64,12 @@ impl NodoPlan {
             .map_err(|e| format!("multiaddr invalida {:?}: {e}", self.multiaddr))?;
         let peer = dir
             .iter()
-            .find_map(|p| match p {
+            // El ultimo /p2p/ es el nodo; en un circuito el primero es el relay (T1.10).
+            .filter_map(|p| match p {
                 dei_red::multiaddr::Protocol::P2p(id) => Some(id),
                 _ => None,
             })
+            .last()
             .ok_or_else(|| {
                 format!(
                     "el nodo {:?} no trae PeerId: falta /p2p/<PeerId> al final",

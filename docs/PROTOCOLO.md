@@ -102,5 +102,8 @@ Si el coordinador no recibe nada de un nodo en 3 × `latido_ms`, lo da por caíd
 - **El receptor mira `v` antes que el resto del mensaje** (no hace falta conocer el `tipo` para detectar la diferencia). Si la `v` de cualquier mensaje (no solo `hola`) no es la suya, el que lo detecta manda `error` con `codigo = "version"` y cierra el stream.
 - El otro lado, al recibir ese `error` (que trae la `v` del que lo mandó, que puede ser distinta de la suya), lo trata como error de versión sin importar su `v`, y no lo interpreta como un mensaje normal.
 
+## Transporte: relay y DCUtR
+No cambia ningún mensaje ni el nombre del protocolo (`/dei/pipeline/0`). Un nodo puede alcanzarse por una multiaddr `<relay>/p2p/<PeerId del relay>/p2p-circuit/p2p/<PeerId del nodo>` (relay v2 de libp2p). Al conectar por circuito, DCUtR intenta pasar a una conexión directa; si falla, el stream sigue por el relay. El relay de libp2p corta por defecto a 128 KiB y 2 min por circuito; un relay de DEI (`dei relay`) sube esos límites para llevar datos. Se usa también identify y AutoNAT v2.
+
 ## 9. Fuera de la versión 0
 Expertos repartidos dentro de una capa (modo LAN), especulación en pipeline, transferencia de pesos entre nodos, privacidad (relay), créditos.
