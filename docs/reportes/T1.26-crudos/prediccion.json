@@ -1,0 +1,20 @@
+{
+  "A": {
+    "calentar": 0,
+    "tok_s_primer_pedido": 5.919882595334059,
+    "calentamiento_s": 0.0,
+    "regimen_tok_s": 6.667992246361156
+  },
+  "B": {
+    "calentar": 64,
+    "tok_s_primer_pedido": 6.493904968404261,
+    "calentamiento_s": 11.550638083637804,
+    "regimen_tok_s": 6.667992246361156
+  },
+  "C": {
+    "calentar": 256,
+    "tok_s_primer_pedido": 6.757499587921774,
+    "calentamiento_s": 40.774623328370005,
+    "regimen_tok_s": 6.667992246361156
+  }
+}
