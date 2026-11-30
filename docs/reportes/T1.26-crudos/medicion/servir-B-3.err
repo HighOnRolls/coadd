@@ -1,0 +1,6 @@
+el nodo 0 (/ip4/192.168.1.166/tcp/47001/p2p/12D3KooWKkBL9N86n3sBniAXzfwPsmHt1UPDFFkGgtRyj86d4kGB, capas 18..=47): conectado directo en 49 ms
+el nodo 0 (/ip4/192.168.1.166/tcp/47001/p2p/12D3KooWKkBL9N86n3sBniAXzfwPsmHt1UPDFFkGgtRyj86d4kGB, capas 18..=47): capas 18..=47 cargadas (15876499680 bytes, 4881 ms)
+sirviendo Qwen3-30B-A3B-Q6_K en http://127.0.0.1:8080/v1 (un pedido a la vez; Ctrl+C para terminar)
+calentamiento: 64 tokens en 12.8 s
+listo para pedidos (13.0 s de calentamiento)
+pedido 

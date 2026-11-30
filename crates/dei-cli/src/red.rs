@@ -80,6 +80,10 @@ pub struct ArgsServir {
     /// Archivo de texto con un mensaje de sistema fijo, que se antepone si el pedido no trae uno.
     #[arg(long)]
     sistema: Option<PathBuf>,
+    /// Tokens de calentamiento al arrancar y tras reiniciarse un nodo (0 = apagado). Los pedidos
+    /// y `/health` dan 503 mientras tanto.
+    #[arg(long, default_value_t = 64)]
+    calentar: u32,
 }
 
 impl ArgsServir {
@@ -105,6 +109,7 @@ impl ArgsServir {
             pensar: self.pensar,
             max_tokens_defecto: self.max_tokens_defecto,
             sistema,
+            calentar: self.calentar,
         })
     }
 }

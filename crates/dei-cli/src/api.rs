@@ -328,6 +328,8 @@ pub type FuturoSalud = Pin<Box<dyn Future<Output = Vec<EstadoNodo>> + Send>>;
 pub struct Estado {
     pub trabajos: mpsc::Sender<Trabajo>,
     pub libre: Arc<Semaphore>,
+    /// T1.26: `true` mientras `servir` calienta; `/health` da 503 y los pedidos se rechazan.
+    pub calentando: Arc<std::sync::atomic::AtomicBool>,
     pub modelo: Arc<str>,
     /// Hace el ping a todos los nodos del plan.
     pub salud: Arc<dyn Fn() -> FuturoSalud + Send + Sync>,
@@ -360,6 +362,10 @@ async fn modelos(State(e): State<Estado>) -> axum::Json<Value> {
 
 /// 200 con el estado de cada nodo si todos responden el ping; 503 con el mismo detalle si no.
 async fn salud(State(e): State<Estado>) -> Response {
+    if e.calentando.load(std::sync::atomic::Ordering::Relaxed) {
+        let cuerpo = json!({ "estado": "calentando" });
+        return (StatusCode::SERVICE_UNAVAILABLE, axum::Json(cuerpo)).into_response();
+    }
     let nodos = (e.salud)().await;
     let ok = nodos.iter().all(|n| n.error.is_none());
     let cuerpo = json!({
@@ -381,6 +387,13 @@ async fn salud(State(e): State<Estado>) -> Response {
 
 async fn chat(State(e): State<Estado>, cuerpo: Bytes) -> Result<Response, ErrorApi> {
     let pedido = validar(&cuerpo)?;
+    if e.calentando.load(std::sync::atomic::Ordering::Relaxed) {
+        return Err(ErrorApi {
+            estado: 503,
+            tipo: "server_error",
+            mensaje: "DEI esta calentando (primer arranque): reintenta en unos segundos".into(),
+        });
+    }
     let permiso: OwnedSemaphorePermit = e.libre.clone().try_acquire_owned().map_err(|_| ErrorApi {
         estado: 429,
         tipo: "rate_limit_error",
@@ -715,11 +728,25 @@ mod tests {
         eventos: Vec<Evento>,
         nodos: Vec<EstadoNodo>,
     ) -> (std::net::SocketAddr, Arc<Semaphore>) {
+        let (dir, libre, _) = levantar_con_calentamiento(eventos, nodos).await;
+        (dir, libre)
+    }
+
+    async fn levantar_con_calentamiento(
+        eventos: Vec<Evento>,
+        nodos: Vec<EstadoNodo>,
+    ) -> (
+        std::net::SocketAddr,
+        Arc<Semaphore>,
+        Arc<std::sync::atomic::AtomicBool>,
+    ) {
         let (tx, mut rx) = mpsc::channel::<Trabajo>(1);
         let libre = Arc::new(Semaphore::new(1));
+        let calentando = Arc::new(std::sync::atomic::AtomicBool::new(false));
         let estado = Estado {
             trabajos: tx,
             libre: libre.clone(),
+            calentando: calentando.clone(),
             modelo: "olmoe".into(),
             salud: Arc::new(move || {
                 let n = nodos.clone();
@@ -736,7 +763,7 @@ mod tests {
         let l = TcpListener::bind("127.0.0.1:0").await.unwrap();
         let dir = l.local_addr().unwrap();
         tokio::spawn(async move { axum::serve(l, router(estado)).await });
-        (dir, libre)
+        (dir, libre, calentando)
     }
 
     async fn http(
@@ -885,6 +912,22 @@ mod tests {
             c.contains("B (capas 16..=23)") && c.contains("sin respuesta"),
             "{c}"
         );
+    }
+
+    #[tokio::test]
+    async fn health_503_calentando_y_pedidos_rechazados_mientras_calienta() {
+        use std::sync::atomic::Ordering::Relaxed;
+        let (dir, _, calentando) = levantar_con_calentamiento(vec![], vec![]).await;
+        calentando.store(true, Relaxed);
+        let (e, c) = http(dir, "GET", "/health", "").await;
+        assert_eq!(e, 503, "{c}");
+        let v: Value = serde_json::from_str(&c).unwrap();
+        assert_eq!(v["estado"], "calentando");
+        let (e, _) = http(dir, "POST", "/v1/chat/completions", &format!("{PIDE}}}")).await;
+        assert_eq!(e, 503);
+        calentando.store(false, Relaxed);
+        let (e, _) = http(dir, "GET", "/health", "").await;
+        assert_eq!(e, 200);
     }
 
     #[tokio::test]
