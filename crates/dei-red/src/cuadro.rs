@@ -189,4 +189,30 @@ mod tests {
         let r = libp2p::futures::executor::block_on(leer_cuadro(&mut lector, 1 << 20, 0));
         assert_eq!(r.unwrap(), None);
     }
+
+    /// T1.16: el tensor va como byte string CBOR (no como arreglo de floats): el cuadro de
+    /// activaciones de OLMoE (2048 f32) pesa los 8192 bytes de datos mas una cabecera chica.
+    #[test]
+    fn activaciones_olmoe_pesan_poco_mas_que_los_datos() {
+        use crate::mensajes::Activaciones;
+        let s = Sobre::nuevo(Mensaje::Activaciones(Activaciones {
+            sesion: vec![9; 16],
+            paso: 100,
+            posicion: 100,
+            n_tokens: 1,
+            dim: 2048,
+            formato: "f32".into(),
+            datos: vec![0x5a; 2048 * 4],
+            ultimo: None,
+        }));
+        let cuadro = codificar(&s, 1 << 20).unwrap();
+        eprintln!("bytes por cuadro de activaciones: {}", cuadro.len());
+        assert!(cuadro.len() < 8192 + 150, "{}", cuadro.len());
+        let t = std::time::Instant::now();
+        for _ in 0..1000 {
+            let c = codificar(&s, 1 << 20).unwrap();
+            assert_eq!(decodificar_cuadro(&c, 1 << 20).unwrap(), s);
+        }
+        eprintln!("codec ida y vuelta: {:?} por mensaje", t.elapsed() / 1000);
+    }
 }

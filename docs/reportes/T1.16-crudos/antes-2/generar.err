@@ -1,0 +1,40 @@
+﻿dei-antes.exe : el nodo 0 (/ip4/127.0.0.1/tcp/56637/p2p/12D3KooWRELnN3kvKkkMs6bSg5XudqCtVhEcDfPz3An1pKi7r5nL, capas 
+8..=15): conectado directo en 5 ms
+En D:\dev\dei\scripts\medir-t116.ps1: 39 Carácter: 16
++ ...      $out = & $Dei red generar --plan $plan --prompt 'The' --tokens 1 ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (el nodo 0 (/ip4...directo en 5 ms:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+el nodo 0 (/ip4/127.0.0.1/tcp/56637/p2p/12D3KooWRELnN3kvKkkMs6bSg5XudqCtVhEcDfPz3An1pKi7r5nL, capas 8..=15): capas 
+8..=15 cargadas (2179956416 bytes, 2541 ms)
+dei-antes.exe : el nodo 0 (/ip4/127.0.0.1/tcp/56637/p2p/12D3KooWRELnN3kvKkkMs6bSg5XudqCtVhEcDfPz3An1pKi7r5nL, capas 
+8..=15): conectado directo en 4 ms
+En D:\dev\dei\scripts\medir-t116.ps1: 39 Carácter: 16
++ ...      $out = & $Dei red generar --plan $plan --prompt 'The' --tokens 1 ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (el nodo 0 (/ip4...directo en 4 ms:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+el nodo 0 (/ip4/127.0.0.1/tcp/56637/p2p/12D3KooWRELnN3kvKkkMs6bSg5XudqCtVhEcDfPz3An1pKi7r5nL, capas 8..=15): capas 
+8..=15 cargadas (2179956416 bytes, 0 ms)
+dei-antes.exe : el nodo 0 (/ip4/127.0.0.1/tcp/56637/p2p/12D3KooWRELnN3kvKkkMs6bSg5XudqCtVhEcDfPz3An1pKi7r5nL, capas 
+8..=15): conectado directo en 4 ms
+En D:\dev\dei\scripts\medir-t116.ps1: 39 Carácter: 16
++ ...      $out = & $Dei red generar --plan $plan --prompt 'The' --tokens 1 ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (el nodo 0 (/ip4...directo en 4 ms:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+el nodo 0 (/ip4/127.0.0.1/tcp/56637/p2p/12D3KooWRELnN3kvKkkMs6bSg5XudqCtVhEcDfPz3An1pKi7r5nL, capas 8..=15): capas 
+8..=15 cargadas (2179956416 bytes, 0 ms)
+dei-antes.exe : el nodo 0 (/ip4/127.0.0.1/tcp/56637/p2p/12D3KooWRELnN3kvKkkMs6bSg5XudqCtVhEcDfPz3An1pKi7r5nL, capas 
+8..=15): conectado directo en 4 ms
+En D:\dev\dei\scripts\medir-t116.ps1: 39 Carácter: 16
++ ...      $out = & $Dei red generar --plan $plan --prompt 'The' --tokens 1 ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (el nodo 0 (/ip4...directo en 4 ms:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+el nodo 0 (/ip4/127.0.0.1/tcp/56637/p2p/12D3KooWRELnN3kvKkkMs6bSg5XudqCtVhEcDfPz3An1pKi7r5nL, capas 8..=15): capas 
+8..=15 cargadas (2179956416 bytes, 0 ms)
