@@ -1,0 +1,2 @@
+load_backend: loaded RPC backend from D:\dev\llamacpp-oficial\b12609\ggml-rpc.dll
+load_backend: loaded CPU backend from D:\dev\llamacpp-oficial\b12609\ggml-cpu-haswell.dll
