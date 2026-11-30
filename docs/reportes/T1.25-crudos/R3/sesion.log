@@ -1,0 +1,18 @@
+2026-11-30T10:52:14 inicio fase R3; dei.exe PC F6B58D38D88B; MELINA AB176B5811A4; procesos dei en MELINA: 0
+2026-11-30T10:52:21 carga PC 2026-11-30T10:52:21,antes-calentamiento,2.0,10.34,WmiPrvSE#1=3;dllhost=0;svchost#39=0
+2026-11-30T10:54:31 calentamiento ssh codigo  128 s
+2026-11-30T10:54:39 carga PC 2026-11-30T10:54:39,despues-calentamiento,3.0,10.34,WmiPrvSE#1=2;svchost#39=0;svchost#28=0
+2026-11-30T10:54:45 dei en MELINA tras la corrida: 0
+2026-11-30T10:54:49 carga PC 2026-11-30T10:54:49,antes-rep-1,0.0,10.34,svchost#39=0;svchost#28=0;RuntimeBroker#4=0
+2026-11-30T10:56:59 rep-1 ssh codigo  128.3 s
+2026-11-30T10:57:07 carga PC 2026-11-30T10:57:07,despues-rep-1,24.0,9.98,WindowsPackageManagerServer=37;backgroundTaskHost#1=13;System=7
+2026-11-30T10:57:11 dei en MELINA tras la corrida: 0
+2026-11-30T10:57:16 carga PC 2026-11-30T10:57:16,antes-rep-2,0.3,10.00,WmiPrvSE#1=5;dllhost=0;svchost#39=0
+2026-11-30T10:59:24 rep-2 ssh codigo  127.5 s
+2026-11-30T10:59:33 carga PC 2026-11-30T10:59:33,despues-rep-2,3.0,10.07,WmiPrvSE#1=2;DSAUpdateService=0;amdfendrsr=0
+2026-11-30T10:59:38 dei en MELINA tras la corrida: 0
+2026-11-30T10:59:42 carga PC 2026-11-30T10:59:42,antes-rep-3,1.7,10.07,WmiPrvSE#1=2;amdfendrsr=0;dllhost=0
+2026-11-30T11:01:52 rep-3 ssh codigo  129.1 s
+2026-11-30T11:02:01 carga PC 2026-11-30T11:02:01,despues-rep-3,2.0,10.14,WmiPrvSE#1=3;claude#16=2;dllhost=0
+2026-11-30T11:02:05 dei en MELINA tras la corrida: 0
+2026-11-30T11:02:16 fin; dei en MELINA: 0

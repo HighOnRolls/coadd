@@ -1,0 +1,63 @@
+{
+ "fuente": "T1.24b-crudos/repartos.json",
+ "latencia_ms": 12.1,
+ "primeros_n": 128,
+ "elegidos": {
+  "R1": {
+   "puesto": 1,
+   "coordina": "DESKTOP-3HOB43F",
+   "nodo": "MELINA",
+   "capas_coordinador": "0-15",
+   "capas_nodo": "16-47",
+   "corte": 15,
+   "ms_primero": 43.31873848163055,
+   "ms_segundo": 91.10129298888344,
+   "ms_red": 15.1,
+   "tok_s": 6.6880670781373155,
+   "arranque_s": 0.0,
+   "arranque_nodo_s": 2.9515568423826277,
+   "tok_s_primeros_n": 5.9357002198171,
+   "marcas": [
+    "mejor-1"
+   ],
+   "regimen_pred_tok_s": 6.6880670781373155,
+   "primeros128_pred_tok_s": 5.9357002198171
+  },
+  "R2": {
+   "puesto": 20,
+   "coordina": "DESKTOP-3HOB43F",
+   "nodo": "MELINA",
+   "capas_coordinador": "0-9",
+   "capas_nodo": "10-47",
+   "corte": 9,
+   "ms_primero": 27.542931551019088,
+   "ms_segundo": 123.6840370695253,
+   "ms_red": 15.1,
+   "tok_s": 6.012254105835257,
+   "arranque_s": 0.0,
+   "arranque_nodo_s": 0.0,
+   "tok_s_primeros_n": 6.090614754987559,
+   "marcas": [],
+   "regimen_pred_tok_s": 6.012254105835257,
+   "primeros128_pred_tok_s": 6.090614754987559
+  },
+  "R3": {
+   "puesto": 25,
+   "coordina": "MELINA",
+   "nodo": "DESKTOP-3HOB43F",
+   "capas_coordinador": "0-43",
+   "capas_nodo": "44-47",
+   "corte": 43,
+   "ms_primero": 166.2745604284308,
+   "ms_segundo": 25.89240065630112,
+   "ms_red": 15.1,
+   "tok_s": 4.824695623299048,
+   "arranque_s": 0.0,
+   "arranque_nodo_s": 0.0,
+   "tok_s_primeros_n": 4.8750279020366145,
+   "marcas": [],
+   "regimen_pred_tok_s": 4.824695623299048,
+   "primeros128_pred_tok_s": 4.8750279020366145
+  }
+ }
+}
