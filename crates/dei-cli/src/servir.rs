@@ -62,6 +62,8 @@ pub struct Opciones {
     pub sistema: Option<String>,
     /// T1.26: tokens de calentamiento al arrancar y tras reiniciarse un nodo (0 = apagado).
     pub calentar: u32,
+    /// SOLO PARA PRUEBAS (T1.28): sin DCUtR; los nodos del plan tienen que ser /p2p-circuit.
+    pub solo_relay: bool,
 }
 
 /// Prompt fijo y neutro del calentamiento: pide un texto largo para que no termine antes de N.
@@ -563,7 +565,9 @@ pub fn ejecutar(motor: &Motor, o: &Opciones) -> Result<(), String> {
     let rt = tokio::runtime::Runtime::new().map_err(|e| e.to_string())?;
     rt.block_on(async {
         let clave = cargar_o_crear_clave(&o.clave).map_err(|e| e.to_string())?;
-        let red = Arc::new(Red::iniciar(clave, false).map_err(|e| e.to_string())?);
+        let red = Arc::new(
+            Red::iniciar_con(clave, false, None, o.solo_relay).map_err(|e| e.to_string())?,
+        );
         let conns = conectar_nodos(&red, &plan).await?;
         let listener = tokio::net::TcpListener::bind(o.escuchar)
             .await

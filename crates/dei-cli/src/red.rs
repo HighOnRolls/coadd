@@ -84,6 +84,9 @@ pub struct ArgsServir {
     /// y `/health` dan 503 mientras tanto.
     #[arg(long, default_value_t = 64)]
     calentar: u32,
+    /// SOLO PARA PRUEBAS: sin conexion directa ni DCUtR; todo por /p2p-circuit (T1.28).
+    #[arg(long)]
+    solo_relay: bool,
 }
 
 impl ArgsServir {
@@ -110,6 +113,7 @@ impl ArgsServir {
             max_tokens_defecto: self.max_tokens_defecto,
             sistema,
             calentar: self.calentar,
+            solo_relay: self.solo_relay,
         })
     }
 }
@@ -151,6 +155,9 @@ pub struct ArgsGenerar {
     /// Generaciones seguidas en el mismo proceso (el bloque se carga una sola vez).
     #[arg(long, default_value_t = 1)]
     repeticiones: u32,
+    /// SOLO PARA PRUEBAS: sin conexion directa ni DCUtR; todo por /p2p-circuit (T1.28).
+    #[arg(long)]
+    solo_relay: bool,
 }
 
 impl ArgsGenerar {
@@ -169,6 +176,7 @@ impl ArgsGenerar {
             precargar: !self.mmap,
             especiales: self.especiales,
             repeticiones: self.repeticiones,
+            solo_relay: self.solo_relay,
         }
     }
 }

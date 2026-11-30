@@ -7,7 +7,7 @@
 
 //! Transporte: TCP + Noise + Yamux, protocolo `/dei/pipeline/0` sobre streams de libp2p.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::path::Path;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
@@ -36,7 +36,7 @@ struct Comportamiento {
     // Atravesar NAT sin abrir puertos (T1.10): reservas en un relay, hole punching, deteccion de NAT.
     relay_cliente: relay::client::Behaviour,
     relay_servidor: Toggle<relay::Behaviour>,
-    dcutr: dcutr::Behaviour,
+    dcutr: Toggle<dcutr::Behaviour>,
     identify: identify::Behaviour,
     autonat_cliente: autonat::v2::client::Behaviour,
     autonat_servidor: autonat::v2::server::Behaviour,
@@ -49,6 +49,10 @@ pub struct ConfigRelay {
     pub max_circuito_bytes: u64,
     pub max_circuito_seg: u64,
     pub max_reservas: usize,
+    /// Circuitos simultaneos maximos en total.
+    pub max_circuitos: usize,
+    /// Circuitos simultaneos maximos por par.
+    pub max_circuitos_por_par: usize,
 }
 
 impl Default for ConfigRelay {
@@ -58,12 +62,34 @@ impl Default for ConfigRelay {
             max_circuito_bytes: 4 << 30,
             max_circuito_seg: 2 * 3600,
             max_reservas: 128,
+            // Red chica: un pipeline usa 1 circuito por nodo remoto; los defaults de libp2p son 16 y 4.
+            max_circuitos: 32,
+            max_circuitos_por_par: 8,
+        }
+    }
+}
+
+impl ConfigRelay {
+    fn a_libp2p(self) -> relay::Config {
+        relay::Config {
+            max_circuit_bytes: self.max_circuito_bytes,
+            max_circuit_duration: Duration::from_secs(self.max_circuito_seg),
+            max_reservations: self.max_reservas,
+            max_circuits: self.max_circuitos,
+            max_circuits_per_peer: self.max_circuitos_por_par,
+            ..Default::default()
         }
     }
 }
 
 /// Resultado de DCUtR por par: `true` si se logro una conexion directa.
 type Directos = Arc<Mutex<HashMap<PeerId, bool>>>;
+
+/// Pares cuya conexion por relay se cerro (limite del relay u otra falla del circuito).
+type Cortados = Arc<Mutex<HashSet<PeerId>>>;
+
+/// Mensaje que ve el pedido cuando el relay corta el circuito.
+pub const MSG_CIRCUITO_CORTADO: &str = "circuito por relay cerrado por limite de bytes/tiempo";
 
 enum Orden {
     Escuchar(Multiaddr, oneshot::Sender<Result<Multiaddr, String>>),
@@ -90,22 +116,27 @@ pub fn cargar_o_crear_clave(ruta: &Path) -> Result<identity::Keypair, ErrorRed> 
 pub struct Red {
     pub peer_id: PeerId,
     pub limite: usize,
+    /// Modo de prueba: sin DCUtR ni conexiones directas.
+    pub solo_relay: bool,
     control: stream::Control,
     ordenes: mpsc::Sender<Orden>,
     directos: Directos,
+    cortados: Cortados,
 }
 
 impl Red {
     /// Arranca el nodo. Debe llamarse dentro de un runtime de tokio.
     pub fn iniciar(clave: identity::Keypair, con_mdns: bool) -> Result<Self, ErrorRed> {
-        Self::iniciar_con(clave, con_mdns, None)
+        Self::iniciar_con(clave, con_mdns, None, false)
     }
 
-    /// Como `iniciar`; con `relay` el nodo ademas sirve de relay v2 para otros.
+    /// Como `iniciar`; con `relay` el nodo ademas sirve de relay v2 para otros. Con `solo_relay`
+    /// no usa DCUtR y solo marca direcciones `/p2p-circuit` (modo de prueba, T1.28).
     pub fn iniciar_con(
         clave: identity::Keypair,
         con_mdns: bool,
         relay: Option<ConfigRelay>,
+        solo_relay: bool,
     ) -> Result<Self, ErrorRed> {
         let peer_id = clave.public().to_peer_id();
         let falla = |e: &dyn std::fmt::Display| ErrorRed::Transporte(e.to_string());
@@ -131,12 +162,7 @@ impl Red {
                 };
                 let yo = k.public().to_peer_id();
                 let relay_servidor = relay.map(|c| {
-                    let cfg = relay::Config {
-                        max_circuit_bytes: c.max_circuito_bytes,
-                        max_circuit_duration: Duration::from_secs(c.max_circuito_seg),
-                        max_reservations: c.max_reservas,
-                        ..Default::default()
-                    };
+                    let cfg = c.a_libp2p();
                     relay::Behaviour::new(yo, cfg)
                 });
                 Ok(Comportamiento {
@@ -144,7 +170,7 @@ impl Red {
                     mdns: mdns.into(),
                     relay_cliente,
                     relay_servidor: relay_servidor.into(),
-                    dcutr: dcutr::Behaviour::new(yo),
+                    dcutr: (!solo_relay).then(|| dcutr::Behaviour::new(yo)).into(),
                     identify: identify::Behaviour::new(identify::Config::new(
                         "/dei/id/0".into(),
                         k.public(),
@@ -160,6 +186,8 @@ impl Red {
         let (ordenes, mut rx) = mpsc::channel::<Orden>(8);
         let directos: Directos = Arc::default();
         let directos_tarea = directos.clone();
+        let cortados: Cortados = Arc::default();
+        let cortados_tarea = cortados.clone();
         let es_relay = relay.is_some();
 
         tokio::spawn(async move {
@@ -176,6 +204,10 @@ impl Red {
                             Err(e) => { let _ = resp.send(Err(e.to_string())); }
                         },
                         Some(Orden::Marcar(dir, resp)) => {
+                            if solo_relay && !dir.iter().any(|p| matches!(p, multiaddr::Protocol::P2pCircuit)) {
+                                let _ = resp.send(Err(format!("--solo-relay: {dir} no es una direccion /p2p-circuit")));
+                                continue;
+                            }
                             // Con /p2p-circuit el primer salto es el relay: se marca al par final.
                             let opts = match dir.iter().last() {
                                 Some(multiaddr::Protocol::P2p(p)) => {
@@ -215,10 +247,23 @@ impl Red {
                                 }));
                             }
                         }
-                        SwarmEvent::ConnectionEstablished { peer_id, connection_id, .. } => {
+                        SwarmEvent::ConnectionEstablished { peer_id, connection_id, endpoint, .. } => {
+                            eprintln!(
+                                "red: conexion {} con {peer_id}",
+                                if endpoint.is_relayed() { "por relay" } else { "directa" }
+                            );
+                            if let Ok(mut c) = cortados_tarea.lock() { c.remove(&peer_id); }
                             if let Some(r) = marcados.remove(&connection_id) {
                                 let _ = r.send(Ok(peer_id));
                             }
+                        }
+                        SwarmEvent::ConnectionClosed { peer_id, endpoint, cause, .. } if endpoint.is_relayed() => {
+                            // Desde aca no se distingue limite de bytes de limite de tiempo: el relay solo corta el circuito.
+                            match cause {
+                                Some(e) => eprintln!("red: {MSG_CIRCUITO_CORTADO} (par {peer_id}: {e})"),
+                                None => eprintln!("red: circuito por relay con {peer_id} cerrado"),
+                            }
+                            if let Ok(mut c) = cortados_tarea.lock() { c.insert(peer_id); }
                         }
                         SwarmEvent::OutgoingConnectionError { connection_id, error, .. } => {
                             if let Some(r) = marcados.remove(&connection_id) {
@@ -255,9 +300,11 @@ impl Red {
         Ok(Self {
             peer_id,
             limite: LIMITE_POR_DEFECTO,
+            solo_relay,
             control,
             ordenes,
             directos,
+            cortados,
         })
     }
 
@@ -318,7 +365,7 @@ impl Red {
             .open_stream(peer, PROTOCOLO)
             .await
             .map_err(|e| ErrorRed::Transporte(e.to_string()))?;
-        Ok(Conexion::nueva(s, self.limite))
+        Ok(Conexion::nueva(s, self.limite, peer, self.cortados.clone()))
     }
 
     /// Streams entrantes de `/dei/pipeline/0`. Solo se puede pedir una vez por nodo.
@@ -330,9 +377,14 @@ impl Red {
             .map_err(|e| ErrorRed::Transporte(e.to_string()))?;
         let (tx, rx) = mpsc::channel(16);
         let limite = self.limite;
+        let cortados = self.cortados.clone();
         tokio::spawn(async move {
             while let Some((peer, s)) = entrantes.next().await {
-                if tx.send((peer, Conexion::nueva(s, limite))).await.is_err() {
+                if tx
+                    .send((peer, Conexion::nueva(s, limite, peer, cortados.clone())))
+                    .await
+                    .is_err()
+                {
                     return;
                 }
             }
@@ -341,15 +393,34 @@ impl Red {
     }
 }
 
+/// Tras una falla de transporte: espera un momento al evento del swarm y dice si el circuito
+/// por relay de `peer` se cerro (el evento puede llegar un poco despues del error del stream).
+async fn circuito_cortado(peer: PeerId, cortados: Cortados) -> bool {
+    for _ in 0..10 {
+        if cortados.lock().is_ok_and(|c| c.contains(&peer)) {
+            return true;
+        }
+        tokio::time::sleep(Duration::from_millis(30)).await;
+    }
+    false
+}
+
 /// Un stream con cuadros: los mensajes llegan en el orden en que se mandaron.
 pub struct Conexion {
     stream: Stream,
     limite: usize,
+    peer: PeerId,
+    cortados: Cortados,
 }
 
 impl Conexion {
-    fn nueva(stream: Stream, limite: usize) -> Self {
-        Self { stream, limite }
+    fn nueva(stream: Stream, limite: usize, peer: PeerId, cortados: Cortados) -> Self {
+        Self {
+            stream,
+            limite,
+            peer,
+            cortados,
+        }
     }
 
     pub async fn enviar(&mut self, m: Mensaje) -> Result<(), ErrorRed> {
@@ -358,20 +429,60 @@ impl Conexion {
 
     /// Para mandar un sobre con `v` arbitraria (pruebas de version).
     pub async fn enviar_sobre(&mut self, s: &Sobre) -> Result<(), ErrorRed> {
-        escribir_cuadro(&mut self.stream, s, self.limite).await
+        match escribir_cuadro(&mut self.stream, s, self.limite).await {
+            Err(ErrorRed::Io(_) | ErrorRed::Cerrada)
+                if circuito_cortado(self.peer, self.cortados.clone()).await =>
+            {
+                Err(ErrorRed::Transporte(MSG_CIRCUITO_CORTADO.into()))
+            }
+            r => r,
+        }
     }
 
     /// `Ok(None)` si el otro lado cerro. Un `error` remoto llega como `Mensaje::Error`.
-    /// Version mayor distinta: `ErrorRed::Version`.
+    /// Version mayor distinta: `ErrorRed::Version`. Si el relay cortó el circuito: `Transporte`
+    /// con `MSG_CIRCUITO_CORTADO`.
     pub async fn recibir(&mut self) -> Result<Option<Mensaje>, ErrorRed> {
-        Ok(leer_cuadro(&mut self.stream, self.limite, VERSION_MAYOR)
-            .await?
-            .map(|s| s.mensaje))
+        match leer_cuadro(&mut self.stream, self.limite, VERSION_MAYOR).await {
+            Ok(Some(s)) => Ok(Some(s.mensaje)),
+            Ok(None) | Err(ErrorRed::Io(_) | ErrorRed::Cerrada)
+                if circuito_cortado(self.peer, self.cortados.clone()).await =>
+            {
+                Err(ErrorRed::Transporte(MSG_CIRCUITO_CORTADO.into()))
+            }
+            Ok(None) => Ok(None),
+            Err(e) => Err(e),
+        }
     }
 
     /// Cierra el lado de escritura.
     pub async fn cerrar(&mut self) -> Result<(), ErrorRed> {
         self.stream.close().await?;
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod pruebas {
+    use super::*;
+
+    #[test]
+    fn la_config_de_libp2p_toma_los_valores_fijados() {
+        let c = ConfigRelay {
+            max_circuito_bytes: 100_000,
+            max_circuito_seg: 7,
+            max_reservas: 3,
+            max_circuitos: 5,
+            max_circuitos_por_par: 2,
+        };
+        let l = c.a_libp2p();
+        assert_eq!(l.max_circuit_bytes, 100_000);
+        assert_eq!(l.max_circuit_duration, Duration::from_secs(7));
+        assert_eq!(l.max_reservations, 3);
+        assert_eq!(l.max_circuits, 5);
+        assert_eq!(l.max_circuits_per_peer, 2);
+        let d = ConfigRelay::default().a_libp2p();
+        assert_eq!((d.max_circuits, d.max_circuits_per_peer), (32, 8));
+        assert_eq!(d.max_circuit_bytes, 4 << 30);
     }
 }

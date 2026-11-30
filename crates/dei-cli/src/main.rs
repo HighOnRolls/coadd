@@ -166,6 +166,9 @@ enum Comando {
         /// Segundos sin actividad tras los que el nodo libera una sesion (KV incluido) (T1.18).
         #[arg(long, default_value_t = 120.0)]
         inactividad_seg: f64,
+        /// SOLO PARA PRUEBAS: sin conexion directa ni DCUtR; todo por /p2p-circuit (T1.28).
+        #[arg(long)]
+        solo_relay: bool,
     },
     /// Estima tok/s de cada equipo solo y repartido, y recomienda (T1.12b).
     Estimar {
@@ -214,6 +217,12 @@ enum Comando {
         /// Reservas simultaneas maximas.
         #[arg(long, default_value_t = 128)]
         max_reservas: usize,
+        /// Circuitos simultaneos maximos en total (libp2p trae 16).
+        #[arg(long, default_value_t = 32)]
+        max_circuitos: usize,
+        /// Circuitos simultaneos maximos por par (libp2p trae 4).
+        #[arg(long, default_value_t = 8)]
+        max_circuitos_por_par: usize,
     },
     /// Capa de red (T1.2).
     Red {
@@ -498,6 +507,8 @@ fn ejecutar(comando: Comando, verbose: bool) -> Result<(), String> {
             max_circuito_bytes,
             max_circuito_seg,
             max_reservas,
+            max_circuitos,
+            max_circuitos_por_par,
         } => relay::ejecutar(
             &escuchar,
             &clave,
@@ -505,6 +516,8 @@ fn ejecutar(comando: Comando, verbose: bool) -> Result<(), String> {
                 max_circuito_bytes,
                 max_circuito_seg,
                 max_reservas,
+                max_circuitos,
+                max_circuitos_por_par,
             },
         )?,
         Comando::Nodo {
@@ -517,6 +530,7 @@ fn ejecutar(comando: Comando, verbose: bool) -> Result<(), String> {
             latencia_artificial_ms,
             variacion_ms,
             inactividad_seg,
+            solo_relay,
         } => {
             let demora = nodo::Demora {
                 latencia_ms: latencia_artificial_ms,
@@ -532,6 +546,7 @@ fn ejecutar(comando: Comando, verbose: bool) -> Result<(), String> {
                 verbose,
                 demora,
                 inactividad_seg,
+                solo_relay,
             })?
         }
         Comando::Simular {

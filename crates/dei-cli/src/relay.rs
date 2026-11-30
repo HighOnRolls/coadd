@@ -17,11 +17,15 @@ pub fn ejecutar(escuchar: &str, clave: &Path, limites: ConfigRelay) -> Result<()
     let rt = tokio::runtime::Runtime::new().map_err(|e| e.to_string())?;
     rt.block_on(async {
         let clave = cargar_o_crear_clave(clave).map_err(|e| e.to_string())?;
-        let red = Red::iniciar_con(clave, false, Some(limites)).map_err(|e| e.to_string())?;
+        let red = Red::iniciar_con(clave, false, Some(limites), false).map_err(|e| e.to_string())?;
         let real = red.escuchar(dir).await.map_err(|e| e.to_string())?;
         eprintln!(
-            "relay: {} bytes y {} s por circuito, {} reservas como maximo",
-            limites.max_circuito_bytes, limites.max_circuito_seg, limites.max_reservas
+            "relay: {} bytes y {} s por circuito, {} reservas, {} circuitos ({} por par) como maximo",
+            limites.max_circuito_bytes,
+            limites.max_circuito_seg,
+            limites.max_reservas,
+            limites.max_circuitos,
+            limites.max_circuitos_por_par
         );
         eprintln!("escuchando en {real}/p2p/{}", red.peer_id);
         let _ = tokio::signal::ctrl_c().await;

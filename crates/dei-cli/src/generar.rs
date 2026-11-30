@@ -40,6 +40,7 @@ pub struct Opciones {
     pub especiales: bool,
     /// Generaciones seguidas en el mismo proceso: el bloque se carga una vez (T1.18).
     pub repeticiones: u32,
+    pub solo_relay: bool,
 }
 
 /// 16 bytes que no se repiten entre corridas (hora + proceso, mezclados con SplitMix64).
@@ -172,7 +173,9 @@ pub(crate) async fn conectar_nodo(
         ));
     }
     let ms = t0.elapsed().as_secs_f64() * 1000.0;
-    if por_relay {
+    if por_relay && red.solo_relay {
+        eprintln!("{de}: conectado por relay (--solo-relay); circuito en {ms:.0} ms");
+    } else if por_relay {
         // DCUtR corre solo apenas hay circuito; se le dan unos segundos antes de abrir el stream.
         let via = match red
             .esperar_directo(peer, std::time::Duration::from_secs(5))
@@ -336,7 +339,7 @@ pub fn ejecutar(motor: &Motor, o: &Opciones) -> Result<(), String> {
     let rt = tokio::runtime::Runtime::new().map_err(|e| e.to_string())?;
     rt.block_on(async {
         let clave = cargar_o_crear_clave(&o.clave).map_err(|e| e.to_string())?;
-        let red = Red::iniciar(clave, false).map_err(|e| e.to_string())?;
+        let red = Red::iniciar_con(clave, false, None, o.solo_relay).map_err(|e| e.to_string())?;
         let mut conns = conectar_nodos(&red, &plan).await?;
         let mut tabla = Some(tabla);
         for _ in 0..o.repeticiones {
