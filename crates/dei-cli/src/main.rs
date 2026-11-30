@@ -130,6 +130,15 @@ enum Comando {
         #[arg(long)]
         expertos: Option<usize>,
     },
+    /// Conjunto de trabajo por conversacion, cobertura, etiquetas y localidad de expertos (E2).
+    AnalizarConjunto {
+        /// Carpeta con los .jsonl (por defecto, trazas/<equipo> en la raiz del repo).
+        #[arg(long)]
+        trazas: Option<PathBuf>,
+        /// Carpeta de salida de conjunto-<equipo>.json y .md (por defecto, docs/benchmarks/).
+        #[arg(long)]
+        docs: Option<PathBuf>,
+    },
     /// Bloques de capas contiguas (T1.1).
     Bloque {
         #[command(subcommand)]
@@ -468,6 +477,9 @@ fn ejecutar(comando: Comando, verbose: bool) -> Result<(), String> {
             docs,
             expertos,
         })?,
+        Comando::AnalizarConjunto { trazas, docs } => {
+            analisis::conjunto::ejecutar(&analisis::conjunto::Opciones { trazas, docs })?;
+        }
         Comando::Red {
             accion: red::AccionRed::Generar(args),
         } => {
