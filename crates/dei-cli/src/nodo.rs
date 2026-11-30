@@ -25,6 +25,7 @@ use dei_red::{Conexion, ErrorRed, Multiaddr, PeerId, Red};
 use tokio::sync::oneshot;
 
 use crate::muestreo::Muestreador;
+use crate::transferencia::{self, TROZO};
 
 type Resp<T> = oneshot::Sender<Result<T, ErrorMsg>>;
 
@@ -268,6 +269,8 @@ struct Nodo {
     ordenes: Sender<Orden>,
     hilos: u32,
     precargar: bool,
+    /// Carpeta donde se guardan los bloques que baja del coordinador (T1.11).
+    bloques: Option<PathBuf>,
     asignacion: Mutex<Option<Arc<Asignacion>>>,
     /// Stream hacia el nodo siguiente, abierto en el primer reenvio.
     siguiente: tokio::sync::Mutex<Option<Conexion>>,
@@ -313,19 +316,27 @@ impl Nodo {
             .map_err(|_| interno("el hilo de llama.cpp termino"))?
     }
 
-    async fn asignar(&self, a: AsignarBloque) -> Result<BloqueListo, ErrorMsg> {
+    async fn asignar(&self, c: &mut Conexion, a: AsignarBloque) -> Result<BloqueListo, ErrorMsg> {
         if a.embedding {
             return Err(interno("este nodo no hace el embedding (fase 1)"));
         }
         if a.hasta < a.desde {
             return Err(interno("hasta < desde"));
         }
-        let ruta = PathBuf::from(a.ruta.clone().ok_or_else(|| {
-            error(
-                "sin_modelo",
-                "falta `ruta`: en la fase 1 el archivo del bloque tiene que estar en disco",
-            )
-        })?);
+        // Sin `ruta` el bloque se baja a la carpeta de bloques (T1.11); con `ruta`, fase 1.
+        let (ruta, a_bajar) = match (&a.ruta, &self.bloques) {
+            (Some(r), _) => (PathBuf::from(r), None),
+            (None, Some(carpeta)) => {
+                let nombre = transferencia::nombre_valido(&a.modelo.id)?;
+                (carpeta.join(nombre), Some(carpeta.clone()))
+            }
+            (None, None) => {
+                return Err(error(
+                    "sin_modelo",
+                    "falta `ruta` y el nodo no tiene --bloques para bajar el bloque",
+                ));
+            }
+        };
         // Repetir la misma asignacion (otra corrida del coordinador) no recarga nada.
         if let Some(previa) = self.asignacion.lock().map_err(interno)?.as_ref() {
             let igual = (previa.desde, previa.hasta, previa.salida) == (a.desde, a.hasta, a.salida)
@@ -342,10 +353,15 @@ impl Nodo {
                 Err(interno("ya hay otro bloque asignado a este nodo"))
             };
         }
-        let (r, sha) = (ruta.clone(), a.modelo.sha256.clone());
-        let bytes = tokio::task::spawn_blocking(move || verificar_bloque(&r, &sha))
-            .await
-            .map_err(interno)??;
+        let bytes = if let Some(carpeta) = a_bajar {
+            // `obtener` ya verifica el sha256 del archivo completo.
+            transferencia::obtener(c, &carpeta, &a.modelo.id, &a.modelo.sha256, TROZO).await?
+        } else {
+            let (r, sha) = (ruta.clone(), a.modelo.sha256.clone());
+            tokio::task::spawn_blocking(move || verificar_bloque(&r, &sha))
+                .await
+                .map_err(interno)??
+        };
         let t = Instant::now();
         let (hilos, precargar) = (self.hilos, self.precargar);
         let n_embd = self
@@ -489,12 +505,13 @@ impl Nodo {
         }
     }
 
-    async fn responder(&self, m: Mensaje) -> Option<Mensaje> {
+    async fn responder(&self, c: &mut Conexion, m: Mensaje) -> Option<Mensaje> {
         let r: Result<Option<Mensaje>, ErrorMsg> = match m {
             Mensaje::Hola(_) => Ok(Some(hola())),
-            Mensaje::AsignarBloque(a) => {
-                self.asignar(a).await.map(|b| Some(Mensaje::BloqueListo(b)))
-            }
+            Mensaje::AsignarBloque(a) => self
+                .asignar(c, a)
+                .await
+                .map(|b| Some(Mensaje::BloqueListo(b))),
             Mensaje::AbrirSesion(s) => self
                 .pedir(|resp| Orden::Abrir {
                     sesion: s.sesion,
@@ -533,7 +550,7 @@ async fn atender(nodo: Arc<Nodo>, mut c: Conexion) -> Result<(), ErrorRed> {
             Ok(None) => return c.cerrar().await,
             Ok(Some(m)) => {
                 nodo.demora.esperar().await;
-                if let Some(r) = nodo.responder(m).await {
+                if let Some(r) = nodo.responder(&mut c, m).await {
                     nodo.demora.esperar().await;
                     c.enviar(r).await?;
                 }
@@ -553,12 +570,15 @@ async fn atender(nodo: Arc<Nodo>, mut c: Conexion) -> Result<(), ErrorRed> {
 }
 
 /// `dei nodo --escuchar <multiaddr> --clave <archivo>`: corre hasta Ctrl+C.
+// Combinacion de T1.10 (relay) y T1.11 (bloques): 8 argumentos. Deuda: agruparlos en una estructura de opciones.
+#[allow(clippy::too_many_arguments)]
 pub fn ejecutar(
     escuchar: Option<&str>,
     relay: Option<&str>,
     clave: &Path,
     hilos: u32,
     precargar: bool,
+    bloques: Option<PathBuf>,
     verbose: bool,
     demora: Demora,
 ) -> Result<(), String> {
@@ -596,6 +616,7 @@ pub fn ejecutar(
             ordenes: tx,
             hilos,
             precargar,
+            bloques,
             asignacion: Mutex::new(None),
             siguiente: tokio::sync::Mutex::new(None),
         });
@@ -643,6 +664,7 @@ mod tests {
             ordenes: tx,
             hilos: 1,
             precargar: true,
+            bloques: None,
             asignacion: Mutex::new(None),
             siguiente: tokio::sync::Mutex::new(None),
         });

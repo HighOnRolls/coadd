@@ -9,6 +9,7 @@ mod bloque;
 mod equipo;
 mod estimador;
 mod generar;
+mod manifiesto;
 mod muestreo;
 mod nodo;
 mod plan;
@@ -18,6 +19,7 @@ mod relay;
 mod rutas;
 mod servir;
 mod simulador;
+mod transferencia;
 mod trazar;
 
 use std::path::{Path, PathBuf};
@@ -147,6 +149,10 @@ enum Comando {
         /// 0 = nucleos fisicos del equipo.
         #[arg(long, default_value_t = 0)]
         hilos: u32,
+        /// Carpeta de bloques del nodo: ahi guarda (y verifica) el bloque que baja del
+        /// coordinador cuando la asignacion no trae `ruta` (T1.11). Nunca borra bloques.
+        #[arg(long)]
+        bloques: Option<PathBuf>,
         /// Usa mmap en vez de cargar el bloque entero en RAM (solo para medir, T1.3c).
         #[arg(long)]
         mmap: bool,
@@ -232,6 +238,20 @@ enum AccionBloque {
         /// Sin cabeza de salida ni vocabulario (T1.1b); solo si no es el ultimo bloque.
         #[arg(long)]
         sin_cabeza: bool,
+    },
+    /// Escribe el manifiesto TOML (modelo de origen, y por bloque tamano y sha256) cortando cada
+    /// bloque de `--cortes` (T1.11). Ejemplo: --cortes 0-17s,18-47 (`s` = sin cabeza).
+    Manifiesto {
+        #[arg(long)]
+        modelo: PathBuf,
+        #[arg(long)]
+        cortes: String,
+        #[arg(long)]
+        salida: PathBuf,
+        /// Donde dejar los bloques cortados (por defecto se cortan en una carpeta temporal y se
+        /// borran: solo se quiere el manifiesto).
+        #[arg(long)]
+        carpeta: Option<PathBuf>,
     },
     /// tg del modelo entero contra los bloques en serie (JSON crudo por repeticion).
     Medir {
@@ -468,6 +488,7 @@ fn ejecutar(comando: Comando, verbose: bool) -> Result<(), String> {
             relay,
             clave,
             hilos,
+            bloques,
             mmap,
             latencia_artificial_ms,
             variacion_ms,
@@ -482,6 +503,7 @@ fn ejecutar(comando: Comando, verbose: bool) -> Result<(), String> {
                 &clave,
                 hilos,
                 !mmap,
+                bloques,
                 verbose,
                 demora,
             )?
@@ -527,6 +549,12 @@ fn ejecutar(comando: Comando, verbose: bool) -> Result<(), String> {
                 salida,
                 sin_cabeza,
             } => bloque::cortar(&modelo, desde, hasta, &salida, sin_cabeza)?,
+            AccionBloque::Manifiesto {
+                modelo,
+                cortes,
+                salida,
+                carpeta,
+            } => manifiesto::generar(&modelo, &cortes, &salida, carpeta.as_deref())?,
             AccionBloque::Medir {
                 entero,
                 bloques,

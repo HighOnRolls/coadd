@@ -13,6 +13,7 @@
 //! [[nodos]]                      # en orden de capas
 //! multiaddr = "/ip4/127.0.0.1/tcp/4001/p2p/12D3Koo..."
 //! ruta = "olmoe-8-15.gguf"       # ruta del bloque EN ese nodo
+//! origen = "bloques/olmoe-8-15.gguf" # (T1.11) sin `ruta`: el nodo lo baja de aca con --bloques
 //! desde = 8
 //! hasta = 15
 //! sha256 = "..."                 # del archivo del bloque
@@ -49,7 +50,12 @@ pub struct PrimerBloque {
 #[serde(deny_unknown_fields)]
 pub struct NodoPlan {
     pub multiaddr: String,
-    pub ruta: String,
+    /// Ruta del bloque EN el nodo (fase 1). Si falta, el nodo lo baja con `--bloques` (T1.11).
+    #[serde(default)]
+    pub ruta: Option<String>,
+    /// Archivo del bloque EN el coordinador, desde donde se lo sirve al nodo (T1.11).
+    #[serde(default)]
+    pub origen: Option<String>,
     pub desde: u32,
     pub hasta: u32,
     pub sha256: String,
@@ -80,10 +86,14 @@ impl NodoPlan {
     }
 
     pub fn modelo_ref(&self) -> ModeloRef {
+        // Con `origen` el nombre es el del archivo que se sirve; si no, el de `ruta`.
+        let base = self.origen.as_ref().or(self.ruta.as_ref());
         ModeloRef {
-            id: Path::new(&self.ruta)
-                .file_name()
-                .map_or_else(|| self.ruta.clone(), |n| n.to_string_lossy().into_owned()),
+            id: base.map_or_else(String::new, |b| {
+                Path::new(b)
+                    .file_name()
+                    .map_or_else(|| b.clone(), |n| n.to_string_lossy().into_owned())
+            }),
             sha256: self.sha256.clone(),
         }
     }
@@ -109,6 +119,9 @@ impl Plan {
         let mut siguiente_capa = self.primer_bloque.hasta + 1;
         for (i, n) in self.nodos.iter().enumerate() {
             n.direccion()?;
+            if n.ruta.is_none() && n.origen.is_none() {
+                return Err(format!("el nodo {i} necesita `ruta` o `origen`"));
+            }
             if n.desde != siguiente_capa || n.hasta < n.desde {
                 return Err(format!(
                     "el nodo {i} cubre {}..={} y se esperaba que empezara en la capa {siguiente_capa}",

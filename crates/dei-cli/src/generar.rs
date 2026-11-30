@@ -5,7 +5,7 @@
 //! `dei red generar`: coordinador + terminal en un proceso. Corre el primer bloque de capas
 //! (sin cabeza, con el embedding en Rust) y manda las activaciones por la red al resto del plan.
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::time::{Instant, SystemTime, UNIX_EPOCH};
 
 use dei_ggml::{EntradaBloque, Motor, SesionBloque, TablaEmbedding};
@@ -196,16 +196,40 @@ pub(crate) async fn conectar_nodo(red: &Red, plan: &Plan, i: usize) -> Result<Co
         salida: es_ultimo,
         siguiente: plan.nodos.get(i + 1).map(|s| s.multiaddr.clone()),
         contexto_max: plan.contexto_max,
-        ruta: Some(n.ruta.clone()),
+        ruta: n.ruta.clone(),
     }))
     .await
     .map_err(|e| e.to_string())?;
-    match esperar(&mut c, &de).await? {
-        Mensaje::BloqueListo(b) => eprintln!(
-            "{de}: capas {}..={} cargadas ({} bytes, {:.0} ms)",
-            b.desde, b.hasta, b.bytes_cargados, b.ms_carga
-        ),
-        otro => return Err(format!("{de}: se esperaba bloque_listo, llego {otro:?}")),
+    let mut enviado = 0u64;
+    loop {
+        match esperar(&mut c, &de).await? {
+            Mensaje::BloqueListo(b) => {
+                eprintln!(
+                    "{de}: capas {}..={} cargadas ({} bytes, {:.0} ms)",
+                    b.desde, b.hasta, b.bytes_cargados, b.ms_carga
+                );
+                break;
+            }
+            // T1.11: el nodo no tiene el bloque y lo pide por trozos.
+            Mensaje::PedirBloque(p) => {
+                let origen = n
+                    .origen
+                    .as_deref()
+                    .ok_or_else(|| format!("{de}: pide el bloque y el plan no tiene `origen`"))?;
+                let r = crate::transferencia::responder_pedido(Path::new(origen), &n.sha256, &p);
+                if let Mensaje::TrozoBloque(t) = &r {
+                    enviado += t.datos.len() as u64;
+                    if enviado > 0 && t.desde + t.datos.len() as u64 == t.total {
+                        eprintln!(
+                            "{de}: bloque entregado ({} bytes en esta conexion)",
+                            enviado
+                        );
+                    }
+                }
+                c.enviar(r).await.map_err(|e| e.to_string())?;
+            }
+            otro => return Err(format!("{de}: se esperaba bloque_listo, llego {otro:?}")),
+        }
     }
     Ok(c)
 }

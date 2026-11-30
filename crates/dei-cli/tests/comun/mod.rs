@@ -17,6 +17,10 @@ const DEI: &str = env!("CARGO_BIN_EXE_dei");
 pub struct Proceso(Child);
 
 impl Proceso {
+    pub fn desde(hijo: Child) -> Proceso {
+        Proceso(hijo)
+    }
+
     pub fn matar(&mut self) {
         let _ = self.0.kill();
         let _ = self.0.wait();
