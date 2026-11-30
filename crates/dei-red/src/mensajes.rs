@@ -32,6 +32,8 @@ pub enum Mensaje {
     Hola(Hola),
     AsignarBloque(AsignarBloque),
     BloqueListo(BloqueListo),
+    PedirBloque(PedirBloque),
+    TrozoBloque(TrozoBloque),
     Pedido(Pedido),
     AbrirSesion(AbrirSesion),
     CerrarSesion(CerrarSesion),
@@ -77,8 +79,9 @@ pub struct AsignarBloque {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub siguiente: Option<String>,
     pub contexto_max: u32,
-    /// Solo fase 1: ruta local del archivo del bloque en el nodo (se reemplaza por descarga
-    /// verificada en la fase 3). `modelo.sha256` es el del archivo del bloque.
+    /// Ruta local del archivo del bloque en el nodo. Si falta y el nodo tiene carpeta de bloques,
+    /// lo baja del coordinador (T1.11, PROTOCOLO 5.6). `modelo.sha256` es el del archivo del
+    /// bloque y `modelo.id` su nombre de archivo.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub ruta: Option<String>,
 }
@@ -89,6 +92,24 @@ pub struct BloqueListo {
     pub hasta: u32,
     pub bytes_cargados: u64,
     pub ms_carga: f64,
+}
+
+/// Nodo -> coordinador (T1.11, PROTOCOLO 5.6): pide hasta `max` bytes del bloque desde `desde`.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct PedirBloque {
+    pub sha256: String,
+    pub desde: u64,
+    pub max: u32,
+}
+
+/// Coordinador -> nodo: los bytes `desde..desde+datos.len()` de un bloque de `total` bytes.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct TrozoBloque {
+    pub sha256: String,
+    pub desde: u64,
+    pub total: u64,
+    #[serde(with = "serde_bytes")]
+    pub datos: Vec<u8>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -223,6 +244,17 @@ mod tests {
                 hasta: 7,
                 bytes_cargados: 99,
                 ms_carga: 12.5,
+            }),
+            Mensaje::PedirBloque(PedirBloque {
+                sha256: "ab".into(),
+                desde: 1 << 33,
+                max: 4 << 20,
+            }),
+            Mensaje::TrozoBloque(TrozoBloque {
+                sha256: "ab".into(),
+                desde: 8,
+                total: 1 << 33,
+                datos: vec![7; 5],
             }),
             Mensaje::Pedido(Pedido {
                 tokens: vec![1, 2, 3],

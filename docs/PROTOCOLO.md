@@ -87,6 +87,14 @@ Si el coordinador no recibe nada de un nodo en 3 × `latido_ms`, lo da por caíd
 
 **`error`** (cualquiera): `{codigo, detalle}`. Códigos v0: `sin_modelo`, `hash_distinto`, `sin_ram`, `sesion_desconocida`, `paso_fuera_de_orden`, `version`, `interno`.
 
+### 5.6 Transferencia de bloques (T1.11, ampliación de la v0)
+Mensajes **nuevos**; los existentes no cambian y la versión mayor sigue en 0 (un nodo viejo nunca los recibe: solo se usan si `asignar_bloque` llega sin `ruta`). Pasan por el mismo stream de la asignación.
+- `asignar_bloque` **sin `ruta`**: `modelo.id` es el nombre de archivo del bloque (sin directorios) y `modelo.sha256` el del archivo. Un nodo sin carpeta de bloques responde `error` `sin_modelo`.
+- Si el nodo ya tiene `<carpeta>/<modelo.id>` con ese sha256, responde `bloque_listo` directo. Si lo tiene con otro sha256, lo renombra a `.viejo` (nunca lo borra) y baja el correcto.
+- **`pedir_bloque`** (nodo → coordinador): `{sha256, desde, max}`. `desde` es el desplazamiento en bytes (u64); `max` el tamaño de trozo pedido (el nodo usa 4 MiB; el coordinador lo recorta a 16 MiB).
+- **`trozo_bloque`** (coordinador → nodo): `{sha256, desde, total, datos}`. `total` es el tamaño del bloque; `datos` puede ser más corto que `max` y queda vacío si `desde >= total`. Si el `sha256` pedido no es el de la asignación, el coordinador responde `error` `hash_distinto`.
+- El nodo va pidiendo trozos hasta completar `total`, escribe en `<id>.parcial`, verifica el sha256 del archivo completo y recién entonces lo renombra y lo carga (`bloque_listo`). Si el stream se corta, el `.parcial` queda y la próxima asignación **reanuda** desde su tamaño. Si el sha256 final no coincide, borra el `.parcial` y responde `hash_distinto`.
+
 ## 6. Orden y errores
 - Un stream por par de nodos vecinos y por sesión; dentro del stream, los mensajes llegan en orden.
 - Un nodo que recibe un `paso` que no es el siguiente responde `paso_fuera_de_orden` y no calcula.
@@ -106,4 +114,4 @@ Si el coordinador no recibe nada de un nodo en 3 × `latido_ms`, lo da por caíd
 No cambia ningún mensaje ni el nombre del protocolo (`/dei/pipeline/0`). Un nodo puede alcanzarse por una multiaddr `<relay>/p2p/<PeerId del relay>/p2p-circuit/p2p/<PeerId del nodo>` (relay v2 de libp2p). Al conectar por circuito, DCUtR intenta pasar a una conexión directa; si falla, el stream sigue por el relay. El relay de libp2p corta por defecto a 128 KiB y 2 min por circuito; un relay de DEI (`dei relay`) sube esos límites para llevar datos. Se usa también identify y AutoNAT v2.
 
 ## 9. Fuera de la versión 0
-Expertos repartidos dentro de una capa (modo LAN), especulación en pipeline, transferencia de pesos entre nodos, privacidad (relay), créditos.
+Expertos repartidos dentro de una capa (modo LAN), especulación en pipeline, transferencia de pesos entre nodos que no pase por el coordinador, privacidad (relay), créditos.
