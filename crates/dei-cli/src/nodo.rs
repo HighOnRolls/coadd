@@ -96,8 +96,14 @@ struct EstadoSesion<'m> {
 }
 
 /// Hilo de llama.cpp: espera `Cargar` y despues atiende sesiones de ese unico bloque.
-fn trabajar(rx: Receiver<Orden>, verbose: bool, inactividad: Duration, vivas: Arc<AtomicUsize>) {
-    let motor = match crate::iniciar_motor(verbose) {
+fn trabajar(
+    rx: Receiver<Orden>,
+    verbose: bool,
+    sin_repack: bool,
+    inactividad: Duration,
+    vivas: Arc<AtomicUsize>,
+) {
+    let motor = match crate::iniciar_motor_repack(verbose, sin_repack) {
         Ok(m) => m,
         Err(e) => {
             rx.iter().for_each(|o| o.fallar(interno(&e)));
@@ -644,6 +650,7 @@ pub struct OpcionesNodo<'a> {
     pub clave: &'a Path,
     pub hilos: u32,
     pub precargar: bool,
+    pub sin_repack: bool,
     pub bloques: Option<PathBuf>,
     pub verbose: bool,
     pub demora: Demora,
@@ -661,6 +668,7 @@ pub fn ejecutar(o: OpcionesNodo<'_>) -> Result<(), String> {
         clave,
         hilos,
         precargar,
+        sin_repack,
         bloques,
         verbose,
         demora,
@@ -700,7 +708,13 @@ pub fn ejecutar(o: OpcionesNodo<'_>) -> Result<(), String> {
         let mut entrantes = red.aceptar().map_err(|e| e.to_string())?;
         let (tx, rx) = channel();
         std::thread::spawn(move || {
-            trabajar(rx, verbose, inactividad, Arc::new(AtomicUsize::new(0)))
+            trabajar(
+                rx,
+                verbose,
+                sin_repack,
+                inactividad,
+                Arc::new(AtomicUsize::new(0)),
+            )
         });
         let nodo = Arc::new(Nodo {
             demora,

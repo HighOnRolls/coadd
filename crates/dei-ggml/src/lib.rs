@@ -41,6 +41,8 @@ const TEXTO_BENCH: &str =
 /// Motor de llama.cpp: mantiene vivo el backend mientras exista.
 pub struct Motor {
     backend: LlamaBackend,
+    /// Sin repack de pesos (`use_extra_bufts = false`): los expertos quedan en mmap (T1.31).
+    sin_repack: std::sync::atomic::AtomicBool,
 }
 
 /// Modelo GGUF cargado en memoria.
@@ -606,7 +608,16 @@ impl Motor {
         #[cfg(feature = "portable")]
         cargar_backends_dinamicos()?;
         let backend = LlamaBackend::init().map_err(|e| ErrorGgml::Inicio(e.to_string()))?;
-        Ok(Motor { backend })
+        Ok(Motor {
+            backend,
+            sin_repack: false.into(),
+        })
+    }
+
+    /// Apaga el repack de pesos de llama.cpp en las cargas siguientes (modelos mayores que la RAM, T1.31).
+    pub fn sin_repack(&self, activo: bool) {
+        self.sin_repack
+            .store(activo, std::sync::atomic::Ordering::Relaxed);
     }
 
     /// Descarta los logs de llama.cpp (por defecto salen por stderr).
@@ -656,7 +667,8 @@ impl Motor {
         }
         let params = LlamaModelParams::default()
             .with_n_gpu_layers(0)
-            .with_use_mmap(!precargar);
+            .with_use_mmap(!precargar)
+            .with_use_extra_bufts(!self.sin_repack.load(std::sync::atomic::Ordering::Relaxed));
         let modelo = LlamaModel::load_from_file(&self.backend, ruta, &params)
             .map_err(|e| ErrorGgml::Carga(e.to_string()))?;
         Ok(Modelo { modelo })
@@ -1948,6 +1960,26 @@ mod tests {
         let a = modelo.generar(motor(), PROMPT, &opciones).unwrap();
         let b = modelo.generar(motor(), PROMPT, &opciones).unwrap();
         assert_eq!(a.tokens, b.tokens);
+    }
+
+    /// T1.31: el repack solo cambia la disposicion de los pesos en memoria, no los tokens.
+    /// Se comparan dos cargas en el mismo proceso (el backend no admite iniciarse dos veces).
+    #[test]
+    #[ignore = "necesita el modelo real en DEI_MODELO_PRUEBA"]
+    fn golden_igual_con_y_sin_repack() {
+        let opciones = OpcionesGeneracion {
+            max_tokens: 32,
+            ..OpcionesGeneracion::default()
+        };
+        let con = cargar_de_entorno()
+            .generar(motor(), PROMPT, &opciones)
+            .unwrap();
+        motor().sin_repack(true);
+        let sin = cargar_de_entorno()
+            .generar(motor(), PROMPT, &opciones)
+            .unwrap();
+        motor().sin_repack(false);
+        assert_eq!(con.tokens, sin.tokens);
     }
 
     #[test]
