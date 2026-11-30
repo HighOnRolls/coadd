@@ -1,0 +1,3 @@
+2026-11-30T01:55:23 calentamiento.out.txt codigo 0 286.6 s
+2026-11-30T01:56:48 rep-1.out.txt codigo 0 85 s
+2026-11-30T01:58:13 rep-2.out.txt codigo 0 85 s
