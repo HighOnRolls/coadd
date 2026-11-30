@@ -1,0 +1,32 @@
+2026-11-30T11:25:08 inicio fase todo; dei.exe PC 9370557DC12B; procesos dei en MELINA: 0
+2026-11-30T11:26:46 descartada-A arranque hasta /health OK: 97.79 s; codigos de /health vistos: 200x1 000x185
+2026-11-30T11:27:09 descartada-A pedido listo en 22.6 s
+2026-11-30T11:27:15 dei en MELINA tras matar nodo: 0
+2026-11-30T11:28:53 A-1 arranque hasta /health OK: 97.27 s; codigos de /health vistos: 200x1 000x185
+2026-11-30T11:29:16 A-1 pedido listo en 22.8 s
+2026-11-30T11:29:22 dei en MELINA tras matar nodo: 0
+2026-11-30T11:31:15 B-1 arranque hasta /health OK: 111.57 s; codigos de /health vistos: 200x1 000x186 503x26
+2026-11-30T11:31:35 B-1 pedido listo en 20.1 s
+2026-11-30T11:31:44 dei en MELINA tras matar nodo: 0
+2026-11-30T11:34:04 C-1 arranque hasta /health OK: 138.9 s; codigos de /health vistos: 200x1 000x187 503x77
+2026-11-30T11:34:23 C-1 pedido listo en 19.8 s
+2026-11-30T11:34:29 dei en MELINA tras matar nodo: 0
+2026-11-30T11:36:08 A-2 arranque hasta /health OK: 97.39 s; codigos de /health vistos: 200x1 000x185
+2026-11-30T11:36:30 A-2 pedido listo en 22.4 s
+2026-11-30T11:36:38 dei en MELINA tras matar nodo: 0
+2026-11-30T11:38:30 B-2 arranque hasta /health OK: 111.12 s; codigos de /health vistos: 200x1 000x186 503x26
+2026-11-30T11:38:50 B-2 pedido listo en 19.7 s
+2026-11-30T11:38:56 dei en MELINA tras matar nodo: 0
+2026-11-30T11:41:15 C-2 arranque hasta /health OK: 138.24 s; codigos de /health vistos: 200x1 000x186 503x77
+2026-11-30T11:41:35 C-2 pedido listo en 19.6 s
+2026-11-30T11:41:41 dei en MELINA tras matar nodo: 0
+2026-11-30T11:43:20 A-3 arranque hasta /health OK: 97.87 s; codigos de /health vistos: 200x1 000x186
+2026-11-30T11:43:43 A-3 pedido listo en 22.6 s
+2026-11-30T11:43:48 dei en MELINA tras matar nodo: 0
+2026-11-30T11:45:40 B-3 arranque hasta /health OK: 110.93 s; codigos de /health vistos: 200x1 000x186 503x25
+2026-11-30T11:46:00 B-3 pedido listo en 19.7 s
+2026-11-30T11:46:08 dei en MELINA tras matar nodo: 0
+2026-11-30T11:48:26 C-3 arranque hasta /health OK: 137.71 s; codigos de /health vistos: 200x1 000x185 503x77
+2026-11-30T11:48:46 C-3 pedido listo en 19.6 s
+2026-11-30T11:48:53 dei en MELINA tras matar nodo: 0
+2026-11-30T11:48:57 fin; dei en MELINA: 0
