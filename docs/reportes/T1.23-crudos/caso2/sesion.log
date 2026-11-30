@@ -1,0 +1,4 @@
+2026-11-30T08:27:26 inicio fase caso2; dei.exe PC F6B58D38D88B; MELINA AB176B5811A4; procesos dei en MELINA: 0
+2026-11-30T08:27:33 carga PC 2026-11-30T08:27:33,antes-caso2,0.7,9.81,WmiPrvSE#2=5;System=2;dllhost=0
+2026-11-30T08:34:31 carga PC 2026-11-30T08:34:31,despues-caso2,2.3,1.14,WmiPrvSE#1=2;DSAUpdateService=0;amdfendrsr=0
+2026-11-30T08:34:50 fin; dei en MELINA: 0

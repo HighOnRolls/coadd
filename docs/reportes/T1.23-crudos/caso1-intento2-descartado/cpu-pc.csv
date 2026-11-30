@@ -1,0 +1,9 @@
+hora,etiqueta,cpu_total_pct,ram_libre_gb,top3_pct
+2026-11-30T08:44:21,antes-calentamiento,28.7,10.23,claude#5=22;claude#2=20;dwm=16
+2026-11-30T08:47:23,despues-calentamiento,7.3,10.34,WmiPrvSE#1=3;claude#2=2;dwm=2
+2026-11-30T08:47:33,antes-rep-1,12.0,10.35,claude#2=16;dwm=7;claude#5=7
+2026-11-30T08:49:02,despues-rep-1,9.3,10.30,System=32;claude#2=2;dwm=2
+2026-11-30T08:49:12,antes-rep-2,2.3,10.32,WmiPrvSE#1=3;svchost#39=0;svchost#28=0
+2026-11-30T08:50:41,despues-rep-2,1.3,10.32,svchost#28=0;RuntimeBroker#4=0;Memory Compression=0
+2026-11-30T08:50:51,antes-rep-3,2.0,10.32,WmiPrvSE#1=2;svchost#39=0;svchost#28=0
+2026-11-30T08:52:20,despues-rep-3,13.3,10.34,System=31;WmiPrvSE#1=4;amdfendrsr=0
