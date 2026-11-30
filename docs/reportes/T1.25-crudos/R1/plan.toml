@@ -1,0 +1,10 @@
+modelo = 'D:/dev/modelos/Qwen3-30B-A3B-Q6_K.gguf'
+[primer_bloque]
+ruta = 'D:/dev/modelos/bloques/qwen6-0-15-sc.gguf'
+hasta = 15
+[[nodos]]
+multiaddr = '/ip4/192.168.1.166/tcp/47001/p2p/12D3KooWKkBL9N86n3sBniAXzfwPsmHt1UPDFFkGgtRyj86d4kGB'
+ruta = 'C:/Users/dei/dei-nodo/qwen6-16-47.gguf'
+desde = 16
+hasta = 47
+sha256 = '75aebb36013e51de778638b71855876f5f5f94ad7889e08aba0f9ea0ef0509b5'
