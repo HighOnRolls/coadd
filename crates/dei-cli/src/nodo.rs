@@ -649,6 +649,8 @@ pub struct OpcionesNodo<'a> {
     pub demora: Demora,
     /// Segundos sin actividad tras los que el nodo libera una sesion.
     pub inactividad_seg: f64,
+    /// SOLO PARA PRUEBAS (T1.28): sin DCUtR ni conexiones directas.
+    pub solo_relay: bool,
 }
 
 /// `dei nodo --escuchar <multiaddr> --clave <archivo>`: corre hasta Ctrl+C.
@@ -663,6 +665,7 @@ pub fn ejecutar(o: OpcionesNodo<'_>) -> Result<(), String> {
         verbose,
         demora,
         inactividad_seg,
+        solo_relay,
     } = o;
     if !(inactividad_seg.is_finite() && inactividad_seg > 0.0) {
         return Err("--inactividad-seg tiene que ser un numero > 0".into());
@@ -683,7 +686,8 @@ pub fn ejecutar(o: OpcionesNodo<'_>) -> Result<(), String> {
     let rt = tokio::runtime::Runtime::new().map_err(|e| e.to_string())?;
     rt.block_on(async {
         let clave = cargar_o_crear_clave(clave).map_err(|e| e.to_string())?;
-        let red = Arc::new(Red::iniciar(clave, false).map_err(|e| e.to_string())?);
+        let red =
+            Arc::new(Red::iniciar_con(clave, false, None, solo_relay).map_err(|e| e.to_string())?);
         if let Some(dir) = dir {
             let real = red.escuchar(dir).await.map_err(|e| e.to_string())?;
             eprintln!("escuchando en {real}/p2p/{}", red.peer_id);

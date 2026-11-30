@@ -113,5 +113,7 @@ Mensajes **nuevos**; los existentes no cambian y la versión mayor sigue en 0 (u
 ## Transporte: relay y DCUtR
 No cambia ningún mensaje ni el nombre del protocolo (`/dei/pipeline/0`). Un nodo puede alcanzarse por una multiaddr `<relay>/p2p/<PeerId del relay>/p2p-circuit/p2p/<PeerId del nodo>` (relay v2 de libp2p). Al conectar por circuito, DCUtR intenta pasar a una conexión directa; si falla, el stream sigue por el relay. El relay de libp2p corta por defecto a 128 KiB y 2 min por circuito; un relay de DEI (`dei relay`) sube esos límites para llevar datos. Se usa también identify y AutoNAT v2.
 
+## Relays
+Un relay que acepta tráfico de DEI permite circuitos de al menos 1 h y 1 GiB, o publica su política (`dei relay` imprime sus límites efectivos al arrancar). Cada nodo informa si su conexión con un par es directa o por relay (`red: conexion directa|por relay con <par>`). Si el relay corta un circuito por límite, el pedido falla con `circuito por relay cerrado por limite de bytes/tiempo`.
 ## 9. Fuera de la versión 0
 Expertos repartidos dentro de una capa (modo LAN), especulación en pipeline, transferencia de pesos entre nodos que no pase por el coordinador, privacidad (relay), créditos.

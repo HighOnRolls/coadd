@@ -15,4 +15,4 @@ pub use error::ErrorRed;
 pub use libp2p::multiaddr;
 pub use libp2p::{Multiaddr, PeerId};
 pub use mensajes::{Mensaje, Sobre, VERSION_MAYOR};
-pub use transporte::{Conexion, ConfigRelay, PROTOCOLO, Red};
+pub use transporte::{Conexion, ConfigRelay, MSG_CIRCUITO_CORTADO, PROTOCOLO, Red};
