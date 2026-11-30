@@ -1,0 +1,17 @@
+# T1.30 paso 1: soporte gpt-oss. dei.exe release de origen/main 87e0878 + spec (worktree limpio), PC 16 GB RAM, commit 22,8 GB
+## dei --verbose modelo gpt-oss-120b-MXFP4.gguf (entero)
+llama_model_loader: - kv   0:                       general.architecture str              = gpt-oss
+print_info: no_alloc              = 0
+load_tensors: loading model tensors, this can take a while... (load_mode = mmap)
+done_getting_tensors: tensor 'token_embd.weight' (q8_0) (and 578 others) cannot be used with preferred buffer type CPU_REPACK, using CPU instead
+ggml_backend_cpu_buffer_type_alloc_buffer: failed to allocate buffer of size 60914073600
+ggml_backend_buft_alloc_buffer_n_default: failed to allocate CPU_REPACK buffer of size 60914073600
+llama_model_load: error loading model: unable to allocate CPU_REPACK buffer
+llama_model_load_from_file_impl: failed to load model
+## dei --verbose generar bloque 0-3 (8148505632 bytes), 8 tokens
+load_tensors: loading model tensors, this can take a while... (load_mode = mmap)
+done_getting_tensors: tensor 'token_embd.weight' (q8_0) (and 66 others) cannot be used with preferred buffer type CPU_REPACK, using CPU instead
+load_tensors:   CPU_Mapped model buffer size =  7758.64 MiB
+load_tensors:   CPU_REPACK model buffer size =  6454.69 MiB
+tokens generados: 8
+generación: 3.7 tokens/s
