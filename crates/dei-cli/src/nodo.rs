@@ -11,7 +11,8 @@
 use std::collections::HashMap;
 use std::collections::hash_map::Entry;
 use std::path::{Path, PathBuf};
-use std::sync::mpsc::{Receiver, Sender, channel};
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender, channel};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
@@ -90,10 +91,12 @@ struct EstadoSesion<'m> {
     sesion: dei_ggml::SesionBloque<'m>,
     paso: u64,
     muestreador: Muestreador,
+    /// Ultima orden recibida para esta sesion (T1.18: liberacion por inactividad).
+    ultima: Instant,
 }
 
 /// Hilo de llama.cpp: espera `Cargar` y despues atiende sesiones de ese unico bloque.
-fn trabajar(rx: Receiver<Orden>, verbose: bool) {
+fn trabajar(rx: Receiver<Orden>, verbose: bool, inactividad: Duration, vivas: Arc<AtomicUsize>) {
     let motor = match crate::iniciar_motor(verbose) {
         Ok(m) => m,
         Err(e) => {
@@ -101,9 +104,8 @@ fn trabajar(rx: Receiver<Orden>, verbose: bool) {
             return;
         }
     };
-    let mut ordenes = rx.iter();
     let (modelo, es_ultimo, contexto, hilos) = loop {
-        match ordenes.next() {
+        match rx.recv().ok() {
             None => return,
             Some(Orden::Cargar {
                 ruta,
@@ -142,7 +144,17 @@ fn trabajar(rx: Receiver<Orden>, verbose: bool) {
         }
     };
     let mut sesiones: HashMap<Vec<u8>, EstadoSesion<'_>> = HashMap::new();
-    for orden in ordenes {
+    // Se despierta cada tanto aunque no lleguen ordenes, para barrer sesiones vencidas.
+    let barrido = inactividad.clamp(Duration::from_millis(10), Duration::from_secs(1));
+    loop {
+        let orden = match rx.recv_timeout(barrido) {
+            Ok(o) => o,
+            Err(RecvTimeoutError::Timeout) => {
+                liberar_vencidas(&mut sesiones, inactividad, |e| e.ultima, &vivas);
+                continue;
+            }
+            Err(RecvTimeoutError::Disconnected) => break,
+        };
         match orden {
             Orden::Cargar { resp, .. } => {
                 let _ = resp.send(Err(interno("ya hay un bloque cargado")));
@@ -162,6 +174,7 @@ fn trabajar(rx: Receiver<Orden>, verbose: bool) {
                                 sesion: s,
                                 paso: 0,
                                 muestreador: Muestreador::nuevo(muestreo),
+                                ultima: Instant::now(),
                             });
                         }),
                 };
@@ -189,6 +202,7 @@ fn trabajar(rx: Receiver<Orden>, verbose: bool) {
                         format!("se esperaba el paso {} y llego el {paso}", e.paso),
                     )),
                     Some(e) => {
+                        e.ultima = Instant::now();
                         let t = Instant::now();
                         let r = e.sesion.avanzar(EntradaBloque::Oculto(&oculto), posicion);
                         // T1.4: ms de calculo del bloque por paso (el desglose de la puerta 1).
@@ -211,7 +225,27 @@ fn trabajar(rx: Receiver<Orden>, verbose: bool) {
                 let _ = resp.send(r);
             }
         }
+        liberar_vencidas(&mut sesiones, inactividad, |e| e.ultima, &vivas);
     }
+}
+
+/// Saca de `sesiones` las que llevan mas de `inactividad` sin actividad (libera su KV) y
+/// publica en `vivas` cuantas quedan.
+fn liberar_vencidas<V>(
+    sesiones: &mut HashMap<Vec<u8>, V>,
+    inactividad: Duration,
+    ultima: impl Fn(&V) -> Instant,
+    vivas: &AtomicUsize,
+) {
+    let antes = sesiones.len();
+    sesiones.retain(|_, v| ultima(v).elapsed() < inactividad);
+    if sesiones.len() != antes {
+        eprintln!(
+            "nodo: {} sesion(es) liberadas por inactividad",
+            antes - sesiones.len()
+        );
+    }
+    vivas.store(sesiones.len(), Ordering::Relaxed);
 }
 
 struct Asignacion {
@@ -544,13 +578,47 @@ impl Nodo {
     }
 }
 
-async fn atender(nodo: Arc<Nodo>, mut c: Conexion) -> Result<(), ErrorRed> {
+/// Atiende una conexion; al terminar (cierre limpio o error) libera las sesiones que abrio (T1.18).
+async fn atender(nodo: Arc<Nodo>, c: Conexion) -> Result<(), ErrorRed> {
+    let mut abiertas: Vec<Vec<u8>> = Vec::new();
+    let r = atender_mensajes(&nodo, c, &mut abiertas).await;
+    for sesion in abiertas {
+        let (tx, rx) = oneshot::channel();
+        if nodo
+            .ordenes
+            .send(Orden::Cerrar { sesion, resp: tx })
+            .is_ok()
+        {
+            let _ = rx.await;
+        }
+    }
+    r
+}
+
+async fn atender_mensajes(
+    nodo: &Nodo,
+    mut c: Conexion,
+    abiertas: &mut Vec<Vec<u8>>,
+) -> Result<(), ErrorRed> {
     loop {
         match c.recibir().await {
             Ok(None) => return c.cerrar().await,
             Ok(Some(m)) => {
                 nodo.demora.esperar().await;
-                if let Some(r) = nodo.responder(&mut c, m).await {
+                let abre = match &m {
+                    Mensaje::AbrirSesion(s) => Some(s.sesion.clone()),
+                    Mensaje::CerrarSesion(s) => {
+                        abiertas.retain(|x| *x != s.sesion);
+                        None
+                    }
+                    _ => None,
+                };
+                let r = nodo.responder(&mut c, m).await;
+                // Solo es propia si el nodo la abrio (si fallo, responde `error`).
+                if let (Some(s), None) = (abre, &r) {
+                    abiertas.push(s);
+                }
+                if let Some(r) = r {
                     nodo.demora.esperar().await;
                     c.enviar(r).await?;
                 }
@@ -569,19 +637,37 @@ async fn atender(nodo: Arc<Nodo>, mut c: Conexion) -> Result<(), ErrorRed> {
     }
 }
 
+/// Opciones de `dei nodo` (T1.18: antes eran 8 argumentos sueltos).
+pub struct OpcionesNodo<'a> {
+    pub escuchar: Option<&'a str>,
+    pub relay: Option<&'a str>,
+    pub clave: &'a Path,
+    pub hilos: u32,
+    pub precargar: bool,
+    pub bloques: Option<PathBuf>,
+    pub verbose: bool,
+    pub demora: Demora,
+    /// Segundos sin actividad tras los que el nodo libera una sesion.
+    pub inactividad_seg: f64,
+}
+
 /// `dei nodo --escuchar <multiaddr> --clave <archivo>`: corre hasta Ctrl+C.
-// Combinacion de T1.10 (relay) y T1.11 (bloques): 8 argumentos. Deuda: agruparlos en una estructura de opciones.
-#[allow(clippy::too_many_arguments)]
-pub fn ejecutar(
-    escuchar: Option<&str>,
-    relay: Option<&str>,
-    clave: &Path,
-    hilos: u32,
-    precargar: bool,
-    bloques: Option<PathBuf>,
-    verbose: bool,
-    demora: Demora,
-) -> Result<(), String> {
+pub fn ejecutar(o: OpcionesNodo<'_>) -> Result<(), String> {
+    let OpcionesNodo {
+        escuchar,
+        relay,
+        clave,
+        hilos,
+        precargar,
+        bloques,
+        verbose,
+        demora,
+        inactividad_seg,
+    } = o;
+    if !(inactividad_seg.is_finite() && inactividad_seg > 0.0) {
+        return Err("--inactividad-seg tiene que ser un numero > 0".into());
+    }
+    let inactividad = Duration::from_secs_f64(inactividad_seg);
     if !(demora.latencia_ms.is_finite() && demora.latencia_ms >= 0.0)
         || !(demora.variacion_ms.is_finite() && demora.variacion_ms >= 0.0)
     {
@@ -609,7 +695,9 @@ pub fn ejecutar(
         }
         let mut entrantes = red.aceptar().map_err(|e| e.to_string())?;
         let (tx, rx) = channel();
-        std::thread::spawn(move || trabajar(rx, verbose));
+        std::thread::spawn(move || {
+            trabajar(rx, verbose, inactividad, Arc::new(AtomicUsize::new(0)))
+        });
         let nodo = Arc::new(Nodo {
             demora,
             red,
@@ -719,6 +807,96 @@ mod tests {
         // El desvio de V=0 es solo del reloj y la red local; el de V=20 (dos esperas uniformes de ancho 20) es ~8 ms.
         assert!((m - base - 40.0).abs() <= 5.0, "sube {:.2} ms", m - base);
         assert!(d > 1.0, "desvio {d:.2}");
+    }
+
+    /// Hilo que hace de motor: cuenta sesiones vivas sin necesitar un modelo.
+    fn motor_falso(rx: Receiver<Orden>, vivas: Arc<AtomicUsize>) {
+        std::thread::spawn(move || {
+            let mut abiertas = std::collections::HashSet::new();
+            for o in rx {
+                match o {
+                    Orden::Abrir { sesion, resp, .. } => {
+                        abiertas.insert(sesion);
+                        let _ = resp.send(Ok(()));
+                    }
+                    Orden::Cerrar { sesion, resp } => {
+                        abiertas.remove(&sesion);
+                        let _ = resp.send(Ok(()));
+                    }
+                    otra => otra.fallar(interno("no soportada")),
+                }
+                vivas.store(abiertas.len(), Ordering::Relaxed);
+            }
+        });
+    }
+
+    #[tokio::test]
+    async fn al_cerrarse_la_conexion_se_liberan_sus_sesiones() {
+        let dir = tempfile::tempdir().unwrap();
+        let red = |f: &str| {
+            Arc::new(
+                Red::iniciar(cargar_o_crear_clave(&dir.path().join(f)).unwrap(), false).unwrap(),
+            )
+        };
+        let (a, b) = (red("a"), red("b"));
+        let dir_a = a
+            .escuchar("/ip4/127.0.0.1/tcp/0".parse().unwrap())
+            .await
+            .unwrap();
+        let mut entrantes = a.aceptar().unwrap();
+        let (tx, rx) = channel();
+        let vivas = Arc::new(AtomicUsize::new(0));
+        motor_falso(rx, vivas.clone());
+        let nodo = Arc::new(Nodo {
+            demora: Demora::default(),
+            red: a.clone(),
+            ordenes: tx,
+            hilos: 1,
+            precargar: true,
+            bloques: None,
+            asignacion: Mutex::new(None),
+            siguiente: tokio::sync::Mutex::new(None),
+        });
+        tokio::spawn(async move {
+            while let Some((_, c)) = entrantes.recv().await {
+                tokio::spawn(atender(nodo.clone(), c));
+            }
+        });
+        let peer = b.conectar(dir_a).await.unwrap();
+        let mut c = b.abrir(peer).await.unwrap();
+        for id in [b"s1", b"s2"] {
+            c.enviar(Mensaje::AbrirSesion(dei_red::mensajes::AbrirSesion {
+                sesion: id.to_vec(),
+                muestreo: None,
+            }))
+            .await
+            .unwrap();
+        }
+        // `hola` sincroniza: el nodo ya proceso las dos aperturas.
+        c.enviar(hola()).await.unwrap();
+        c.recibir().await.unwrap();
+        assert_eq!(vivas.load(Ordering::Relaxed), 2);
+        c.cerrar().await.unwrap();
+        for _ in 0..100 {
+            if vivas.load(Ordering::Relaxed) == 0 {
+                return;
+            }
+            tokio::time::sleep(Duration::from_millis(20)).await;
+        }
+        panic!("quedaron {} sesiones vivas", vivas.load(Ordering::Relaxed));
+    }
+
+    #[test]
+    fn las_sesiones_inactivas_se_liberan() {
+        let ahora = Instant::now();
+        let mut m: HashMap<Vec<u8>, Instant> = HashMap::new();
+        m.insert(b"vieja".to_vec(), ahora - Duration::from_secs(200));
+        m.insert(b"nueva".to_vec(), ahora);
+        let vivas = AtomicUsize::new(0);
+        liberar_vencidas(&mut m, Duration::from_secs(120), |i| *i, &vivas);
+        assert_eq!(m.len(), 1);
+        assert!(m.contains_key(&b"nueva"[..]));
+        assert_eq!(vivas.load(Ordering::Relaxed), 1);
     }
 
     #[test]

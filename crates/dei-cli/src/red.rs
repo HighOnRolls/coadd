@@ -143,6 +143,9 @@ pub struct ArgsGenerar {
     /// El prompt ya trae los marcadores de la plantilla de chat: leerlos como tokens especiales.
     #[arg(long)]
     especiales: bool,
+    /// Generaciones seguidas en el mismo proceso (el bloque se carga una sola vez).
+    #[arg(long, default_value_t = 1)]
+    repeticiones: u32,
 }
 
 impl ArgsGenerar {
@@ -160,6 +163,7 @@ impl ArgsGenerar {
             semilla: self.semilla,
             precargar: !self.mmap,
             especiales: self.especiales,
+            repeticiones: self.repeticiones,
         }
     }
 }

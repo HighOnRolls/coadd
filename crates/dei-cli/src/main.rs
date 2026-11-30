@@ -163,6 +163,9 @@ enum Comando {
         /// SOLO PARA PRUEBAS: variacion uniforme +-V/2 ms de cada demora de --latencia-artificial-ms.
         #[arg(long, default_value_t = 0.0)]
         variacion_ms: f64,
+        /// Segundos sin actividad tras los que el nodo libera una sesion (KV incluido) (T1.18).
+        #[arg(long, default_value_t = 120.0)]
+        inactividad_seg: f64,
     },
     /// Estima tok/s de cada equipo solo y repartido, y recomienda (T1.12b).
     Estimar {
@@ -492,21 +495,23 @@ fn ejecutar(comando: Comando, verbose: bool) -> Result<(), String> {
             mmap,
             latencia_artificial_ms,
             variacion_ms,
+            inactividad_seg,
         } => {
             let demora = nodo::Demora {
                 latencia_ms: latencia_artificial_ms,
                 variacion_ms,
             };
-            nodo::ejecutar(
-                escuchar.as_deref(),
-                relay.as_deref(),
-                &clave,
+            nodo::ejecutar(nodo::OpcionesNodo {
+                escuchar: escuchar.as_deref(),
+                relay: relay.as_deref(),
+                clave: &clave,
                 hilos,
-                !mmap,
+                precargar: !mmap,
                 bloques,
                 verbose,
                 demora,
-            )?
+                inactividad_seg,
+            })?
         }
         Comando::Simular {
             accion: Some(AccionSimular::Calibrar { modelo }),

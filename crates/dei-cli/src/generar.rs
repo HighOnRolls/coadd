@@ -38,6 +38,8 @@ pub struct Opciones {
     /// El prompt ya viene armado con la plantilla de chat: se leen los marcadores como tokens
     /// especiales (igual que `dei red servir`).
     pub especiales: bool,
+    /// Generaciones seguidas en el mismo proceso: el bloque se carga una vez (T1.18).
+    pub repeticiones: u32,
 }
 
 /// 16 bytes que no se repiten entre corridas (hora + proceso, mezclados con SplitMix64).
@@ -279,6 +281,9 @@ pub fn ejecutar(motor: &Motor, o: &Opciones) -> Result<(), String> {
     if o.tokens == 0 {
         return Err("--tokens tiene que ser al menos 1".into());
     }
+    if o.repeticiones == 0 {
+        return Err("--repeticiones tiene que ser al menos 1".into());
+    }
     let plan = Plan::leer(&o.plan)?;
     let hilos = crate::hilos_efectivos(o.hilos);
     // Solo el vocabulario: cargar el modelo entero (con su repack) agotaria la RAM del coordinador.
@@ -316,9 +321,6 @@ pub fn ejecutar(motor: &Motor, o: &Opciones) -> Result<(), String> {
     if primero.info().capas != plan.primer_bloque.hasta + 1 {
         return Err("el primer bloque no tiene las capas que dice el plan".into());
     }
-    let bloque = primero
-        .abrir_bloque(motor, plan.contexto_max, hilos, false)
-        .map_err(|e| e.to_string())?;
     let muestreo = (o.temperatura > 0.0).then_some(Muestreo {
         temperatura: o.temperatura,
         top_p: o.top_p,
@@ -330,11 +332,16 @@ pub fn ejecutar(motor: &Motor, o: &Opciones) -> Result<(), String> {
     rt.block_on(async {
         let clave = cargar_o_crear_clave(&o.clave).map_err(|e| e.to_string())?;
         let red = Red::iniciar(clave, false).map_err(|e| e.to_string())?;
-        let sesion = id_de_sesion();
         let mut conns = conectar_nodos(&red, &plan).await?;
-        abrir_sesiones(&mut conns, &sesion, muestreo).await?;
+        let mut tabla = Some(tabla);
+        for _ in 0..o.repeticiones {
+        let sesion = id_de_sesion();
+        abrir_sesiones(&mut conns, &sesion, muestreo.clone()).await?;
+        let bloque = primero
+            .abrir_bloque(motor, plan.contexto_max, hilos, false)
+            .map_err(|e| e.to_string())?;
         let mut coord = Coordinador {
-            tabla,
+            tabla: tabla.take().ok_or("la tabla de embedding no volvio")?,
             bloque,
             conn: conns.remove(0),
             sesion: sesion.clone(),
@@ -372,15 +379,19 @@ pub fn ejecutar(motor: &Motor, o: &Opciones) -> Result<(), String> {
             generados.push(id);
         }
 
-        // Sin respuesta en el protocolo: se manda y se cierra.
+        // Sin respuesta en el protocolo: se manda `cerrar_sesion`; las conexiones se reusan.
         for c in std::iter::once(&mut coord.conn).chain(conns.iter_mut()) {
             let _ = c
                 .enviar(Mensaje::CerrarSesion(CerrarSesion {
                     sesion: sesion.clone(),
                 }))
                 .await;
-            let _ = c.cerrar().await;
         }
+        let Coordinador {
+            tabla: t, conn, ms_local, ..
+        } = coord;
+        tabla = Some(t);
+        conns.insert(0, conn);
 
         let texto: String = generados
             .iter()
@@ -400,9 +411,13 @@ pub fn ejecutar(motor: &Motor, o: &Opciones) -> Result<(), String> {
             "ms_token": { "mediana": percentil(&orden, 0.5), "p95": percentil(&orden, 0.95) },
             "ms_token_crudo": ms_token,
             // ms de calculo del primer bloque: uno por paso (el primero es el prefill).
-            "ms_local_crudo": coord.ms_local,
+            "ms_local_crudo": ms_local,
         });
         println!("{resumen}");
+        }
+        for c in &mut conns {
+            let _ = c.cerrar().await;
+        }
         Ok(())
     })
 }

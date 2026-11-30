@@ -55,12 +55,13 @@ fn lanzar_nodo(carpeta: &Path) -> (Nodo, String) {
     (nodo, dir)
 }
 
-fn generar(carpeta: &Path, plan: &Path, prompt: &str, formato: &str) -> Vec<u64> {
+fn generar(carpeta: &Path, plan: &Path, prompt: &str, formato: &str, reps: u32) -> Vec<Vec<u64>> {
     let salida = Command::new(DEI)
         .args(["red", "generar", "--plan"])
         .arg(plan)
         .args(["--prompt", prompt, "--tokens", "32", "--hilos", "4"])
         .args(["--formato", formato])
+        .args(["--repeticiones", &reps.to_string()])
         .arg("--clave")
         .arg(carpeta.join("coord.key"))
         .output()
@@ -68,13 +69,18 @@ fn generar(carpeta: &Path, plan: &Path, prompt: &str, formato: &str) -> Vec<u64>
     eprintln!("{}", String::from_utf8_lossy(&salida.stderr));
     assert!(salida.status.success(), "dei red generar fallo ({formato})");
     let out = String::from_utf8(salida.stdout).unwrap();
-    let ultima = out.lines().last().unwrap();
-    let json: serde_json::Value = serde_json::from_str(ultima).unwrap();
-    json["tokens"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .map(|t| t.as_u64().unwrap())
+    // Una linea JSON por repeticion (las demas lineas son el texto).
+    out.lines()
+        .filter(|l| l.starts_with('{'))
+        .map(|l| {
+            let json: serde_json::Value = serde_json::from_str(l).unwrap();
+            json["tokens"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|t| t.as_u64().unwrap())
+                .collect()
+        })
         .collect()
 }
 
@@ -120,11 +126,16 @@ fn dos_procesos_dan_los_tokens_del_golden() {
     )
     .unwrap();
 
-    let f32_ = generar(&carpeta, &plan, prompt, "f32");
-    assert_eq!(f32_, esperado, "f32 por la red tiene que dar el golden");
+    // T1.18: dos repeticiones en el mismo proceso, ambas con los tokens del golden.
+    let f32_ = generar(&carpeta, &plan, prompt, "f32", 2);
+    assert_eq!(
+        f32_,
+        vec![esperado.clone(), esperado.clone()],
+        "f32 por la red tiene que dar el golden"
+    );
 
     // f16: puede diferir; se informa en que token (no es un criterio).
-    let f16_ = generar(&carpeta, &plan, prompt, "f16");
+    let f16_ = generar(&carpeta, &plan, prompt, "f16", 1).remove(0);
     match f16_.iter().zip(&esperado).position(|(a, b)| a != b) {
         None => eprintln!("f16: los 32 tokens coinciden con el golden"),
         Some(i) => eprintln!(
