@@ -1,0 +1,2 @@
+hora,etiqueta,cpu_total_pct,ram_libre_gb,top3_pct
+2026-11-30T10:31:05,prueba,1.3,10.20,WmiPrvSE#2=2;svchost#39=0;svchost#28=0
