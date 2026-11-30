@@ -16,6 +16,7 @@
 use std::net::SocketAddr;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 
 use dei_ggml::{ErrorGgml, Modelo, Motor, TablaEmbedding};
@@ -26,7 +27,7 @@ use tokio::sync::{Semaphore, mpsc};
 use tokio::task::JoinSet;
 
 use crate::api::{
-    self, ErrorApi, Estado, EstadoNodo, Evento, FiltroStop, Timings, Trabajo, Utf8Parcial,
+    self, ErrorApi, Estado, EstadoNodo, Evento, FiltroStop, Pedido, Timings, Trabajo, Utf8Parcial,
 };
 use crate::generar::{
     Coordinador, LOTE_PREFILL, abrir_sesiones, cerrar_sesiones, conectar_nodo, conectar_nodos,
@@ -59,6 +60,25 @@ pub struct Opciones {
     pub max_tokens_defecto: u32,
     /// Mensaje de sistema que se antepone si el pedido no trae uno.
     pub sistema: Option<String>,
+    /// T1.26: tokens de calentamiento al arrancar y tras reiniciarse un nodo (0 = apagado).
+    pub calentar: u32,
+}
+
+/// Prompt fijo y neutro del calentamiento: pide un texto largo para que no termine antes de N.
+const PROMPT_CALENTAMIENTO: &str = "Escribi un cuento largo sobre un viaje en tren por el campo.";
+
+/// Pedido de calentamiento (T1.26); `None` si esta apagado (`n == 0`).
+fn pedido_de_calentamiento(n: u32) -> Option<Pedido> {
+    (n > 0).then(|| Pedido {
+        mensajes: vec![("user".into(), PROMPT_CALENTAMIENTO.into())],
+        max_tokens: Some(n),
+        temperatura: 0.0,
+        top_p: 1.0,
+        semilla: None,
+        stop: Vec::new(),
+        stream: false,
+        pensar: None,
+    })
 }
 
 /// Antepone `sistema` si hay uno y los mensajes no traen ninguno con rol system.
@@ -176,6 +196,9 @@ struct Servidor<'m> {
     pensar: bool,
     max_tokens_defecto: u32,
     sistema: Option<String>,
+    calentar: u32,
+    /// Un nodo se reconecto con proceso nuevo (cargo el bloque): toca volver a calentar.
+    reiniciado: bool,
 }
 
 impl Servidor<'_> {
@@ -195,11 +218,12 @@ impl Servidor<'_> {
                     .await
                     .unwrap_or_else(|_| Err(format!("{nombre}: sin respuesta en {INTENTO_MAX:?}")));
                 let e = match r {
-                    Ok(c) => {
+                    Ok((c, reiniciado)) => {
                         eprintln!(
                             "{nombre} reconectado en {:.1} s",
                             desde.elapsed().as_secs_f64()
                         );
+                        self.reiniciado |= reiniciado;
                         self.conns[i] = Some(c);
                         break;
                     }
@@ -224,6 +248,36 @@ impl Servidor<'_> {
             }
         }
         Ok(())
+    }
+
+    /// T1.26: genera `calentar` tokens con un prompt fijo y descarta la salida; la sesion se
+    /// abre y se cierra como la de cualquier pedido. `calentando` es lo que lee `/health`.
+    async fn calentar(&mut self, calentando: &AtomicBool) {
+        self.reiniciado = false;
+        let Some(pedido) = pedido_de_calentamiento(self.calentar) else {
+            return;
+        };
+        calentando.store(true, Ordering::Relaxed);
+        let inicio = Instant::now();
+        let (tx, mut rx) = mpsc::unbounded_channel();
+        let trabajo = Trabajo {
+            pedido,
+            id: "calentamiento".into(),
+            eventos: tx,
+        };
+        let r = self.atender(&trabajo).await;
+        let mut n = 0;
+        while let Ok(ev) = rx.try_recv() {
+            if let Evento::Fin { n_generados, .. } = ev {
+                n = n_generados;
+            }
+        }
+        let seg = inicio.elapsed().as_secs_f64();
+        match r {
+            Ok(()) => eprintln!("calentamiento: {n} tokens en {seg:.1} s"),
+            Err(e) => eprintln!("calentamiento fallido tras {seg:.1} s: {}", e.mensaje),
+        }
+        calentando.store(false, Ordering::Relaxed);
     }
 
     /// Tras un error de red: descarta todas las conexiones (pueden haber quedado a mitad de un
@@ -515,11 +569,14 @@ pub fn ejecutar(motor: &Motor, o: &Opciones) -> Result<(), String> {
             .await
             .map_err(|e| format!("no se pudo escuchar en {}: {e}", o.escuchar))?;
         let (tx, mut rx) = mpsc::channel::<Trabajo>(1);
+        // Si hay calentamiento, `/health` y los pedidos lo saben desde antes de aceptar la primera conexion.
+        let calentando = Arc::new(AtomicBool::new(o.calentar > 0));
         let (red_salud, plan_salud) = (red.clone(), plan.clone());
         let publico = !o.escuchar.ip().is_loopback();
         let estado = Estado {
             trabajos: tx,
             libre: Arc::new(Semaphore::new(1)),
+            calentando: calentando.clone(),
             modelo: modelo_id.clone().into(),
             salud: Arc::new(move || {
                 let (r, p) = (red_salud.clone(), plan_salud.clone());
@@ -550,7 +607,15 @@ pub fn ejecutar(motor: &Motor, o: &Opciones) -> Result<(), String> {
             pensar: o.pensar,
             max_tokens_defecto: o.max_tokens_defecto,
             sistema: o.sistema.clone(),
+            calentar: o.calentar,
+            reiniciado: false,
         };
+        let t_calentar = Instant::now();
+        srv.calentar(&calentando).await;
+        eprintln!(
+            "listo para pedidos ({:.1} s de calentamiento)",
+            t_calentar.elapsed().as_secs_f64()
+        );
         loop {
             tokio::select! {
                 trabajo = rx.recv() => {
@@ -560,6 +625,10 @@ pub fn ejecutar(motor: &Motor, o: &Opciones) -> Result<(), String> {
                         let _ = trabajo.eventos.send(Evento::Error(e));
                     } else {
                         eprintln!("pedido {} atendido", trabajo.id);
+                    }
+                    // Un nodo reinicio (sesion nueva): se vuelve a calentar antes del proximo pedido.
+                    if srv.reiniciado {
+                        srv.calentar(&calentando).await;
                     }
                 }
                 _ = tokio::signal::ctrl_c() => break,
@@ -584,6 +653,15 @@ mod tests {
         assert_eq!(con[1..], u[..]);
         let propio = vec![("system".to_string(), "mio".to_string()), u[0].clone()];
         assert_eq!(con_sistema(propio.clone(), Some("breve")), propio);
+    }
+
+    #[test]
+    fn calentar_cero_no_genera_nada_y_n_pide_exactamente_n_tokens() {
+        assert!(pedido_de_calentamiento(0).is_none());
+        let p = pedido_de_calentamiento(64).unwrap();
+        assert_eq!(p.max_tokens, Some(64));
+        assert!(p.temperatura.abs() < 1e-9 && !p.stream);
+        assert_eq!(p.mensajes.len(), 1);
     }
 
     #[test]

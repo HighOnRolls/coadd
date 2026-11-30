@@ -152,7 +152,12 @@ pub(crate) fn hola_coordinador() -> Mensaje {
 
 /// Conecta con el nodo `i` del plan, le asigna su bloque y espera `bloque_listo`.
 /// Si el nodo contesta con otra identidad que la del plan, es un error (no se acepta en silencio).
-pub(crate) async fn conectar_nodo(red: &Red, plan: &Plan, i: usize) -> Result<Conexion, String> {
+/// Devuelve la conexion y si el nodo cargo el bloque en esta conexion (`ms_carga` > 0: proceso nuevo).
+pub(crate) async fn conectar_nodo(
+    red: &Red,
+    plan: &Plan,
+    i: usize,
+) -> Result<(Conexion, bool), String> {
     let n = &plan.nodos[i];
     let (dir, peer) = n.direccion()?;
     let de = nombre_nodo(plan, i, false);
@@ -203,14 +208,14 @@ pub(crate) async fn conectar_nodo(red: &Red, plan: &Plan, i: usize) -> Result<Co
     .await
     .map_err(|e| e.to_string())?;
     let mut enviado = 0u64;
-    loop {
+    let reiniciado = loop {
         match esperar(&mut c, &de).await? {
             Mensaje::BloqueListo(b) => {
                 eprintln!(
                     "{de}: capas {}..={} cargadas ({} bytes, {:.0} ms)",
                     b.desde, b.hasta, b.bytes_cargados, b.ms_carga
                 );
-                break;
+                break b.ms_carga > 0.0;
             }
             // T1.11: el nodo no tiene el bloque y lo pide por trozos.
             Mensaje::PedirBloque(p) => {
@@ -232,15 +237,15 @@ pub(crate) async fn conectar_nodo(red: &Red, plan: &Plan, i: usize) -> Result<Co
             }
             otro => return Err(format!("{de}: se esperaba bloque_listo, llego {otro:?}")),
         }
-    }
-    Ok(c)
+    };
+    Ok((c, reiniciado))
 }
 
 /// Conecta con cada nodo del plan en orden.
 pub(crate) async fn conectar_nodos(red: &Red, plan: &Plan) -> Result<Vec<Conexion>, String> {
     let mut conns = Vec::new();
     for i in 0..plan.nodos.len() {
-        conns.push(conectar_nodo(red, plan, i).await?);
+        conns.push(conectar_nodo(red, plan, i).await?.0);
     }
     Ok(conns)
 }
