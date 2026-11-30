@@ -1,0 +1,12 @@
+{
+  "solo": [
+    {
+      "equipo": "MELINA",
+      "techo_tok_s": 10.930426927710409,
+      "residente_sobre_ram": 1.393282336636234,
+      "tok_s": 9.587921183336286
+    }
+  ],
+  "repartido": null,
+  "recomendacion": "servi local en MELINA (9.59 tok/s)"
+}

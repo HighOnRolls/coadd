@@ -1,0 +1,414 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+//! `dei estimar` (T1.12b): tok/s de cada equipo solo y repartido en dos, y la recomendacion.
+//!
+//! Cuenta: ms/token de un bloque = bytes activos del bloque / (GB/s del equipo x eficiencia del
+//! regimen); el repartido suma los dos bloques y, por enlace, la latencia por mensaje + `SALTO_MS`.
+//! Las constantes se calibraron con los casos marcados "ajuste" en `docs/reportes/T1.12b.md`.
+
+use std::path::Path;
+
+use serde::{Deserialize, Serialize};
+
+use crate::simulador::gguf::{self, Costos};
+
+// ---------------------------------------------------------------- constantes calibradas
+// Cada una con su fuente (los casos de ajuste estan en el reporte T1.12b; el resto valida).
+
+/// Bloque que cabe en la RAM libre: bloque 0..=17 de Q6 en la principal, 44,2 ms medidos con
+/// 0,95 GB activos a 21,1 GB/s (T1.4c: "calculo principal"). Ajuste.
+pub const EFIC_CABE: f64 = 1.00;
+/// Bloque con 1 < residente/RAM libre <= 1,3 (mmap): bloque 18..=47 de Q6 en MELINA, 79,0 ms
+/// medidos (T1.4c: "calculo MELINA"). Ajuste.
+pub const EFIC_MMAP: f64 = 0.95;
+/// Residente/RAM libre a partir del cual el mmap deja de ser "casi entra".
+pub const LIMITE_MMAP: f64 = 1.3;
+/// Con disco NVMe/SSD y residente/RAM > 1,3: recta por dos puntos de ajuste, Q4 sola en MELINA
+/// (r = 1,39; DEI / techo = 0,88) y Q6 sola (r = 1,89; 0,45) (T1.12a, `T1.5b-crudos` t15b y t15c).
+/// Q5 (r = 1,63; 1,01) queda para validar. Sin dato de SSD: se usa lo mismo que NVMe.
+const PUNTO_BAJO: (f64, f64) = (1.39, 0.88);
+const PUNTO_ALTO: (f64, f64) = (1.89, 0.45);
+/// Piso de la recta (sin dato mas alla de r = 1,9): shortcut, subirlo cuando haya medidas.
+const EFIC_PISO: f64 = 0.20;
+/// Disco mecanico con bloque que no entra: ~1 tok/s para el modelo entero (spec T1.12b: "se
+/// derrumba (~1 tok/s)"; T1.5 con la principal). Se reparte por bytes activos.
+pub const HDD_TOK_S: f64 = 1.0;
+/// Costo de un salto de red por nodo extra en LAN (T1.8: 3,0 ms medidos con 2 nodos extra, loopback).
+pub const SALTO_MS: f64 = 3.0;
+
+/// Eficiencia (fraccion del techo) de un bloque con residente/RAM libre = `r` y disco `disco`.
+/// `None` = HDD sin que entre: no hay eficiencia, el tiempo sale de `HDD_TOK_S`.
+pub fn eficiencia(r: f64, disco: &str) -> Option<f64> {
+    if r <= 1.0 {
+        Some(EFIC_CABE)
+    } else if r <= LIMITE_MMAP {
+        Some(EFIC_MMAP)
+    } else if disco == "HDD" {
+        None
+    } else {
+        let (x0, y0) = PUNTO_BAJO;
+        let (x1, y1) = PUNTO_ALTO;
+        let y = y0 + (r - x0) * (y1 - y0) / (x1 - x0);
+        Some(y.clamp(EFIC_PISO, y0))
+    }
+}
+
+// ---------------------------------------------------------------- entrada
+
+/// Lo que se usa del JSON de `dei equipo medir` (el resto se ignora).
+#[derive(Debug, Clone, Deserialize)]
+pub struct EquipoMedido {
+    pub equipo: String,
+    pub ram_libre_bytes: Option<u64>,
+    pub memoria_gb_s_n_hilos: f64,
+    pub disco: Option<DiscoMin>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct DiscoMin {
+    pub clase: String,
+}
+
+impl EquipoMedido {
+    fn ram(&self) -> Result<f64, String> {
+        self.ram_libre_bytes
+            .map(|b| b as f64)
+            .ok_or_else(|| format!("{}: falta ram_libre_bytes (null en el JSON)", self.equipo))
+    }
+    fn clase_disco(&self) -> &str {
+        // Sin disco medido se asume NVMe: lo optimista se avisa en el informe.
+        self.disco.as_ref().map_or("NVMe", |d| d.clase.as_str())
+    }
+}
+
+/// Perfil del modelo: costos por capa, k y e (para los bytes activos).
+pub struct Modelo {
+    pub costos: Costos,
+    pub k: u32,
+    pub e: u32,
+}
+
+pub fn leer_modelo(ruta: &Path) -> Result<Modelo, String> {
+    let (tensores, enteros) = gguf::leer_cabecera(ruta)?;
+    let costos = gguf::costos_de_tensores(&tensores)?;
+    let e = tensores
+        .iter()
+        .find(|t| t.nombre.contains("ffn_down_exps"))
+        .and_then(|t| t.dims.last().copied())
+        .ok_or("el GGUF no tiene tensores de expertos (ffn_down_exps)")?;
+    let k = enteros
+        .iter()
+        .find(|(c, _)| c.ends_with(".expert_used_count"))
+        .map(|(_, v)| *v)
+        .ok_or("el GGUF no declara expert_used_count")?;
+    Ok(Modelo {
+        costos,
+        k: u32::try_from(k).map_err(|x| x.to_string())?,
+        e: u32::try_from(e).map_err(|x| x.to_string())?,
+    })
+}
+
+// ---------------------------------------------------------------- cuenta
+
+/// (bytes activos por token, bytes residentes) del bloque de capas `[ini, fin)`; la cabeza (salida
+/// y normas finales) va con el ultimo bloque y el embedding con el primero.
+pub fn bytes_bloque(m: &Modelo, ini: usize, fin: usize) -> (f64, f64) {
+    let f = f64::from(m.k) / f64::from(m.e);
+    let (mut act, mut res) = (0.0, 0.0);
+    for l in &m.costos.capas[ini..fin] {
+        let fijo = l.atencion.bytes + l.router.bytes + l.fijo.bytes + l.otros.bytes;
+        act += fijo + f * l.expertos.bytes;
+        res += fijo + l.expertos.bytes;
+    }
+    if ini == 0 {
+        res += m.costos.embedding.bytes;
+    }
+    if fin == m.costos.capas.len() {
+        let cab = m.costos.salida.bytes + m.costos.otros.bytes;
+        act += cab;
+        res += cab;
+    }
+    (act, res)
+}
+
+/// ms/token de un bloque en un equipo. `total_act` = bytes activos del modelo entero (para HDD).
+fn ms_bloque(eq: &EquipoMedido, act: f64, res: f64, total_act: f64) -> Result<f64, String> {
+    let r = res / eq.ram()?;
+    Ok(match eficiencia(r, eq.clase_disco()) {
+        Some(e) => act / (eq.memoria_gb_s_n_hilos * 1e9 * e) * 1000.0,
+        None => act / total_act * 1000.0 / HDD_TOK_S,
+    })
+}
+
+#[derive(Debug, Serialize, PartialEq)]
+pub struct Solo {
+    pub equipo: String,
+    pub techo_tok_s: f64,
+    pub residente_sobre_ram: f64,
+    pub tok_s: f64,
+}
+
+#[derive(Debug, Serialize, PartialEq)]
+pub struct Repartido {
+    /// Ultima capa (0-based, inclusive) del primer equipo.
+    pub corte: usize,
+    pub ms_primero: f64,
+    pub ms_segundo: f64,
+    pub ms_red: f64,
+    pub tok_s: f64,
+}
+
+#[derive(Debug, Serialize, PartialEq)]
+pub struct Estimacion {
+    pub solo: Vec<Solo>,
+    pub repartido: Option<Repartido>,
+    pub recomendacion: String,
+}
+
+pub fn solo(m: &Modelo, eq: &EquipoMedido) -> Result<Solo, String> {
+    let n = m.costos.capas.len();
+    let (act, res) = bytes_bloque(m, 0, n);
+    let ms = ms_bloque(eq, act, res, act)?;
+    Ok(Solo {
+        equipo: eq.equipo.clone(),
+        techo_tok_s: eq.memoria_gb_s_n_hilos * 1e9 / act,
+        residente_sobre_ram: res / eq.ram()?,
+        tok_s: 1000.0 / ms,
+    })
+}
+
+/// Repartido en cadena `a` (capas `0..=corte`) -> `b`; `latencia_ms` = latencia por mensaje del enlace.
+pub fn repartido(
+    m: &Modelo,
+    a: &EquipoMedido,
+    b: &EquipoMedido,
+    corte: usize,
+    latencia_ms: f64,
+) -> Result<Repartido, String> {
+    let n = m.costos.capas.len();
+    if corte + 1 >= n {
+        return Err(format!("corte {corte} fuera de rango (hay {n} capas)"));
+    }
+    let total_act = bytes_bloque(m, 0, n).0;
+    let (a1, r1) = bytes_bloque(m, 0, corte + 1);
+    let (a2, r2) = bytes_bloque(m, corte + 1, n);
+    let ms_primero = ms_bloque(a, a1, r1, total_act)?;
+    let ms_segundo = ms_bloque(b, a2, r2, total_act)?;
+    let ms_red = latencia_ms + SALTO_MS;
+    Ok(Repartido {
+        corte,
+        ms_primero,
+        ms_segundo,
+        ms_red,
+        tok_s: 1000.0 / (ms_primero + ms_segundo + ms_red),
+    })
+}
+
+/// Estima solos y, con exactamente 2 equipos, el repartido (corte dado o el mejor).
+pub fn estimar(
+    m: &Modelo,
+    equipos: &[EquipoMedido],
+    latencia_ms: f64,
+    corte: Option<usize>,
+) -> Result<Estimacion, String> {
+    if equipos.is_empty() || equipos.len() > 2 {
+        return Err("hacen falta 1 o 2 equipos (el repartido es de a 2 por ahora)".into());
+    }
+    let solos = equipos
+        .iter()
+        .map(|e| solo(m, e))
+        .collect::<Result<Vec<_>, _>>()?;
+    let rep = if let [a, b] = equipos {
+        let n = m.costos.capas.len();
+        let cortes: Vec<usize> = corte.map_or_else(|| (0..n - 1).collect(), |k| vec![k]);
+        let mut mejor: Option<Repartido> = None;
+        for k in cortes {
+            let r = repartido(m, a, b, k, latencia_ms)?;
+            if mejor.as_ref().is_none_or(|x| r.tok_s > x.tok_s) {
+                mejor = Some(r);
+            }
+        }
+        mejor
+    } else {
+        None
+    };
+    let (i, mejor_solo) = solos
+        .iter()
+        .enumerate()
+        .max_by(|x, y| x.1.tok_s.total_cmp(&y.1.tok_s))
+        .map(|(i, s)| (i, s.tok_s))
+        .ok_or("sin equipos")?;
+    let recomendacion = match &rep {
+        Some(r) if r.tok_s > mejor_solo => format!(
+            "reparti con corte {} ({:.2} tok/s contra {:.2} del mejor solo)",
+            r.corte, r.tok_s, mejor_solo
+        ),
+        _ => format!(
+            "servi local en {} ({:.2} tok/s)",
+            solos[i].equipo, mejor_solo
+        ),
+    };
+    Ok(Estimacion {
+        solo: solos,
+        repartido: rep,
+        recomendacion,
+    })
+}
+
+// ---------------------------------------------------------------- comando
+
+pub fn ejecutar(
+    modelo: &Path,
+    equipos: &[std::path::PathBuf],
+    latencia_ms: f64,
+    corte: Option<usize>,
+) -> Result<(), String> {
+    let m = leer_modelo(modelo)?;
+    let eqs = equipos
+        .iter()
+        .map(|p| {
+            let t = std::fs::read_to_string(p).map_err(|e| format!("{}: {e}", p.display()))?;
+            serde_json::from_str::<EquipoMedido>(&t).map_err(|e| format!("{}: {e}", p.display()))
+        })
+        .collect::<Result<Vec<_>, _>>()?;
+    let est = estimar(&m, &eqs, latencia_ms, corte)?;
+    println!(
+        "{}",
+        serde_json::to_string_pretty(&est).map_err(|e| e.to_string())?
+    );
+    Ok(())
+}
+
+#[cfg(test)]
+#[allow(clippy::unwrap_used, clippy::expect_used)]
+mod tests {
+    use super::*;
+    use crate::simulador::gguf::{CapaCosto, Parte};
+
+    fn parte(b: f64) -> Parte {
+        Parte {
+            params: 0.0,
+            bytes: b,
+        }
+    }
+
+    /// 48 capas de 0,5 GB activos c/u (k/e = 1/4: 0,2 de atencion + 0,3 de... ver abajo).
+    /// Capa: fijo 0,2 GB + expertos 1,2 GB -> activo 0,2 + 0,3 = 0,5 GB; residente 1,4 GB.
+    fn modelo(escala: f64) -> Modelo {
+        let capa = CapaCosto {
+            atencion: parte(0.2e9 * escala),
+            router: parte(0.0),
+            fijo: parte(0.0),
+            expertos: parte(1.2e9 * escala),
+            otros: parte(0.0),
+        };
+        Modelo {
+            costos: Costos {
+                capas: vec![capa; 48],
+                salida: parte(0.0),
+                embedding: parte(0.0),
+                otros: parte(0.0),
+            },
+            k: 2,
+            e: 8,
+        }
+    }
+
+    fn equipo(nombre: &str, gb_s: f64, ram_gb: f64, disco: &str) -> EquipoMedido {
+        EquipoMedido {
+            equipo: nombre.into(),
+            ram_libre_bytes: Some((ram_gb * 1e9) as u64),
+            memoria_gb_s_n_hilos: gb_s,
+            disco: Some(DiscoMin {
+                clase: disco.into(),
+            }),
+        }
+    }
+
+    #[test]
+    fn eficiencia_por_regimen() {
+        assert!((eficiencia(0.8, "HDD").unwrap() - EFIC_CABE).abs() < 1e-9);
+        assert!((eficiencia(1.2, "HDD").unwrap() - EFIC_MMAP).abs() < 1e-9);
+        assert_eq!(eficiencia(2.0, "HDD"), None);
+        assert!((eficiencia(PUNTO_BAJO.0, "NVMe").unwrap() - PUNTO_BAJO.1).abs() < 1e-9);
+        assert!((eficiencia(PUNTO_ALTO.0, "NVMe").unwrap() - PUNTO_ALTO.1).abs() < 1e-9);
+        assert!((eficiencia(9.0, "NVMe").unwrap() - EFIC_PISO).abs() < 1e-9);
+    }
+
+    #[test]
+    fn solo_a_mano() {
+        // activo por modelo: 48 x 0,5 GB = 24 GB; residente 67,2 GB; RAM 100 GB -> cabe.
+        let m = modelo(1.0);
+        let s = solo(&m, &equipo("a", 24.0, 100.0, "NVMe")).unwrap();
+        assert!((s.techo_tok_s - 1.0).abs() < 1e-9);
+        assert!((s.tok_s - 1.0).abs() < 1e-9); // EFIC_CABE = 1
+    }
+
+    #[test]
+    fn q4_chico_se_sirve_local() {
+        // Modelo que cabe en una maquina: repartir solo suma red.
+        let m = modelo(0.1);
+        let a = equipo("a", 20.0, 16.0, "NVMe");
+        let b = equipo("b", 20.0, 16.0, "NVMe");
+        let est = estimar(&m, &[a, b], 1.0, None).unwrap();
+        assert!(
+            est.recomendacion.starts_with("servi local"),
+            "{}",
+            est.recomendacion
+        );
+    }
+
+    #[test]
+    fn grande_en_dos_pcs_se_reparte() {
+        // 67 GB residentes: ninguna de 40 GB lo aloja (r = 1,7, ineficiente); entre dos entra.
+        let m = modelo(1.0);
+        let a = equipo("a", 20.0, 40.0, "NVMe");
+        let b = equipo("b", 20.0, 40.0, "NVMe");
+        let est = estimar(&m, &[a, b], 1.0, None).unwrap();
+        assert!(
+            est.recomendacion.starts_with("reparti con corte"),
+            "{}",
+            est.recomendacion
+        );
+        let r = est.repartido.unwrap();
+        assert!(r.tok_s > est.solo[0].tok_s);
+        assert!((15..28).contains(&r.corte), "corte {}", r.corte); // cerca de la mitad
+    }
+
+    #[test]
+    fn latencia_alta_vuelve_a_local() {
+        let m = modelo(1.0);
+        let a = equipo("a", 20.0, 60.0, "NVMe");
+        let b = equipo("b", 20.0, 60.0, "NVMe");
+        let est = estimar(&m, &[a, b], 200.0, None).unwrap();
+        assert!(
+            est.recomendacion.starts_with("servi local"),
+            "{}",
+            est.recomendacion
+        );
+    }
+
+    #[test]
+    fn hdd_sin_cache_se_derrumba() {
+        let m = modelo(1.0);
+        let s = solo(&m, &equipo("a", 20.0, 40.0, "HDD")).unwrap();
+        assert!((s.tok_s - HDD_TOK_S).abs() < 1e-9);
+    }
+
+    #[test]
+    fn corte_fuera_de_rango_es_error() {
+        let m = modelo(1.0);
+        let a = equipo("a", 20.0, 40.0, "NVMe");
+        assert!(repartido(&m, &a, &a, 47, 0.0).is_err());
+    }
+
+    #[test]
+    fn sin_ram_es_error_claro() {
+        let m = modelo(1.0);
+        let mut a = equipo("melina", 20.0, 40.0, "NVMe");
+        a.ram_libre_bytes = None;
+        assert!(solo(&m, &a).unwrap_err().contains("ram_libre_bytes"));
+    }
+}

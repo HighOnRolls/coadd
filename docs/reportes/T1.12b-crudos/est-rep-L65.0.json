@@ -1,0 +1,24 @@
+{
+  "solo": [
+    {
+      "equipo": "DESKTOP-3HOB43F",
+      "techo_tok_s": 8.317931687463352,
+      "residente_sobre_ram": 2.2240128720532866,
+      "tok_s": 1.0
+    },
+    {
+      "equipo": "MELINA",
+      "techo_tok_s": 8.27378509300831,
+      "residente_sobre_ram": 1.8841678866343348,
+      "tok_s": 3.7647014331117337
+    }
+  ],
+  "repartido": {
+    "corte": 17,
+    "ms_primero": 40.5454013923645,
+    "ms_segundo": 84.31781680616116,
+    "ms_red": 68.0,
+    "tok_s": 5.185021847818801
+  },
+  "recomendacion": "reparti con corte 17 (5.19 tok/s contra 3.76 del mejor solo)"
+}
