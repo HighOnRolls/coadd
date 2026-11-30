@@ -22,20 +22,22 @@ FUENTE_PARED = "pared (incluye arranque)"
 
 
 def leer_json(ruta):
-    """Primer objeto JSON del archivo (los .out.txt de dei traen texto antes del JSON)."""
-    texto = ruta.read_text(encoding="utf-8", errors="replace")
-    i = texto.find("{")
-    if i < 0:
-        return None
-    try:
-        return json.loads(texto[i:])
-    except json.JSONDecodeError:
-        return None
+    """Objeto JSON del archivo: entero si empieza con '{' (llama-server); si no, la ultima
+    linea que empieza con '{"' (los .out.txt de dei traen antes el texto generado, que puede tener llaves)."""
+    texto = ruta.read_text(encoding="utf-8-sig", errors="replace")
+    candidatos = [texto] if texto.lstrip().startswith("{") else []
+    candidatos += [l for l in reversed(texto.splitlines()) if l.startswith('{"')]
+    for c in candidatos:
+        try:
+            return json.loads(c)
+        except json.JSONDecodeError:
+            continue
+    return None
 
 
 def filas_t110():
     filas = []
-    for modo in sorted(p for p in (RAIZ / "t110").glob("*") if p.is_dir()):
+    for modo in sorted(p for p in (RAIZ / "t110").glob("*-d") if p.is_dir()):  # *-d = corrida valida (spec T1.19)
         seg = {}
         marcas = modo / "marcas.txt"
         if marcas.exists():
@@ -138,9 +140,9 @@ def main():
         RAIZ.mkdir(parents=True)
     secciones = [
         tabla_experimento("T1.10 — internet real (t110, por el hotspot)",
-                          [f for f in filas_t110() if f["grupo"] == "internet"]),
+                          [f for f in filas_t110() if f["grupo"] == "internet-d"]),
         tabla_experimento("T1.10 — cable directo (t110)",
-                          [f for f in filas_t110() if f["grupo"] == "cable"]),
+                          [f for f in filas_t110() if f["grupo"] == "cable-d"]),
         tabla_experimento("T2.0 especulacion, sondeo (t20s)",
                           filas_llama("t20s", "*-p*.json"),
                           "Variantes: base, borr3, borr6, ngram. Aceptacion desde timings del servidor."),
