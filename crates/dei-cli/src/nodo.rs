@@ -570,6 +570,8 @@ async fn atender(nodo: Arc<Nodo>, mut c: Conexion) -> Result<(), ErrorRed> {
 }
 
 /// `dei nodo --escuchar <multiaddr> --clave <archivo>`: corre hasta Ctrl+C.
+// Combinacion de T1.10 (relay) y T1.11 (bloques): 8 argumentos. Deuda: agruparlos en una estructura de opciones.
+#[allow(clippy::too_many_arguments)]
 pub fn ejecutar(
     escuchar: Option<&str>,
     relay: Option<&str>,
