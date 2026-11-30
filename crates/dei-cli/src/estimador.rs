@@ -38,6 +38,36 @@ pub const HDD_TOK_S: f64 = 1.0;
 /// Costo de un salto de red por nodo extra en LAN (T1.8: 3,0 ms medidos con 2 nodos extra, loopback).
 pub const SALTO_MS: f64 = 3.0;
 
+/// Exceso de ms por token al arrancar un bloque con mmap, para el bloque de `ARRANQUE_GB_REF`:
+/// `a * exp(-t / tau)` sobre el regimen. Ajuste por minimos cuadrados con las 3 corridas de 128 y
+/// las 2 de 512 tokens del coordinador MELINA 0-29 (T1.20, `scripts/validar-t121.py`); validacion
+/// cruzada 128 <-> 512: -1,9 % / -5,4 % (el nulo "sin arranque" erra -17,1 % / -40,8 %).
+pub const ARRANQUE_A_MS: f64 = 124.43;
+/// Constante de decaimiento del arranque, en tokens (mismo ajuste de T1.20).
+pub const ARRANQUE_TAU_TOK: f64 = 52.0;
+/// GB mapeados del bloque con que se ajusto el arranque (T1.20: bloque 0-29 de Q6_K, 15,4 GB).
+/// shortcut: escalar `a` linealmente con los GB es un solo punto; revalidar con otro bloque.
+pub const ARRANQUE_GB_REF: f64 = 15.4;
+
+/// Segundos extra de arranque de un bloque de `gb` GB mapeados (integral de la curva). 0 sin mmap.
+pub fn arranque_s(gb: f64, mmap: bool) -> f64 {
+    if mmap {
+        ARRANQUE_A_MS * ARRANQUE_TAU_TOK * gb / ARRANQUE_GB_REF / 1000.0
+    } else {
+        0.0
+    }
+}
+
+/// ms por token medios de los primeros `n` tokens (n = 0 da el regimen). Tiende al regimen con n grande.
+pub fn ms_primeros(regimen_ms: f64, gb: f64, mmap: bool, n: u32) -> f64 {
+    if !mmap || n == 0 {
+        return regimen_ms;
+    }
+    let q = (-1.0 / ARRANQUE_TAU_TOK).exp();
+    let suma = q * (1.0 - q.powf(f64::from(n))) / (1.0 - q); // sum_{t=1..n} q^t
+    regimen_ms + ARRANQUE_A_MS * gb / ARRANQUE_GB_REF * suma / f64::from(n)
+}
+
 /// Eficiencia (fraccion del techo) de un bloque con residente/RAM libre = `r` y disco `disco`.
 /// `None` = HDD sin que entre: no hay eficiencia, el tiempo sale de `HDD_TOK_S`.
 pub fn eficiencia(r: f64, disco: &str) -> Option<f64> {
@@ -147,7 +177,12 @@ pub struct Solo {
     pub equipo: String,
     pub techo_tok_s: f64,
     pub residente_sobre_ram: f64,
+    /// Regimen (tokens tardios).
     pub tok_s: f64,
+    /// Segundos extra de arranque (0 si el modelo no va con mmap).
+    pub arranque_s: f64,
+    /// tok/s medios de los primeros `primeros_n` tokens.
+    pub tok_s_primeros_n: f64,
 }
 
 #[derive(Debug, Serialize, PartialEq)]
@@ -157,7 +192,12 @@ pub struct Repartido {
     pub ms_primero: f64,
     pub ms_segundo: f64,
     pub ms_red: f64,
+    /// Regimen (tokens tardios).
     pub tok_s: f64,
+    /// Segundos extra de arranque del primer bloque (el nodo precarga: sin arranque).
+    pub arranque_s: f64,
+    /// tok/s medios de los primeros `primeros_n` tokens.
+    pub tok_s_primeros_n: f64,
 }
 
 #[derive(Debug, Serialize, PartialEq)]
@@ -167,15 +207,24 @@ pub struct Estimacion {
     pub recomendacion: String,
 }
 
-pub fn solo(m: &Modelo, eq: &EquipoMedido) -> Result<Solo, String> {
+/// El arranque solo esta medido para el mmap "casi entra" (1 < r <= `LIMITE_MMAP`, T1.20).
+fn con_mmap(r: f64) -> bool {
+    r > 1.0 && r <= LIMITE_MMAP
+}
+
+pub fn solo(m: &Modelo, eq: &EquipoMedido, primeros_n: u32) -> Result<Solo, String> {
     let n = m.costos.capas.len();
     let (act, res) = bytes_bloque(m, 0, n);
     let ms = ms_bloque(eq, act, res, act)?;
+    let r = res / eq.ram()?;
+    let mmap = con_mmap(r);
     Ok(Solo {
         equipo: eq.equipo.clone(),
         techo_tok_s: eq.memoria_gb_s_n_hilos * 1e9 / act,
-        residente_sobre_ram: res / eq.ram()?,
+        residente_sobre_ram: r,
         tok_s: 1000.0 / ms,
+        arranque_s: arranque_s(res / 1e9, mmap),
+        tok_s_primeros_n: 1000.0 / ms_primeros(ms, res / 1e9, mmap, primeros_n),
     })
 }
 
@@ -186,6 +235,7 @@ pub fn repartido(
     b: &EquipoMedido,
     corte: usize,
     latencia_ms: f64,
+    primeros_n: u32,
 ) -> Result<Repartido, String> {
     let n = m.costos.capas.len();
     if corte + 1 >= n {
@@ -197,12 +247,16 @@ pub fn repartido(
     let ms_primero = ms_bloque(a, a1, r1, total_act)?;
     let ms_segundo = ms_bloque(b, a2, r2, total_act)?;
     let ms_red = latencia_ms + SALTO_MS;
+    let mmap = con_mmap(r1 / a.ram()?);
+    let primero_n = ms_primeros(ms_primero, r1 / 1e9, mmap, primeros_n);
     Ok(Repartido {
         corte,
         ms_primero,
         ms_segundo,
         ms_red,
         tok_s: 1000.0 / (ms_primero + ms_segundo + ms_red),
+        arranque_s: arranque_s(r1 / 1e9, mmap),
+        tok_s_primeros_n: 1000.0 / (primero_n + ms_segundo + ms_red),
     })
 }
 
@@ -212,20 +266,21 @@ pub fn estimar(
     equipos: &[EquipoMedido],
     latencia_ms: f64,
     corte: Option<usize>,
+    primeros_n: u32,
 ) -> Result<Estimacion, String> {
     if equipos.is_empty() || equipos.len() > 2 {
         return Err("hacen falta 1 o 2 equipos (el repartido es de a 2 por ahora)".into());
     }
     let solos = equipos
         .iter()
-        .map(|e| solo(m, e))
+        .map(|e| solo(m, e, primeros_n))
         .collect::<Result<Vec<_>, _>>()?;
     let rep = if let [a, b] = equipos {
         let n = m.costos.capas.len();
         let cortes: Vec<usize> = corte.map_or_else(|| (0..n - 1).collect(), |k| vec![k]);
         let mut mejor: Option<Repartido> = None;
         for k in cortes {
-            let r = repartido(m, a, b, k, latencia_ms)?;
+            let r = repartido(m, a, b, k, latencia_ms, primeros_n)?;
             if mejor.as_ref().is_none_or(|x| r.tok_s > x.tok_s) {
                 mejor = Some(r);
             }
@@ -264,6 +319,7 @@ pub fn ejecutar(
     equipos: &[std::path::PathBuf],
     latencia_ms: f64,
     corte: Option<usize>,
+    primeros_n: u32,
 ) -> Result<(), String> {
     let m = leer_modelo(modelo)?;
     let eqs = equipos
@@ -273,7 +329,7 @@ pub fn ejecutar(
             serde_json::from_str::<EquipoMedido>(&t).map_err(|e| format!("{}: {e}", p.display()))
         })
         .collect::<Result<Vec<_>, _>>()?;
-    let est = estimar(&m, &eqs, latencia_ms, corte)?;
+    let est = estimar(&m, &eqs, latencia_ms, corte, primeros_n)?;
     println!(
         "{}",
         serde_json::to_string_pretty(&est).map_err(|e| e.to_string())?
@@ -341,7 +397,7 @@ mod tests {
     fn solo_a_mano() {
         // activo por modelo: 48 x 0,5 GB = 24 GB; residente 67,2 GB; RAM 100 GB -> cabe.
         let m = modelo(1.0);
-        let s = solo(&m, &equipo("a", 24.0, 100.0, "NVMe")).unwrap();
+        let s = solo(&m, &equipo("a", 24.0, 100.0, "NVMe"), 128).unwrap();
         assert!((s.techo_tok_s - 1.0).abs() < 1e-9);
         assert!((s.tok_s - 1.0).abs() < 1e-9); // EFIC_CABE = 1
     }
@@ -352,7 +408,7 @@ mod tests {
         let m = modelo(0.1);
         let a = equipo("a", 20.0, 16.0, "NVMe");
         let b = equipo("b", 20.0, 16.0, "NVMe");
-        let est = estimar(&m, &[a, b], 1.0, None).unwrap();
+        let est = estimar(&m, &[a, b], 1.0, None, 128).unwrap();
         assert!(
             est.recomendacion.starts_with("servi local"),
             "{}",
@@ -366,7 +422,7 @@ mod tests {
         let m = modelo(1.0);
         let a = equipo("a", 20.0, 40.0, "NVMe");
         let b = equipo("b", 20.0, 40.0, "NVMe");
-        let est = estimar(&m, &[a, b], 1.0, None).unwrap();
+        let est = estimar(&m, &[a, b], 1.0, None, 128).unwrap();
         assert!(
             est.recomendacion.starts_with("reparti con corte"),
             "{}",
@@ -382,7 +438,7 @@ mod tests {
         let m = modelo(1.0);
         let a = equipo("a", 20.0, 60.0, "NVMe");
         let b = equipo("b", 20.0, 60.0, "NVMe");
-        let est = estimar(&m, &[a, b], 200.0, None).unwrap();
+        let est = estimar(&m, &[a, b], 200.0, None, 128).unwrap();
         assert!(
             est.recomendacion.starts_with("servi local"),
             "{}",
@@ -393,7 +449,7 @@ mod tests {
     #[test]
     fn hdd_sin_cache_se_derrumba() {
         let m = modelo(1.0);
-        let s = solo(&m, &equipo("a", 20.0, 40.0, "HDD")).unwrap();
+        let s = solo(&m, &equipo("a", 20.0, 40.0, "HDD"), 128).unwrap();
         assert!((s.tok_s - HDD_TOK_S).abs() < 1e-9);
     }
 
@@ -401,7 +457,7 @@ mod tests {
     fn corte_fuera_de_rango_es_error() {
         let m = modelo(1.0);
         let a = equipo("a", 20.0, 40.0, "NVMe");
-        assert!(repartido(&m, &a, &a, 47, 0.0).is_err());
+        assert!(repartido(&m, &a, &a, 47, 0.0, 128).is_err());
     }
 
     #[test]
@@ -409,6 +465,44 @@ mod tests {
         let m = modelo(1.0);
         let mut a = equipo("melina", 20.0, 40.0, "NVMe");
         a.ram_libre_bytes = None;
-        assert!(solo(&m, &a).unwrap_err().contains("ram_libre_bytes"));
+        assert!(solo(&m, &a, 128).unwrap_err().contains("ram_libre_bytes"));
+    }
+
+    #[test]
+    fn arranque_cero_tokens_es_el_regimen() {
+        assert!((ms_primeros(71.5, 15.4, true, 0) - 71.5).abs() < 1e-9);
+    }
+
+    #[test]
+    fn arranque_con_n_grande_tiende_al_regimen() {
+        assert!((ms_primeros(71.5, 15.4, true, 1_000_000) - 71.5).abs() < 0.01);
+    }
+
+    #[test]
+    fn arranque_sin_mmap_es_cero() {
+        assert_eq!(arranque_s(15.4, false), 0.0);
+        assert!((ms_primeros(71.5, 15.4, false, 128) - 71.5).abs() < 1e-9);
+    }
+
+    #[test]
+    fn arranque_reproduce_t120() {
+        // T1.20: ~6,5 s de arranque y 117,3 ms medios en 128 tokens para el bloque de 15,4 GB.
+        assert!((arranque_s(15.4, true) - 6.47).abs() < 0.01);
+        let m128 = ms_primeros(71.51, 15.4, true, 128);
+        assert!((m128 - 117.3).abs() < 0.5, "{m128}");
+        // el bloque de mitad de GB paga la mitad
+        assert!((arranque_s(7.7, true) - 3.235).abs() < 0.01);
+    }
+
+    #[test]
+    fn solo_mmap_informa_arranque() {
+        // residente 67,2 GB sobre RAM 60 GB -> r = 1,12: mmap
+        let m = modelo(1.0);
+        let s = solo(&m, &equipo("a", 24.0, 60.0, "NVMe"), 128).unwrap();
+        assert!(s.arranque_s > 0.0);
+        assert!(s.tok_s_primeros_n < s.tok_s);
+        let c = solo(&m, &equipo("b", 24.0, 100.0, "NVMe"), 128).unwrap();
+        assert_eq!(c.arranque_s, 0.0);
+        assert!((c.tok_s_primeros_n - c.tok_s).abs() < 1e-9);
     }
 }

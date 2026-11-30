@@ -181,6 +181,9 @@ enum Comando {
         /// Ultima capa del primer equipo; sin esto se busca el mejor corte.
         #[arg(long)]
         corte: Option<usize>,
+        /// Cantidad de tokens iniciales para `tok_s_primeros_n` (incluye el arranque con mmap, T1.21).
+        #[arg(long, default_value_t = 128)]
+        primeros: u32,
     },
     /// Mide el equipo: memoria, disco y techo de tok/s de un modelo (T1.12a).
     Equipo {
@@ -469,7 +472,8 @@ fn ejecutar(comando: Comando, verbose: bool) -> Result<(), String> {
             equipos,
             latencia_ms,
             corte,
-        } => estimador::ejecutar(&modelo, &equipos, latencia_ms, corte)?,
+            primeros,
+        } => estimador::ejecutar(&modelo, &equipos, latencia_ms, corte, primeros)?,
         Comando::Red { accion } => red::ejecutar(accion)?,
         Comando::Relay {
             escuchar,
