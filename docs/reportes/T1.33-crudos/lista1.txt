@@ -1,0 +1,15 @@
+# tanda 1: control (llama-bench por defecto de T1.30) intercalado con una diferencia por vez, y DEI. 2 vueltas.
+ctl1|lb|-n 32 -r 2 -t 6 -lm mmap --repack 0
+dei1|dei|--tokens 32 --repeticiones 2 --sin-repack --hilos 6
+poll0|lb|-n 32 -r 2 -t 6 -lm mmap --repack 0 --poll 0
+ctl2|lb|-n 32 -r 2 -t 6 -lm mmap --repack 0
+t4|lb|-n 32 -r 2 -t 4 -lm mmap --repack 0
+t8|lb|-n 32 -r 2 -t 8 -lm mmap --repack 0
+ctl3|lb|-n 32 -r 2 -t 6 -lm mmap --repack 0
+strict|lb|-n 32 -r 2 -t 6 -lm mmap --repack 0 --cpu-strict 1
+prio2|lb|-n 32 -r 2 -t 6 -lm mmap --repack 0 --prio 2
+ctl4|lb|-n 32 -r 2 -t 6 -lm mmap --repack 0
+nowarm|lb|-n 32 -r 2 -t 6 -lm mmap --repack 0 --no-warmup
+t12|lb|-n 32 -r 2 -t 12 -lm mmap --repack 0
+dei2|dei|--tokens 32 --repeticiones 2 --sin-repack --hilos 6
+ctl5|lb|-n 32 -r 2 -t 6 -lm mmap --repack 0
