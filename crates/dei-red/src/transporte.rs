@@ -9,13 +9,17 @@
 
 use std::collections::HashMap;
 use std::path::Path;
+use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use libp2p::futures::{AsyncWriteExt, StreamExt};
 use libp2p::swarm::behaviour::toggle::Toggle;
 use libp2p::swarm::dial_opts::DialOpts;
 use libp2p::swarm::{ConnectionId, NetworkBehaviour, SwarmEvent};
-use libp2p::{Multiaddr, PeerId, Stream, StreamProtocol, identity, mdns, noise, tcp, yamux};
+use libp2p::{
+    Multiaddr, PeerId, Stream, StreamProtocol, autonat, dcutr, identify, identity, mdns, multiaddr,
+    noise, relay, tcp, yamux,
+};
 use libp2p_stream as stream;
 use tokio::sync::{mpsc, oneshot};
 
@@ -29,7 +33,37 @@ pub const PROTOCOLO: StreamProtocol = StreamProtocol::new("/dei/pipeline/0");
 struct Comportamiento {
     stream: stream::Behaviour,
     mdns: Toggle<mdns::tokio::Behaviour>,
+    // Atravesar NAT sin abrir puertos (T1.10): reservas en un relay, hole punching, deteccion de NAT.
+    relay_cliente: relay::client::Behaviour,
+    relay_servidor: Toggle<relay::Behaviour>,
+    dcutr: dcutr::Behaviour,
+    identify: identify::Behaviour,
+    autonat_cliente: autonat::v2::client::Behaviour,
+    autonat_servidor: autonat::v2::server::Behaviour,
 }
+
+/// Limites de un relay v2 propio. Los de rust-libp2p por defecto (2 min y 128 KiB por circuito)
+/// no alcanzan para llevar datos: ~16 tokens.
+#[derive(Debug, Clone, Copy)]
+pub struct ConfigRelay {
+    pub max_circuito_bytes: u64,
+    pub max_circuito_seg: u64,
+    pub max_reservas: usize,
+}
+
+impl Default for ConfigRelay {
+    /// Altos, solo para pruebas: 4 GiB y 2 h por circuito.
+    fn default() -> Self {
+        Self {
+            max_circuito_bytes: 4 << 30,
+            max_circuito_seg: 2 * 3600,
+            max_reservas: 128,
+        }
+    }
+}
+
+/// Resultado de DCUtR por par: `true` si se logro una conexion directa.
+type Directos = Arc<Mutex<HashMap<PeerId, bool>>>;
 
 enum Orden {
     Escuchar(Multiaddr, oneshot::Sender<Result<Multiaddr, String>>),
@@ -58,11 +92,21 @@ pub struct Red {
     pub limite: usize,
     control: stream::Control,
     ordenes: mpsc::Sender<Orden>,
+    directos: Directos,
 }
 
 impl Red {
     /// Arranca el nodo. Debe llamarse dentro de un runtime de tokio.
     pub fn iniciar(clave: identity::Keypair, con_mdns: bool) -> Result<Self, ErrorRed> {
+        Self::iniciar_con(clave, con_mdns, None)
+    }
+
+    /// Como `iniciar`; con `relay` el nodo ademas sirve de relay v2 para otros.
+    pub fn iniciar_con(
+        clave: identity::Keypair,
+        con_mdns: bool,
+        relay: Option<ConfigRelay>,
+    ) -> Result<Self, ErrorRed> {
         let peer_id = clave.public().to_peer_id();
         let falla = |e: &dyn std::fmt::Display| ErrorRed::Transporte(e.to_string());
         let mut swarm = libp2p::SwarmBuilder::with_existing_identity(clave)
@@ -74,7 +118,9 @@ impl Red {
                 yamux::Config::default,
             )
             .map_err(|e| falla(&e))?
-            .with_behaviour(|k| {
+            .with_relay_client(noise::Config::new, yamux::Config::default)
+            .map_err(|e| falla(&e))?
+            .with_behaviour(|k, relay_cliente| {
                 let mdns = if con_mdns {
                     Some(mdns::tokio::Behaviour::new(
                         mdns::Config::default(),
@@ -83,9 +129,28 @@ impl Red {
                 } else {
                     None
                 };
+                let yo = k.public().to_peer_id();
+                let relay_servidor = relay.map(|c| {
+                    let cfg = relay::Config {
+                        max_circuit_bytes: c.max_circuito_bytes,
+                        max_circuit_duration: Duration::from_secs(c.max_circuito_seg),
+                        max_reservations: c.max_reservas,
+                        ..Default::default()
+                    };
+                    relay::Behaviour::new(yo, cfg)
+                });
                 Ok(Comportamiento {
                     stream: stream::Behaviour::new(),
                     mdns: mdns.into(),
+                    relay_cliente,
+                    relay_servidor: relay_servidor.into(),
+                    dcutr: dcutr::Behaviour::new(yo),
+                    identify: identify::Behaviour::new(identify::Config::new(
+                        "/dei/id/0".into(),
+                        k.public(),
+                    )),
+                    autonat_cliente: autonat::v2::client::Behaviour::default(),
+                    autonat_servidor: autonat::v2::server::Behaviour::default(),
                 })
             })
             .map_err(|e| falla(&e))?
@@ -93,6 +158,9 @@ impl Red {
             .build();
         let control = swarm.behaviour().stream.new_control();
         let (ordenes, mut rx) = mpsc::channel::<Orden>(8);
+        let directos: Directos = Arc::default();
+        let directos_tarea = directos.clone();
+        let es_relay = relay.is_some();
 
         tokio::spawn(async move {
             let mut escuchas: HashMap<_, oneshot::Sender<Result<Multiaddr, String>>> =
@@ -108,7 +176,13 @@ impl Red {
                             Err(e) => { let _ = resp.send(Err(e.to_string())); }
                         },
                         Some(Orden::Marcar(dir, resp)) => {
-                            let opts = DialOpts::unknown_peer_id().address(dir).build();
+                            // Con /p2p-circuit el primer salto es el relay: se marca al par final.
+                            let opts = match dir.iter().last() {
+                                Some(multiaddr::Protocol::P2p(p)) => {
+                                    DialOpts::peer_id(p).addresses(vec![dir]).build()
+                                }
+                                _ => DialOpts::unknown_peer_id().address(dir).build(),
+                            };
                             let id = opts.connection_id();
                             match swarm.dial(opts) {
                                 Ok(()) => { marcados.insert(id, resp); }
@@ -118,6 +192,11 @@ impl Red {
                     },
                     evento = swarm.select_next_some() => match evento {
                         SwarmEvent::NewListenAddr { listener_id, address } => {
+                            // Un relay v2 solo anuncia HOP con una direccion externa confirmada; sin esto
+                            // rechaza las reservas que llegan antes de que identify le avise la suya.
+                            if es_relay {
+                                swarm.add_external_address(address.clone());
+                            }
                             if let Some(r) = escuchas.remove(&listener_id) {
                                 let _ = r.send(Ok(address));
                             }
@@ -125,6 +204,15 @@ impl Red {
                         SwarmEvent::ListenerError { listener_id, error } => {
                             if let Some(r) = escuchas.remove(&listener_id) {
                                 let _ = r.send(Err(error.to_string()));
+                            }
+                        }
+                        SwarmEvent::ListenerClosed { listener_id, reason, .. } => {
+                            // Una reserva en el relay que se rechaza cierra el listener sin NewListenAddr.
+                            if let Some(r) = escuchas.remove(&listener_id) {
+                                let _ = r.send(Err(match reason {
+                                    Err(e) => e.to_string(),
+                                    Ok(()) => "el listener se cerro".into(),
+                                }));
                             }
                         }
                         SwarmEvent::ConnectionEstablished { peer_id, connection_id, .. } => {
@@ -136,6 +224,21 @@ impl Red {
                             if let Some(r) = marcados.remove(&connection_id) {
                                 let _ = r.send(Err(error.to_string()));
                             }
+                        }
+                        SwarmEvent::Behaviour(ComportamientoEvent::Dcutr(e)) => {
+                            let ok = e.result.is_ok();
+                            match &e.result {
+                                Ok(_) => eprintln!("dcutr: conexion directa con {}", e.remote_peer_id),
+                                Err(err) => eprintln!("dcutr: sin conexion directa con {} ({err}); sigue por relay", e.remote_peer_id),
+                            }
+                            if let Ok(mut m) = directos_tarea.lock() { m.insert(e.remote_peer_id, ok); }
+                        }
+                        SwarmEvent::Behaviour(ComportamientoEvent::AutonatCliente(e)) => {
+                            eprintln!("autonat: {} {:?}", e.tested_addr, e.result);
+                        }
+                        SwarmEvent::Behaviour(ComportamientoEvent::Identify(identify::Event::Received { info, .. })) => {
+                            // La direccion que el otro ve de nosotros es candidata para DCUtR.
+                            swarm.add_external_address(info.observed_addr);
                         }
                         SwarmEvent::Behaviour(ComportamientoEvent::Mdns(mdns::Event::Discovered(l))) => {
                             for (peer, dir) in l {
@@ -154,6 +257,7 @@ impl Red {
             limite: LIMITE_POR_DEFECTO,
             control,
             ordenes,
+            directos,
         })
     }
 
@@ -164,6 +268,30 @@ impl Red {
         rx.await
             .map_err(|_| ErrorRed::Transporte("el swarm termino".into()))?
             .map_err(ErrorRed::Transporte)
+    }
+
+    /// Reserva un lugar en el relay `relay` (multiaddr con `/p2p/<PeerId>`) y devuelve la direccion
+    /// `.../p2p-circuit` por la que otros pueden marcar a este nodo.
+    pub async fn reservar(&self, relay: Multiaddr) -> Result<Multiaddr, ErrorRed> {
+        self.escuchar(relay.with(multiaddr::Protocol::P2pCircuit))
+            .await
+    }
+
+    /// Espera hasta `max` a que DCUtR termine con `peer`. `Some(true)` = directo, `Some(false)` =
+    /// fallo (queda el relay), `None` = no hubo resultado a tiempo.
+    pub async fn esperar_directo(&self, peer: PeerId, max: Duration) -> Option<bool> {
+        let fin = tokio::time::Instant::now() + max;
+        loop {
+            let r = self
+                .directos
+                .lock()
+                .ok()
+                .and_then(|m| m.get(&peer).copied());
+            if r.is_some() || tokio::time::Instant::now() >= fin {
+                return r;
+            }
+            tokio::time::sleep(Duration::from_millis(50)).await;
+        }
     }
 
     /// Se conecta a `dir` y devuelve el PeerId del otro nodo.

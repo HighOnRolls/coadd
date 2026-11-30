@@ -37,6 +37,7 @@ Verificación hecha el 2026-11-21 leyendo el archivo LICENSE de la rama por defe
 | Rune (BEAM) | https://github.com/Time-Rune/BEAM | Apache-2.0 | `6975ec8baa` | Referencia (se evalúa en la fase 1) | Máscara binaria de expertos para MoE |
 | libp2p (rust-libp2p) | https://github.com/libp2p/rust-libp2p | MIT (según `cargo info`, 0.57.1) | crates.io 0.57.1 | Copia directa (dependencia) | Transporte de `dei-red` (TCP, Noise, Yamux, mDNS) |
 | libp2p-stream | https://github.com/libp2p/rust-libp2p | MIT (según `cargo info`, 0.5.0-alpha) | crates.io 0.5.0-alpha | Copia directa (dependencia) | Streams `/dei/pipeline/0` de `dei-red` |
+| libp2p-relay, -dcutr, -autonat, -identify (rust-libp2p) | https://github.com/libp2p/rust-libp2p | MIT (según `cargo info`: relay 0.22.0, dcutr 0.15.0, autonat 0.16.0, identify 0.48.0) | crates.io, vía libp2p 0.57.1 | Copia directa (dependencia) | Relay v2, hole punching (DCUtR), detección de NAT y identify en `dei-red` (T1.10) |
 | ciborium | https://github.com/enarx/ciborium | Apache-2.0 (según `cargo info`, 0.2.2) | crates.io 0.2.2 | Copia directa (dependencia) | CBOR (RFC 8949) de los mensajes |
 | serde_bytes | https://github.com/serde-rs/bytes | MIT OR Apache-2.0 (según `cargo info`, 0.11.19) | crates.io 0.11.19 | Copia directa (dependencia) | Byte strings CBOR |
 | tokio | https://github.com/tokio-rs/tokio | MIT (según `cargo info`, 1.54.1) | crates.io 1.54.1 | Copia directa (dependencia) | Runtime async de `dei-red` y `dei red` |

@@ -554,7 +554,8 @@ async fn atender(nodo: Arc<Nodo>, mut c: Conexion) -> Result<(), ErrorRed> {
 
 /// `dei nodo --escuchar <multiaddr> --clave <archivo>`: corre hasta Ctrl+C.
 pub fn ejecutar(
-    escuchar: &str,
+    escuchar: Option<&str>,
+    relay: Option<&str>,
     clave: &Path,
     hilos: u32,
     precargar: bool,
@@ -567,15 +568,25 @@ pub fn ejecutar(
         return Err("--latencia-artificial-ms y --variacion-ms tienen que ser numeros >= 0".into());
     }
     let hilos = crate::hilos_efectivos(hilos);
-    let dir: Multiaddr = escuchar
-        .parse()
-        .map_err(|e| format!("multiaddr invalida: {e}"))?;
+    let parsear = |t: &str| {
+        t.parse::<Multiaddr>()
+            .map_err(|e| format!("multiaddr invalida {t:?}: {e}"))
+    };
+    let dir = escuchar.map(parsear).transpose()?;
+    let relay = relay.map(parsear).transpose()?;
     let rt = tokio::runtime::Runtime::new().map_err(|e| e.to_string())?;
     rt.block_on(async {
         let clave = cargar_o_crear_clave(clave).map_err(|e| e.to_string())?;
         let red = Arc::new(Red::iniciar(clave, false).map_err(|e| e.to_string())?);
-        let real = red.escuchar(dir).await.map_err(|e| e.to_string())?;
-        eprintln!("escuchando en {real}/p2p/{}", red.peer_id);
+        if let Some(dir) = dir {
+            let real = red.escuchar(dir).await.map_err(|e| e.to_string())?;
+            eprintln!("escuchando en {real}/p2p/{}", red.peer_id);
+        }
+        if let Some(relay) = relay {
+            let circuito = red.reservar(relay).await.map_err(|e| e.to_string())?;
+            // libp2p ya agrega /p2p/<PeerId propio> a la direccion de circuito.
+            eprintln!("escuchando en {circuito}");
+        }
         let mut entrantes = red.aceptar().map_err(|e| e.to_string())?;
         let (tx, rx) = channel();
         std::thread::spawn(move || trabajar(rx, verbose));

@@ -13,6 +13,7 @@ mod nodo;
 mod plan;
 mod red;
 mod referencia;
+mod relay;
 mod rutas;
 mod servir;
 mod simulador;
@@ -133,9 +134,12 @@ enum Comando {
     },
     /// Nodo de calculo: carga un bloque de capas y lo sirve por la red (T1.3).
     Nodo {
-        /// Multiaddr donde escuchar (por ejemplo /ip4/127.0.0.1/tcp/4001).
+        /// Multiaddr donde escuchar (por ejemplo /ip4/127.0.0.1/tcp/4001). Opcional si hay --relay.
+        #[arg(long, required_unless_present = "relay")]
+        escuchar: Option<String>,
+        /// Relay donde reservar un lugar (multiaddr con /p2p/<PeerId>): el nodo queda alcanzable por /p2p-circuit sin abrir puertos (T1.10).
         #[arg(long)]
-        escuchar: String,
+        relay: Option<String>,
         /// Archivo de la identidad Ed25519 (se crea si no existe).
         #[arg(long)]
         clave: PathBuf,
@@ -157,6 +161,24 @@ enum Comando {
     Equipo {
         #[command(subcommand)]
         accion: AccionEquipo,
+    },
+    /// Relay v2 de libp2p para atravesar NAT (T1.10). Los limites por defecto son altos y solo para pruebas.
+    Relay {
+        /// Multiaddr donde escuchar (por ejemplo /ip4/0.0.0.0/tcp/4001).
+        #[arg(long)]
+        escuchar: String,
+        /// Archivo de la identidad Ed25519 (se crea si no existe).
+        #[arg(long)]
+        clave: PathBuf,
+        /// Bytes maximos por circuito (por defecto 4 GiB; libp2p trae 128 KiB).
+        #[arg(long, default_value_t = 4 << 30)]
+        max_circuito_bytes: u64,
+        /// Segundos maximos por circuito (por defecto 2 h; libp2p trae 120 s).
+        #[arg(long, default_value_t = 2 * 3600)]
+        max_circuito_seg: u64,
+        /// Reservas simultaneas maximas.
+        #[arg(long, default_value_t = 128)]
+        max_reservas: usize,
     },
     /// Capa de red (T1.2).
     Red {
@@ -404,8 +426,24 @@ fn ejecutar(comando: Comando, verbose: bool) -> Result<(), String> {
             accion: AccionEquipo::Medir { archivo, modelo },
         } => equipo::medir(archivo.as_deref(), modelo.as_deref())?,
         Comando::Red { accion } => red::ejecutar(accion)?,
+        Comando::Relay {
+            escuchar,
+            clave,
+            max_circuito_bytes,
+            max_circuito_seg,
+            max_reservas,
+        } => relay::ejecutar(
+            &escuchar,
+            &clave,
+            dei_red::ConfigRelay {
+                max_circuito_bytes,
+                max_circuito_seg,
+                max_reservas,
+            },
+        )?,
         Comando::Nodo {
             escuchar,
+            relay,
             clave,
             hilos,
             mmap,
@@ -416,7 +454,15 @@ fn ejecutar(comando: Comando, verbose: bool) -> Result<(), String> {
                 latencia_ms: latencia_artificial_ms,
                 variacion_ms,
             };
-            nodo::ejecutar(&escuchar, &clave, hilos, !mmap, verbose, demora)?
+            nodo::ejecutar(
+                escuchar.as_deref(),
+                relay.as_deref(),
+                &clave,
+                hilos,
+                !mmap,
+                verbose,
+                demora,
+            )?
         }
         Comando::Simular {
             accion: Some(AccionSimular::Calibrar { modelo }),

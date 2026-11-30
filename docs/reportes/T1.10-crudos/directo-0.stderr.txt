@@ -1,0 +1,2 @@
+el nodo 0 (/ip4/127.0.0.1/tcp/50013/p2p/12D3KooWAujwqU3MPop1nviUYzEFhNvnFVTgT8CP6fzTyZSjhEKp, capas 8..=15): conectado directo en 4 ms
+el nodo 0 (/ip4/127.0.0.1/tcp/50013/p2p/12D3KooWAujwqU3MPop1nviUYzEFhNvnFVTgT8CP6fzTyZSjhEKp, capas 8..=15): capas 8..=15 cargadas (2179956416 bytes, 2731 ms)

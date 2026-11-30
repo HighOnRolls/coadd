@@ -1,0 +1,3 @@
+dcutr: sin conexion directa con 12D3KooWFYsS8ZvjXuRDxnAepM1Z2oe1Xt4ke7PkS13cGvqJszp4 (Failed to hole-punch connection: Inbound stream error: Protocol error); sigue por relay
+el nodo 0 (/ip4/127.0.0.1/tcp/49985/p2p/12D3KooWGsqSNXo9h52A6XySgN4qdB6WjP2NxyDXNpAm6ha7WKsv/p2p-circuit/p2p/12D3KooWFYsS8ZvjXuRDxnAepM1Z2oe1Xt4ke7PkS13cGvqJszp4, capas 8..=15): conectado por relay (DCUtR fallo); circuito en 7 ms
+el nodo 0 (/ip4/127.0.0.1/tcp/49985/p2p/12D3KooWGsqSNXo9h52A6XySgN4qdB6WjP2NxyDXNpAm6ha7WKsv/p2p-circuit/p2p/12D3KooWFYsS8ZvjXuRDxnAepM1Z2oe1Xt4ke7PkS13cGvqJszp4, capas 8..=15): capas 8..=15 cargadas (2179956416 bytes, 2752 ms)
