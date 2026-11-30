@@ -1,0 +1,13 @@
+{
+  "hilos": 6,
+  "ms_token_bloques": [],
+  "ms_token_sin_cabeza": [],
+  "tg_bloques_tps": [],
+  "tg_entero_tps": [
+    32.61051282426251,
+    32.63215125787319,
+    32.831840647378236
+  ],
+  "tg_sin_cabeza_tps": [],
+  "tokens": 256
+}

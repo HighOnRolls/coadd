@@ -1,0 +1,72 @@
+﻿diff --git a/crates/dei-ggml/src/lib.rs b/crates/dei-ggml/src/lib.rs
+index a7ea643..f748df6 100644
+--- a/crates/dei-ggml/src/lib.rs
++++ b/crates/dei-ggml/src/lib.rs
+@@ -654,9 +654,11 @@ impl Motor {
+                 ruta.display()
+             )));
+         }
+-        let params = LlamaModelParams::default()
+-            .with_n_gpu_layers(0)
+-            .with_use_mmap(!precargar);
++        let mut params = LlamaModelParams::default().with_n_gpu_layers(0);
++        // T1.27 EXPERIMENTO: DEI_T127_MMAP=auto deja el load_mode por defecto (como llama-bench).
++        if std::env::var("DEI_T127_MMAP").as_deref() != Ok("auto") {
++            params = params.with_use_mmap(!precargar);
++        }
+         let modelo = LlamaModel::load_from_file(&self.backend, ruta, &params)
+             .map_err(|e| ErrorGgml::Carga(e.to_string()))?;
+         Ok(Modelo { modelo })
+@@ -738,6 +740,27 @@ impl Modelo {
+         let mut params = LlamaContextParams::default()
+             .with_n_ctx(Some(n_ctx))
+             .with_n_batch(n_batch);
++        // T1.27 EXPERIMENTO (no se commitea): perillas por variable de entorno.
++        let ev = |k: &str| std::env::var(format!("DEI_T127_{k}")).ok();
++        if let Some(v) = ev("LOTE") {
++            params = params.with_n_batch(v.parse().unwrap_or(2048));
++        }
++        if let Some(v) = ev("UBATCH") {
++            params = params.with_n_ubatch(v.parse().unwrap_or(512));
++        }
++        if let Some(v) = ev("FA") {
++            params = params.with_flash_attention_policy(match v.as_str() {
++                "off" => llama_cpp_sys_2::LLAMA_FLASH_ATTN_TYPE_DISABLED,
++                "on" => llama_cpp_sys_2::LLAMA_FLASH_ATTN_TYPE_ENABLED,
++                _ => llama_cpp_sys_2::LLAMA_FLASH_ATTN_TYPE_AUTO,
++            });
++        }
++        if ev("NOPERF").is_some() {
++            params = params.with_no_perf(false);
++        }
++        if ev("NOOPOFF").is_some() {
++            params = params.with_op_offload(false);
++        }
+         if hilos > 0 {
+             let hilos = i32::try_from(hilos)
+                 .map_err(|_| ErrorGgml::Contexto("cantidad de hilos fuera de rango".into()))?;
+@@ -1766,14 +1789,24 @@ pub fn correr_bloques(
+     let mut tokens = Vec::new();
+     let mut pos = n_prompt;
+     let inicio = Instant::now();
++    let mut ms_host = 0.0f64; // T1.27 EXPERIMENTO: tiempo fuera de decode (argmax + copia)
+     for i in 0..n_gen {
++        let th = Instant::now();
+         let token = argmax(&logits);
++        ms_host += th.elapsed().as_secs_f64() * 1000.0;
+         tokens.push(token);
+         if i + 1 < n_gen {
+             logits = paso(&[token], pos, &mut ms_partes)?;
+             pos += 1;
+         }
+     }
++    if std::env::var("DEI_T127_TIEMPOS").is_ok() {
++        eprintln!(
++            "T127 tiempos: generacion {:.1} ms, argmax {:.3} ms",
++            inicio.elapsed().as_secs_f64() * 1000.0,
++            ms_host
++        );
++    }
+     Ok(CorridaBloques {
+         logits_prompt,
+         tokens,
