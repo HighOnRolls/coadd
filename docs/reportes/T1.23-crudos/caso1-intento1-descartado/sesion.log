@@ -1,0 +1,18 @@
+2026-11-30T08:35:04 inicio fase caso1; dei.exe PC F6B58D38D88B; MELINA AB176B5811A4; procesos dei en MELINA: 0
+2026-11-30T08:35:10 carga PC 2026-11-30T08:35:10,antes-calentamiento,2.3,10.22,WmiPrvSE#1=3;dllhost=0;svchost#39=0
+2026-11-30T08:38:07 calentamiento codigo 0 176 s
+2026-11-30T08:38:13 carga PC 2026-11-30T08:38:13,despues-calentamiento,2.3,10.27,WmiPrvSE#1=2;svchost#8=0;svchost#39=0
+2026-11-30T08:38:21 dei en MELINA tras matar nodo: 1
+2026-11-30T08:38:25 carga PC 2026-11-30T08:38:25,antes-rep-1,0.3,10.30,vctip=4;svchost#34=0;svchost#8=0
+2026-11-30T08:39:50 rep-1 codigo 1 83.3 s
+2026-11-30T08:39:55 carga PC 2026-11-30T08:39:55,despues-rep-1,9.7,10.29,System=18;WmiPrvSE#1=5;amdfendrsr=0
+2026-11-30T08:40:02 dei en MELINA tras matar nodo: 2
+2026-11-30T08:40:07 carga PC 2026-11-30T08:40:07,antes-rep-2,1.3,10.30,WmiPrvSE#1=2;svchost#8=0;svchost#39=0
+2026-11-30T08:41:31 rep-2 codigo 1 83.3 s
+2026-11-30T08:41:36 carga PC 2026-11-30T08:41:36,despues-rep-2,8.3,10.30,WmiPrvSE#1=3;svchost#8=0;svchost#39=0
+2026-11-30T08:41:44 dei en MELINA tras matar nodo: 3
+2026-11-30T08:41:49 carga PC 2026-11-30T08:41:49,antes-rep-3,2.7,10.30,WmiPrvSE#1=2;svchost#8=0;svchost#39=0
+2026-11-30T08:43:13 rep-3 codigo 1 83.3 s
+2026-11-30T08:43:19 carga PC 2026-11-30T08:43:19,despues-rep-3,0.7,10.30,svchost#28=0;RuntimeBroker#4=0;Memory Compression=0
+2026-11-30T08:43:27 dei en MELINA tras matar nodo: 4
+2026-11-30T08:43:38 fin; dei en MELINA: 4
