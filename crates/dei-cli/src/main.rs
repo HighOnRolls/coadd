@@ -184,6 +184,13 @@ enum Comando {
         /// Cantidad de tokens iniciales para `tok_s_primeros_n` (incluye el arranque con mmap, T1.21).
         #[arg(long, default_value_t = 128)]
         primeros: u32,
+        /// Con 2 equipos: lista todos los cortes (cada 2 capas) y las dos asignaciones de coordinador,
+        /// ordenados por tok/s en regimen (T1.24). Reemplaza la salida normal.
+        #[arg(long)]
+        repartos: bool,
+        /// Con --repartos: marca como `referencia` el corte dado con el primer equipo coordinando.
+        #[arg(long)]
+        marcar_corte: Option<usize>,
     },
     /// Mide el equipo: memoria, disco y techo de tok/s de un modelo (T1.12a).
     Equipo {
@@ -473,7 +480,17 @@ fn ejecutar(comando: Comando, verbose: bool) -> Result<(), String> {
             latencia_ms,
             corte,
             primeros,
-        } => estimador::ejecutar(&modelo, &equipos, latencia_ms, corte, primeros)?,
+            repartos,
+            marcar_corte,
+        } => estimador::ejecutar(
+            &modelo,
+            &equipos,
+            latencia_ms,
+            corte,
+            primeros,
+            repartos,
+            marcar_corte,
+        )?,
         Comando::Red { accion } => red::ejecutar(accion)?,
         Comando::Relay {
             escuchar,

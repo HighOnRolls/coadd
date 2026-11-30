@@ -17,9 +17,12 @@ use crate::simulador::gguf::{self, Costos};
 // ---------------------------------------------------------------- constantes calibradas
 // Cada una con su fuente (los casos de ajuste estan en el reporte T1.12b; el resto valida).
 
-/// Bloque que cabe en la RAM libre: bloque 0..=17 de Q6 en la principal, 44,2 ms medidos con
-/// 0,95 GB activos a 21,1 GB/s (T1.4c: "calculo principal"). Ajuste.
-pub const EFIC_CABE: f64 = 1.00;
+/// Bloque que cabe en la RAM libre (precarga), calibrado con la PC (T1.24, `scripts/validar-t124.py`):
+/// mediana de las tres series de regimen (token >= 200) de los `calculo paso` de la PC, T1.20 (nodo
+/// 30-47, 512 tokens) y T1.23 (coordinador 0-17, 512 tokens; nodo 30-47, 256 tokens), contra la base
+/// de T1.12b (eficiencia 1,00, que daba 52,6 y 40,5 ms contra 59,5-61 y 45-49 medidos).
+/// shortcut: una sola maquina fija la constante; recalibrar cuando haya otra con bloque que cabe.
+pub const EFIC_CABE: f64 = 0.8567;
 /// Bloque con 1 < residente/RAM libre <= 1,3 (mmap): bloque 18..=47 de Q6 en MELINA, 79,0 ms
 /// medidos (T1.4c: "calculo MELINA"). Ajuste.
 pub const EFIC_MMAP: f64 = 0.95;
@@ -38,34 +41,71 @@ pub const HDD_TOK_S: f64 = 1.0;
 /// Costo de un salto de red por nodo extra en LAN (T1.8: 3,0 ms medidos con 2 nodos extra, loopback).
 pub const SALTO_MS: f64 = 3.0;
 
-/// Exceso de ms por token al arrancar un bloque con mmap, para el bloque de `ARRANQUE_GB_REF`:
-/// `a * exp(-t / tau)` sobre el regimen. Ajuste por minimos cuadrados con las 3 corridas de 128 y
-/// las 2 de 512 tokens del coordinador MELINA 0-29 (T1.20, `scripts/validar-t121.py`); validacion
-/// cruzada 128 <-> 512: -1,9 % / -5,4 % (el nulo "sin arranque" erra -17,1 % / -40,8 %).
-pub const ARRANQUE_A_MS: f64 = 124.43;
-/// Constante de decaimiento del arranque, en tokens (mismo ajuste de T1.20).
-pub const ARRANQUE_TAU_TOK: f64 = 52.0;
-/// GB mapeados del bloque con que se ajusto el arranque (T1.20: bloque 0-29 de Q6_K, 15,4 GB).
-/// shortcut: escalar `a` linealmente con los GB es un solo punto; revalidar con otro bloque.
-pub const ARRANQUE_GB_REF: f64 = 15.4;
+/// ms extra por token de contexto (T1.24): `K_CONTEXTO_MS * posicion`, 0 en la posicion 0. Pendiente comun
+/// por minimos cuadrados (token >= 200) de las series de la PC con precarga y de MELINA con mmap de
+/// T1.20 y T1.23. Con k por regimen (precarga +0,012 / mmap -0,008) la validacion cruzada no mejora.
+/// shortcut: la pendiente de MELINA es negativa (cola del arranque, no contexto) y baja el k comun;
+/// separarlas cuando haya una serie de MELINA ya estabilizada.
+pub const K_CONTEXTO_MS: f64 = 0.00279;
+/// Posicion con que se informa el regimen: centro de los tokens 385-512 de las validaciones (T1.20, T1.23).
+pub const POS_REGIMEN: f64 = 448.0;
 
-/// Segundos extra de arranque de un bloque de `gb` GB mapeados (integral de la curva). 0 sin mmap.
-pub fn arranque_s(gb: f64, mmap: bool) -> f64 {
-    if mmap {
-        ARRANQUE_A_MS * ARRANQUE_TAU_TOK * gb / ARRANQUE_GB_REF / 1000.0
-    } else {
-        0.0
+/// Rol del equipo en la cadena: el que coordina (primer bloque) o un nodo (T1.24).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+pub enum Rol {
+    Coordinador,
+    Nodo,
+}
+
+/// Exceso de ms por token al arrancar un bloque con mmap: `a * exp(-t / tau)` sobre el regimen.
+/// La forma es la de T1.21; la amplitud se calibra por rol con su punto medido (sin escala por GB).
+/// Coordinador: T1.20 (bloque 0-29, 15,4 GB, 6,1 s) y T1.23 caso 2 (mismo bloque), promedio de las dos.
+pub const ARRANQUE_A_COORD_MS: f64 = 105.29;
+/// Nodo: T1.23 caso 1 (MELINA 18-47, 15,9 GB), ~2,95 s por proceso. Un solo punto.
+/// shortcut: un punto por rol; falta separar el efecto de los GB del de que expertos se activan.
+pub const ARRANQUE_A_NODO_MS: f64 = 57.31;
+/// Constante de decaimiento del arranque, en tokens (T1.20).
+pub const ARRANQUE_TAU_TOK: f64 = 52.0;
+
+fn arranque_a(rol: Rol) -> f64 {
+    match rol {
+        Rol::Coordinador => ARRANQUE_A_COORD_MS,
+        Rol::Nodo => ARRANQUE_A_NODO_MS,
     }
 }
 
-/// ms por token medios de los primeros `n` tokens (n = 0 da el regimen). Tiende al regimen con n grande.
-pub fn ms_primeros(regimen_ms: f64, gb: f64, mmap: bool, n: u32) -> f64 {
-    if !mmap || n == 0 {
-        return regimen_ms;
+/// ms extra por el contexto en la posicion `pos` (0 en la posicion 0).
+pub fn ms_contexto(pos: f64) -> f64 {
+    K_CONTEXTO_MS * pos
+}
+
+/// Segundos extra de arranque de un bloque con mmap (integral de la curva). 0 sin mmap.
+pub fn arranque_s(rol: Rol, mmap: bool) -> f64 {
+    if !mmap {
+        return 0.0;
     }
     let q = (-1.0 / ARRANQUE_TAU_TOK).exp();
-    let suma = q * (1.0 - q.powf(f64::from(n))) / (1.0 - q); // sum_{t=1..n} q^t
-    regimen_ms + ARRANQUE_A_MS * gb / ARRANQUE_GB_REF * suma / f64::from(n)
+    arranque_a(rol) * q / (1.0 - q) / 1000.0
+}
+
+/// ms por token en regimen de un bloque de base `base_ms` (la que da `ms_bloque`, posicion 0).
+fn regimen_ms(base_ms: f64) -> f64 {
+    base_ms + ms_contexto(POS_REGIMEN)
+}
+
+/// ms por token medios de los primeros `n` tokens (n = 0 da el regimen). Tiende al regimen con n grande.
+pub fn ms_primeros(base_ms: f64, rol: Rol, mmap: bool, n: u32) -> f64 {
+    if n == 0 {
+        return regimen_ms(base_ms);
+    }
+    let nf = f64::from(n);
+    let contexto = base_ms + ms_contexto((nf + 1.0) / 2.0); // media de k*t, t = 1..n
+    if !mmap {
+        return contexto;
+    }
+    let q = (-1.0 / ARRANQUE_TAU_TOK).exp();
+    let suma = q * (1.0 - q.powf(nf)) / (1.0 - q); // sum_{t=1..n} q^t
+    contexto + arranque_a(rol) * suma / nf
 }
 
 /// Eficiencia (fraccion del techo) de un bloque con residente/RAM libre = `r` y disco `disco`.
@@ -194,8 +234,10 @@ pub struct Repartido {
     pub ms_red: f64,
     /// Regimen (tokens tardios).
     pub tok_s: f64,
-    /// Segundos extra de arranque del primer bloque (el nodo precarga: sin arranque).
+    /// Segundos extra de arranque del primer bloque (el coordinador, si va con mmap).
     pub arranque_s: f64,
+    /// Segundos extra de arranque del segundo bloque (el nodo, si va con mmap; T1.24).
+    pub arranque_nodo_s: f64,
     /// tok/s medios de los primeros `primeros_n` tokens.
     pub tok_s_primeros_n: f64,
 }
@@ -207,7 +249,7 @@ pub struct Estimacion {
     pub recomendacion: String,
 }
 
-/// El arranque solo esta medido para el mmap "casi entra" (1 < r <= `LIMITE_MMAP`, T1.20).
+/// El arranque solo esta medido para el mmap "casi entra" (1 < r <= `LIMITE_MMAP`, T1.20 y T1.23).
 fn con_mmap(r: f64) -> bool {
     r > 1.0 && r <= LIMITE_MMAP
 }
@@ -222,9 +264,9 @@ pub fn solo(m: &Modelo, eq: &EquipoMedido, primeros_n: u32) -> Result<Solo, Stri
         equipo: eq.equipo.clone(),
         techo_tok_s: eq.memoria_gb_s_n_hilos * 1e9 / act,
         residente_sobre_ram: r,
-        tok_s: 1000.0 / ms,
-        arranque_s: arranque_s(res / 1e9, mmap),
-        tok_s_primeros_n: 1000.0 / ms_primeros(ms, res / 1e9, mmap, primeros_n),
+        tok_s: 1000.0 / regimen_ms(ms),
+        arranque_s: arranque_s(Rol::Coordinador, mmap),
+        tok_s_primeros_n: 1000.0 / ms_primeros(ms, Rol::Coordinador, mmap, primeros_n),
     })
 }
 
@@ -244,19 +286,92 @@ pub fn repartido(
     let total_act = bytes_bloque(m, 0, n).0;
     let (a1, r1) = bytes_bloque(m, 0, corte + 1);
     let (a2, r2) = bytes_bloque(m, corte + 1, n);
-    let ms_primero = ms_bloque(a, a1, r1, total_act)?;
-    let ms_segundo = ms_bloque(b, a2, r2, total_act)?;
+    let base1 = ms_bloque(a, a1, r1, total_act)?;
+    let base2 = ms_bloque(b, a2, r2, total_act)?;
     let ms_red = latencia_ms + SALTO_MS;
-    let mmap = con_mmap(r1 / a.ram()?);
-    let primero_n = ms_primeros(ms_primero, r1 / 1e9, mmap, primeros_n);
+    let (mmap1, mmap2) = (con_mmap(r1 / a.ram()?), con_mmap(r2 / b.ram()?));
+    let primero_n = ms_primeros(base1, Rol::Coordinador, mmap1, primeros_n);
+    let segundo_n = ms_primeros(base2, Rol::Nodo, mmap2, primeros_n);
+    let (ms_primero, ms_segundo) = (regimen_ms(base1), regimen_ms(base2));
     Ok(Repartido {
         corte,
         ms_primero,
         ms_segundo,
         ms_red,
         tok_s: 1000.0 / (ms_primero + ms_segundo + ms_red),
-        arranque_s: arranque_s(r1 / 1e9, mmap),
-        tok_s_primeros_n: 1000.0 / (primero_n + ms_segundo + ms_red),
+        arranque_s: arranque_s(Rol::Coordinador, mmap1),
+        arranque_nodo_s: arranque_s(Rol::Nodo, mmap2),
+        tok_s_primeros_n: 1000.0 / (primero_n + segundo_n + ms_red),
+    })
+}
+
+// ---------------------------------------------------------------- comparar repartos (T1.24)
+
+#[derive(Debug, Serialize, PartialEq)]
+pub struct FilaReparto {
+    /// 1 = el de mayor tok/s en regimen.
+    pub puesto: usize,
+    pub coordina: String,
+    pub nodo: String,
+    /// Capas del coordinador, `0-17`; el nodo lleva el resto y la cabeza de salida.
+    pub capas_coordinador: String,
+    pub capas_nodo: String,
+    #[serde(flatten)]
+    pub reparto: Repartido,
+    /// `mejor-1`, `mejor-2` y `referencia` (el corte pedido con `--marcar-corte`, coordinando el primer equipo).
+    pub marcas: Vec<String>,
+}
+
+#[derive(Debug, Serialize, PartialEq)]
+pub struct Repartos {
+    pub latencia_ms: f64,
+    pub primeros_n: u32,
+    /// Ordenados por tok/s en regimen, de mayor a menor.
+    pub repartos: Vec<FilaReparto>,
+}
+
+/// Todos los cortes cada 2 capas y las dos asignaciones de roles (el primer bloque lo coordina; la cabeza
+/// de salida va en el ultimo). `marcar_corte` = corte de referencia con el primer equipo coordinando.
+pub fn repartos(
+    m: &Modelo,
+    a: &EquipoMedido,
+    b: &EquipoMedido,
+    latencia_ms: f64,
+    primeros_n: u32,
+    marcar_corte: Option<usize>,
+) -> Result<Repartos, String> {
+    let n = m.costos.capas.len();
+    let mut filas = Vec::new();
+    for (coord, nodo) in [(a, b), (b, a)] {
+        for corte in (1..n.saturating_sub(1)).step_by(2) {
+            let reparto = repartido(m, coord, nodo, corte, latencia_ms, primeros_n)?;
+            let referencia = marcar_corte == Some(corte) && coord.equipo == a.equipo;
+            filas.push(FilaReparto {
+                puesto: 0,
+                coordina: coord.equipo.clone(),
+                nodo: nodo.equipo.clone(),
+                capas_coordinador: format!("0-{corte}"),
+                capas_nodo: format!("{}-{}", corte + 1, n - 1),
+                reparto,
+                marcas: if referencia {
+                    vec!["referencia".into()]
+                } else {
+                    vec![]
+                },
+            });
+        }
+    }
+    filas.sort_by(|x, y| y.reparto.tok_s.total_cmp(&x.reparto.tok_s));
+    for (i, f) in filas.iter_mut().enumerate() {
+        f.puesto = i + 1;
+        if i < 2 {
+            f.marcas.insert(0, format!("mejor-{}", i + 1));
+        }
+    }
+    Ok(Repartos {
+        latencia_ms,
+        primeros_n,
+        repartos: filas,
     })
 }
 
@@ -320,6 +435,8 @@ pub fn ejecutar(
     latencia_ms: f64,
     corte: Option<usize>,
     primeros_n: u32,
+    ver_repartos: bool,
+    marcar_corte: Option<usize>,
 ) -> Result<(), String> {
     let m = leer_modelo(modelo)?;
     let eqs = equipos
@@ -329,11 +446,15 @@ pub fn ejecutar(
             serde_json::from_str::<EquipoMedido>(&t).map_err(|e| format!("{}: {e}", p.display()))
         })
         .collect::<Result<Vec<_>, _>>()?;
-    let est = estimar(&m, &eqs, latencia_ms, corte, primeros_n)?;
-    println!(
-        "{}",
-        serde_json::to_string_pretty(&est).map_err(|e| e.to_string())?
-    );
+    let salida = if ver_repartos {
+        let [a, b] = eqs.as_slice() else {
+            return Err("--repartos necesita exactamente 2 --equipo".into());
+        };
+        serde_json::to_string_pretty(&repartos(&m, a, b, latencia_ms, primeros_n, marcar_corte)?)
+    } else {
+        serde_json::to_string_pretty(&estimar(&m, &eqs, latencia_ms, corte, primeros_n)?)
+    };
+    println!("{}", salida.map_err(|e| e.to_string())?);
     Ok(())
 }
 
@@ -399,7 +520,9 @@ mod tests {
         let m = modelo(1.0);
         let s = solo(&m, &equipo("a", 24.0, 100.0, "NVMe"), 128).unwrap();
         assert!((s.techo_tok_s - 1.0).abs() < 1e-9);
-        assert!((s.tok_s - 1.0).abs() < 1e-9); // EFIC_CABE = 1
+        // 24 GB / (24 GB/s x EFIC_CABE) = 1000 / EFIC_CABE ms, mas el contexto en regimen
+        let ms = 1000.0 / EFIC_CABE + ms_contexto(POS_REGIMEN);
+        assert!((s.tok_s - 1000.0 / ms).abs() < 1e-9);
     }
 
     #[test]
@@ -430,7 +553,8 @@ mod tests {
         );
         let r = est.repartido.unwrap();
         assert!(r.tok_s > est.solo[0].tok_s);
-        assert!((15..28).contains(&r.corte), "corte {}", r.corte); // cerca de la mitad
+        // T1.24: EFIC_MMAP (MELINA, 0,95) quedo por encima de EFIC_CABE (PC, 0,857): el optimo ya no es
+        // la mitad sino cargar de mas a quien va con mmap. Solo se exige ganarle al mejor solo.
     }
 
     #[test]
@@ -450,7 +574,9 @@ mod tests {
     fn hdd_sin_cache_se_derrumba() {
         let m = modelo(1.0);
         let s = solo(&m, &equipo("a", 20.0, 40.0, "HDD"), 128).unwrap();
-        assert!((s.tok_s - HDD_TOK_S).abs() < 1e-9);
+        // HDD: 1 tok/s del modelo entero en la base; el regimen suma el contexto
+        let ms = 1000.0 / HDD_TOK_S + ms_contexto(POS_REGIMEN);
+        assert!((s.tok_s - 1000.0 / ms).abs() < 1e-9);
     }
 
     #[test]
@@ -468,30 +594,65 @@ mod tests {
         assert!(solo(&m, &a, 128).unwrap_err().contains("ram_libre_bytes"));
     }
 
+    use Rol::{Coordinador, Nodo};
+
     #[test]
     fn arranque_cero_tokens_es_el_regimen() {
-        assert!((ms_primeros(71.5, 15.4, true, 0) - 71.5).abs() < 1e-9);
+        assert!((ms_primeros(71.5, Coordinador, true, 0) - regimen_ms(71.5)).abs() < 1e-9);
     }
 
     #[test]
-    fn arranque_con_n_grande_tiende_al_regimen() {
-        assert!((ms_primeros(71.5, 15.4, true, 1_000_000) - 71.5).abs() < 0.01);
+    fn arranque_con_n_grande_tiende_al_regimen_con_su_contexto() {
+        // sin arranque residual: solo queda la media del contexto, k * (n + 1) / 2
+        let n = 1_000_000;
+        let esperado = 71.5 + ms_contexto((f64::from(n) + 1.0) / 2.0);
+        assert!((ms_primeros(71.5, Coordinador, true, n) - esperado).abs() < 0.01);
     }
 
     #[test]
     fn arranque_sin_mmap_es_cero() {
-        assert_eq!(arranque_s(15.4, false), 0.0);
-        assert!((ms_primeros(71.5, 15.4, false, 128) - 71.5).abs() < 1e-9);
+        assert_eq!(arranque_s(Coordinador, false), 0.0);
+        assert_eq!(arranque_s(Nodo, false), 0.0);
+        let esperado = 71.5 + ms_contexto(64.5);
+        assert!((ms_primeros(71.5, Coordinador, false, 128) - esperado).abs() < 1e-9);
     }
 
     #[test]
-    fn arranque_reproduce_t120() {
-        // T1.20: ~6,5 s de arranque y 117,3 ms medios en 128 tokens para el bloque de 15,4 GB.
-        assert!((arranque_s(15.4, true) - 6.47).abs() < 0.01);
-        let m128 = ms_primeros(71.51, 15.4, true, 128);
-        assert!((m128 - 117.3).abs() < 0.5, "{m128}");
-        // el bloque de mitad de GB paga la mitad
-        assert!((arranque_s(7.7, true) - 3.235).abs() < 0.01);
+    fn arranque_por_rol_reproduce_los_puntos_medidos() {
+        // coordinador: ~6,1 s (T1.20) y 5,4 s (T1.23 caso 2, 257 tokens); nodo: ~2,95 s (T1.23 caso 1)
+        let (c, n) = (arranque_s(Coordinador, true), arranque_s(Nodo, true));
+        assert!((c - 5.42).abs() < 0.1, "{c}");
+        assert!((n - 2.95).abs() < 0.1, "{n}");
+        assert!(n < c);
+        // medios de 128 tokens: el coordinador paga mas que el nodo, mismo regimen
+        let mc = ms_primeros(71.5, Coordinador, true, 128);
+        let mn = ms_primeros(71.5, Nodo, true, 128);
+        assert!(mc > mn && mn > ms_primeros(71.5, Nodo, false, 128));
+    }
+
+    #[test]
+    fn contexto_es_cero_en_la_posicion_cero() {
+        assert_eq!(ms_contexto(0.0), 0.0);
+        assert!((ms_contexto(100.0) - 100.0 * K_CONTEXTO_MS).abs() < 1e-12);
+        assert!(ms_contexto(512.0) > ms_contexto(256.0));
+    }
+
+    #[test]
+    fn recalibracion_reproduce_las_medianas_de_la_pc() {
+        // (base de T1.12b en ms, mediana medida de `calculo paso` con token >= 200, mediana de t):
+        // T1.20 nodo 30-47 (512), T1.23 coordinador 0-17 (512), T1.23 nodo 30-47 (256).
+        let series = [
+            (52.6465, 64.03, 356.0),
+            (40.5454, 48.39, 356.0),
+            (52.6465, 60.41, 228.0),
+        ];
+        for (base, mediana, pos) in series {
+            let modelo = base / EFIC_CABE + ms_contexto(pos);
+            assert!(
+                (modelo - mediana).abs() / mediana < 0.035,
+                "{modelo} contra {mediana}"
+            );
+        }
     }
 
     #[test]
@@ -503,6 +664,73 @@ mod tests {
         assert!(s.tok_s_primeros_n < s.tok_s);
         let c = solo(&m, &equipo("b", 24.0, 100.0, "NVMe"), 128).unwrap();
         assert_eq!(c.arranque_s, 0.0);
-        assert!((c.tok_s_primeros_n - c.tok_s).abs() < 1e-9);
+    }
+
+    #[test]
+    fn nodo_con_mmap_paga_su_arranque() {
+        // 48 capas: cada mitad pesa 33,6 GB residentes; RAM 30 GB -> r = 1,12 (mmap) en el nodo, 100 GB en el coordinador
+        let m = modelo(1.0);
+        let c = equipo("c", 24.0, 100.0, "NVMe");
+        let n = equipo("n", 24.0, 30.0, "NVMe");
+        let r = repartido(&m, &c, &n, 23, 5.0, 128).unwrap();
+        assert_eq!(r.arranque_s, 0.0);
+        assert!(r.arranque_nodo_s > 2.0, "{}", r.arranque_nodo_s);
+        assert!(r.tok_s_primeros_n < r.tok_s);
+    }
+
+    #[test]
+    fn repartos_ordena_e_incluye_los_dos_roles() {
+        let m = modelo(1.0);
+        let a = equipo("a", 30.0, 40.0, "NVMe");
+        let b = equipo("b", 15.0, 40.0, "NVMe");
+        let r = repartos(&m, &a, &b, 5.0, 128, Some(23)).unwrap();
+        // cortes 1, 3, ..., 45 (23 cortes) x 2 roles
+        assert_eq!(r.repartos.len(), 46);
+        assert!(
+            r.repartos
+                .iter()
+                .any(|f| f.coordina == "a" && f.nodo == "b")
+        );
+        assert!(
+            r.repartos
+                .iter()
+                .any(|f| f.coordina == "b" && f.nodo == "a")
+        );
+        assert!(
+            r.repartos
+                .windows(2)
+                .all(|w| w[0].reparto.tok_s >= w[1].reparto.tok_s)
+        );
+        assert_eq!(r.repartos[0].puesto, 1);
+        assert_eq!(r.repartos[0].marcas[0], "mejor-1");
+        assert_eq!(r.repartos[1].marcas[0], "mejor-2");
+        // la referencia es el corte 23 con `a` coordinando, y solo esa fila
+        let refs: Vec<_> = r
+            .repartos
+            .iter()
+            .filter(|f| f.marcas.contains(&"referencia".to_string()))
+            .collect();
+        assert_eq!(refs.len(), 1);
+        assert_eq!(
+            (refs[0].coordina.as_str(), refs[0].reparto.corte),
+            ("a", 23)
+        );
+        // el mejor reparto coincide con el mejor corte de `estimar` para el mismo orden de roles
+        let est = estimar(&m, &[a.clone(), b.clone()], 5.0, None, 128).unwrap();
+        let mejor_ab = r.repartos.iter().find(|f| f.coordina == "a").unwrap();
+        assert!(mejor_ab.reparto.tok_s <= est.repartido.unwrap().tok_s + 1e-9);
+    }
+
+    #[test]
+    fn repartos_corta_cada_dos_capas() {
+        let m = modelo(1.0);
+        let a = equipo("a", 30.0, 100.0, "NVMe");
+        let r = repartos(&m, &a, &a, 0.0, 128, None).unwrap();
+        assert!(r.repartos.iter().all(|f| f.reparto.corte % 2 == 1));
+        assert!(
+            r.repartos
+                .iter()
+                .any(|f| f.capas_coordinador == "0-17" && f.capas_nodo == "18-47")
+        );
     }
 }
