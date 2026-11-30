@@ -4,7 +4,9 @@
 
 //! `dei analizar-ruteo`: reutilizacion, popularidad y coactivacion de los expertos que elige
 //! el router, medidas sobre las trazas de `dei trazar` y siempre contra una linea de base.
+//! `dei analizar-conjunto` (E2) vive en `conjunto`.
 
+pub mod conjunto;
 mod informe;
 mod metricas;
 
@@ -56,6 +58,8 @@ pub type Conjunto = [u64; 4];
 pub struct Paso {
     pub fase: Fase,
     pub token: i32,
+    /// Texto del token; `None` si la traza no lo trae (trazas anteriores a E2).
+    pub texto: Option<String>,
     /// [capa]
     pub conjuntos: Vec<Conjunto>,
     /// [capa][k], en el orden del archivo.
@@ -79,12 +83,14 @@ pub struct Trazas {
     pub e: usize,
 }
 
-/// Una linea de `<id>.jsonl` (el campo `texto` no se usa y se ignora).
+/// Una linea de `<id>.jsonl`. `texto` solo lo usa `analizar-conjunto`.
 #[derive(Deserialize, Debug, Clone)]
 pub struct LineaJson {
     pub fase: Fase,
     pub pos: u32,
     pub token: i32,
+    #[serde(default)]
+    pub texto: Option<String>,
     pub expertos: Vec<Vec<u8>>,
     pub pesos: Vec<Vec<f32>>,
 }
@@ -203,6 +209,7 @@ pub fn validar(
             pasos.push(Paso {
                 fase: l.fase,
                 token: l.token,
+                texto: l.texto,
                 conjuntos,
                 expertos: l.expertos,
                 pesos: l.pesos,
@@ -334,6 +341,7 @@ pub(crate) mod pruebas {
             fase,
             pos,
             token: i32::try_from(pos).unwrap(),
+            texto: None,
             expertos: conjuntos.to_vec(),
             pesos: conjuntos
                 .iter()
