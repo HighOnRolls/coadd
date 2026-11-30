@@ -17,15 +17,14 @@ use crate::simulador::gguf::{self, Costos};
 // ---------------------------------------------------------------- constantes calibradas
 // Cada una con su fuente (los casos de ajuste estan en el reporte T1.12b; el resto valida).
 
-/// Bloque que cabe en la RAM libre (precarga), calibrado con la PC (T1.24, `scripts/validar-t124.py`):
+/// Eficiencia por defecto de un equipo sin campo `eficiencia` (T1.24b: la eficiencia es del equipo; con este
+/// valor el estimador avisa "sin calibrar"). Bloque que cabe en la RAM libre (precarga), calibrada con la PC
+/// (T1.24, `scripts/validar-t124.py`):
 /// mediana de las tres series de regimen (token >= 200) de los `calculo paso` de la PC, T1.20 (nodo
 /// 30-47, 512 tokens) y T1.23 (coordinador 0-17, 512 tokens; nodo 30-47, 256 tokens), contra la base
 /// de T1.12b (eficiencia 1,00, que daba 52,6 y 40,5 ms contra 59,5-61 y 45-49 medidos).
 /// shortcut: una sola maquina fija la constante; recalibrar cuando haya otra con bloque que cabe.
 pub const EFIC_CABE: f64 = 0.8567;
-/// Bloque con 1 < residente/RAM libre <= 1,3 (mmap): bloque 18..=47 de Q6 en MELINA, 79,0 ms
-/// medidos (T1.4c: "calculo MELINA"). Ajuste.
-pub const EFIC_MMAP: f64 = 0.95;
 /// Residente/RAM libre a partir del cual el mmap deja de ser "casi entra".
 pub const LIMITE_MMAP: f64 = 1.3;
 /// Con disco NVMe/SSD y residente/RAM > 1,3: recta por dos puntos de ajuste, Q4 sola en MELINA
@@ -108,13 +107,15 @@ pub fn ms_primeros(base_ms: f64, rol: Rol, mmap: bool, n: u32) -> f64 {
     contexto + arranque_a(rol) * suma / nf
 }
 
-/// Eficiencia (fraccion del techo) de un bloque con residente/RAM libre = `r` y disco `disco`.
+/// Eficiencia (fraccion del techo) de un bloque con residente/RAM libre = `r` y disco `disco`, de un equipo
+/// con eficiencia `efic` (T1.24b: propia del equipo) y `factor_mmap` (<= 1, penalizacion relativa por
+/// paginar: solo con 1 < r <= `LIMITE_MMAP`). La recta de r > 1,3 es absoluta (ajuste de MELINA, T1.12a).
 /// `None` = HDD sin que entre: no hay eficiencia, el tiempo sale de `HDD_TOK_S`.
-pub fn eficiencia(r: f64, disco: &str) -> Option<f64> {
+pub fn eficiencia(r: f64, disco: &str, efic: f64, factor_mmap: f64) -> Option<f64> {
     if r <= 1.0 {
-        Some(EFIC_CABE)
+        Some(efic)
     } else if r <= LIMITE_MMAP {
-        Some(EFIC_MMAP)
+        Some(efic * factor_mmap)
     } else if disco == "HDD" {
         None
     } else {
@@ -134,6 +135,13 @@ pub struct EquipoMedido {
     pub ram_libre_bytes: Option<u64>,
     pub memoria_gb_s_n_hilos: f64,
     pub disco: Option<DiscoMin>,
+    /// Eficiencia del equipo con el bloque en RAM (fraccion del techo), calibrada con sus `calculo paso`
+    /// de regimen (T1.24b). Si falta: `EFIC_CABE` y una advertencia "sin calibrar".
+    #[serde(default)]
+    pub eficiencia: Option<f64>,
+    /// Penalizacion relativa al equipo por paginar con mmap (0 < f <= 1). Si falta: 1 (sin penalizacion).
+    #[serde(default)]
+    pub factor_mmap: Option<f64>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -146,6 +154,32 @@ impl EquipoMedido {
         self.ram_libre_bytes
             .map(|b| b as f64)
             .ok_or_else(|| format!("{}: falta ram_libre_bytes (null en el JSON)", self.equipo))
+    }
+    fn efic(&self) -> f64 {
+        self.eficiencia.unwrap_or(EFIC_CABE)
+    }
+    fn factor_mmap(&self) -> f64 {
+        self.factor_mmap.unwrap_or(1.0)
+    }
+    /// Rechaza valores fuera de rango del JSON (entrada externa).
+    fn validar(&self) -> Result<(), String> {
+        if !self.efic().is_finite() || self.efic() <= 0.0 || self.efic() > 1.5 {
+            return Err(format!("{}: eficiencia fuera de (0; 1,5]", self.equipo));
+        }
+        if !self.factor_mmap().is_finite() || self.factor_mmap() <= 0.0 || self.factor_mmap() > 1.0
+        {
+            return Err(format!("{}: factor_mmap fuera de (0; 1]", self.equipo));
+        }
+        Ok(())
+    }
+    /// Advertencia si el equipo no trae `eficiencia` propia.
+    fn advertencia(&self) -> Option<String> {
+        self.eficiencia.is_none().then(|| {
+            format!(
+                "{}: eficiencia sin calibrar (se usa el valor global {EFIC_CABE})",
+                self.equipo
+            )
+        })
     }
     fn clase_disco(&self) -> &str {
         // Sin disco medido se asume NVMe: lo optimista se avisa en el informe.
@@ -206,10 +240,12 @@ pub fn bytes_bloque(m: &Modelo, ini: usize, fin: usize) -> (f64, f64) {
 /// ms/token de un bloque en un equipo. `total_act` = bytes activos del modelo entero (para HDD).
 fn ms_bloque(eq: &EquipoMedido, act: f64, res: f64, total_act: f64) -> Result<f64, String> {
     let r = res / eq.ram()?;
-    Ok(match eficiencia(r, eq.clase_disco()) {
-        Some(e) => act / (eq.memoria_gb_s_n_hilos * 1e9 * e) * 1000.0,
-        None => act / total_act * 1000.0 / HDD_TOK_S,
-    })
+    Ok(
+        match eficiencia(r, eq.clase_disco(), eq.efic(), eq.factor_mmap()) {
+            Some(e) => act / (eq.memoria_gb_s_n_hilos * 1e9 * e) * 1000.0,
+            None => act / total_act * 1000.0 / HDD_TOK_S,
+        },
+    )
 }
 
 #[derive(Debug, Serialize, PartialEq)]
@@ -247,6 +283,9 @@ pub struct Estimacion {
     pub solo: Vec<Solo>,
     pub repartido: Option<Repartido>,
     pub recomendacion: String,
+    /// Equipos sin `eficiencia` propia (T1.24b); se omite si no hay.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub advertencias: Vec<String>,
 }
 
 /// El arranque solo esta medido para el mmap "casi entra" (1 < r <= `LIMITE_MMAP`, T1.20 y T1.23).
@@ -326,6 +365,9 @@ pub struct FilaReparto {
 pub struct Repartos {
     pub latencia_ms: f64,
     pub primeros_n: u32,
+    /// Equipos sin `eficiencia` propia (T1.24b); se omite si no hay.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub advertencias: Vec<String>,
     /// Ordenados por tok/s en regimen, de mayor a menor.
     pub repartos: Vec<FilaReparto>,
 }
@@ -371,6 +413,7 @@ pub fn repartos(
     Ok(Repartos {
         latencia_ms,
         primeros_n,
+        advertencias: [a, b].iter().filter_map(|e| e.advertencia()).collect(),
         repartos: filas,
     })
 }
@@ -421,6 +464,7 @@ pub fn estimar(
         ),
     };
     Ok(Estimacion {
+        advertencias: equipos.iter().filter_map(|e| e.advertencia()).collect(),
         solo: solos,
         repartido: rep,
         recomendacion,
@@ -439,13 +483,14 @@ pub fn ejecutar(
     marcar_corte: Option<usize>,
 ) -> Result<(), String> {
     let m = leer_modelo(modelo)?;
-    let eqs = equipos
+    let eqs: Vec<EquipoMedido> = equipos
         .iter()
         .map(|p| {
             let t = std::fs::read_to_string(p).map_err(|e| format!("{}: {e}", p.display()))?;
             serde_json::from_str::<EquipoMedido>(&t).map_err(|e| format!("{}: {e}", p.display()))
         })
         .collect::<Result<Vec<_>, _>>()?;
+    eqs.iter().try_for_each(EquipoMedido::validar)?;
     let salida = if ver_repartos {
         let [a, b] = eqs.as_slice() else {
             return Err("--repartos necesita exactamente 2 --equipo".into());
@@ -501,17 +546,73 @@ mod tests {
             disco: Some(DiscoMin {
                 clase: disco.into(),
             }),
+            eficiencia: None,
+            factor_mmap: None,
         }
     }
 
     #[test]
     fn eficiencia_por_regimen() {
-        assert!((eficiencia(0.8, "HDD").unwrap() - EFIC_CABE).abs() < 1e-9);
-        assert!((eficiencia(1.2, "HDD").unwrap() - EFIC_MMAP).abs() < 1e-9);
-        assert_eq!(eficiencia(2.0, "HDD"), None);
-        assert!((eficiencia(PUNTO_BAJO.0, "NVMe").unwrap() - PUNTO_BAJO.1).abs() < 1e-9);
-        assert!((eficiencia(PUNTO_ALTO.0, "NVMe").unwrap() - PUNTO_ALTO.1).abs() < 1e-9);
-        assert!((eficiencia(9.0, "NVMe").unwrap() - EFIC_PISO).abs() < 1e-9);
+        let (e, f) = (EFIC_CABE, 1.0);
+        assert!((eficiencia(0.8, "HDD", e, f).unwrap() - EFIC_CABE).abs() < 1e-9);
+        assert!((eficiencia(1.2, "HDD", e, f).unwrap() - EFIC_CABE).abs() < 1e-9);
+        assert_eq!(eficiencia(2.0, "HDD", e, f), None);
+        assert!((eficiencia(PUNTO_BAJO.0, "NVMe", e, f).unwrap() - PUNTO_BAJO.1).abs() < 1e-9);
+        assert!((eficiencia(PUNTO_ALTO.0, "NVMe", e, f).unwrap() - PUNTO_ALTO.1).abs() < 1e-9);
+        assert!((eficiencia(9.0, "NVMe", e, f).unwrap() - EFIC_PISO).abs() < 1e-9);
+    }
+
+    #[test]
+    fn eficiencia_propia_y_factor_mmap_solo_con_mmap() {
+        // cabe: eficiencia del equipo sin factor; mmap: eficiencia x factor; r > 1,3: recta absoluta
+        assert!((eficiencia(0.8, "NVMe", 0.7, 0.9).unwrap() - 0.7).abs() < 1e-9);
+        assert!((eficiencia(1.2, "NVMe", 0.7, 0.9).unwrap() - 0.63).abs() < 1e-9);
+        assert!((eficiencia(PUNTO_BAJO.0, "NVMe", 0.7, 0.9).unwrap() - PUNTO_BAJO.1).abs() < 1e-9);
+    }
+
+    #[test]
+    fn equipo_con_y_sin_eficiencia() {
+        let m = modelo(1.0);
+        let sin = equipo("sin", 24.0, 100.0, "NVMe");
+        let mut con = equipo("con", 24.0, 100.0, "NVMe");
+        con.eficiencia = Some(0.5);
+        let s0 = solo(&m, &sin, 128).unwrap();
+        let s1 = solo(&m, &con, 128).unwrap();
+        assert!(s1.tok_s < s0.tok_s);
+        let ms = 1000.0 / 0.5 + ms_contexto(POS_REGIMEN);
+        assert!((s1.tok_s - 1000.0 / ms).abs() < 1e-9);
+        assert!(sin.advertencia().unwrap().contains("sin calibrar"));
+        assert!(con.advertencia().is_none());
+        let est = estimar(&m, &[sin, con], 1.0, None, 128).unwrap();
+        assert_eq!(est.advertencias.len(), 1);
+        assert!(est.advertencias[0].starts_with("sin:"));
+    }
+
+    #[test]
+    fn factor_mmap_solo_se_aplica_con_mmap() {
+        let m = modelo(1.0); // residente 67,2 GB
+        let mut mm = equipo("a", 24.0, 60.0, "NVMe"); // r = 1,12: mmap
+        let mut cabe = equipo("b", 24.0, 100.0, "NVMe");
+        let (m0, c0) = (solo(&m, &mm, 128).unwrap(), solo(&m, &cabe, 128).unwrap());
+        mm.factor_mmap = Some(0.8);
+        cabe.factor_mmap = Some(0.8);
+        assert!(solo(&m, &mm, 128).unwrap().tok_s < m0.tok_s);
+        assert_eq!(solo(&m, &cabe, 128).unwrap().tok_s, c0.tok_s);
+    }
+
+    #[test]
+    fn json_de_equipo_valida_rangos() {
+        let mut a = equipo("a", 24.0, 100.0, "NVMe");
+        a.factor_mmap = Some(1.2);
+        assert!(a.validar().unwrap_err().contains("factor_mmap"));
+        a.factor_mmap = Some(0.9);
+        a.eficiencia = Some(0.0);
+        assert!(a.validar().unwrap_err().contains("eficiencia"));
+        a.eficiencia = Some(0.7);
+        assert!(a.validar().is_ok());
+        let j = r#"{"equipo":"x","ram_libre_bytes":1,"memoria_gb_s_n_hilos":1.0,"eficiencia":0.7}"#;
+        let e: EquipoMedido = serde_json::from_str(j).unwrap();
+        assert_eq!((e.eficiencia, e.factor_mmap), (Some(0.7), None));
     }
 
     #[test]
@@ -553,8 +654,6 @@ mod tests {
         );
         let r = est.repartido.unwrap();
         assert!(r.tok_s > est.solo[0].tok_s);
-        // T1.24: EFIC_MMAP (MELINA, 0,95) quedo por encima de EFIC_CABE (PC, 0,857): el optimo ya no es
-        // la mitad sino cargar de mas a quien va con mmap. Solo se exige ganarle al mejor solo.
     }
 
     #[test]
