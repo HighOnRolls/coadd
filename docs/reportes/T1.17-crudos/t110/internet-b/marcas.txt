@@ -1,0 +1,4 @@
+2026-11-29T17:04:19 calentamiento.out.txt codigo 0 37.1 s
+rep-1.out.txt no arranco
+rep-2.out.txt no arranco
+rep-3.out.txt no arranco
