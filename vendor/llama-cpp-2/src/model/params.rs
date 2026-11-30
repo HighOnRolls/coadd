@@ -555,6 +555,14 @@ impl LlamaModelParams {
         self
     }
 
+    // DEI: parche local (ver PARCHE-DEI.md y ADR 0019). Upstream 0.1.161 no expone use_extra_bufts.
+    /// sets `use_extra_bufts` (weight repacking; `false` keeps the weights in the mmap)
+    #[must_use]
+    pub fn with_use_extra_bufts(mut self, use_extra_bufts: bool) -> Self {
+        self.params.use_extra_bufts = use_extra_bufts;
+        self
+    }
+
     /// sets `split_mode`
     #[must_use]
     pub fn with_split_mode(mut self, split_mode: LlamaSplitMode) -> Self {

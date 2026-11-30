@@ -67,6 +67,9 @@ pub struct ArgsServir {
     /// Usa mmap en vez de cargar el primer bloque entero en RAM.
     #[arg(long)]
     mmap: bool,
+    /// Sin repack de pesos de llama.cpp: los expertos quedan en mmap (modelos mayores que la RAM, T1.31).
+    #[arg(long)]
+    pub sin_repack: bool,
     /// Segundos maximos que `servir` insiste en reconectar con un nodo caido antes de responder 503.
     #[arg(long, default_value_t = 15.0)]
     reconexion_s: f64,
@@ -149,6 +152,9 @@ pub struct ArgsGenerar {
     /// Usa mmap en vez de cargar el primer bloque entero en RAM (solo para medir, T1.3c).
     #[arg(long)]
     mmap: bool,
+    /// Sin repack de pesos de llama.cpp: los expertos quedan en mmap (modelos mayores que la RAM, T1.31).
+    #[arg(long)]
+    pub sin_repack: bool,
     /// El prompt ya trae los marcadores de la plantilla de chat: leerlos como tokens especiales.
     #[arg(long)]
     especiales: bool,

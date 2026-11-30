@@ -6,6 +6,7 @@ Qué cambia respecto del original:
 
 - `.cargo-ok` no se copió (es un marcador de cargo).
 - Un solo cambio de código, en `src/context/params/get_set.rs`: el método `LlamaContextParams::with_cb_eval`, que asigna `cb_eval` y `cb_eval_user_data` de `llama_context_params`. Está marcado con `// DEI:`.
+- Segundo cambio (T1.31, ADR 0019), en `src/model/params.rs`: `LlamaModelParams::with_use_extra_bufts`, que asigna `use_extra_bufts` de `llama_model_params` (false = sin repack, los pesos quedan en mmap). Marcado con `// DEI:`.
 - Este archivo.
 
 Por qué: ver `docs/decisiones/0013-parche-llama-cpp-2.md`.

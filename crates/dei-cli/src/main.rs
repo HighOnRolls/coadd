@@ -97,6 +97,9 @@ enum Comando {
         /// 0 = nucleos fisicos del equipo.
         #[arg(long, default_value_t = 0)]
         hilos: u32,
+        /// Sin repack de pesos de llama.cpp: los expertos quedan en mmap (modelos mayores que la RAM, T1.31).
+        #[arg(long)]
+        sin_repack: bool,
     },
     /// Mide el tiempo por capa y guarda que expertos elige el router en cada token.
     Trazar {
@@ -165,6 +168,9 @@ enum Comando {
         /// Usa mmap en vez de cargar el bloque entero en RAM (solo para medir, T1.3c).
         #[arg(long)]
         mmap: bool,
+        /// Sin repack de pesos de llama.cpp: los expertos quedan en mmap (modelos mayores que la RAM, T1.31).
+        #[arg(long)]
+        sin_repack: bool,
         /// SOLO PARA PRUEBAS: RTT artificial (ms) que este nodo suma a su enlace entrante (L/2 al
         /// recibir y L/2 al enviar cada mensaje). Con N nodos en cadena el ciclo suma N*L.
         #[arg(long, default_value_t = 0.0)]
@@ -302,6 +308,9 @@ enum AccionBloque {
         /// 0 = nucleos fisicos del equipo.
         #[arg(long, default_value_t = 0)]
         hilos: u32,
+        /// Sin repack de pesos de llama.cpp: los expertos quedan en mmap (modelos mayores que la RAM, T1.31).
+        #[arg(long)]
+        sin_repack: bool,
     },
 }
 
@@ -426,8 +435,9 @@ fn ejecutar(comando: Comando, verbose: bool) -> Result<(), String> {
             prompt,
             tokens,
             hilos,
+            sin_repack,
         } => {
-            let motor = iniciar_motor(verbose)?;
+            let motor = iniciar_motor_repack(verbose, sin_repack)?;
             let modelo = cargar(&motor, &ruta)?;
             let opciones = OpcionesGeneracion {
                 max_tokens: tokens,
@@ -483,13 +493,13 @@ fn ejecutar(comando: Comando, verbose: bool) -> Result<(), String> {
         Comando::Red {
             accion: red::AccionRed::Generar(args),
         } => {
-            let motor = iniciar_motor(verbose)?;
+            let motor = iniciar_motor_repack(verbose, args.sin_repack)?;
             generar::ejecutar(&motor, &args.into_opciones())?;
         }
         Comando::Red {
             accion: red::AccionRed::Servir(args),
         } => {
-            let motor = iniciar_motor(verbose)?;
+            let motor = iniciar_motor_repack(verbose, args.sin_repack)?;
             servir::ejecutar(&motor, &args.into_opciones()?)?;
         }
         Comando::Equipo {
@@ -539,6 +549,7 @@ fn ejecutar(comando: Comando, verbose: bool) -> Result<(), String> {
             hilos,
             bloques,
             mmap,
+            sin_repack,
             latencia_artificial_ms,
             variacion_ms,
             inactividad_seg,
@@ -554,6 +565,7 @@ fn ejecutar(comando: Comando, verbose: bool) -> Result<(), String> {
                 clave: &clave,
                 hilos,
                 precargar: !mmap,
+                sin_repack,
                 bloques,
                 verbose,
                 demora,
@@ -615,8 +627,9 @@ fn ejecutar(comando: Comando, verbose: bool) -> Result<(), String> {
                 tokens,
                 repeticiones,
                 hilos,
+                sin_repack,
             } => {
-                let motor = iniciar_motor(verbose)?;
+                let motor = iniciar_motor_repack(verbose, sin_repack)?;
                 let casos = bloque::Casos {
                     bloques: &bloques,
                     sin_cabeza: &bloques_sin_cabeza,
@@ -656,6 +669,22 @@ pub(crate) fn iniciar_motor(verbose: bool) -> Result<Motor, String> {
     Ok(motor)
 }
 
+/// Como `iniciar_motor`, y deja en el log la configuracion del repack de pesos (T1.31).
+pub(crate) fn iniciar_motor_repack(verbose: bool, sin_repack: bool) -> Result<Motor, String> {
+    let motor = iniciar_motor(verbose)?;
+    motor.sin_repack(sin_repack);
+    eprintln!("configuracion: {}", texto_repack(sin_repack));
+    Ok(motor)
+}
+
+pub(crate) fn texto_repack(sin_repack: bool) -> &'static str {
+    if sin_repack {
+        "repack=apagado (--sin-repack)"
+    } else {
+        "repack=encendido"
+    }
+}
+
 fn cargar(motor: &Motor, ruta: &Path) -> Result<Modelo, String> {
     motor.cargar_modelo(ruta).map_err(|e| e.to_string())
 }
@@ -683,5 +712,48 @@ mod tests {
         let fisicos = hilos_efectivos(0);
         assert!(fisicos >= 1);
         assert_eq!(fisicos as usize, num_cpus::get_physical().max(1));
+    }
+
+    /// T1.31: `--sin-repack` existe en los cinco comandos y por defecto el repack sigue encendido.
+    #[test]
+    fn sin_repack_se_parsea_en_los_cinco_comandos() {
+        use clap::Parser;
+        let casos: [&[&str]; 5] = [
+            &["dei", "generar", "m.gguf"],
+            &["dei", "bloque", "medir", "--entero", "m.gguf"],
+            &[
+                "dei",
+                "nodo",
+                "--escuchar",
+                "/ip4/0.0.0.0/tcp/0",
+                "--clave",
+                "k",
+            ],
+            &[
+                "dei", "red", "generar", "--plan", "p", "--prompt", "x", "--clave", "k",
+            ],
+            &["dei", "red", "servir", "--plan", "p", "--clave", "k"],
+        ];
+        for base in casos {
+            let con: Vec<&str> = base.iter().copied().chain(["--sin-repack"]).collect();
+            let sin = Cli::try_parse_from(base).unwrap_or_else(|e| panic!("{base:?}: {e}"));
+            let con = Cli::try_parse_from(&con).unwrap_or_else(|e| panic!("{con:?}: {e}"));
+            let bandera = |c: Cli| match c.comando {
+                Comando::Generar { sin_repack, .. } => sin_repack,
+                Comando::Nodo { sin_repack, .. } => sin_repack,
+                Comando::Bloque {
+                    accion: AccionBloque::Medir { sin_repack, .. },
+                } => sin_repack,
+                Comando::Red {
+                    accion: red::AccionRed::Generar(a),
+                } => a.sin_repack,
+                Comando::Red {
+                    accion: red::AccionRed::Servir(a),
+                } => a.sin_repack,
+                _ => panic!("comando inesperado"),
+            };
+            assert!(!bandera(sin), "{base:?}");
+            assert!(bandera(con), "{base:?}");
+        }
     }
 }
