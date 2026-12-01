@@ -17,6 +17,18 @@
 //! desde = 8
 //! hasta = 15
 //! sha256 = "..."                 # del archivo del bloque
+//!
+//! [[respaldos]]                  # (T2.1) opcional: reparto a usar si cae algun nodo
+//! nombre = "sin-b"               # unico; sin `modelo` propio (usa el del plan)
+//! [respaldos.primer_bloque]
+//! ruta = "olmoe-0-11-sc.gguf"
+//! hasta = 11
+//! [[respaldos.nodos]]            # solo pares del plan principal; mismas reglas que `nodos`
+//! multiaddr = "/ip4/127.0.0.1/tcp/4001/p2p/12D3Koo..."
+//! ruta = "olmoe-12-15.gguf"
+//! desde = 12
+//! hasta = 15
+//! sha256 = "..."
 //! ```
 
 use std::path::{Path, PathBuf};
@@ -33,6 +45,38 @@ pub struct Plan {
     pub contexto_max: u32,
     pub primer_bloque: PrimerBloque,
     pub nodos: Vec<NodoPlan>,
+    /// Repartos de respaldo, en orden de preferencia (T2.1).
+    #[serde(default)]
+    pub respaldos: Vec<Respaldo>,
+}
+
+/// Un plan completo con menos nodos que el principal (T2.1).
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Respaldo {
+    pub nombre: String,
+    pub primer_bloque: PrimerBloque,
+    pub nodos: Vec<NodoPlan>,
+}
+
+impl Respaldo {
+    // Lo usa solo `respaldo_para`, que consume R3 (todavia no hay llamador fuera de los tests).
+    #[allow(dead_code)]
+    /// PeerIds de los nodos del respaldo (ya validados al cargar el plan).
+    fn peers(&self) -> Vec<PeerId> {
+        self.nodos
+            .iter()
+            .filter_map(|n| n.direccion().ok().map(|(_, p)| p))
+            .collect()
+    }
+}
+
+/// Primer respaldo cuyos nodos estan todos vivos (T2.1; lo usara R3 para cambiar de reparto).
+#[allow(dead_code)]
+pub fn respaldo_para<'a>(plan: &'a Plan, vivos: &[PeerId]) -> Option<&'a Respaldo> {
+    plan.respaldos
+        .iter()
+        .find(|r| r.peers().iter().all(|p| vivos.contains(p)))
 }
 
 fn contexto_por_defecto() -> u32 {
@@ -113,32 +157,75 @@ impl Plan {
     }
 
     fn validar(&self) -> Result<(), String> {
-        if self.nodos.is_empty() {
-            return Err("el plan no tiene nodos".into());
-        }
-        let mut siguiente_capa = self.primer_bloque.hasta + 1;
-        for (i, n) in self.nodos.iter().enumerate() {
-            n.direccion()?;
-            if n.ruta.is_none() && n.origen.is_none() {
-                return Err(format!("el nodo {i} necesita `ruta` o `origen`"));
+        validar_reparto(&self.primer_bloque, &self.nodos, "plan")?;
+        let ultima = self.nodos.last().map_or(0, |n| n.hasta);
+        let peers: Vec<PeerId> = self
+            .nodos
+            .iter()
+            .filter_map(|n| n.direccion().ok().map(|(_, p)| p))
+            .collect();
+        let mut vistos: Vec<&str> = Vec::new();
+        for r in &self.respaldos {
+            let donde = format!("respaldo {:?}", r.nombre);
+            if vistos.contains(&r.nombre.as_str()) {
+                return Err(format!("nombre de respaldo repetido: {:?}", r.nombre));
             }
-            if n.desde != siguiente_capa || n.hasta < n.desde {
+            vistos.push(&r.nombre);
+            validar_reparto(&r.primer_bloque, &r.nodos, &donde)?;
+            if r.nodos.last().map(|n| n.hasta) != Some(ultima) {
                 return Err(format!(
-                    "el nodo {i} cubre {}..={} y se esperaba que empezara en la capa {siguiente_capa}",
-                    n.desde, n.hasta
+                    "el {donde} no termina en la capa {ultima}, la ultima del plan: no cubre todas las capas"
                 ));
             }
-            let hex = n.sha256.len() == 64 && n.sha256.bytes().all(|b| b.is_ascii_hexdigit());
-            if !hex {
+            for n in &r.nodos {
+                let (_, p) = n.direccion()?;
+                if !peers.contains(&p) {
+                    return Err(format!(
+                        "el {donde} usa el nodo {p}, que no esta en el plan principal: un respaldo no puede sumar nodos"
+                    ));
+                }
+            }
+            if r.nodos.len() >= self.nodos.len() {
                 return Err(format!(
-                    "el sha256 del nodo {i} no son 64 digitos hexadecimales: {:?}",
-                    n.sha256
+                    "el {donde} tiene {} nodos y el plan principal {}: debe tener al menos uno menos",
+                    r.nodos.len(),
+                    self.nodos.len()
                 ));
             }
-            siguiente_capa = n.hasta + 1;
         }
         Ok(())
     }
+}
+
+/// Capas contiguas desde la siguiente al primer bloque; direccion, ruta/origen y sha256 validos.
+fn validar_reparto(primer: &PrimerBloque, nodos: &[NodoPlan], donde: &str) -> Result<(), String> {
+    if nodos.is_empty() {
+        return Err(format!("el {donde} no tiene nodos"));
+    }
+    let mut siguiente_capa = primer.hasta + 1;
+    for (i, n) in nodos.iter().enumerate() {
+        n.direccion()?;
+        if n.ruta.is_none() && n.origen.is_none() {
+            return Err(format!(
+                "el nodo {i} del {donde} necesita `ruta` o `origen`"
+            ));
+        }
+        if n.desde != siguiente_capa || n.hasta < n.desde {
+            return Err(format!(
+                "el nodo {i} del {donde} cubre {}..={} y se esperaba que empezara en la capa {siguiente_capa}",
+                n.desde, n.hasta
+            ));
+        }
+        let hex = n.sha256.len() == 64 && n.sha256.bytes().all(|b| b.is_ascii_hexdigit());
+        if !hex {
+            return Err(format!(
+                "el sha256 del nodo {i} del {donde} no son 64 digitos hexadecimales: {:?}",
+                n.sha256
+            ));
+        }
+        siguiente_capa = n.hasta + 1;
+    }
+    Ok(())
 }
 
 #[cfg(test)]
@@ -190,5 +277,101 @@ mod tests {
         let salteado = nodo(&dir, &"ab".repeat(32)).replace("desde = 8", "desde = 9");
         let e = Plan::desde_texto(&plan(&salteado)).unwrap_err();
         assert!(e.contains("capa 8"), "{e}");
+    }
+
+    fn nodo_t(peer: &PeerId, d: u32, h: u32) -> String {
+        format!(
+            "multiaddr = \"/ip4/127.0.0.1/tcp/4001/p2p/{peer}\"\nruta = \"x.gguf\"\ndesde = {d}\nhasta = {h}\nsha256 = \"{}\"\n",
+            "ab".repeat(32)
+        )
+    }
+
+    fn resp(nombre: &str, hasta: u32, nodos: &[(&PeerId, u32, u32)]) -> String {
+        let mut t = format!(
+            "[[respaldos]]\nnombre = \"{nombre}\"\n[respaldos.primer_bloque]\nruta = \"p.gguf\"\nhasta = {hasta}\n"
+        );
+        for (p, d, h) in nodos {
+            t += &format!("[[respaldos.nodos]]\n{}", nodo_t(p, *d, *h));
+        }
+        t
+    }
+
+    // Principal: primer bloque 0..=7, A 8..=15, B 16..=23; los respaldos van al final.
+    fn tres(a: &PeerId, b: &PeerId, respaldos: &str) -> String {
+        format!(
+            "modelo = \"m.gguf\"\n[primer_bloque]\nruta = \"a.gguf\"\nhasta = 7\n[[nodos]]\n{}[[nodos]]\n{}{respaldos}",
+            nodo_t(a, 8, 15),
+            nodo_t(b, 16, 23)
+        )
+    }
+
+    #[test]
+    fn tres_nodos_con_dos_respaldos_cargan_y_respaldo_para_elige() {
+        let (a, b) = (PeerId::random(), PeerId::random());
+        let txt = tres(
+            &a,
+            &b,
+            &format!(
+                "{}{}",
+                resp("sin-b", 7, &[(&a, 8, 23)]),
+                resp("sin-a", 15, &[(&b, 16, 23)])
+            ),
+        );
+        let p = Plan::desde_texto(&txt).unwrap();
+        assert_eq!(p.respaldos.len(), 2);
+        let nom = |v: &[PeerId]| respaldo_para(&p, v).map(|r| r.nombre.clone());
+        assert_eq!(nom(&[a, b]), Some("sin-b".into()));
+        assert_eq!(nom(&[a]), Some("sin-b".into()));
+        assert_eq!(nom(&[b]), Some("sin-a".into()));
+        assert_eq!(nom(&[]), None);
+    }
+
+    #[test]
+    fn respaldo_con_hueco_o_sin_cubrir_todo_da_error() {
+        let (a, b) = (PeerId::random(), PeerId::random());
+        let e = Plan::desde_texto(&tres(&a, &b, &resp("r", 7, &[(&a, 9, 23)]))).unwrap_err();
+        assert!(e.contains("respaldo \"r\"") && e.contains("capa 8"), "{e}");
+        let e = Plan::desde_texto(&tres(&a, &b, &resp("r", 7, &[(&a, 8, 20)]))).unwrap_err();
+        assert!(e.contains("no cubre todas las capas"), "{e}");
+    }
+
+    #[test]
+    fn respaldo_con_nodo_nuevo_da_error() {
+        let (a, b, otro) = (PeerId::random(), PeerId::random(), PeerId::random());
+        let e = Plan::desde_texto(&tres(&a, &b, &resp("r", 7, &[(&otro, 8, 23)]))).unwrap_err();
+        assert!(e.contains("no puede sumar nodos"), "{e}");
+    }
+
+    #[test]
+    fn respaldo_sin_un_nodo_menos_da_error() {
+        let (a, b) = (PeerId::random(), PeerId::random());
+        let r = resp("r", 7, &[(&a, 8, 15), (&b, 16, 23)]);
+        let e = Plan::desde_texto(&tres(&a, &b, &r)).unwrap_err();
+        assert!(e.contains("al menos uno menos"), "{e}");
+    }
+
+    #[test]
+    fn nombres_de_respaldo_repetidos_dan_error() {
+        let (a, b) = (PeerId::random(), PeerId::random());
+        let r = format!(
+            "{}{}",
+            resp("r", 7, &[(&a, 8, 23)]),
+            resp("r", 15, &[(&b, 16, 23)])
+        );
+        let e = Plan::desde_texto(&tres(&a, &b, &r)).unwrap_err();
+        assert!(e.contains("repetido"), "{e}");
+    }
+
+    #[test]
+    fn planes_viejos_commiteados_cargan() {
+        let raiz = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs/reportes");
+        for f in [
+            "T1.35-crudos/A/plan-q6.toml",
+            "T1.35-crudos/B/plan-g.toml",
+            "T1.36-crudos/plan-g.toml",
+        ] {
+            let p = Plan::leer(&raiz.join(f)).unwrap();
+            assert!(p.respaldos.is_empty(), "{f}");
+        }
     }
 }
