@@ -1,0 +1,8 @@
+configuracion: repack=encendido
+red: conexion directa con 12D3KooWHdEesNPdL9nYJHbwRz5eVwrQt3qo37LwWsvNazkioqh2
+el nodo 0 (/ip4/192.168.1.166/tcp/47001/p2p/12D3KooWHdEesNPdL9nYJHbwRz5eVwrQt3qo37LwWsvNazkioqh2, capas 18..=47): conectado directo en 181 ms
+el nodo 0 (/ip4/192.168.1.166/tcp/47001/p2p/12D3KooWHdEesNPdL9nYJHbwRz5eVwrQt3qo37LwWsvNazkioqh2, capas 18..=47): capas 18..=47 cargadas (15876499680 bytes, 5008 ms)
+sirviendo Qwen3-30B-A3B-Q6_K en http://127.0.0.1:8080/v1 (un pedido a la vez; Ctrl+C para terminar)
+calentamiento: 64 tokens en 13.8 s
+listo para pedidos (14.0 s de calentamiento)
+pedido chatcmpl-67c8ed0c9a1a05b2 atendido

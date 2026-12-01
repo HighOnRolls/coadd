@@ -1,0 +1,298 @@
+Pool GPUs over the internet for LLM inference
+Usage: mesh-llm [OPTIONS] [COMMAND]
+Commands:
+  serve          Serve local models and join or publish a mesh
+  client         Run as a client-only mesh node with no local model required
+  models         Manage model storage, migration, and update checks
+  download       Download a model from the remote catalog or Hugging Face
+  update         Update mesh-llm to a bundled release and exit
+  gpus           Inspect local GPUs, stable IDs, and cached bandwidth
+  runtime        Inspect and manage native runtimes
+  config         Inspect and validate mesh-llm configuration files
+  kv-cache       Inspect and manage the node-local durable prompt cache
+  analytics      Inspect or change anonymous usage reporting
+  private        Choose the other nodes this node's private requests may go to
+  doctor         Diagnose local mesh, runtime, and split-readiness problems
+  setup          Bootstrap a new installation
+  uninstall      Remove mesh-llm binaries, service files, and optional caches
+  load           Load a local model into a running mesh-llm instance
+  unload         Unload a local model from a running mesh-llm instance
+  status         Show local model status on a running mesh-llm instance
+  discover       Discover meshes and optionally auto-join one
+  rotate-key     Rotate all identity keys (node + Nostr)
+  goose          Launch Goose with mesh-llm as the inference provider
+  claude         Launch Claude Code with mesh-llm as the inference provider
+  pi             Launch pi with mesh-llm as the inference provider
+  opencode       Launch OpenCode with mesh-llm as the inference provider
+  hermes         Add a Mesh provider to Hermes config without launching it
+  openclaw       Add a Mesh provider to OpenClaw config without launching it
+  stop           Stop running mesh-llm processes
+  service-host   Run `serve` under the Windows background service: restart it on failure, log its output, and stop it when the scheduled task ends
+  plugins        Plugin management
+  skills         Install agent skills exposed by installed plugins
+  benchmark      Benchmark and compare model/runtime strategies
+  model-prepare  Prepare a model for distributed inference by splitting it into per-layer files on HF compute
+  auth           Manage owner identity and keystore
+  help           Print this message or the help of the given subcommand(s)
+Options:
+      --print-build-contract
+          Print compiled product/runtime compatibility metadata as JSON and exit
+      --log-format <LOG_FORMAT>
+          Terminal output format for app-owned runtime events
+          [default: pretty]
+          [possible values: pretty, json]
+      --audit-log-path <AUDIT_LOG_PATH>
+          Audit log file path (enables audit logging when set)
+      --audit-log-format <AUDIT_LOG_FORMAT>
+          Audit log format
+          [default: json-lines]
+          [possible values: json-lines]
+      --audit-log-level <AUDIT_LOG_LEVEL>
+          Minimum audit log level
+          [default: info]
+          [possible values: info, warn, error, critical]
+      --debug
+          Enable mesh runtime debug output; set MESH_LLM_DEBUG_NATIVE_VERBOSE=1 for verbose llama.cpp native logs
+      --skippy-metrics-otlp-grpc <SKIPPY_METRICS_OTLP_GRPC>
+          OTLP/gRPC endpoint for embedded Skippy debug telemetry, for example http://127.0.0.1:14317
+      --mesh-guardrails <MESH_GUARDRAILS>
+          Server-side mesh guardrail mode for hosted Skippy backends
+          [default: disabled]
+          [possible values: disabled, metrics, enforce]
+      --help-advanced
+          Show all options (including advanced/niche ones)
+  -j, --join <JOIN>
+          Join a mesh via invite token (can repeat).
+          The value is a credential: the legacy-surface warning must never echo it. `parser::suggestion_redaction` redacts every spelling, and its staleness guards turn red on a rename or a new alias.
+      --join-file <PATH>
+          Read an invite token from a file (can repeat).
+          The file is re-read on every rejoin attempt, so a rotated token is picked up without restarting a service.
+      --discover[=<DISCOVER>]
+          Discover a mesh and join it
+      --auto
+          Auto-join the best mesh found via discovery
+      --mesh-discovery-mode <MESH_DISCOVERY_MODE>
+          Discovery provider for --auto, --discover, --publish, and the discover command
+          [default: nostr]
+          [possible values: nostr, mdns]
+      --model <MODEL>
+          Model to serve (path, remote catalog name, or Hugging Face ref)
+      --gguf <GGUF>
+          Raw local GGUF file to serve directly (repeatable)
+      --memberships-config <MEMBERSHIPS_CONFIG>
+          Local memberships TOML: serve one GGUF to independent meshes with shared capacity
+      --mmproj <MMPROJ>
+          Explicit mmproj sidecar for the primary served model
+      --quant <CHECKPOINT_QUANTIZATION>
+          Quantize SafeTensors weights while loading. The default is preserve.
+          Valid recipes: preserve, F32, F16, BF16, Q1_0, Q2_0, Q4_0, Q4_1, Q5_0, Q5_1, IQ2_XXS, IQ2_XS, IQ2_S, IQ2_M, IQ1_S, IQ1_M, TQ1_0, TQ2_0, Q2_K, Q2_K_S, IQ3_XS, IQ3_XXS, IQ3_S, IQ3_M, Q3_K_S, Q3_K_M, Q3_K_L, IQ4_NL, IQ4_XS, Q4_K_S, Q4_K_M, Q5_K_S, Q5_K_M, Q6_K, Q8_0, MXFP4_MOE. Some low-bit recipes require --checkpoint-imatrix.
+          [alias: --checkpoint-quantization]
+      --checkpoint-imatrix <CHECKPOINT_IMATRIX>
+          Importance matrix for load-time checkpoint quantization
+      --port <PORT>
+          API port (default: 9337)
+          [default: 9337]
+      --local-model-only
+          Serve one model directly through the local OpenAI API without starting a mesh node
+      --native-serving-plugin <NATIVE_SERVING_PLUGIN>
+          Load a native serving plugin into the dedicated local-model path
+      --native-serving-plugin-config <NATIVE_SERVING_PLUGIN_CONFIG>
+          Absolute path to the native serving plugin configuration
+      --native-serving-plugin-state <NATIVE_SERVING_PLUGIN_STATE>
+          Absolute path to the native serving plugin state directory
+      --native-serving-plugin-deadline-ms <NATIVE_SERVING_PLUGIN_DEADLINE_MS>
+          Mesh-enforced hard proposal deadline in milliseconds
+      --client
+          Run as a client — no GPU, no model needed
+      --console <CONSOLE>
+          Web console port (default: 3131)
+          [default: 3131]
+      --headless
+          Disable the embedded web UI but keep the management API on the --console port
+      --swarm-capture <SWARM_CAPTURE>
+          Write passive swarm debug capture JSONL to this local directory (opt-in, no telemetry egress)
+      --publish
+          Publish this mesh for discovery by other nodes. Without this flag, your mesh is private and only joinable via invite token
+      --mesh-name <MESH_NAME>
+          Human-readable name for this mesh (shown in discovery when combined with --publish). Naming a mesh does NOT make it publicly discoverable — use --publish for that
+      --region <REGION>
+          Region tag, e.g. "US", "EU", "AU" (shown in discovery)
+      --min-node-version <MIN_NODE_VERSION>
+          Minimum mesh-llm node version required when creating a new mesh
+      --max-node-version <MAX_NODE_VERSION>
+          Maximum mesh-llm node version allowed when creating a new mesh
+      --min-protocol-version <MIN_PROTOCOL_VERSION>
+          Minimum protocol generation required when creating a new mesh
+      --max-protocol-version <MAX_PROTOCOL_VERSION>
+          Maximum protocol generation allowed when creating a new mesh
+      --require-release-attestation
+          Require release attestation when creating a new mesh
+      --require-signed-gossip
+          Require origin-signed relayed gossip in a new mesh (upgraded peers only)
+      --release-signer-key <RELEASE_SIGNER_KEY>
+          Allowed release signer key for mesh creation-time attestation policy (repeatable)
+      --name <NAME>
+          Display name for this node
+      --plugin <PLUGIN>
+          Internal plugin service mode
+      --plugin-arg <PLUGIN_ARGS>
+          Internal: one argument for the built-in plugin run by `--plugin`, taken from its `[[plugin]]` stanza's `args`. Repeated in order
+      --auto-update
+          Update mesh-llm before continuing for release-bundle installs if a newer bundled release is available
+      --speculative-strategy <SPECULATIVE_STRATEGY>
+          Override speculative decoding (`mtp`, `ngram-cache`, `ngram-suffix`, `dflash`, or a package strategy id)
+      --speculative-ngram-min <SPECULATIVE_NGRAM_MIN>
+          Minimum matching N-gram length for the request-local MTP cache extension
+      --speculative-ngram-max <SPECULATIVE_NGRAM_MAX>
+          Maximum matching N-gram length for the request-local MTP cache extension
+      --speculative-ngram-max-proposal-tokens <SPECULATIVE_NGRAM_MAX_PROPOSAL_TOKENS>
+          Cap N-gram tokens proposed in one verify window
+      --speculative-ngram-proposer <SPECULATIVE_NGRAM_PROPOSER>
+          Standalone N-gram proposer kind (`cache` or `suffix`)
+          [possible values: cache, suffix]
+      --speculative-extension-max-tokens <SPECULATIVE_EXTENSION_MAX_TOKENS>
+          Maximum N-gram extension length for a composite MTP strategy
+      --speculative-native-mtp-reject-cooldown-tokens <SPECULATIVE_NATIVE_MTP_REJECT_COOLDOWN_TOKENS>
+          Native MTP rejection cooldown in generated tokens
+      --speculative-native-mtp-suppress-cooldown-drafts
+          Suppress native MTP drafts while its rejection cooldown is active
+      --speculative-native-mtp-allow-cooldown-drafts
+          Keep native MTP drafts during its rejection cooldown
+      --speculative-native-mtp-suppress-cooldown-draft-limit <SPECULATIVE_NATIVE_MTP_SUPPRESS_COOLDOWN_DRAFT_LIMIT>
+          Maximum native MTP drafts suppressed by a cooldown
+      --speculative-verify-window-min-tokens <SPECULATIVE_VERIFY_WINDOW_MIN_TOKENS>
+          Minimum tokens to include in a pipelined verify window
+      --speculative-verify-window-max-tokens <SPECULATIVE_VERIFY_WINDOW_MAX_TOKENS>
+          Maximum tokens to include in a pipelined verify window
+      --speculative-verify-window-pipeline-depth <SPECULATIVE_VERIFY_WINDOW_PIPELINE_DEPTH>
+          Number of in-flight pipelined verify windows
+      --speculative-verify-window-runahead-tokens <SPECULATIVE_VERIFY_WINDOW_RUNAHEAD_TOKENS>
+          Admit pipelined verify windows by speculative-token budget instead of a fixed depth. 0 keeps fixed-depth admission
+      --speculative-ngram-fallback <SPECULATIVE_NGRAM_FALLBACK>
+          Propose from the draft model when the N-gram proposer misses (`draft` or `none`). Requires a draft model and pipeline depth > 1
+          [possible values: draft, none]
+      --draft <DRAFT>
+          Draft model for speculative decoding
+      --draft-max <DRAFT_MAX>
+          Max draft tokens per step (default: the runtime's for the strategy)
+      --no-draft
+          Disable automatic draft model detection
+      --strategy <STRATEGY>
+          What to optimise serving for: `balanced` (default), `interactive`, or `throughput`. Composes the settings each one needs; any explicit flag or config value you set still wins
+          Possible values:
+          - balanced:    Today's defaults. Never worse than not passing the flag
+          - interactive: Single-stream and agentic work: speculation carries the split hop
+          - throughput:  Fleet tokens per second, accepting higher per-request latency
+      --split
+          Force tensor split even if the model fits on one node
+      --allow-uncertified-split
+          Experimentally allow split serving for an architecture not certified by the llama canary
+      --split-topology-lock <PATH>
+          Pin split-serving node order and layer ranges from a JSON topology lock
+      --auto-balance
+          Place split layers by node speed and rebalance them while serving, so a slower node does not hold back faster ones. Split-only: requires --split
+      --ctx-size <CTX_SIZE>
+          Override context size (tokens). Default: auto-scaled to available VRAM
+      --parallel <PARALLEL>
+          Parallel lanes (concurrent sequences) for served models. Overrides `[gpu].parallel` from the config file. Default: planned, currently 4
+      --max-vram <MAX_VRAM>
+          Cap VRAM used for planning, local-fit decisions, and mesh advertisement (GB)
+      --no-enumerate-host
+          Disable broadcasting GPU name, hostname, VRAM, and reserved bytes to peers. By default all nodes announce this hardware info
+      --bin-dir <BIN_DIR>
+          Path to bundled mesh support binaries
+      --llama-flavor <LLAMA_FLAVOR>
+          Override which bundled llama.cpp flavor to use
+          [possible values: cpu, cuda, rocm, vulkan, metal]
+      --device <DEVICE>
+          Device override for local backend selection
+      --tensor-split <TENSOR_SPLIT>
+          Deprecated tensor split override retained for CLI compatibility
+      --relay <RELAY>
+          Override iroh relay URLs
+      --relay-auth <RELAY_AUTH>
+          Per-relay bearer token for gated iroh relays, formatted as `URL=TOKEN`. Repeatable. The token is sent as `Authorization: Bearer <TOKEN>` on the WebSocket upgrade to the matching `--relay` URL. Relays not listed here register without authentication (the correct behavior for public relays).
+          Splits on the first `=` only, so tokens may contain `=` (base64 padding, JWTs, etc.).
+          The value is a credential: the legacy-surface warning must never echo the token portion. `parser::suggestion_redaction` keeps the URL and redacts the token in every spelling, and its staleness guards turn red on a rename or a new alias.
+      --disable-iroh-relays
+          Disable iroh relays even when public mesh discovery would normally use them
+      --bind-port <BIND_PORT>
+          Bind QUIC to a fixed UDP port (for NAT port forwarding)
+      --bind-ip <BIND_IP>
+          Bind mesh QUIC to a specific local IP address
+      --listen-all
+          Bind to 0.0.0.0 (for containers/Fly.io)
+      --max-clients <MAX_CLIENTS>
+          Stop advertising when N clients connected
+      --nostr-relay <NOSTR_RELAY>
+          Custom Nostr relay URLs
+      --no-console
+          Ignored (backward compat)
+      --config <CONFIG>
+          Optional path to the mesh-llm config file
+      --kv-cache-disk <off|auto|SIZE>
+          Node-local disk prompt cache: off, auto, or an explicit IEC size such as 32GiB
+      --kv-cache-disk-dir <ABSOLUTE_PATH>
+          Absolute node-local disk prompt-cache directory
+      --kv-cache-min-free <SIZE>
+          Minimum free storage to preserve, with an IEC suffix such as 16GiB
+      --no-peer-model-downloads
+          Refuse peer split-stage requests that need model files not already on this node. Local and configured models still load and serve. Same as `runtime.peer_model_downloads = false`
+      --owner-key <OWNER_KEY>
+          Path to the owner keystore used to attest this node
+      --control-bind <CONTROL_BIND>
+          Bind address for the owner-control listener. Defaults to 127.0.0.1:0 when owner identity is configured
+      --control-advertise-addr <CONTROL_ADVERTISE_ADDR>
+          Advertised owner-control address encoded into the local-only bootstrap token
+      --owner-required
+          Fail startup if owner attestation cannot be loaded or signed
+      --node-label <NODE_LABEL>
+          Optional human label attached to this node certificate
+      --trust-policy <TRUST_POLICY>
+          Override peer ownership trust policy
+          [possible values: off, prefer-owned, require-owned, allowlist]
+      --trust-owner <TRUST_OWNER>
+          Add trusted owner IDs on top of the local trust store
+  -h, --help
+          Print help (see a summary with '-h')
+  -V, --version
+          Print version
+Preferred runtime entrypoints:
+  mesh-llm serve
+  mesh-llm serve --model Qwen3-8B-Q4_K_M
+  mesh-llm client --auto
+  mesh-llm gpus
+`mesh-llm serve` loads startup models from ~/.mesh-llm/config.toml.
+Run with --help-advanced for all options.
+External backends (vLLM, TGI, Ollama):
+  Install the plugin:
+    mesh-llm plugins install openai-endpoint
+  Add to ~/.mesh-llm/config.toml:
+    [[plugin]]
+    name = "openai-endpoint"
+    url = "http://gpu-box:8000/v1"
+  Then: mesh-llm serve     (or: mesh-llm client  for client-only mode)
+Flash-MoE SSD backend:
+  Install the plugin:
+    mesh-llm plugins install flash-moe
+  Add [[plugin]] name = "flash-moe" with url or plugin-owned args.
+  Then: mesh-llm serve     (or: mesh-llm client  for client-only mode)
+Logging and local capture:
+  --log-format pretty     Render operational rows/TUI on stderr (default).
+  --log-format json       Emit one stable JSON event per stdout line.
+  Local metadata store    ~/.mesh-llm/logging/store/log_store.db
+  Local artifact store    ~/.mesh-llm/logging/artifacts/
+  Path precedence         logging.application_state_root, then MESH_LLM_DATA_DIR/logging, then the local default above.
+  Retention setting       logging.retention_ttl_secs (default: 129600 seconds).
+  Terminal lifecycle      Pretty/TUI and --log-format json project the same lifecycle facts; fatal output redacts sensitive fragments while retaining context.
+  Durable ledger          The Logs console and /api/logs/* read the local SQLite ledger.
+  Audit file sink         --audit-log-path, --audit-log-format, and --audit-log-level control a separate rotating audit file sink.
+  TUI event navigation    / filter, f follow, PgUp/PgDn page, Home/End jump.
+  Query/follow API        /api/logs/requests and /api/logs/events?channel=requests
+Logging config (~/.mesh-llm/config.toml):
+  [logging]
+  enabled = true
+  retention_ttl_secs = 129600  # 36 hours
+  [logging.artifact]
+  capture_mode = "metadata_only"  # redacted_artifacts is explicit opt-in
+Ordinary terminal/JSON output never includes captured artifact payloads.
