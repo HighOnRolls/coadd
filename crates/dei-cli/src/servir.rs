@@ -298,8 +298,8 @@ impl Servidor<'_> {
 
     /// T1.38: reconecta los nodos caidos y, si alguno volvio con proceso nuevo, lo recalienta
     /// ANTES del proximo pedido (el bucle es serie: un pedido que llega espera a que termine).
-    async fn recalentar_reiniciados(&mut self, calentando: &AtomicBool) {
-        if self.calentar > 0 {
+    async fn recalentar_reiniciados(&mut self, calentando: &AtomicBool, reconectar: bool) {
+        if reconectar && self.calentar > 0 {
             // Si no se logra reconectar, `atender` devuelve el 503 que corresponde.
             let _ = self.asegurar_nodos().await;
         }
@@ -662,7 +662,7 @@ pub fn ejecutar(motor: &Motor, o: &Opciones) -> Result<(), String> {
             tokio::select! {
                 trabajo = rx.recv() => {
                     let Some(trabajo) = trabajo else { break };
-                    srv.recalentar_reiniciados(&calentando).await;
+                    srv.recalentar_reiniciados(&calentando, true).await;
                     if let Err(e) = srv.atender(&trabajo).await {
                         eprintln!("pedido {} con error: {}", trabajo.id, e.mensaje);
                         let _ = trabajo.eventos.send(Evento::Error(e));
@@ -670,7 +670,7 @@ pub fn ejecutar(motor: &Motor, o: &Opciones) -> Result<(), String> {
                         eprintln!("pedido {} atendido", trabajo.id);
                     }
                     // Un nodo que reconecto durante este pedido se recalienta antes del siguiente.
-                    srv.recalentar_reiniciados(&calentando).await;
+                    srv.recalentar_reiniciados(&calentando, false).await;
                 }
                 _ = tokio::signal::ctrl_c() => break,
             }
