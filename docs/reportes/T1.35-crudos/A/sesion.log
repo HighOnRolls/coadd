@@ -1,0 +1,20 @@
+2026-12-01T02:59:26 inicio fase A; dei.exe PC 76FD61540FAE; MELINA dei-t135.exe 76FD61540FAE4A0FF618FC80B06CEBA31824A7B81340FD02F725572F95BACCEF; procesos en MELINA: 0
+2026-12-01T03:01:23 rep-descartada arranque 115.7 s
+2026-12-01T03:02:03 rep-descartada : 256 trozos, primer trozo 2.87 s, decode 7.06 tok/s
+2026-12-01T03:02:09 en MELINA tras matar el nodo: 0
+2026-12-01T03:04:02 rep-v1 arranque 112 s
+2026-12-01T03:04:41 rep-v1 : 256 trozos, primer trozo 2.85 s, decode 7.16 tok/s
+2026-12-01T03:04:47 en MELINA tras matar el nodo: 0
+2026-12-01T03:07:04 dei-v1 listo; en MELINA: 0
+2026-12-01T03:09:21 srv-v1 listo; en MELINA: 0
+2026-12-01T03:11:13 rep-v2 arranque 111.3 s
+2026-12-01T03:11:53 rep-v2 : 256 trozos, primer trozo 2.88 s, decode 7.08 tok/s
+2026-12-01T03:11:59 en MELINA tras matar el nodo: 0
+2026-12-01T03:14:21 dei-v2 listo; en MELINA: 0
+2026-12-01T03:16:39 srv-v2 listo; en MELINA: 0
+2026-12-01T03:18:31 rep-v3 arranque 111.9 s
+2026-12-01T03:19:10 rep-v3 : 256 trozos, primer trozo 2.77 s, decode 7.15 tok/s
+2026-12-01T03:19:16 en MELINA tras matar el nodo: 0
+2026-12-01T03:21:39 dei-v3 listo; en MELINA: 0
+2026-12-01T03:24:03 srv-v3 listo; en MELINA: 0
+2026-12-01T03:24:06 fin; en MELINA: 0
