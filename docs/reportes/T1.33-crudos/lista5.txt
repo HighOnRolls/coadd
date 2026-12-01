@@ -1,0 +1,6 @@
+# tanda 5: Q6 con tokens aleatorios (modulo 150000, valido para Qwen3 y gpt-oss); la tanda 4 fallo por vocabulario (200000 > 151936).
+ctlq4|lbq|-n 128 -r 2 -t 6 -lm mmap --repack 0
+dealeq3|deiq|--tokens 128 --repeticiones 2 --sin-repack --hilos 6|DEI_T133_ALEATORIO
+dealeq4|deiq|--tokens 128 --repeticiones 2 --sin-repack --hilos 6|DEI_T133_ALEATORIO
+ctlq5|lbq|-n 128 -r 2 -t 6 -lm mmap --repack 0
+deiq3|deiq|--tokens 128 --repeticiones 2 --sin-repack --hilos 6

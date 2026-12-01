@@ -1,0 +1,8 @@
+# tanda 4: Qwen3-30B Q6_K (25 GB, no entra en RAM), 128 tokens, 2 reps. lbq/deiq = mismo corredor con el modelo Q6.
+ctlq1|lbq|-n 128 -r 2 -t 6 -lm mmap --repack 0
+deiq1|deiq|--tokens 128 --repeticiones 2 --sin-repack --hilos 6
+dealeq1|deiq|--tokens 128 --repeticiones 2 --sin-repack --hilos 6|DEI_T133_ALEATORIO
+ctlq2|lbq|-n 128 -r 2 -t 6 -lm mmap --repack 0
+dealeq2|deiq|--tokens 128 --repeticiones 2 --sin-repack --hilos 6|DEI_T133_ALEATORIO
+deiq2|deiq|--tokens 128 --repeticiones 2 --sin-repack --hilos 6
+ctlq3|lbq|-n 128 -r 2 -t 6 -lm mmap --repack 0

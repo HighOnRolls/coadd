@@ -1,0 +1,7 @@
+# tanda 3: dei-t133b.exe (ahora si con tokens aleatorios en correr_bloques, DEI_T133_ALEATORIO). 2 vueltas.
+ctl9|lb|-n 32 -r 2 -t 6 -lm mmap --repack 0
+deialea3|dei|--tokens 32 --repeticiones 2 --sin-repack --hilos 6|DEI_T133_ALEATORIO
+deialea4|dei|--tokens 32 --repeticiones 2 --sin-repack --hilos 6|DEI_T133_ALEATORIO
+ctl10|lb|-n 32 -r 2 -t 6 -lm mmap --repack 0
+dei5|dei|--tokens 32 --repeticiones 2 --sin-repack --hilos 6
+ctl11|lb|-n 32 -r 2 -t 6 -lm mmap --repack 0

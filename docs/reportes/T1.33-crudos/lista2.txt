@@ -1,0 +1,9 @@
+# tanda 2: DEI con el binario de prueba (dei-t133.exe); ALEATORIO = tokens aleatorios como llama-bench. 2 vueltas.
+ctl6|lb|-n 32 -r 2 -t 6 -lm mmap --repack 0
+dei3|dei|--tokens 32 --repeticiones 2 --sin-repack --hilos 6
+deialea1|dei|--tokens 32 --repeticiones 2 --sin-repack --hilos 6|DEI_T133_ALEATORIO
+ctl7|lb|-n 32 -r 2 -t 6 -lm mmap --repack 0
+deialea2|dei|--tokens 32 --repeticiones 2 --sin-repack --hilos 6|DEI_T133_ALEATORIO
+dei4|dei|--tokens 32 --repeticiones 2 --sin-repack --hilos 6
+ctl8|lb|-n 32 -r 2 -t 6 -lm mmap --repack 0
+deialea12|dei|--tokens 32 --repeticiones 2 --sin-repack --hilos 12|DEI_T133_ALEATORIO

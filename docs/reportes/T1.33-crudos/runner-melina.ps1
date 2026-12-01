@@ -8,8 +8,10 @@ $n = 0
 foreach ($l in (Get-Content $Lista | Where-Object { $_ -and -not $_.StartsWith('#') })) {
     $p = $l.Split('|'); $n++; $id = '{0:00}-{1}' -f $n, $p[0]; $d = Join-Path $Salida $id
     New-Item -ItemType Directory -Force $d | Out-Null
+    $m = if ($p[1].EndsWith('q')) { "$b\Qwen3-30B-A3B-Q6_K.gguf" } else { "$b\gpt-oss-120b-MXFP4.gguf" }; $p[1] = $p[1].TrimEnd('q')
     if ($p[1] -eq 'lb') { $exe = "$b\bin\llama-bench.exe"; $arg = "-m $m -p 0 $($p[2]) -o json" }
-    else { $exe = "$b\dei-t131.exe"; $arg = "bloque medir --entero $m $($p[2])" }
+    else { $exe = "$b\dei-t133b.exe"; $arg = "bloque medir --entero $m $($p[2])" }
+    if ($p.Count -gt 3 -and $p[3]) { Set-Item "env:$($p[3])" '1' } else { Remove-Item env:DEI_T133_ALEATORIO -EA 0 }
     $mu = Start-Process powershell -ArgumentList "-NoProfile -ExecutionPolicy Bypass -File $b\muestreo-t133.ps1 -Dir $d" -PassThru -WindowStyle Hidden
     Start-Sleep 2
     $t0 = Get-Date

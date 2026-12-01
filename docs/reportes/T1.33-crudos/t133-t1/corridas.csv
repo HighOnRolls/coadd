@@ -1,0 +1,14 @@
+01-ctl1,lb,-n 32 -r 2 -t 6 -lm mmap --repack 0,2026-11-30T23:27:26.6287585+00:00,44.3
+02-dei1,dei,--tokens 32 --repeticiones 2 --sin-repack --hilos 6,2026-11-30T23:28:15.9721644+00:00,107.5
+03-poll0,lb,-n 32 -r 2 -t 6 -lm mmap --repack 0 --poll 0,2026-11-30T23:30:08.5024079+00:00,46.3
+04-ctl2,lb,-n 32 -r 2 -t 6 -lm mmap --repack 0,2026-11-30T23:30:59.8251846+00:00,48.2
+05-t4,lb,-n 32 -r 2 -t 4 -lm mmap --repack 0,2026-11-30T23:31:53.0794761+00:00,53.5
+06-t8,lb,-n 32 -r 2 -t 8 -lm mmap --repack 0,2026-11-30T23:32:51.6060606+00:00,45.2
+07-ctl3,lb,-n 32 -r 2 -t 6 -lm mmap --repack 0,2026-11-30T23:33:41.9077040+00:00,47.2
+08-strict,lb,-n 32 -r 2 -t 6 -lm mmap --repack 0 --cpu-strict 1,2026-11-30T23:34:34.1622467+00:00,48.3
+09-prio2,lb,-n 32 -r 2 -t 6 -lm mmap --repack 0 --prio 2,2026-11-30T23:35:27.4779537+00:00,47.3
+10-ctl4,lb,-n 32 -r 2 -t 6 -lm mmap --repack 0,2026-11-30T23:36:19.7938721+00:00,47.3
+11-nowarm,lb,-n 32 -r 2 -t 6 -lm mmap --repack 0 --no-warmup,2026-11-30T23:37:12.1469189+00:00,48.3
+12-t12,lb,-n 32 -r 2 -t 12 -lm mmap --repack 0,2026-11-30T23:38:05.5010498+00:00,42.3
+13-dei2,dei,--tokens 32 --repeticiones 2 --sin-repack --hilos 6,2026-11-30T23:38:52.8690397+00:00,109.6
+14-ctl5,lb,-n 32 -r 2 -t 6 -lm mmap --repack 0,2026-11-30T23:40:47.4755830+00:00,48.3
