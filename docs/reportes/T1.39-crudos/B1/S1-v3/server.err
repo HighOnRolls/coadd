@@ -1,0 +1,38 @@
+0.00.003.034 I srv  llama_server: initializing ...
+0.00.004.885 I cmn  common_param: common_params_print_info: verbosity = 3 (adjust with the `-lv N` CLI arg)
+0.00.005.043 W srv  llama_server: security: no API key is set and CORS allows all origins (see https://github.com/ggml-org/llama.cpp/pull/25655)
+0.00.016.995 I srv    load_model: loading model 'C:\Users\dei\dei-nodo\gpt-oss-120b-MXFP4.gguf'
+0.00.828.760 W common_fit_params: failed to fit params to free device memory: was unable to fit model into system memory by reducing context, abort
+0.01.387.571 W load: setting token '<|constrain|>' (200003) attribute to USER_DEFINED (16), old attributes: 8
+0.01.387.788 W load: setting token '<|message|>' (200008) attribute to USER_DEFINED (16), old attributes: 8
+0.01.396.527 W load: setting token '<|channel|>' (200005) attribute to USER_DEFINED (16), old attributes: 8
+0.01.396.532 W load: setting token '<|start|>' (200006) attribute to USER_DEFINED (16), old attributes: 8
+0.01.396.554 W load: special_eog_ids contains both '<|return|>' and '<|call|>', or '<|calls|>' and '<|flush|>' tokens, removing '<|end|>' token from EOG list
+0.06.138.255 I cmn          init: llama threadpool init, n_threads = 6
+0.13.045.836 I srv    load_model: initializing, n_slots = 1, n_ctx_slot = 2048, kv_unified = 'false'
+0.13.066.829 I srv  llama_server: model loaded
+0.13.066.836 I srv  llama_server: listening on http://127.0.0.1:8090
+0.15.421.230 I slot get_availabl: id  0 | task -1 | selected slot by LRU, t_last = -1
+0.15.421.791 I slot launch_slot_: id  0 | task 0 | processing task, is_child = 0
+0.48.899.939 I slot print_timing: id  0 | task 0 | prompt processing, n_tokens =     43, progress = 0.91, t =  33.48 s / 1.28 tokens per second
+1.23.793.467 I slot print_timing: id  0 | task 0 | prompt eval time =   41028.18 ms /    47 tokens (  872.94 ms per token,     1.15 tokens per second)
+1.23.793.503 I slot print_timing: id  0 | task 0 |        eval time =   27342.36 ms /    32 tokens (  882.01 ms per token,     1.13 tokens per second)
+1.23.793.505 I slot print_timing: id  0 | task 0 |       total time =   68370.54 ms /    79 tokens
+1.23.793.506 I slot print_timing: id  0 | task 0 |    graphs reused =         31
+1.23.800.686 I slot      release: id  0 | task 0 | stop processing: n_tokens = 78, truncated = 0
+1.23.880.216 I slot get_availabl: id  0 | task -1 | selected slot by LCP similarity, f_sim_best = 1.000 (> 0.100 thold), f_keep = 0.603
+1.23.882.682 I slot launch_slot_: id  0 | task 34 | processing task, is_child = 0
+1.56.781.485 I slot print_timing: id  0 | task 34 | prompt processing, n_tokens =     43, progress = 0.91, t =  32.90 s / 1.31 tokens per second
+3.23.931.258 I slot print_timing: id  0 | task 34 | n_gen =    100, tg =   1.24 t/s, tg_3s =   1.26 t/s
+3.27.909.159 I slot print_timing: id  0 | task 34 | n_gen =    104, tg =   1.23 t/s, tg_3s =   1.01 t/s
+3.32.616.387 I slot print_timing: id  0 | task 34 | n_gen =    109, tg =   1.22 t/s, tg_3s =   1.06 t/s
+3.36.136.509 I slot print_timing: id  0 | task 34 | n_gen =    113, tg =   1.22 t/s, tg_3s =   1.14 t/s
+3.39.373.971 I slot print_timing: id  0 | task 34 | n_gen =    115, tg =   1.20 t/s, tg_3s =   0.62 t/s
+3.43.142.684 I slot print_timing: id  0 | task 34 | n_gen =    119, tg =   1.19 t/s, tg_3s =   1.06 t/s
+3.46.486.744 I slot print_timing: id  0 | task 34 | n_gen =    125, tg =   1.21 t/s, tg_3s =   1.79 t/s
+3.49.532.231 I slot print_timing: id  0 | task 34 | n_gen =    127, tg =   1.20 t/s, tg_3s =   0.66 t/s
+3.49.899.311 I slot print_timing: id  0 | task 34 | prompt eval time =   40512.53 ms /    47 tokens (  861.97 ms per token,     1.16 tokens per second)
+3.49.899.321 I slot print_timing: id  0 | task 34 |        eval time =  105504.02 ms /   128 tokens (  830.74 ms per token,     1.20 tokens per second)
+3.49.899.323 I slot print_timing: id  0 | task 34 |       total time =  146016.55 ms /   175 tokens
+3.49.899.324 I slot print_timing: id  0 | task 34 |    graphs reused =        157
+3.49.903.604 I slot      release: id  0 | task 34 | stop processing: n_tokens = 174, truncated = 0

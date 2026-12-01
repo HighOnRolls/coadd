@@ -1,0 +1,6 @@
+Write a very long story about a dragon and a train journey. The dragon is old and tired, the train crosses the mountains at night, and the passengers slowly discover who the dragon really is. Keep writing at least 600 words. The story should be written in a very formal, archaic style, with a lot of archaic words and phrases, and the story should be written in the third person. The story should be written in the style of a fable, with a moral at the end. The story should be written in the style of a fable, with a moral at the end. The story should be written in the style of a fable, with a moral at the end. The story should be written in the style of a fable, with a moral at the end. The story should be written in the style of a fable, with a moral at the end. The story should be written in the style of a fable, with a moral at the end. The story should be written in the style of a fable, with a moral at the end. The story should be written in the style of a fable, with a moral at the end. The story should be written in the style of a fable, with a moral at the end. The story should be written in the style of a fable, with a moral at the end. The story should be written in the style of a fable, with a moral at the end. The
+
+tokens del prompt: 49
+tokens generados: 256
+prompt: 3.9 tokens/s
+generación: 4.7 tokens/s

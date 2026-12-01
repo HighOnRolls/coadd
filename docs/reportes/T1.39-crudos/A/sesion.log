@@ -1,0 +1,38 @@
+﻿2026-12-01T18:39:36 inicio; configs=R,R-FA,S vueltas=5 tokens=256; dei PC E15228DD15260C87F69FAD3FA103380E22BE646DED1944F4208E24C255BAD4F9; remota E15228DD15260C87F69FAD3FA103380E22BE646DED1944F4208E24C255BAD4F9; procesos remota: 0
+2026-12-01T18:39:43 antes de R-v1 (cpu% ram_libre_gb procesos): 3.2 10.95 0 | RAM libre PC GB: 9,83
+2026-12-01T18:53:31 en la remota tras matar el nodo: 0
+2026-12-01T18:53:31 fin R-FA-v2
+2026-12-01T18:53:36 antes de S-v2 (cpu% ram_libre_gb procesos): 11.2 11.63 0 | RAM libre PC GB: 10,39
+2026-12-01T18:55:21 S-v2 listo; en la remota: 0
+2026-12-01T18:55:21 fin S-v2
+2026-12-01T18:55:28 antes de R-v2 (cpu% ram_libre_gb procesos): 12.5 11.77 0 | RAM libre PC GB: 10,42
+2026-12-01T18:59:19 en la remota tras matar el nodo: 0
+2026-12-01T18:59:19 fin R-v2
+2026-12-01T18:59:27 antes de S-v3 (cpu% ram_libre_gb procesos): 5.3 11.54 0 | RAM libre PC GB: 10,42
+2026-12-01T19:01:11 S-v3 listo; en la remota: 0
+2026-12-01T19:01:11 fin S-v3
+2026-12-01T19:01:16 antes de R-v3 (cpu% ram_libre_gb procesos): 10.8 11.88 0 | RAM libre PC GB: 10,42
+2026-12-01T19:05:04 en la remota tras matar el nodo: 1
+2026-12-01T19:05:04 fin R-v3
+2026-12-01T19:05:09 antes de R-FA-v3 (cpu% ram_libre_gb procesos): 10.8 11.67 0 | RAM libre PC GB: 10,43
+2026-12-01T19:09:05 en la remota tras matar el nodo: 0
+2026-12-01T19:09:05 fin R-FA-v3
+2026-12-01T19:09:10 antes de R-v4 (cpu% ram_libre_gb procesos): 10.9 11.70 0 | RAM libre PC GB: 10,35
+2026-12-01T19:13:05 en la remota tras matar el nodo: 0
+2026-12-01T19:13:05 fin R-v4
+2026-12-01T19:13:10 antes de R-FA-v4 (cpu% ram_libre_gb procesos): 9.4 11.71 0 | RAM libre PC GB: 10,40
+2026-12-01T19:17:05 en la remota tras matar el nodo: 0
+2026-12-01T19:17:05 fin R-FA-v4
+2026-12-01T19:17:10 antes de S-v4 (cpu% ram_libre_gb procesos): 2.7 11.63 0 | RAM libre PC GB: 10,82
+2026-12-01T19:18:56 S-v4 listo; en la remota: 0
+2026-12-01T19:18:56 fin S-v4
+2026-12-01T19:19:02 antes de R-FA-v5 (cpu% ram_libre_gb procesos): 11.9 11.84 0 | RAM libre PC GB: 10,79
+2026-12-01T19:22:51 en la remota tras matar el nodo: 0
+2026-12-01T19:22:51 fin R-FA-v5
+2026-12-01T19:22:58 antes de S-v5 (cpu% ram_libre_gb procesos): 10.8 11.69 0 | RAM libre PC GB: 10,86
+2026-12-01T19:24:45 S-v5 listo; en la remota: 0
+2026-12-01T19:24:45 fin S-v5
+2026-12-01T19:24:52 antes de R-v5 (cpu% ram_libre_gb procesos): 3.5 11.75 0 | RAM libre PC GB: 10,81
+2026-12-01T19:28:39 en la remota tras matar el nodo: 0
+2026-12-01T19:28:39 fin R-v5
+2026-12-01T19:28:42 fin; procesos en la remota: 0; procesos dei/llama en la PC: 0

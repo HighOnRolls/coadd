@@ -1,0 +1,20 @@
+2026-12-01T20:26:00 inicio; configs=R6,S1 vueltas=3 tokens=128; dei PC E15228DD15260C87F69FAD3FA103380E22BE646DED1944F4208E24C255BAD4F9; remota E15228DD15260C87F69FAD3FA103380E22BE646DED1944F4208E24C255BAD4F9; procesos remota: 0
+2026-12-01T20:26:05 antes de R6-v1 (cpu% ram_libre_gb procesos): 13.4 11.78 0 | RAM libre PC GB: 10,90
+2026-12-01T20:32:29 en la remota tras matar el nodo: 0
+2026-12-01T20:32:29 fin R6-v1
+2026-12-01T20:32:33 antes de S1-v1 (cpu% ram_libre_gb procesos): 6.0 11.95 0 | RAM libre PC GB: 11,93
+2026-12-01T20:36:33 S1-v1 listo; en la remota: 0
+2026-12-01T20:36:33 fin S1-v1
+2026-12-01T20:36:38 antes de S1-v2 (cpu% ram_libre_gb procesos): 9.9 11.97 0 | RAM libre PC GB: 11,85
+2026-12-01T20:40:37 S1-v2 listo; en la remota: 0
+2026-12-01T20:40:37 fin S1-v2
+2026-12-01T20:40:44 antes de R6-v2 (cpu% ram_libre_gb procesos): 11.4 12.04 0 | RAM libre PC GB: 11,87
+2026-12-01T20:46:08 en la remota tras matar el nodo: 0
+2026-12-01T20:46:08 fin R6-v2
+2026-12-01T20:46:13 antes de R6-v3 (cpu% ram_libre_gb procesos): 6.5 12.00 0 | RAM libre PC GB: 12,20
+2026-12-01T20:51:31 en la remota tras matar el nodo: 0
+2026-12-01T20:51:31 fin R6-v3
+2026-12-01T20:51:37 antes de S1-v3 (cpu% ram_libre_gb procesos): 5.5 11.95 0 | RAM libre PC GB: 12,53
+2026-12-01T20:55:42 S1-v3 listo; en la remota: 0
+2026-12-01T20:55:42 fin S1-v3
+2026-12-01T20:55:46 fin; procesos en la remota: 0; procesos dei/llama en la PC: 0

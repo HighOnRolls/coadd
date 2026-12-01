@@ -1,0 +1,11 @@
+modelo = 'D:/dev/modelos/gpt-oss-120b-MXFP4.gguf'
+[primer_bloque]
+ruta = 'D:/dev/modelos/bloques-t130b/gptoss-0-6-sc.gguf'
+hasta = 6
+[[nodos]]
+multiaddr = '{DIR}'
+ruta = 'C:/Users/dei/dei-nodo/gptoss-7-35.gguf'
+desde = 7
+hasta = 35
+sha256 = '828943e5874226c64df7fad90f91c7c3f39430f48e7f4269c910ee24462d727c'
+
