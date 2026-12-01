@@ -26,7 +26,7 @@ use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
 use clap::{Parser, Subcommand};
-use dei_ggml::{Modelo, Motor, OpcionesGeneracion};
+use dei_ggml::{Modelo, Motor, OpcionesGeneracion, PoliticaFlash};
 
 const PROMPT_POR_DEFECTO: &str = "The three most important ideas in distributed computing are";
 
@@ -100,6 +100,9 @@ enum Comando {
         /// Sin repack de pesos de llama.cpp: los expertos quedan en mmap (modelos mayores que la RAM, T1.31).
         #[arg(long)]
         sin_repack: bool,
+        /// Flash attention del contexto: auto (el de llama.cpp), on u off (T1.38b).
+        #[arg(long, default_value = "auto")]
+        flash_attn: PoliticaFlash,
     },
     /// Mide el tiempo por capa y guarda que expertos elige el router en cada token.
     Trazar {
@@ -171,6 +174,9 @@ enum Comando {
         /// Sin repack de pesos de llama.cpp: los expertos quedan en mmap (modelos mayores que la RAM, T1.31).
         #[arg(long)]
         sin_repack: bool,
+        /// Flash attention del contexto: auto (el de llama.cpp), on u off (T1.38b).
+        #[arg(long, default_value = "auto")]
+        flash_attn: PoliticaFlash,
         /// Prototipo T1.32: expertos por capa que el nodo lee del disco mientras espera el
         /// siguiente paso (los mas usados en los ultimos 16 tokens). 0 = apagado.
         #[arg(long, default_value_t = 0)]
@@ -315,6 +321,9 @@ enum AccionBloque {
         /// Sin repack de pesos de llama.cpp: los expertos quedan en mmap (modelos mayores que la RAM, T1.31).
         #[arg(long)]
         sin_repack: bool,
+        /// Flash attention del contexto: auto (el de llama.cpp), on u off (T1.38b).
+        #[arg(long, default_value = "auto")]
+        flash_attn: PoliticaFlash,
     },
 }
 
@@ -440,8 +449,9 @@ fn ejecutar(comando: Comando, verbose: bool) -> Result<(), String> {
             tokens,
             hilos,
             sin_repack,
+            flash_attn,
         } => {
-            let motor = iniciar_motor_repack(verbose, sin_repack)?;
+            let motor = iniciar_motor_repack(verbose, sin_repack, flash_attn)?;
             let modelo = cargar(&motor, &ruta)?;
             let opciones = OpcionesGeneracion {
                 max_tokens: tokens,
@@ -497,13 +507,13 @@ fn ejecutar(comando: Comando, verbose: bool) -> Result<(), String> {
         Comando::Red {
             accion: red::AccionRed::Generar(args),
         } => {
-            let motor = iniciar_motor_repack(verbose, args.sin_repack)?;
+            let motor = iniciar_motor_repack(verbose, args.sin_repack, args.flash_attn)?;
             generar::ejecutar(&motor, &args.into_opciones())?;
         }
         Comando::Red {
             accion: red::AccionRed::Servir(args),
         } => {
-            let motor = iniciar_motor_repack(verbose, args.sin_repack)?;
+            let motor = iniciar_motor_repack(verbose, args.sin_repack, args.flash_attn)?;
             servir::ejecutar(&motor, &args.into_opciones()?)?;
         }
         Comando::Equipo {
@@ -554,6 +564,7 @@ fn ejecutar(comando: Comando, verbose: bool) -> Result<(), String> {
             bloques,
             mmap,
             sin_repack,
+            flash_attn,
             prefetch_expertos,
             latencia_artificial_ms,
             variacion_ms,
@@ -571,6 +582,7 @@ fn ejecutar(comando: Comando, verbose: bool) -> Result<(), String> {
                 hilos,
                 precargar: !mmap,
                 sin_repack,
+                flash_attn,
                 prefetch_expertos,
                 bloques,
                 verbose,
@@ -634,8 +646,9 @@ fn ejecutar(comando: Comando, verbose: bool) -> Result<(), String> {
                 repeticiones,
                 hilos,
                 sin_repack,
+                flash_attn,
             } => {
-                let motor = iniciar_motor_repack(verbose, sin_repack)?;
+                let motor = iniciar_motor_repack(verbose, sin_repack, flash_attn)?;
                 let casos = bloque::Casos {
                     bloques: &bloques,
                     sin_cabeza: &bloques_sin_cabeza,
@@ -676,10 +689,16 @@ pub(crate) fn iniciar_motor(verbose: bool) -> Result<Motor, String> {
 }
 
 /// Como `iniciar_motor`, y deja en el log la configuracion del repack de pesos (T1.31).
-pub(crate) fn iniciar_motor_repack(verbose: bool, sin_repack: bool) -> Result<Motor, String> {
+pub(crate) fn iniciar_motor_repack(
+    verbose: bool,
+    sin_repack: bool,
+    flash_attn: PoliticaFlash,
+) -> Result<Motor, String> {
     let motor = iniciar_motor(verbose)?;
     motor.sin_repack(sin_repack);
+    motor.flash_attn(flash_attn);
     eprintln!("configuracion: {}", texto_repack(sin_repack));
+    eprintln!("configuracion: flash_attn={}", flash_attn.texto());
     Ok(motor)
 }
 
@@ -785,6 +804,53 @@ mod tests {
             };
             assert!(!bandera(sin), "{base:?}");
             assert!(bandera(con), "{base:?}");
+        }
+    }
+
+    /// T1.38b: `--flash-attn` existe en los cinco comandos, por defecto auto.
+    #[test]
+    fn flash_attn_se_parsea_en_los_cinco_comandos() {
+        use clap::Parser;
+        let casos: [&[&str]; 5] = [
+            &["dei", "generar", "m.gguf"],
+            &["dei", "bloque", "medir", "--entero", "m.gguf"],
+            &[
+                "dei",
+                "nodo",
+                "--escuchar",
+                "/ip4/0.0.0.0/tcp/0",
+                "--clave",
+                "k",
+            ],
+            &[
+                "dei", "red", "generar", "--plan", "p", "--prompt", "x", "--clave", "k",
+            ],
+            &["dei", "red", "servir", "--plan", "p", "--clave", "k"],
+        ];
+        for base in casos {
+            let con: Vec<&str> = base
+                .iter()
+                .copied()
+                .chain(["--flash-attn", "off"])
+                .collect();
+            let valor = |c: Cli| match c.comando {
+                Comando::Generar { flash_attn, .. } => flash_attn,
+                Comando::Nodo { flash_attn, .. } => flash_attn,
+                Comando::Bloque {
+                    accion: AccionBloque::Medir { flash_attn, .. },
+                } => flash_attn,
+                Comando::Red {
+                    accion: red::AccionRed::Generar(a),
+                } => a.flash_attn,
+                Comando::Red {
+                    accion: red::AccionRed::Servir(a),
+                } => a.flash_attn,
+                _ => panic!("comando inesperado"),
+            };
+            let sin = Cli::try_parse_from(base).unwrap_or_else(|e| panic!("{base:?}: {e}"));
+            let con = Cli::try_parse_from(&con).unwrap_or_else(|e| panic!("{con:?}: {e}"));
+            assert_eq!(valor(sin), PoliticaFlash::Auto, "{base:?}");
+            assert_eq!(valor(con), PoliticaFlash::Off, "{base:?}");
         }
     }
 }

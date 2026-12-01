@@ -70,6 +70,9 @@ pub struct ArgsServir {
     /// Sin repack de pesos de llama.cpp: los expertos quedan en mmap (modelos mayores que la RAM, T1.31).
     #[arg(long)]
     pub sin_repack: bool,
+    /// Flash attention del contexto: auto (el de llama.cpp), on u off (T1.38b).
+    #[arg(long, default_value = "auto")]
+    pub flash_attn: dei_ggml::PoliticaFlash,
     /// Segundos maximos que `servir` insiste en reconectar con un nodo caido antes de responder 503.
     #[arg(long, default_value_t = 15.0)]
     reconexion_s: f64,
@@ -155,6 +158,9 @@ pub struct ArgsGenerar {
     /// Sin repack de pesos de llama.cpp: los expertos quedan en mmap (modelos mayores que la RAM, T1.31).
     #[arg(long)]
     pub sin_repack: bool,
+    /// Flash attention del contexto: auto (el de llama.cpp), on u off (T1.38b).
+    #[arg(long, default_value = "auto")]
+    pub flash_attn: dei_ggml::PoliticaFlash,
     /// El prompt ya trae los marcadores de la plantilla de chat: leerlos como tokens especiales.
     #[arg(long)]
     especiales: bool,
