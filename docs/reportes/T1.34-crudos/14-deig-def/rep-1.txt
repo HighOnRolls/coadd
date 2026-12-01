@@ -1,0 +1,10 @@
+Write a very long story about a dragon and a train journey. The dragon is old and tired, the train crosses the mountains at night, and the passengers slowly discover who the dragon really is. Keep writing at least 600 words.
+
+In the heart of the ancient, mist-wrapped mountains of Eldoria, where the peaks pierced the clouds like the spires of a forgotten cathedral, there lay a railway that cut through the stone and snow like a silver thread. This railway, known as the Midnight Express, was famed not only for its breathtaking vistas but also for the legends that whispered through its tunnels and over its bridges. Among these tales, none was as intriguing as that of the old dragon, known simply as Aetherion.
+
+Aetherion was not a dragon of the usual ferocious kind. He was ancient, his scales a faded tapestry of emerald and gold
+
+tokens del prompt: 47
+tokens generados: 128
+prompt: 0.6 tokens/s
+generación: 0.5 tokens/s
