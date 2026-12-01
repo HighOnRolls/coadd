@@ -1,0 +1,19 @@
+2026-11-30T22:50:01 sha256 bloque MELINA: 6156304eb5a2c01d8c930646c68494f6694053b9115bdfbd2cfe27d8358ef014; dei.exe PC 7A1061742E92
+2026-11-30T22:50:04 inicio q6; procesos dei en MELINA: 0
+2026-11-30T22:52:00 descartada arranque hasta /health 200: 113.76 s; codigos: 200x1 000x185 503x27
+2026-11-30T22:53:16 descartada pedido listo en 75.8 s
+2026-11-30T22:53:22 dei en MELINA tras matar nodo: 0
+2026-11-30T22:55:14 m1 arranque hasta /health 200: 111.2 s; codigos: 200x1 000x185 503x27
+2026-11-30T22:56:30 m1 pedido listo en 75.7 s
+2026-11-30T22:56:36 dei en MELINA tras matar nodo: 0
+2026-11-30T22:58:30 m2 arranque hasta /health 200: 113.76 s; codigos: 200x1 000x190 503x27
+2026-11-30T22:59:45 m2 pedido listo en 74.9 s
+2026-11-30T22:59:51 dei en MELINA tras matar nodo: 0
+2026-11-30T23:01:44 m3 arranque hasta /health 200: 111.69 s; codigos: 200x1 000x187 503x26
+2026-11-30T23:02:59 m3 pedido listo en 75.5 s
+2026-11-30T23:03:06 dei en MELINA tras matar nodo: 0
+2026-11-30T23:03:08 r1-muestreo muestreadores lanzados
+2026-11-30T23:05:01 r1-muestreo arranque hasta /health 200: 113.09 s; codigos: 200x1 000x190 503x26
+2026-11-30T23:06:20 r1-muestreo pedido listo en 75.7 s
+2026-11-30T23:06:30 dei en MELINA tras matar nodo: 0
+2026-11-30T23:06:36 fin; dei en MELINA: 0

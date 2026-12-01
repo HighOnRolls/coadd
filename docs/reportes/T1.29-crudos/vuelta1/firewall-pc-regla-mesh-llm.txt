@@ -1,0 +1,40 @@
+
+Nombre de regla:                      mesh-llm
+----------------------------------------------------------------------
+Descripci¢n:                          mesh-llm
+Habilitada:                           S¡
+Direcci¢n:                            Dentro
+Perfiles:                             Privada,P£blica
+Agrupamiento:                         
+LocalIP:                              Cualquiera
+RemoteIP:                             Cualquiera
+Protocolo:                            UDP
+LocalPort:                            Cualquiera
+RemotePort:                           Cualquiera
+Cruce seguro del per¡metro:          No
+Programa:                             D:\dev\dei-resultados\t129\bin-meshllm\x\mesh-bundle\mesh-llm.exe
+InterfaceTypes:                       Cualquiera
+Seguridad:                            NotRequired
+Origen de la regla:                   Configuraci¢n local
+Acci¢n:                               Bloquear
+
+Nombre de regla:                      mesh-llm
+----------------------------------------------------------------------
+Descripci¢n:                          mesh-llm
+Habilitada:                           S¡
+Direcci¢n:                            Dentro
+Perfiles:                             Privada,P£blica
+Agrupamiento:                         
+LocalIP:                              Cualquiera
+RemoteIP:                             Cualquiera
+Protocolo:                            TCP
+LocalPort:                            Cualquiera
+RemotePort:                           Cualquiera
+Cruce seguro del per¡metro:          No
+Programa:                             D:\dev\dei-resultados\t129\bin-meshllm\x\mesh-bundle\mesh-llm.exe
+InterfaceTypes:                       Cualquiera
+Seguridad:                            NotRequired
+Origen de la regla:                   Configuraci¢n local
+Acci¢n:                               Bloquear
+Aceptar
+

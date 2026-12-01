@@ -1,0 +1,104 @@
+🖥️ GPU 0
+  Name: AMD Radeon (TM) Graphics
+  Stable ID: vulkan0
+  Backend device: Vulkan0
+  VRAM: 8 GB
+  Bandwidth: unavailable
+  Unified memory: yes
+
+📡 Advertised to the mesh
+  Total device memory: 8.5 GB
+  Driver reserved: 0.0 GB
+  Configured reserve: 2.1 GB (built-in default)
+  Usable for mesh placement: 6.4 GB
+  Host RAM offload: off (0.0 GB more for the local fit with `gpu.host_ram_offload = true`, never advertised)
+  A `serve --max-vram` ceiling would lower the usable share further.
+
+.\mesh-bundle\mesh-llm.exe : 🔎 Loading native runtime release manifest
+En l�nea: 1 Car�cter: 120
++ ... -Width 200; .\mesh-bundle\mesh-llm.exe runtime list --available 2>&1  ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (🔎 Loading na...elease manifest:String) [], Remote    Exception
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+🔎 Catalogs consulted
+   release catalog https://github.com/Mesh-LLM/mesh-llm/releases/download/v0.80.0/native-runtimes.json (14 artifacts)
+   bundle directories (1 runtimes: 0 added to the catalog, 1 already listed by the release catalog): \\?\C:\Users\dei\t129\mesh-bundle\native-runtimes\meshllm-native-runtime-windows-x86_64-cpu
+📦 Available native runtimes
+  - ⚠️ meshllm-native-runtime-darwin-aarch64-metal not compatible (metal, macos/aarch64)
+    MeshLLM: 0.76.1; Skippy ABI: 0.1.80
+    reason: OS mismatch: expected windows, artifact is for macos
+    reason: CPU architecture mismatch: expected x86_64, artifact is for aarch64
+    reason: backend metal is not supported on this host
+  - ⚠️ meshllm-native-runtime-linux-aarch64-cpu not compatible (cpu, linux/aarch64)
+    MeshLLM: 0.76.1; Skippy ABI: 0.1.80
+    reason: OS mismatch: expected windows, artifact is for linux
+    reason: CPU architecture mismatch: expected x86_64, artifact is for aarch64
+  - ⚠️ meshllm-native-runtime-linux-aarch64-cuda12 not compatible (cuda, linux/aarch64)
+    MeshLLM: 0.76.1; Skippy ABI: 0.1.80
+    reason: OS mismatch: expected windows, artifact is for linux
+    reason: CPU architecture mismatch: expected x86_64, artifact is for aarch64
+    reason: backend cuda is not supported on this host
+    reason: CUDA runtime requires CUDA, but no CUDA profile was detected
+  - ⚠️ meshllm-native-runtime-linux-aarch64-cuda13 not compatible (cuda, linux/aarch64)
+    MeshLLM: 0.76.1; Skippy ABI: 0.1.80
+    reason: OS mismatch: expected windows, artifact is for linux
+    reason: CPU architecture mismatch: expected x86_64, artifact is for aarch64
+    reason: backend cuda is not supported on this host
+    reason: CUDA runtime requires CUDA, but no CUDA profile was detected
+  - ⚠️ meshllm-native-runtime-linux-x86_64-cpu not compatible (cpu, linux/x86_64)
+    MeshLLM: 0.76.1; Skippy ABI: 0.1.80
+    reason: OS mismatch: expected windows, artifact is for linux
+  - ⚠️ meshllm-native-runtime-linux-x86_64-cuda12 not compatible (cuda, linux/x86_64)
+    MeshLLM: 0.76.1; Skippy ABI: 0.1.80
+    reason: OS mismatch: expected windows, artifact is for linux
+    reason: backend cuda is not supported on this host
+    reason: CUDA runtime requires CUDA, but no CUDA profile was detected
+  - ⚠️ meshllm-native-runtime-linux-x86_64-cuda13 not compatible (cuda, linux/x86_64)
+    MeshLLM: 0.76.1; Skippy ABI: 0.1.80
+    reason: OS mismatch: expected windows, artifact is for linux
+    reason: backend cuda is not supported on this host
+    reason: CUDA runtime requires CUDA, but no CUDA profile was detected
+  - ⚠️ meshllm-native-runtime-linux-x86_64-rocm not compatible (rocm, linux/x86_64)
+    MeshLLM: 0.76.1; Skippy ABI: 0.1.80
+    reason: OS mismatch: expected windows, artifact is for linux
+    reason: ROCm GPU architecture unknown: no AMD GPU architecture was detected to match the runtime's kernels against; set MESH_LLM_ROCM_GPU_ARCHES (for example gfx1100) if the GPU is supported
+  - ⚠️ meshllm-native-runtime-linux-x86_64-vulkan not compatible (vulkan, linux/x86_64)
+    MeshLLM: 0.76.1; Skippy ABI: 0.1.80
+    reason: OS mismatch: expected windows, artifact is for linux
+  - ✅ meshllm-native-runtime-windows-x86_64-cpu compatible (cpu, windows/x86_64)
+    MeshLLM: 0.76.1; Skippy ABI: 0.1.80
+  - ⚠️ meshllm-native-runtime-windows-x86_64-cuda12 not compatible (cuda, windows/x86_64)
+    MeshLLM: 0.76.1; Skippy ABI: 0.1.80
+    reason: backend cuda is not supported on this host
+    reason: CUDA runtime requires CUDA, but no CUDA profile was detected
+  - ⚠️ meshllm-native-runtime-windows-x86_64-cuda13 not compatible (cuda, windows/x86_64)
+    MeshLLM: 0.76.1; Skippy ABI: 0.1.80
+    reason: backend cuda is not supported on this host
+    reason: CUDA runtime requires CUDA, but no CUDA profile was detected
+  - ⚠️ meshllm-native-runtime-windows-x86_64-rocm not compatible (rocm, windows/x86_64)
+    MeshLLM: 0.76.1; Skippy ABI: 0.1.80
+    reason: ROCm GPU architecture unknown: no AMD GPU architecture was detected to match the runtime's kernels against; set MESH_LLM_ROCM_GPU_ARCHES (for example gfx1100) if the GPU is supported
+  - ✅ meshllm-native-runtime-windows-x86_64-vulkan compatible (vulkan, windows/x86_64)
+    MeshLLM: 0.76.1; Skippy ABI: 0.1.80
+
+🩺 MeshLLM doctor
+
+Native runtime:
+  status: ok
+  running MeshLLM version: 0.80.0
+  selected runtime version: 0.76.1
+  version pin: native runtime version is pinned by config
+  cache: C:\Users\dei\AppData\Local\mesh-llm\native-runtimes
+  host: windows/x86_64
+  detected flavors: cpu, rocm, vulkan
+  selected: meshllm-native-runtime-windows-x86_64-vulkan
+  flavor: vulkan
+  path: C:\Users\dei\AppData\Local\mesh-llm\native-runtimes\0.76.1\meshllm-native-runtime-windows-x86_64-vulkan
+  installed: 2
+  installed for selected version: 2
+
+Warnings:
+  - rocm GPU detected, but no rocm runtime is installed
+  `mesh-llm runtime list --available` lists every runtime and why it doesn't fit.
+

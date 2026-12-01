@@ -1,0 +1,20 @@
+2026-11-30T22:21:11 [A] melina procesos antes: 0
+2026-11-30T22:21:12 [A] PC mesh-llm pid 8700: serve --gguf D:\dev\modelos\Qwen3-30B-A3B-Q4_K_M.gguf --mesh-name t129-privada --disable-iroh-relays --bind-ip 192.168.1.85 --bind-port 47800 --ctx-size 2048 --parallel 1 --port 9337 --console 3131 --log-format json --split --split-topology-lock D:\dev\dei-resultados\t129\vuelta2\lock-q4-0-24.json --llama-flavor cpu
+2026-11-30T22:21:21 [A] MELINA join lanzado
+2026-11-30T22:27:23 [A] fin de espera tras 6 min
+2026-11-30T22:27:30 [A] melina mesh-llm tras matar: 0
+2026-11-30T22:28:03 [B] melina procesos antes: 0
+2026-11-30T22:28:03 [B] PC mesh-llm pid 9968: serve --gguf D:\dev\modelos\Qwen3-30B-A3B-Q4_K_M.gguf --mesh-name t129-privada --disable-iroh-relays --bind-ip 192.168.1.85 --bind-port 47800 --ctx-size 2048 --parallel 1 --port 9337 --console 3131 --log-format json --split --split-topology-lock D:\dev\dei-resultados\t129\vuelta2\lock-q4-0-24.json --llama-flavor cpu
+2026-11-30T22:28:12 [B] MELINA join lanzado
+2026-11-30T22:33:13 [B] fin de espera tras 5 min
+2026-11-30T22:33:19 [B] melina mesh-llm tras matar: 0
+2026-11-30T22:33:48 [C] melina procesos antes: 0
+2026-11-30T22:33:48 [C] PC mesh-llm pid 13732: serve --gguf D:\dev\modelos\Qwen3-30B-A3B-Q4_K_M.gguf --mesh-name t129-privada --disable-iroh-relays --bind-ip 192.168.1.85 --bind-port 47800 --ctx-size 2048 --parallel 1 --port 9337 --console 3131 --log-format json --split --split-topology-lock D:\dev\dei-resultados\t129\vuelta2\lock-q4-0-24.json
+2026-11-30T22:34:02 [C] MELINA join lanzado
+2026-11-30T22:39:03 [C] fin de espera tras 5 min
+2026-11-30T22:39:09 [C] melina mesh-llm tras matar: 0
+2026-11-30T22:39:56 [D] melina procesos antes: 0
+2026-11-30T22:39:56 [D] PC mesh-llm pid 16820: serve --gguf D:\dev\modelos\Qwen3-30B-A3B-Q4_K_M.gguf --mesh-name t129-privada --disable-iroh-relays --bind-ip 192.168.1.85 --bind-port 47800 --ctx-size 2048 --parallel 1 --port 9337 --console 3131 --log-format json --split --split-topology-lock D:\dev\dei-resultados\t129\vuelta2\lock-q4-0-24.json --config D:\dev\dei-resultados\t129\vuelta2\cfg-offload.toml
+2026-11-30T22:40:06 [D] MELINA join lanzado
+2026-11-30T22:45:07 [D] fin de espera tras 5 min
+2026-11-30T22:45:13 [D] melina mesh-llm tras matar: 0
