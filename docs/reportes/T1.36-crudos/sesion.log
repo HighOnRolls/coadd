@@ -1,0 +1,29 @@
+2026-12-01T07:26:23 inicio; dei.exe PC 76FD61540FAE; MELINA dei-t135.exe 76FD61540FAE4A0FF618FC80B06CEBA31824A7B81340FD02F725572F95BACCEF; procesos en MELINA: 0
+2026-12-01T07:26:28 antes de R-v1 : cpu_pct=13.6 ram_libre_gb=11.68 procesos_dei_llama=0
+2026-12-01T07:32:31 en MELINA tras matar el nodo: 1
+2026-12-01T07:32:31 fin R-v1
+2026-12-01T07:32:36 antes de S1-v1 : cpu_pct=13.5 ram_libre_gb=11.95 procesos_dei_llama=0
+2026-12-01T07:36:46 S1-v1 listo; en MELINA: 0
+2026-12-01T07:36:46 fin S1-v1
+2026-12-01T07:36:50 antes de S2-v1 : cpu_pct=16.2 ram_libre_gb=12.10 procesos_dei_llama=0
+2026-12-01T07:40:37 S2-v1 listo; en MELINA: 0
+2026-12-01T07:40:37 fin S2-v1
+2026-12-01T07:40:41 antes de S1-v2 : cpu_pct=1.4 ram_libre_gb=12.24 procesos_dei_llama=0
+2026-12-01T07:44:38 S1-v2 listo; en MELINA: 0
+2026-12-01T07:44:38 fin S1-v2
+2026-12-01T07:44:43 antes de S2-v2 : cpu_pct=1.7 ram_libre_gb=12.36 procesos_dei_llama=0
+2026-12-01T07:48:30 S2-v2 listo; en MELINA: 0
+2026-12-01T07:48:30 fin S2-v2
+2026-12-01T07:48:35 antes de R-v2 : cpu_pct=10.9 ram_libre_gb=12.28 procesos_dei_llama=0
+2026-12-01T07:54:39 en MELINA tras matar el nodo: 0
+2026-12-01T07:54:39 fin R-v2
+2026-12-01T07:54:44 antes de S2-v3 : cpu_pct=13.1 ram_libre_gb=12.22 procesos_dei_llama=0
+2026-12-01T07:58:39 S2-v3 listo; en MELINA: 0
+2026-12-01T07:58:39 fin S2-v3
+2026-12-01T07:58:44 antes de R-v3 : cpu_pct=5.3 ram_libre_gb=12.38 procesos_dei_llama=0
+2026-12-01T08:04:55 en MELINA tras matar el nodo: 1
+2026-12-01T08:04:55 fin R-v3
+2026-12-01T08:04:59 antes de S1-v3 : cpu_pct=12.3 ram_libre_gb=12.31 procesos_dei_llama=0
+2026-12-01T08:09:01 S1-v3 listo; en MELINA: 0
+2026-12-01T08:09:01 fin S1-v3
+2026-12-01T08:09:04 fin; en MELINA: 0
