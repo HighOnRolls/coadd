@@ -265,6 +265,11 @@ impl Red {
                             }
                             if let Ok(mut c) = cortados_tarea.lock() { c.insert(peer_id); }
                         }
+                        // T1.37 (A9): deja en el log por que se cae una conexion directa antes del primer stream.
+                        SwarmEvent::ConnectionClosed { peer_id, cause, .. } => {
+                            eprintln!("red: conexion directa con {peer_id} cerrada ({})",
+                                cause.map_or_else(|| "sin error".into(), |e| e.to_string()));
+                        }
                         SwarmEvent::OutgoingConnectionError { connection_id, error, .. } => {
                             if let Some(r) = marcados.remove(&connection_id) {
                                 let _ = r.send(Err(error.to_string()));
@@ -484,5 +489,30 @@ mod pruebas {
         let d = ConfigRelay::default().a_libp2p();
         assert_eq!((d.max_circuits, d.max_circuits_per_peer), (32, 8));
         assert_eq!(d.max_circuit_bytes, 4 << 30);
+    }
+}
+
+#[cfg(test)]
+#[allow(clippy::unwrap_used, clippy::expect_used)]
+mod tests {
+    use super::*;
+
+    /// T1.37 (A9): el flujo real del coordinador: se marca la direccion con `/p2p/<id>` y despues
+    /// de una espera se abre el stream. Tiene que abrir al primer intento.
+    #[tokio::test]
+    async fn abrir_funciona_tras_marcar_con_p2p_y_esperar() {
+        let dir = tempfile::tempdir().unwrap();
+        let a = Red::iniciar(cargar_o_crear_clave(&dir.path().join("a")).unwrap(), false).unwrap();
+        let b = Red::iniciar(cargar_o_crear_clave(&dir.path().join("b")).unwrap(), false).unwrap();
+        let dir_a = a
+            .escuchar("/ip4/127.0.0.1/tcp/0".parse().unwrap())
+            .await
+            .unwrap()
+            .with(multiaddr::Protocol::P2p(a.peer_id));
+        let _entrantes = a.aceptar().unwrap();
+        let peer = b.conectar(dir_a).await.unwrap();
+        assert_eq!(peer, a.peer_id);
+        tokio::time::sleep(Duration::from_secs(3)).await;
+        b.abrir(peer).await.unwrap();
     }
 }
