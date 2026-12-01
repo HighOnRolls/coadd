@@ -40,9 +40,51 @@ pub const MAX_TOKENS_PROMPT_TRAZA: u32 = 512;
 const TEXTO_BENCH: &str =
     "The quick brown fox jumps over the lazy dog while distributed experts compute tokens. ";
 
+/// Politica de flash attention del contexto (T1.38b). `Auto` es el valor por defecto de llama.cpp.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum PoliticaFlash {
+    #[default]
+    Auto,
+    On,
+    Off,
+}
+
+impl PoliticaFlash {
+    /// Valor del enum de llama.cpp (`llama_flash_attn_type`).
+    pub fn como_llama(self) -> llama_cpp_sys_2::llama_flash_attn_type {
+        match self {
+            Self::Auto => llama_cpp_sys_2::LLAMA_FLASH_ATTN_TYPE_AUTO,
+            Self::On => llama_cpp_sys_2::LLAMA_FLASH_ATTN_TYPE_ENABLED,
+            Self::Off => llama_cpp_sys_2::LLAMA_FLASH_ATTN_TYPE_DISABLED,
+        }
+    }
+
+    pub fn texto(self) -> &'static str {
+        match self {
+            Self::Auto => "auto",
+            Self::On => "on",
+            Self::Off => "off",
+        }
+    }
+}
+
+impl std::str::FromStr for PoliticaFlash {
+    type Err = String;
+    fn from_str(s: &str) -> Result<Self, String> {
+        match s {
+            "auto" => Ok(Self::Auto),
+            "on" => Ok(Self::On),
+            "off" => Ok(Self::Off),
+            otro => Err(format!("valor invalido '{otro}' (auto, on u off)")),
+        }
+    }
+}
+
 /// Motor de llama.cpp: mantiene vivo el backend mientras exista.
 pub struct Motor {
     backend: LlamaBackend,
+    /// Politica de flash attention de los contextos nuevos (T1.38b): 0 auto, 1 on, 2 off.
+    flash_attn: std::sync::atomic::AtomicU8,
     /// Sin repack de pesos (`use_extra_bufts = false`): los expertos quedan en mmap (T1.31).
     sin_repack: std::sync::atomic::AtomicBool,
 }
@@ -612,6 +654,7 @@ impl Motor {
         let backend = LlamaBackend::init().map_err(|e| ErrorGgml::Inicio(e.to_string()))?;
         Ok(Motor {
             backend,
+            flash_attn: 0.into(),
             sin_repack: false.into(),
         })
     }
@@ -620,6 +663,26 @@ impl Motor {
     pub fn sin_repack(&self, activo: bool) {
         self.sin_repack
             .store(activo, std::sync::atomic::Ordering::Relaxed);
+    }
+
+    /// Fija la flash attention de los contextos que se creen despues (T1.38b).
+    pub fn flash_attn(&self, politica: PoliticaFlash) {
+        let v = match politica {
+            PoliticaFlash::Auto => 0,
+            PoliticaFlash::On => 1,
+            PoliticaFlash::Off => 2,
+        };
+        self.flash_attn
+            .store(v, std::sync::atomic::Ordering::Relaxed);
+    }
+
+    /// Politica de flash attention vigente.
+    pub fn politica_flash(&self) -> PoliticaFlash {
+        match self.flash_attn.load(std::sync::atomic::Ordering::Relaxed) {
+            1 => PoliticaFlash::On,
+            2 => PoliticaFlash::Off,
+            _ => PoliticaFlash::Auto,
+        }
     }
 
     /// Descarta los logs de llama.cpp (por defecto salen por stderr).
@@ -751,7 +814,8 @@ impl Modelo {
             .ok_or_else(|| ErrorGgml::Contexto("el contexto no puede ser 0".into()))?;
         let mut params = LlamaContextParams::default()
             .with_n_ctx(Some(n_ctx))
-            .with_n_batch(n_batch);
+            .with_n_batch(n_batch)
+            .with_flash_attention_policy(motor.politica_flash().como_llama());
         if hilos > 0 {
             let hilos = i32::try_from(hilos)
                 .map_err(|_| ErrorGgml::Contexto("cantidad de hilos fuera de rango".into()))?;
@@ -2040,6 +2104,55 @@ mod tests {
             .unwrap();
         motor().sin_repack(false);
         assert_eq!(con.tokens, sin.tokens);
+    }
+
+    /// T1.38b: la politica llega a los params del contexto de llama.cpp.
+    #[test]
+    fn politica_flash_llega_a_los_params() {
+        for (txt, esperado) in [
+            ("auto", llama_cpp_sys_2::LLAMA_FLASH_ATTN_TYPE_AUTO),
+            ("on", llama_cpp_sys_2::LLAMA_FLASH_ATTN_TYPE_ENABLED),
+            ("off", llama_cpp_sys_2::LLAMA_FLASH_ATTN_TYPE_DISABLED),
+        ] {
+            let p: PoliticaFlash = txt.parse().unwrap();
+            let params = LlamaContextParams::default().with_flash_attention_policy(p.como_llama());
+            assert_eq!(params.flash_attention_policy(), esperado);
+            motor().flash_attn(p);
+            assert_eq!(motor().politica_flash(), p);
+        }
+        motor().flash_attn(PoliticaFlash::Auto);
+        assert!("x".parse::<PoliticaFlash>().is_err());
+    }
+
+    /// T1.38b: compara los tokens con flash on y off; si difieren, reporta cuantos coinciden.
+    #[test]
+    #[ignore = "necesita el modelo real en DEI_MODELO_PRUEBA"]
+    fn golden_flash_on_contra_off() {
+        let opciones = OpcionesGeneracion {
+            max_tokens: 32,
+            ..OpcionesGeneracion::default()
+        };
+        motor().flash_attn(PoliticaFlash::On);
+        let on = cargar_de_entorno()
+            .generar(motor(), PROMPT, &opciones)
+            .unwrap();
+        motor().flash_attn(PoliticaFlash::Off);
+        let off = cargar_de_entorno()
+            .generar(motor(), PROMPT, &opciones)
+            .unwrap();
+        motor().flash_attn(PoliticaFlash::Auto);
+        let iguales = on
+            .tokens
+            .iter()
+            .zip(&off.tokens)
+            .take_while(|(a, b)| a == b)
+            .count();
+        eprintln!(
+            "flash on/off: {iguales} tokens coinciden antes de la primera diferencia (on={}, off={}); identicos={}",
+            on.tokens.len(),
+            off.tokens.len(),
+            on.tokens == off.tokens
+        );
     }
 
     #[test]

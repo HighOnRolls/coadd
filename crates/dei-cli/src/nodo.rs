@@ -101,11 +101,12 @@ fn trabajar(
     rx: Receiver<Orden>,
     verbose: bool,
     sin_repack: bool,
+    flash_attn: dei_ggml::PoliticaFlash,
     prefetch_expertos: usize,
     inactividad: Duration,
     vivas: Arc<AtomicUsize>,
 ) {
-    let motor = match crate::iniciar_motor_repack(verbose, sin_repack) {
+    let motor = match crate::iniciar_motor_repack(verbose, sin_repack, flash_attn) {
         Ok(m) => m,
         Err(e) => {
             rx.iter().for_each(|o| o.fallar(interno(&e)));
@@ -673,6 +674,7 @@ pub struct OpcionesNodo<'a> {
     pub hilos: u32,
     pub precargar: bool,
     pub sin_repack: bool,
+    pub flash_attn: dei_ggml::PoliticaFlash,
     /// Expertos por capa que el nodo trae del disco en el tiempo quieto (0 = apagado, T1.32).
     pub prefetch_expertos: usize,
     pub bloques: Option<PathBuf>,
@@ -693,6 +695,7 @@ pub fn ejecutar(o: OpcionesNodo<'_>) -> Result<(), String> {
         hilos,
         precargar,
         sin_repack,
+        flash_attn,
         prefetch_expertos,
         bloques,
         verbose,
@@ -737,6 +740,7 @@ pub fn ejecutar(o: OpcionesNodo<'_>) -> Result<(), String> {
                 rx,
                 verbose,
                 sin_repack,
+                flash_attn,
                 prefetch_expertos,
                 inactividad,
                 Arc::new(AtomicUsize::new(0)),
