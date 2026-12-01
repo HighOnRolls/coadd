@@ -238,6 +238,11 @@ impl Red {
                                 _ => DialOpts::unknown_peer_id().address(dir).build(),
                             };
                             let id = opts.connection_id();
+                            // T2.5b: si el par ya esta conectado (la conexion sigue sana) no se rehace.
+                            if let Some(p) = opts.get_peer_id().filter(|p| swarm.is_connected(p)) {
+                                let _ = resp.send(Ok(p));
+                                continue;
+                            }
                             match swarm.dial(opts) {
                                 Ok(()) => { marcados.insert(id, resp); }
                                 Err(e) => { let _ = resp.send(Err(e.to_string())); }
