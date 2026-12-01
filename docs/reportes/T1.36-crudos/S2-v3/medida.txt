@@ -1,0 +1,10 @@
+Write a very long story about a dragon and a train journey. The dragon is old and tired, the train crosses the mountains at night, and the passengers slowly discover who the dragon really is. Keep writing at least 600 words.
+
+In the heart of the ancient, mist-wrapped mountains of Eldoria, where the peaks pierced the clouds like the spires of a forgotten cathedral, there lay a railway that cut through the stone and snow like a silver thread. This railway, known as the Midnight Express, was famed not only for its breathtaking views but also for the legends that whispered through its tunnels and over its bridges. Among these tales, none was as intriguing as that of the old dragon, known as Seraphine, who was said to have made the mountains her home.
+
+Seraphis, as the locals called her, was not a dragon of the fiery
+
+tokens del prompt: 47
+tokens generados: 128
+prompt: 1.4 tokens/s
+generación: 1.1 tokens/s
