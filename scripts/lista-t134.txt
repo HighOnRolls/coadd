@@ -1,0 +1,15 @@
+# id|herramienta|modelo|tokens|reps|argumentos
+lbq-def|lb|q|256|3|
+lbq-nr|lb|q|256|3|--repack 0 -lm mmap
+srvq-def|srv|q|256|3|
+srvq-nr|srv|q|256|3|--no-repack
+srvq-nrfa|srv|q|256|3|--no-repack -fa off
+deiq-def|dei|q|256|3|
+deiq-sr|dei|q|256|3|--sin-repack
+srvg-nrfa|srv|g|128|2|--no-repack -fa off
+srvg-nr|srv|g|128|2|--no-repack
+deig-sr|dei|g|128|2|--sin-repack
+lbg-nr|lb|g|128|2|--repack 0 -lm mmap
+lbg-def|lb|g|128|2|
+srvg-def|srv|g|128|2|
+deig-def|dei|g|128|2|
