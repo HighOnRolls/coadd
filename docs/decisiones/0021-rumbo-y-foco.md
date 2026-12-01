@@ -9,7 +9,7 @@ La puerta 1 pasó con 1,34× (ADR-0020). Al mismo tiempo apareció un competidor
    2. **prefetch y caché de expertos** — el 1/12 el usuario lo pasó a **proyecto aparte** (ADR-0022); dentro de DEI solo queda la relación RAM / forma de repartir;
    3. **números honestos** como marca (ADR-0020).
 3. **Posicionamiento:** "abierto en código, cerrado en hardware" no es nuestra frase sobre nosotros, es la crítica a mesh-llm; se publica solo con datos medidos (T1.29 + el control de DEI) y revisión del usuario.
-4. **Modelo base candidato:** Qwen3.6-35B-A3B (con MTP), sin cerrar; gpt-oss-120b queda como modelo de demostración del caso "el doble de la RAM sumada".
+4. **Modelo objetivo (D4, confirmado por el usuario el 1/12):** gpt-oss-120b. Qwen3.6-35B-A3B queda a futuro.
 5. **Prestar RAM con tope:** un nodo nunca entrega toda su memoria; el tope lo fija el dueño.
 ## Alternativas descartadas
 - Competir con mesh-llm en GPU o en cantidad de funciones: pierde; su ventaja es estructural.

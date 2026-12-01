@@ -15,8 +15,8 @@ Durante la fase 1 se tomaron decisiones chicas que quedaron solo en notas. Esta 
 7. **`--sin-repack` (ADR-0019)** es obligatorio para modelos más grandes que la RAM.
 8. **Recalentar al reiniciar un nodo (A8):** el coordinador recalienta con el N de `--calentar` antes del siguiente pedido (T1.38).
 
-## Queda como nota, sin fecha
-- **A7, arranque de `servir` (~100 s):** el nodo verifica el sha256 del bloque entero en cada arranque (en gpt-oss, 53 GB leídos). Arreglo conocido: recordar la verificación si el archivo no cambió. Se trabaja más adelante.
+## Pasa a la fase 2 (replanteo del 1/12)
+- **A7, arranque de `servir` (~100 s):** el nodo verifica el sha256 del bloque entero en cada arranque (en gpt-oss, 53 GB leídos). Se arregla recordando la verificación si el archivo no cambió (T2.2), porque en la fase 2 los nodos se reinician y se recupera de caídas.
 
 ## Pasa a proyectos aparte (no son parte de DEI por ahora; decisión del usuario, 1/12)
 - **F3, localidad de expertos en Qwen3 y gpt-oss:** mucho tiempo para algo que no es seguro de aplicar.
