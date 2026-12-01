@@ -8,6 +8,7 @@ pub mod cuadro;
 pub mod datos;
 pub mod eco;
 pub mod error;
+pub mod latido;
 pub mod mensajes;
 pub mod transporte;
 
