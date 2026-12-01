@@ -1,0 +1,1 @@
+256 trozos, primer trozo 2.88 s, decode 7.08 tok/s

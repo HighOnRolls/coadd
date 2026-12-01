@@ -1,0 +1,24 @@
+No se puede convertir el argumento "h", con el valor: "", para "GetProcessMemoryInfo", al tipo 
+"System.IntPtr": "No se puede convertir a NULL el tipo "System.IntPtr"."
+En C:\Users\dei\dei-nodo\muestreo-t133.ps1: 21 Car cter: 13
++         if ([Cnt]::GetProcessMemoryInfo($p.Handle, [ref]$pm, $pm.cb)  ...
++             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (:) [], MethodException
+    + FullyQualifiedErrorId : MethodArgumentConversionInvalidCastArgument
+ 
+No se puede convertir el argumento "h", con el valor: "", para "GetProcessMemoryInfo", al tipo 
+"System.IntPtr": "No se puede convertir a NULL el tipo "System.IntPtr"."
+En C:\Users\dei\dei-nodo\muestreo-t133.ps1: 21 Car cter: 13
++         if ([Cnt]::GetProcessMemoryInfo($p.Handle, [ref]$pm, $pm.cb)  ...
++             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (:) [], MethodException
+    + FullyQualifiedErrorId : MethodArgumentConversionInvalidCastArgument
+ 
+No se puede convertir el argumento "h", con el valor: "", para "GetProcessMemoryInfo", al tipo 
+"System.IntPtr": "No se puede convertir a NULL el tipo "System.IntPtr"."
+En C:\Users\dei\dei-nodo\muestreo-t133.ps1: 21 Car cter: 13
++         if ([Cnt]::GetProcessMemoryInfo($p.Handle, [ref]$pm, $pm.cb)  ...
++             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (:) [], MethodException
+    + FullyQualifiedErrorId : MethodArgumentConversionInvalidCastArgument
+ 
