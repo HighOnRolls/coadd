@@ -4,6 +4,8 @@
 
 //! Unica puerta a llama.cpp/ggml. Unico crate del workspace con `unsafe` permitido.
 
+pub mod expertos;
+
 use std::ffi::{CStr, CString, c_void};
 use std::fs::File;
 use std::io::{Read, Seek, SeekFrom, Write};
@@ -11,7 +13,7 @@ use std::num::NonZeroU32;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Mutex, MutexGuard, PoisonError};
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::Instant;
 
 use llama_cpp_2::context::LlamaContext;
@@ -1246,7 +1248,10 @@ fn relleno(sal: &mut File, n: u64) -> Result<(), ErrorGgml> {
 
 /// Captura de la salida de la ultima capa del bloque (`l_out-(n-1)`), todas las filas.
 struct Captura {
-    objetivo: Vec<u8>,
+    /// `l_out-(n-1)`; None en el bloque final (que solo registra ruteo).
+    objetivo: Option<Vec<u8>>,
+    /// T1.32: si esta, el callback anota ahi los expertos de cada `ffn_moe_topk-N`.
+    registro: Option<Arc<expertos::RegistroRuteo>>,
     n_embd: usize,
     panico: AtomicBool,
     datos: Mutex<DatosCaptura>,
@@ -1262,10 +1267,52 @@ struct DatosCaptura {
 }
 
 impl Captura {
+    /// Anota los expertos de cada token de `ffn_moe_topk-capa` (I32, `[k, n]`). Best effort: si la
+    /// forma no es la esperada se cuenta como descartado y el calculo sigue igual. Siempre
+    /// devuelve true: en !ask, false abortaria el grafo.
+    fn registrar(reg: &expertos::RegistroRuteo, capa: usize, t: &ggml_tensor, ask: bool) -> bool {
+        if ask {
+            return true;
+        }
+        let (k, n) = (dim(t, 0), dim(t, 1));
+        if t.type_ != llama_cpp_sys_2::GGML_TYPE_I32 || t.data.is_null() || k == 0 || n == 0 {
+            reg.descartados.fetch_add(1, Ordering::Relaxed);
+            return true;
+        }
+        let mut ids = Vec::with_capacity(k);
+        for i in 0..n {
+            ids.clear();
+            for j in 0..k {
+                // SAFETY: tensor ya calculado (fase !ask), memoria de CPU valida para `ne` con
+                // los pasos `nb` (puede ser una vista no contigua); lectura de 4 bytes sin
+                // suponer alineacion.
+                let id = unsafe {
+                    t.data
+                        .cast::<u8>()
+                        .add(j * t.nb[0] + i * t.nb[1])
+                        .cast::<i32>()
+                        .read_unaligned()
+                };
+                match u32::try_from(id) {
+                    Ok(v) => ids.push(v),
+                    Err(_) => {
+                        reg.descartados.fetch_add(1, Ordering::Relaxed);
+                        return true;
+                    }
+                }
+            }
+            reg.anotar(capa, &ids);
+        }
+        true
+    }
+
     fn procesar(&self, t: &ggml_tensor, ask: bool) -> bool {
         // SAFETY: `name` es un arreglo de 64 bytes que ggml_set_name termina siempre en NUL.
         let nombre = unsafe { CStr::from_ptr(t.name.as_ptr()) }.to_bytes();
-        if nombre != self.objetivo.as_slice() {
+        if let (Some(reg), Some(Evento::Topk(capa))) = (&self.registro, clasificar(nombre)) {
+            return Self::registrar(reg, capa, t, ask);
+        }
+        if self.objetivo.as_deref() != Some(nombre) {
             return false;
         }
         if ask {
@@ -1459,6 +1506,18 @@ impl Modelo {
         hilos: u32,
         es_ultimo: bool,
     ) -> Result<SesionBloque<'_>, ErrorGgml> {
+        self.abrir_bloque_con(motor, contexto, hilos, es_ultimo, None)
+    }
+
+    /// Como `abrir_bloque`, y con `registro` el callback anota el ruteo de cada token (T1.32).
+    pub fn abrir_bloque_con(
+        &self,
+        motor: &Motor,
+        contexto: u32,
+        hilos: u32,
+        es_ultimo: bool,
+        registro: Option<Arc<expertos::RegistroRuteo>>,
+    ) -> Result<SesionBloque<'_>, ErrorGgml> {
         let info = self.info();
         let n_embd = info.n_embd as usize;
         if n_embd == 0 || info.capas == 0 {
@@ -1466,9 +1525,10 @@ impl Modelo {
                 "el modelo no informa capas ni n_embd".into(),
             ));
         }
-        let captura = (!es_ultimo).then(|| {
+        let captura = (!es_ultimo || registro.is_some()).then(|| {
             Box::new(Captura {
-                objetivo: format!("l_out-{}", info.capas - 1).into_bytes(),
+                objetivo: (!es_ultimo).then(|| format!("l_out-{}", info.capas - 1).into_bytes()),
+                registro,
                 n_embd,
                 panico: AtomicBool::new(false),
                 datos: Mutex::new(DatosCaptura::default()),
@@ -2164,5 +2224,141 @@ mod tests {
     fn qwen_en_dos_bloques_da_lo_mismo_que_entero() {
         let ruta = std::env::var("DEI_MODELO_PRUEBA_QWEN").expect("falta DEI_MODELO_PRUEBA_QWEN");
         comparar_bloques(Path::new(&ruta), 24, false);
+    }
+
+    /// Genera `n_gen` tokens greedy con un solo bloque entero; con `m` > 0 registra el ruteo y
+    /// dispara el prefetch tras cada paso (como el nodo). Devuelve tokens y ms de generacion.
+    fn generar_con_prefetch(ruta: &Path, m: usize, n_gen: u32) -> (Vec<i32>, f64) {
+        use crate::expertos::Prefetch;
+        let modelo = motor().cargar_modelo(ruta).unwrap();
+        let prompt = modelo.tokenizar(TEXTO_BENCH.repeat(2).trim_end());
+        let pf = (m > 0).then(|| Prefetch::nuevo(ruta, m).unwrap());
+        let mut s = modelo
+            .abrir_bloque_con(
+                motor(),
+                prompt.len() as u32 + n_gen + 8,
+                4,
+                true,
+                pf.as_ref().map(Prefetch::registro),
+            )
+            .unwrap();
+        let mut paso = |entrada: &[i32], pos: u32| {
+            if let Some(p) = &pf {
+                p.detener();
+            }
+            let logits = s
+                .avanzar(EntradaBloque::Tokens(entrada), pos)
+                .unwrap()
+                .logits;
+            if let Some(p) = &pf {
+                p.disparar();
+            }
+            logits
+        };
+        let mut logits = paso(&prompt, 0);
+        let (mut tokens, mut pos) = (Vec::new(), prompt.len() as u32);
+        let inicio = Instant::now();
+        for i in 0..n_gen {
+            let t = argmax(&logits);
+            tokens.push(t);
+            if i + 1 < n_gen {
+                logits = paso(&[t], pos);
+                pos += 1;
+            }
+        }
+        let ms = inicio.elapsed().as_secs_f64() * 1000.0;
+        if let Some(p) = &pf {
+            let r = p.registro();
+            eprintln!(
+                "prefetch: trabajos {} bytes {} cortados {} errores {} descartados {}",
+                p.estadisticas.trabajos.load(Ordering::Relaxed),
+                p.estadisticas.bytes_leidos.load(Ordering::Relaxed),
+                p.estadisticas.trabajos_cortados.load(Ordering::Relaxed),
+                p.estadisticas.errores.load(Ordering::Relaxed),
+                r.descartados.load(Ordering::Relaxed)
+            );
+            assert_eq!(r.descartados.load(Ordering::Relaxed), 0);
+            assert!(!r.mas_usados(0, 4).is_empty(), "el registro quedo vacio");
+        }
+        (tokens, ms)
+    }
+
+    #[test]
+    #[ignore = "necesita el modelo real en DEI_MODELO_PRUEBA"]
+    fn olmoe_golden_igual_con_prefetch_0_y_16() {
+        let ruta = std::env::var("DEI_MODELO_PRUEBA").expect("falta DEI_MODELO_PRUEBA");
+        let ruta = Path::new(&ruta);
+        let guardado: serde_json::Value = serde_json::from_str(
+            &std::fs::read_to_string(
+                Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/golden/olmoe.json"),
+            )
+            .unwrap(),
+        )
+        .unwrap();
+        let golden: Vec<i64> = serde_json::from_value(guardado["tokens"].clone()).unwrap();
+        for m in [0, 16] {
+            let (tokens, _) = generar_con_prefetch(ruta, m, 32);
+            let tokens: Vec<i64> = tokens.into_iter().map(i64::from).collect();
+            assert_eq!(
+                tokens, golden,
+                "tokens distintos con --prefetch-expertos {m}"
+            );
+        }
+    }
+
+    #[test]
+    #[ignore = "necesita el modelo real en DEI_MODELO_PRUEBA"]
+    fn olmoe_mapa_de_expertos_no_se_solapa_y_cubre_los_tensores() {
+        let ruta = std::env::var("DEI_MODELO_PRUEBA").expect("falta DEI_MODELO_PRUEBA");
+        let mapa = expertos::MapaExpertos::leer(Path::new(&ruta)).unwrap();
+        let t = mapa.tensores();
+        assert_eq!(mapa.n_capas(), 16);
+        assert_eq!(t.len(), 16 * 3, "gate, up y down por capa");
+        let mut franjas: Vec<(u64, u64)> = Vec::new();
+        for x in t {
+            assert_eq!(x.n_expertos, 64);
+            let mut fin = x.inicio;
+            for e in 0..x.n_expertos {
+                let (o, b) = x.rango(e).unwrap();
+                assert_eq!(o, fin, "{} experto {e} no es contiguo", x.nombre);
+                fin = o + b;
+                franjas.push((o, b));
+            }
+            assert_eq!(fin, x.inicio + x.bytes_totales());
+        }
+        franjas.sort_unstable();
+        for w in franjas.windows(2) {
+            assert!(w[0].0 + w[0].1 <= w[1].0, "rangos solapados: {w:?}");
+        }
+        let archivo = std::fs::metadata(&ruta).unwrap().len();
+        assert!(franjas.last().map(|(o, b)| o + b).unwrap() <= archivo);
+    }
+
+    /// T1.32: sobrecosto del registro de ruteo y del prefetch (alternando para no sesgar por
+    /// calentamiento). Escribe el crudo en DEI_CRUDO_T132 si esta definida.
+    #[test]
+    #[ignore = "medicion: necesita DEI_MODELO_PRUEBA y corre sola"]
+    fn medir_sobrecosto_de_registro_y_prefetch() {
+        let ruta = std::env::var("DEI_MODELO_PRUEBA").expect("falta DEI_MODELO_PRUEBA");
+        let ruta = Path::new(&ruta);
+        let mut csv = String::from(
+            "rep,m,tok_s
+",
+        );
+        let _ = generar_con_prefetch(ruta, 0, 16); // calentamiento
+        for rep in 0..5 {
+            for m in [0usize, 16] {
+                let (_, ms) = generar_con_prefetch(ruta, m, 64);
+                csv += &format!(
+                    "{rep},{m},{:.3}
+",
+                    63.0 * 1000.0 / ms
+                );
+            }
+        }
+        eprint!("{csv}");
+        if let Ok(destino) = std::env::var("DEI_CRUDO_T132") {
+            std::fs::write(destino, csv).unwrap();
+        }
     }
 }

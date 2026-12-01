@@ -17,6 +17,7 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use dei_ggml::EntradaBloque;
+use dei_ggml::expertos::Prefetch;
 use dei_red::datos::{a_bytes, de_bytes};
 use dei_red::mensajes::{
     Activaciones, AsignarBloque, BloqueListo, ErrorMsg, Hola, Mensaje, Muestreo, Token,
@@ -100,6 +101,7 @@ fn trabajar(
     rx: Receiver<Orden>,
     verbose: bool,
     sin_repack: bool,
+    prefetch_expertos: usize,
     inactividad: Duration,
     vivas: Arc<AtomicUsize>,
 ) {
@@ -110,7 +112,7 @@ fn trabajar(
             return;
         }
     };
-    let (modelo, es_ultimo, contexto, hilos) = loop {
+    let (modelo, es_ultimo, contexto, hilos, ruta_bloque) = loop {
         match rx.recv().ok() {
             None => return,
             Some(Orden::Cargar {
@@ -139,7 +141,7 @@ fn trabajar(
                 match cargado {
                     Ok((m, n_embd)) => {
                         let _ = resp.send(Ok(n_embd));
-                        break (m, es_ultimo, contexto, hilos);
+                        break (m, es_ultimo, contexto, hilos, ruta);
                     }
                     Err(e) => {
                         let _ = resp.send(Err(e));
@@ -149,6 +151,14 @@ fn trabajar(
             Some(otra) => otra.fallar(interno("todavia no hay un bloque cargado")),
         }
     };
+    // T1.32: con `--prefetch-expertos M` el nodo registra el ruteo y, en el tiempo quieto entre
+    // pasos, lee del disco los M expertos mas usados por capa. Si no se puede armar, sigue sin.
+    let prefetch = (prefetch_expertos > 0)
+        .then(|| Prefetch::nuevo(&ruta_bloque, prefetch_expertos))
+        .and_then(|r| {
+            r.map_err(|e| eprintln!("prefetch de expertos desactivado: {e}"))
+                .ok()
+        });
     let mut sesiones: HashMap<Vec<u8>, EstadoSesion<'_>> = HashMap::new();
     // Se despierta cada tanto aunque no lleguen ordenes, para barrer sesiones vencidas.
     let barrido = inactividad.clamp(Duration::from_millis(10), Duration::from_secs(1));
@@ -173,7 +183,13 @@ fn trabajar(
                 let r = match sesiones.entry(sesion) {
                     Entry::Occupied(_) => Err(interno("la sesion ya existe")),
                     Entry::Vacant(hueco) => modelo
-                        .abrir_bloque(&motor, contexto, hilos, es_ultimo)
+                        .abrir_bloque_con(
+                            &motor,
+                            contexto,
+                            hilos,
+                            es_ultimo,
+                            prefetch.as_ref().map(Prefetch::registro),
+                        )
                         .map_err(interno)
                         .map(|s| {
                             hueco.insert(EstadoSesion {
@@ -209,6 +225,9 @@ fn trabajar(
                     )),
                     Some(e) => {
                         e.ultima = Instant::now();
+                        if let Some(p) = &prefetch {
+                            p.detener();
+                        }
                         let t = Instant::now();
                         let r = e.sesion.avanzar(EntradaBloque::Oculto(&oculto), posicion);
                         // T1.4: ms de calculo del bloque por paso (el desglose de la puerta 1).
@@ -229,6 +248,9 @@ fn trabajar(
                     }
                 };
                 let _ = resp.send(r);
+                if let Some(p) = &prefetch {
+                    p.disparar();
+                }
             }
         }
         liberar_vencidas(&mut sesiones, inactividad, |e| e.ultima, &vivas);
@@ -651,6 +673,8 @@ pub struct OpcionesNodo<'a> {
     pub hilos: u32,
     pub precargar: bool,
     pub sin_repack: bool,
+    /// Expertos por capa que el nodo trae del disco en el tiempo quieto (0 = apagado, T1.32).
+    pub prefetch_expertos: usize,
     pub bloques: Option<PathBuf>,
     pub verbose: bool,
     pub demora: Demora,
@@ -669,6 +693,7 @@ pub fn ejecutar(o: OpcionesNodo<'_>) -> Result<(), String> {
         hilos,
         precargar,
         sin_repack,
+        prefetch_expertos,
         bloques,
         verbose,
         demora,
@@ -712,6 +737,7 @@ pub fn ejecutar(o: OpcionesNodo<'_>) -> Result<(), String> {
                 rx,
                 verbose,
                 sin_repack,
+                prefetch_expertos,
                 inactividad,
                 Arc::new(AtomicUsize::new(0)),
             )
