@@ -76,7 +76,8 @@ pub(crate) async fn esperar(c: &mut Conexion, de: &str) -> Result<Mensaje, Strin
 /// Primer bloque local + stream hacia el primer nodo remoto.
 pub(crate) struct Coordinador<'m> {
     pub(crate) tabla: TablaEmbedding,
-    pub(crate) bloque: SesionBloque<'m>,
+    /// `None` solo mientras se cambia de bloque (T2.5: el viejo se suelta antes de cargar el nuevo).
+    pub(crate) bloque: Option<SesionBloque<'m>>,
     pub(crate) conn: Conexion,
     pub(crate) sesion: Vec<u8>,
     pub(crate) formato: String,
@@ -99,6 +100,8 @@ impl Coordinador<'_> {
         let t = Instant::now();
         let salida = self
             .bloque
+            .as_mut()
+            .ok_or("el coordinador no tiene bloque local")?
             .avanzar(EntradaBloque::Oculto(&emb), pos)
             .map_err(|e| e.to_string())?;
         self.ms_local.push(t.elapsed().as_secs_f64() * 1000.0);
@@ -168,7 +171,8 @@ pub(crate) async fn conectar_nodo(
     plan: &Plan,
     i: usize,
 ) -> Result<(Conexion, bool), String> {
-    conectar_en(red, &plan.nodos, plan.contexto_max, i, false).await
+    // T2.5: reusa la conexion viva (al volver al principal el nodo 0 sigue conectado).
+    conectar_en(red, &plan.nodos, plan.contexto_max, i, true).await
 }
 
 /// `conectar_nodo` sobre una lista de nodos cualquiera (el reparto principal o un respaldo).
@@ -389,6 +393,7 @@ pub fn ejecutar(motor: &Motor, o: &Opciones) -> Result<(), String> {
             muestreo: muestreo.clone(),
             registro: o.registro_caidas.clone(),
             usado: None,
+            faltantes: String::new(),
         };
         for _ in 0..o.repeticiones {
         let sesion = id_de_sesion();
@@ -398,7 +403,7 @@ pub fn ejecutar(motor: &Motor, o: &Opciones) -> Result<(), String> {
             .map_err(|e| e.to_string())?;
         let mut coord = Coordinador {
             tabla: tabla.take().ok_or("la tabla de embedding no volvio")?,
-            bloque,
+            bloque: Some(bloque),
             conn: conns.remove(0),
             sesion: sesion.clone(),
             formato: o.formato.clone(),

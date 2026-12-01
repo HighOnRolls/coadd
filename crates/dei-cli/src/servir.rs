@@ -12,6 +12,10 @@
 //! reintenta a mitad de generacion). Tras cualquier error de red se descartan las conexiones y
 //! el pedido siguiente reconecta solo, con espera creciente hasta `reconexion_s`; un nodo que
 //! vuelve con otra identidad es un error, no se acepta en silencio.
+//!
+//! T2.4/T2.5: si el plan tiene respaldos, un nodo caido no da 503: el pedido en curso termina en
+//! el respaldo y, mientras el nodo no vuelva, los pedidos siguientes se atienden con el respaldo.
+//! Antes de cada pedido, si todos los nodos del plan principal contestan, se vuelve al principal.
 
 use std::net::SocketAddr;
 use std::path::{Path, PathBuf};
@@ -19,7 +23,7 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 
-use dei_ggml::{ErrorGgml, Modelo, Motor, TablaEmbedding};
+use dei_ggml::{ErrorGgml, Modelo, Motor, SesionBloque, TablaEmbedding};
 use dei_red::mensajes::{Mensaje, Muestreo};
 use dei_red::transporte::cargar_o_crear_clave;
 use dei_red::{Conexion, Red};
@@ -34,7 +38,7 @@ use crate::generar::{
     hola_coordinador, id_de_sesion, nombre_nodo,
 };
 use crate::plan::{NodoPlan, Plan};
-use crate::respaldo::{Recuperador, armar_entrada};
+use crate::respaldo::{Recuperador, agregar_fila, armar_entrada, elegir, fila_vuelta, hora_ms};
 
 /// Espera maxima de un ping (`/health` y atribucion de un error a un nodo).
 const PING_MAX: Duration = Duration::from_secs(3);
@@ -208,6 +212,10 @@ struct Servidor<'m> {
     /// CSV de pasos al respaldo (T2.4).
     registro_caidas: Option<PathBuf>,
     precargar: bool,
+    /// Respaldo en que quedaron los nodos (T2.5); `None` = plan principal.
+    en_respaldo: Option<String>,
+    /// Nodos que faltaban al pasar al respaldo (para la fila de vuelta).
+    faltantes: String,
 }
 
 /// Nodos pendientes de recalentar. `tomar` los entrega una sola vez: dos reconexiones seguidas
@@ -327,6 +335,60 @@ impl Servidor<'_> {
         }
     }
 
+    /// T2.5: decide, antes de cada pedido, si se atiende con el plan principal o con un respaldo.
+    /// Solo sondea si hay algo que revisar (una conexion caida o ya se estaba en un respaldo).
+    /// Todos los nodos contestan: se reasignan los bloques del principal y se recalienta.
+    /// Falta alguno y hay respaldo: se queda en el respaldo (sin 503). Sin respaldo: como en T1.9.
+    async fn preparar(&mut self, calentando: &AtomicBool) {
+        if self.en_respaldo.is_none() && self.conns.iter().all(Option::is_some) {
+            return;
+        }
+        let t0 = Instant::now();
+        let estados = sondear(self.red.clone(), self.plan.clone(), PING_MAX, self.publico).await;
+        let caidos: Vec<_> = estados
+            .iter()
+            .enumerate()
+            .filter(|(_, e)| e.error.is_some())
+            .filter_map(|(i, _)| self.plan.nodos[i].direccion().ok().map(|(_, p)| (i, p)))
+            .collect();
+        if caidos.is_empty() {
+            if self.asegurar_nodos().await.is_ok()
+                && let Some(nombre) = self.en_respaldo.take()
+            {
+                let ms = t0.elapsed().as_secs_f64() * 1000.0;
+                eprintln!("vuelta al plan principal ({ms:.0} ms)");
+                self.reiniciados.extend(0..self.plan.nodos.len());
+                let fila = fila_vuelta(hora_ms(), &self.faltantes, &nombre, ms);
+                if let Some(ruta) = &self.registro_caidas
+                    && let Err(e) = agregar_fila(ruta, &fila)
+                {
+                    eprintln!("no se pudo escribir {}: {e}", ruta.display());
+                }
+            }
+            self.recalentar_reiniciados(calentando, false).await;
+            return;
+        }
+        let peers: Vec<_> = caidos.iter().map(|(_, p)| *p).collect();
+        let falta = caidos
+            .iter()
+            .map(|(i, _)| i.to_string())
+            .collect::<Vec<_>>()
+            .join(";");
+        match elegir(&self.plan, &peers) {
+            Ok(r) => {
+                eprintln!("sigo en respaldo {}: falta nodo {falta}", r.nombre);
+                self.en_respaldo = Some(r.nombre.clone());
+                self.faltantes = falta;
+            }
+            // Sin respaldo para los vivos: espera de reconexion y 503, como antes.
+            Err(e) => {
+                eprintln!("{e}");
+                self.en_respaldo = None;
+                self.recalentar_reiniciados(calentando, true).await;
+            }
+        }
+    }
+
     /// Tras un error de red: descarta todas las conexiones (pueden haber quedado a mitad de un
     /// mensaje; el proximo pedido las reabre) y, si algun nodo no contesta el ping, el error
     /// pasa a ser un 503 que lo nombra.
@@ -403,85 +465,109 @@ impl Servidor<'_> {
             semilla,
         });
 
-        self.asegurar_nodos().await?;
+        let plan = self.plan.clone();
+        let inicial = self
+            .en_respaldo
+            .as_deref()
+            .and_then(|n| plan.respaldos.iter().find(|r| r.nombre == n));
+        if inicial.is_none() {
+            self.asegurar_nodos().await?;
+        }
         let Some(tabla) = self.tabla.take() else {
             return Err(ErrorApi::interno(
                 "el servidor perdio la tabla de embedding",
             ));
         };
-        let mut conns: Vec<Conexion> = self.conns.iter_mut().filter_map(Option::take).collect();
-        // Las sesiones se abren en todos los nodos antes de tocar el primer bloque.
-        let r: Result<(), ErrorApi>;
-        let mut sesion_fin = sesion.clone();
-        let mut recuperado = false;
         let celda = std::cell::OnceCell::new();
-        let muestreo_rec = muestreo.clone();
-        let tabla = match abrir_sesiones(&mut conns, &sesion, muestreo).await {
-            Err(e) => {
-                r = Err(ErrorApi::interno(e));
-                tabla
+        let mut rec = Recuperador {
+            red: &self.red,
+            plan: &self.plan,
+            motor: self.motor,
+            principal: self.primero,
+            celda: &celda,
+            hilos: self.hilos,
+            precargar: self.precargar,
+            muestreo: muestreo.clone(),
+            registro: self.registro_caidas.clone(),
+            usado: None,
+            faltantes: self.faltantes.clone(),
+        };
+        // Conexiones, sesiones y bloque local: los del respaldo (si ya se esta en uno) o los del principal.
+        let mut conns: Vec<Conexion> = Vec::new();
+        let mut bloque: Option<SesionBloque<'_>> = None;
+        let mut sesion_fin = sesion.clone();
+        let armado: Result<(), ErrorApi> = if let Some(r) = inicial {
+            match rec.armar(r, &mut bloque).await {
+                Ok((c, s, _)) => {
+                    conns = c;
+                    sesion_fin = s;
+                    Ok(())
+                }
+                Err(e) => Err(ErrorApi::interno(e)),
             }
-            Ok(()) => {
-                match self
+        } else {
+            conns = self.conns.iter_mut().filter_map(Option::take).collect();
+            // Las sesiones se abren en todos los nodos antes de tocar el primer bloque.
+            match abrir_sesiones(&mut conns, &sesion, muestreo).await {
+                Err(e) => Err(ErrorApi::interno(e)),
+                Ok(()) => self
                     .primero
                     .abrir_bloque(self.motor, self.contexto_max, self.hilos, false)
-                {
-                    Err(e) => {
-                        r = Err(ErrorApi::interno(e.to_string()));
-                        tabla
-                    }
-                    Ok(bloque) => {
-                        let mut rec = Recuperador {
-                            red: &self.red,
-                            plan: &self.plan,
-                            motor: self.motor,
-                            principal: self.primero,
-                            celda: &celda,
-                            hilos: self.hilos,
-                            precargar: self.precargar,
-                            muestreo: muestreo_rec,
-                            registro: self.registro_caidas.clone(),
-                            usado: None,
-                        };
-                        let mut coord = Coordinador {
-                            tabla,
-                            bloque,
-                            conn: conns.remove(0),
-                            sesion: sesion.clone(),
-                            formato: self.formato.clone(),
-                            dim: self.n_embd,
-                            paso: 0,
-                            ms_local: Vec::new(),
-                        };
-                        r = self
-                            .generar(
-                                &mut coord, &mut conns, &mut rec, t, &prompt, max_tokens, n_prompt,
-                            )
-                            .await;
-                        recuperado = rec.usado.is_some();
-                        sesion_fin = coord.sesion.clone();
-                        let Coordinador { tabla, conn, .. } = coord;
-                        conns.insert(0, conn);
-                        tabla
-                    }
-                }
+                    .map(|b| bloque = Some(b))
+                    .map_err(|e| ErrorApi::interno(e.to_string())),
             }
         };
+        let r: Result<(), ErrorApi>;
+        let tabla = if armado.is_ok() && !conns.is_empty() {
+            let mut coord = Coordinador {
+                tabla,
+                bloque,
+                conn: conns.remove(0),
+                sesion: sesion_fin.clone(),
+                formato: self.formato.clone(),
+                dim: self.n_embd,
+                paso: 0,
+                ms_local: Vec::new(),
+            };
+            r = self
+                .generar(
+                    &mut coord, &mut conns, &mut rec, t, &prompt, max_tokens, n_prompt,
+                )
+                .await;
+            sesion_fin = coord.sesion.clone();
+            let Coordinador { tabla, conn, .. } = coord;
+            conns.insert(0, conn);
+            tabla
+        } else {
+            r = armado.and(Err(ErrorApi::interno("el plan no tiene nodos")));
+            drop(bloque);
+            tabla
+        };
+        let usado = rec.usado.take();
+        let faltantes = std::mem::take(&mut rec.faltantes);
         // Se cierra siempre, haya salido bien o no.
         cerrar_sesiones(&mut conns, &sesion_fin).await;
         self.tabla = Some(tabla);
         match r {
-            // Tras un paso al respaldo las conexiones son las del respaldo: el pedido siguiente
-            // reabre las del plan principal (reincorporar al nodo caido es R3b).
-            Ok(()) if recuperado => {
+            // Tras pasar a un respaldo las conexiones son las del respaldo: se sueltan y el
+            // pedido siguiente decide (`preparar`) si ya se puede volver al principal.
+            Ok(()) if usado.is_some() => {
                 self.conns.iter_mut().for_each(|c| *c = None);
+                self.en_respaldo = usado;
+                self.faltantes = faltantes;
                 Ok(())
             }
             Ok(()) => {
                 self.conns = conns.into_iter().map(Some).collect();
                 Ok(())
             }
-            Err(e) => Err(self.atribuir(e).await),
+            Err(e) => {
+                if usado.is_some() {
+                    self.en_respaldo = usado;
+                    self.faltantes = faltantes;
+                }
+                Err(self.atribuir(e).await)
+            }
         }
     }
 
@@ -684,6 +770,8 @@ pub fn ejecutar(motor: &Motor, o: &Opciones) -> Result<(), String> {
             reiniciados: Vec::new(),
             registro_caidas: o.registro_caidas.clone(),
             precargar: o.precargar,
+            en_respaldo: None,
+            faltantes: String::new(),
         };
         let t_calentar = Instant::now();
         srv.calentar(&calentando).await;
@@ -695,7 +783,7 @@ pub fn ejecutar(motor: &Motor, o: &Opciones) -> Result<(), String> {
             tokio::select! {
                 trabajo = rx.recv() => {
                     let Some(trabajo) = trabajo else { break };
-                    srv.recalentar_reiniciados(&calentando, true).await;
+                    srv.preparar(&calentando).await;
                     if let Err(e) = srv.atender(&trabajo).await {
                         eprintln!("pedido {} con error: {}", trabajo.id, e.mensaje);
                         let _ = trabajo.eventos.send(Evento::Error(e));
