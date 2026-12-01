@@ -199,8 +199,20 @@ struct Servidor<'m> {
     max_tokens_defecto: u32,
     sistema: Option<String>,
     calentar: u32,
-    /// Un nodo se reconecto con proceso nuevo (cargo el bloque): toca volver a calentar.
-    reiniciado: bool,
+    /// Nodos que se reconectaron con proceso nuevo (cargaron el bloque): tocan volver a calentar.
+    reiniciados: Vec<usize>,
+}
+
+/// Nodos pendientes de recalentar. `tomar` los entrega una sola vez: dos reconexiones seguidas
+/// se juntan en un solo calentamiento, y con `calentar == 0` no se recalienta nunca.
+fn tomar_reiniciados(pendientes: &mut Vec<usize>, calentar: u32) -> Vec<usize> {
+    let mut v = std::mem::take(pendientes);
+    if calentar == 0 {
+        v.clear();
+    }
+    v.sort_unstable();
+    v.dedup();
+    v
 }
 
 impl Servidor<'_> {
@@ -225,7 +237,9 @@ impl Servidor<'_> {
                             "{nombre} reconectado en {:.1} s",
                             desde.elapsed().as_secs_f64()
                         );
-                        self.reiniciado |= reiniciado;
+                        if reiniciado {
+                            self.reiniciados.push(i);
+                        }
                         self.conns[i] = Some(c);
                         break;
                     }
@@ -255,7 +269,7 @@ impl Servidor<'_> {
     /// T1.26: genera `calentar` tokens con un prompt fijo y descarta la salida; la sesion se
     /// abre y se cierra como la de cualquier pedido. `calentando` es lo que lee `/health`.
     async fn calentar(&mut self, calentando: &AtomicBool) {
-        self.reiniciado = false;
+        self.reiniciados.clear();
         let Some(pedido) = pedido_de_calentamiento(self.calentar) else {
             return;
         };
@@ -280,6 +294,30 @@ impl Servidor<'_> {
             Err(e) => eprintln!("calentamiento fallido tras {seg:.1} s: {}", e.mensaje),
         }
         calentando.store(false, Ordering::Relaxed);
+    }
+
+    /// T1.38: reconecta los nodos caidos y, si alguno volvio con proceso nuevo, lo recalienta
+    /// ANTES del proximo pedido (el bucle es serie: un pedido que llega espera a que termine).
+    async fn recalentar_reiniciados(&mut self, calentando: &AtomicBool) {
+        if self.calentar > 0 {
+            // Si no se logra reconectar, `atender` devuelve el 503 que corresponde.
+            let _ = self.asegurar_nodos().await;
+        }
+        let nodos = tomar_reiniciados(&mut self.reiniciados, self.calentar);
+        if nodos.is_empty() {
+            return;
+        }
+        let inicio = Instant::now();
+        for i in &nodos {
+            eprintln!("recalentando nodo {i} ({} tokens)", self.calentar);
+        }
+        self.calentar(calentando).await;
+        for i in &nodos {
+            eprintln!(
+                "nodo {i} recalentado en {:.0} ms",
+                inicio.elapsed().as_secs_f64() * 1000.0
+            );
+        }
     }
 
     /// Tras un error de red: descarta todas las conexiones (pueden haber quedado a mitad de un
@@ -612,7 +650,7 @@ pub fn ejecutar(motor: &Motor, o: &Opciones) -> Result<(), String> {
             max_tokens_defecto: o.max_tokens_defecto,
             sistema: o.sistema.clone(),
             calentar: o.calentar,
-            reiniciado: false,
+            reiniciados: Vec::new(),
         };
         let t_calentar = Instant::now();
         srv.calentar(&calentando).await;
@@ -624,16 +662,15 @@ pub fn ejecutar(motor: &Motor, o: &Opciones) -> Result<(), String> {
             tokio::select! {
                 trabajo = rx.recv() => {
                     let Some(trabajo) = trabajo else { break };
+                    srv.recalentar_reiniciados(&calentando).await;
                     if let Err(e) = srv.atender(&trabajo).await {
                         eprintln!("pedido {} con error: {}", trabajo.id, e.mensaje);
                         let _ = trabajo.eventos.send(Evento::Error(e));
                     } else {
                         eprintln!("pedido {} atendido", trabajo.id);
                     }
-                    // Un nodo reinicio (sesion nueva): se vuelve a calentar antes del proximo pedido.
-                    if srv.reiniciado {
-                        srv.calentar(&calentando).await;
-                    }
+                    // Un nodo que reconecto durante este pedido se recalienta antes del siguiente.
+                    srv.recalentar_reiniciados(&calentando).await;
                 }
                 _ = tokio::signal::ctrl_c() => break,
             }
@@ -666,6 +703,17 @@ mod tests {
         assert_eq!(p.max_tokens, Some(64));
         assert!(p.temperatura.abs() < 1e-9 && !p.stream);
         assert_eq!(p.mensajes.len(), 1);
+    }
+
+    #[test]
+    fn recalentar_una_sola_vez_y_solo_con_calentar() {
+        let mut p = vec![1, 1, 0];
+        assert_eq!(tomar_reiniciados(&mut p, 32), vec![0, 1]);
+        // Segunda toma sin nuevas reconexiones: nada que recalentar.
+        assert!(tomar_reiniciados(&mut p, 32).is_empty());
+        // Sin --calentar no se recalienta, y los pendientes se descartan.
+        let mut p = vec![2];
+        assert!(tomar_reiniciados(&mut p, 0).is_empty() && p.is_empty());
     }
 
     #[test]
