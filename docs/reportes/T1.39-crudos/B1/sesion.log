@@ -1,0 +1,32 @@
+2026-12-01T19:28:49 inicio; configs=R5,S1 vueltas=5 tokens=128; dei PC E15228DD15260C87F69FAD3FA103380E22BE646DED1944F4208E24C255BAD4F9; remota E15228DD15260C87F69FAD3FA103380E22BE646DED1944F4208E24C255BAD4F9; procesos remota: 0
+2026-12-01T19:28:53 antes de R5-v1 (cpu% ram_libre_gb procesos): 12.4 11.61 0 | RAM libre PC GB: 10,84
+2026-12-01T19:34:43 en la remota tras matar el nodo: 1
+2026-12-01T19:34:43 fin R5-v1
+2026-12-01T19:34:48 antes de S1-v1 (cpu% ram_libre_gb procesos): 9.2 11.75 0 | RAM libre PC GB: 11,07
+2026-12-01T19:38:45 S1-v1 listo; en la remota: 0
+2026-12-01T19:38:45 fin S1-v1
+2026-12-01T19:38:52 antes de S1-v2 (cpu% ram_libre_gb procesos): 9.2 11.73 0 | RAM libre PC GB: 11,06
+2026-12-01T19:42:48 S1-v2 listo; en la remota: 0
+2026-12-01T19:42:48 fin S1-v2
+2026-12-01T19:42:55 antes de R5-v2 (cpu% ram_libre_gb procesos): 11.0 11.83 0 | RAM libre PC GB: 11,07
+2026-12-01T19:48:18 en la remota tras matar el nodo: 1
+2026-12-01T19:48:18 fin R5-v2
+2026-12-01T19:48:25 antes de R5-v3 (cpu% ram_libre_gb procesos): 12.5 11.80 0 | RAM libre PC GB: 11,05
+2026-12-01T19:53:44 en la remota tras matar el nodo: 1
+2026-12-01T19:53:44 fin R5-v3
+2026-12-01T19:53:49 antes de S1-v3 (cpu% ram_libre_gb procesos): 12.0 11.87 0 | RAM libre PC GB: 11,12
+2026-12-01T19:57:46 S1-v3 listo; en la remota: 0
+2026-12-01T19:57:46 fin S1-v3
+2026-12-01T19:57:51 antes de S1-v4 (cpu% ram_libre_gb procesos): 11.4 11.90 0 | RAM libre PC GB: 11,07
+2026-12-01T20:01:50 S1-v4 listo; en la remota: 0
+2026-12-01T20:01:50 fin S1-v4
+2026-12-01T20:01:55 antes de R5-v4 (cpu% ram_libre_gb procesos): 10.4 11.89 0 | RAM libre PC GB: 10,94
+2026-12-01T20:07:17 en la remota tras matar el nodo: 0
+2026-12-01T20:07:17 fin R5-v4
+2026-12-01T20:07:25 antes de R5-v5 (cpu% ram_libre_gb procesos): 1.8 11.88 0 | RAM libre PC GB: 10,97
+2026-12-01T20:12:47 en la remota tras matar el nodo: 0
+2026-12-01T20:12:47 fin R5-v5
+2026-12-01T20:12:54 antes de S1-v5 (cpu% ram_libre_gb procesos): 2.3 11.97 0 | RAM libre PC GB: 11,02
+2026-12-01T20:16:51 S1-v5 listo; en la remota: 0
+2026-12-01T20:16:51 fin S1-v5
+2026-12-01T20:16:54 fin; procesos en la remota: 0; procesos dei/llama en la PC: 0
