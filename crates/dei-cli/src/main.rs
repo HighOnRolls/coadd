@@ -171,6 +171,10 @@ enum Comando {
         /// Sin repack de pesos de llama.cpp: los expertos quedan en mmap (modelos mayores que la RAM, T1.31).
         #[arg(long)]
         sin_repack: bool,
+        /// Prototipo T1.32: expertos por capa que el nodo lee del disco mientras espera el
+        /// siguiente paso (los mas usados en los ultimos 16 tokens). 0 = apagado.
+        #[arg(long, default_value_t = 0)]
+        prefetch_expertos: usize,
         /// SOLO PARA PRUEBAS: RTT artificial (ms) que este nodo suma a su enlace entrante (L/2 al
         /// recibir y L/2 al enviar cada mensaje). Con N nodos en cadena el ciclo suma N*L.
         #[arg(long, default_value_t = 0.0)]
@@ -550,6 +554,7 @@ fn ejecutar(comando: Comando, verbose: bool) -> Result<(), String> {
             bloques,
             mmap,
             sin_repack,
+            prefetch_expertos,
             latencia_artificial_ms,
             variacion_ms,
             inactividad_seg,
@@ -566,6 +571,7 @@ fn ejecutar(comando: Comando, verbose: bool) -> Result<(), String> {
                 hilos,
                 precargar: !mmap,
                 sin_repack,
+                prefetch_expertos,
                 bloques,
                 verbose,
                 demora,
@@ -712,6 +718,31 @@ mod tests {
         let fisicos = hilos_efectivos(0);
         assert!(fisicos >= 1);
         assert_eq!(fisicos as usize, num_cpus::get_physical().max(1));
+    }
+
+    /// T1.32: `--prefetch-expertos` esta en `nodo`, apagado por defecto.
+    #[test]
+    fn prefetch_expertos_se_parsea_en_nodo() {
+        use clap::Parser;
+        let base = [
+            "dei",
+            "nodo",
+            "--escuchar",
+            "/ip4/0.0.0.0/tcp/0",
+            "--clave",
+            "k",
+        ];
+        let m = |extra: &[&str]| match Cli::try_parse_from(base.iter().chain(extra))
+            .unwrap_or_else(|e| panic!("{e}"))
+            .comando
+        {
+            Comando::Nodo {
+                prefetch_expertos, ..
+            } => prefetch_expertos,
+            _ => panic!("comando inesperado"),
+        };
+        assert_eq!(m(&[]), 0);
+        assert_eq!(m(&["--prefetch-expertos", "16"]), 16);
     }
 
     /// T1.31: `--sin-repack` existe en los cinco comandos y por defecto el repack sigue encendido.
