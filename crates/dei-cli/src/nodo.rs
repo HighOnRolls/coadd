@@ -113,148 +113,158 @@ fn trabajar(
             return;
         }
     };
-    let (modelo, es_ultimo, contexto, hilos, ruta_bloque) = loop {
-        match rx.recv().ok() {
-            None => return,
-            Some(Orden::Cargar {
-                ruta,
-                capas,
-                es_ultimo,
-                contexto,
-                hilos,
-                precargar,
-                resp,
-            }) => {
-                let cargado = motor
-                    .cargar_modelo_con(&ruta, precargar)
-                    .map_err(interno)
-                    .and_then(|m| {
-                        let info = m.info();
-                        if info.capas == capas {
-                            Ok((m, info.n_embd))
-                        } else {
-                            Err(interno(format!(
-                                "el bloque tiene {} capas y el mensaje pide {capas}",
-                                info.capas
-                            )))
-                        }
-                    });
-                match cargado {
-                    Ok((m, n_embd)) => {
-                        let _ = resp.send(Ok(n_embd));
-                        break (m, es_ultimo, contexto, hilos, ruta);
-                    }
-                    Err(e) => {
-                        let _ = resp.send(Err(e));
-                    }
-                }
-            }
-            Some(otra) => otra.fallar(interno("todavia no hay un bloque cargado")),
-        }
-    };
-    // T1.32: con `--prefetch-expertos M` el nodo registra el ruteo y, en el tiempo quieto entre
-    // pasos, lee del disco los M expertos mas usados por capa. Si no se puede armar, sigue sin.
-    let prefetch = (prefetch_expertos > 0)
-        .then(|| Prefetch::nuevo(&ruta_bloque, prefetch_expertos))
-        .and_then(|r| {
-            r.map_err(|e| eprintln!("prefetch de expertos desactivado: {e}"))
-                .ok()
-        });
-    let mut sesiones: HashMap<Vec<u8>, EstadoSesion<'_>> = HashMap::new();
-    // Se despierta cada tanto aunque no lleguen ordenes, para barrer sesiones vencidas.
-    let barrido = inactividad.clamp(Duration::from_millis(10), Duration::from_secs(1));
+    // T2.4: un `Cargar` con sesiones o bloque ya cargados (reasignacion a un respaldo) descarta
+    // las sesiones y el bloque viejos y vuelve a empezar con el nuevo.
+    let mut pendiente: Option<Orden> = None;
     loop {
-        let orden = match rx.recv_timeout(barrido) {
-            Ok(o) => o,
-            Err(RecvTimeoutError::Timeout) => {
-                liberar_vencidas(&mut sesiones, inactividad, |e| e.ultima, &vivas);
-                continue;
-            }
-            Err(RecvTimeoutError::Disconnected) => break,
-        };
-        match orden {
-            Orden::Cargar { resp, .. } => {
-                let _ = resp.send(Err(interno("ya hay un bloque cargado")));
-            }
-            Orden::Abrir {
-                sesion,
-                muestreo,
-                resp,
-            } => {
-                let r = match sesiones.entry(sesion) {
-                    Entry::Occupied(_) => Err(interno("la sesion ya existe")),
-                    Entry::Vacant(hueco) => modelo
-                        .abrir_bloque_con(
-                            &motor,
-                            contexto,
-                            hilos,
-                            es_ultimo,
-                            prefetch.as_ref().map(Prefetch::registro),
-                        )
+        let (modelo, es_ultimo, contexto, hilos, ruta_bloque) = loop {
+            match pendiente.take().or_else(|| rx.recv().ok()) {
+                None => return,
+                Some(Orden::Cargar {
+                    ruta,
+                    capas,
+                    es_ultimo,
+                    contexto,
+                    hilos,
+                    precargar,
+                    resp,
+                }) => {
+                    let cargado = motor
+                        .cargar_modelo_con(&ruta, precargar)
                         .map_err(interno)
-                        .map(|s| {
-                            hueco.insert(EstadoSesion {
-                                sesion: s,
-                                paso: 0,
-                                muestreador: Muestreador::nuevo(muestreo),
-                                ultima: Instant::now(),
-                            });
-                        }),
-                };
-                let _ = resp.send(r);
-            }
-            Orden::Cerrar { sesion, resp } => {
-                let r = sesiones
-                    .remove(&sesion)
-                    .map(|_| ())
-                    .ok_or_else(|| error("sesion_desconocida", "no hay esa sesion"));
-                let _ = resp.send(r);
-            }
-            Orden::Avanzar {
-                sesion,
-                paso,
-                posicion,
-                oculto,
-                lote_final,
-                resp,
-            } => {
-                let r = match sesiones.get_mut(&sesion) {
-                    None => Err(error("sesion_desconocida", "no hay esa sesion")),
-                    Some(e) if e.paso != paso => Err(error(
-                        "paso_fuera_de_orden",
-                        format!("se esperaba el paso {} y llego el {paso}", e.paso),
-                    )),
-                    Some(e) => {
-                        e.ultima = Instant::now();
-                        if let Some(p) = &prefetch {
-                            p.detener();
-                        }
-                        let t = Instant::now();
-                        let r = e.sesion.avanzar(EntradaBloque::Oculto(&oculto), posicion);
-                        // T1.4: ms de calculo del bloque por paso (el desglose de la puerta 1).
-                        eprintln!(
-                            "calculo paso {paso} {:.4}",
-                            t.elapsed().as_secs_f64() * 1000.0
-                        );
-                        r.map_err(interno).map(|s| {
-                            e.paso += 1;
-                            if !es_ultimo {
-                                Salida::Oculto(s.oculto)
-                            } else if lote_final {
-                                Salida::Token(e.muestreador.elegir(&s.logits))
+                        .and_then(|m| {
+                            let info = m.info();
+                            if info.capas == capas {
+                                Ok((m, info.n_embd))
                             } else {
-                                Salida::Nada
+                                Err(interno(format!(
+                                    "el bloque tiene {} capas y el mensaje pide {capas}",
+                                    info.capas
+                                )))
                             }
-                        })
+                        });
+                    match cargado {
+                        Ok((m, n_embd)) => {
+                            let _ = resp.send(Ok(n_embd));
+                            break (m, es_ultimo, contexto, hilos, ruta);
+                        }
+                        Err(e) => {
+                            let _ = resp.send(Err(e));
+                        }
                     }
-                };
-                let _ = resp.send(r);
-                if let Some(p) = &prefetch {
-                    p.disparar();
+                }
+                Some(otra) => otra.fallar(interno("todavia no hay un bloque cargado")),
+            }
+        };
+        // T1.32: con `--prefetch-expertos M` el nodo registra el ruteo y, en el tiempo quieto entre
+        // pasos, lee del disco los M expertos mas usados por capa. Si no se puede armar, sigue sin.
+        let prefetch = (prefetch_expertos > 0)
+            .then(|| Prefetch::nuevo(&ruta_bloque, prefetch_expertos))
+            .and_then(|r| {
+                r.map_err(|e| eprintln!("prefetch de expertos desactivado: {e}"))
+                    .ok()
+            });
+        let mut sesiones: HashMap<Vec<u8>, EstadoSesion<'_>> = HashMap::new();
+        // Se despierta cada tanto aunque no lleguen ordenes, para barrer sesiones vencidas.
+        let barrido = inactividad.clamp(Duration::from_millis(10), Duration::from_secs(1));
+        loop {
+            let orden = match rx.recv_timeout(barrido) {
+                Ok(o) => o,
+                Err(RecvTimeoutError::Timeout) => {
+                    liberar_vencidas(&mut sesiones, inactividad, |e| e.ultima, &vivas);
+                    continue;
+                }
+                Err(RecvTimeoutError::Disconnected) => break,
+            };
+            match orden {
+                Orden::Cargar { .. } => {
+                    pendiente = Some(orden);
+                    break;
+                }
+                Orden::Abrir {
+                    sesion,
+                    muestreo,
+                    resp,
+                } => {
+                    let r = match sesiones.entry(sesion) {
+                        Entry::Occupied(_) => Err(interno("la sesion ya existe")),
+                        Entry::Vacant(hueco) => modelo
+                            .abrir_bloque_con(
+                                &motor,
+                                contexto,
+                                hilos,
+                                es_ultimo,
+                                prefetch.as_ref().map(Prefetch::registro),
+                            )
+                            .map_err(interno)
+                            .map(|s| {
+                                hueco.insert(EstadoSesion {
+                                    sesion: s,
+                                    paso: 0,
+                                    muestreador: Muestreador::nuevo(muestreo),
+                                    ultima: Instant::now(),
+                                });
+                            }),
+                    };
+                    let _ = resp.send(r);
+                }
+                Orden::Cerrar { sesion, resp } => {
+                    let r = sesiones
+                        .remove(&sesion)
+                        .map(|_| ())
+                        .ok_or_else(|| error("sesion_desconocida", "no hay esa sesion"));
+                    let _ = resp.send(r);
+                }
+                Orden::Avanzar {
+                    sesion,
+                    paso,
+                    posicion,
+                    oculto,
+                    lote_final,
+                    resp,
+                } => {
+                    let r = match sesiones.get_mut(&sesion) {
+                        None => Err(error("sesion_desconocida", "no hay esa sesion")),
+                        Some(e) if e.paso != paso => Err(error(
+                            "paso_fuera_de_orden",
+                            format!("se esperaba el paso {} y llego el {paso}", e.paso),
+                        )),
+                        Some(e) => {
+                            e.ultima = Instant::now();
+                            if let Some(p) = &prefetch {
+                                p.detener();
+                            }
+                            let t = Instant::now();
+                            let r = e.sesion.avanzar(EntradaBloque::Oculto(&oculto), posicion);
+                            // T1.4: ms de calculo del bloque por paso (el desglose de la puerta 1).
+                            eprintln!(
+                                "calculo paso {paso} {:.4}",
+                                t.elapsed().as_secs_f64() * 1000.0
+                            );
+                            r.map_err(interno).map(|s| {
+                                e.paso += 1;
+                                if !es_ultimo {
+                                    Salida::Oculto(s.oculto)
+                                } else if lote_final {
+                                    Salida::Token(e.muestreador.elegir(&s.logits))
+                                } else {
+                                    Salida::Nada
+                                }
+                            })
+                        }
+                    };
+                    let _ = resp.send(r);
+                    if let Some(p) = &prefetch {
+                        p.disparar();
+                    }
                 }
             }
+            liberar_vencidas(&mut sesiones, inactividad, |e| e.ultima, &vivas);
         }
-        liberar_vencidas(&mut sesiones, inactividad, |e| e.ultima, &vivas);
+        vivas.store(0, std::sync::atomic::Ordering::Relaxed);
+        if pendiente.is_none() {
+            return;
+        }
     }
 }
 
@@ -409,21 +419,19 @@ impl Nodo {
                 ));
             }
         };
-        // Repetir la misma asignacion (otra corrida del coordinador) no recarga nada.
-        if let Some(previa) = self.asignacion.lock().map_err(interno)?.as_ref() {
-            let igual = (previa.desde, previa.hasta, previa.salida) == (a.desde, a.hasta, a.salida)
-                && previa.ruta == ruta
-                && previa.siguiente == a.siguiente;
-            return if igual {
-                Ok(BloqueListo {
-                    desde: a.desde,
-                    hasta: a.hasta,
-                    bytes_cargados: previa.bytes,
-                    ms_carga: 0.0,
-                })
-            } else {
-                Err(interno("ya hay otro bloque asignado a este nodo"))
-            };
+        // Repetir la misma asignacion (otra corrida del coordinador) no recarga nada. Una distinta
+        // (T2.4: pasar a un respaldo) reemplaza a la anterior.
+        if let Some(previa) = self.asignacion.lock().map_err(interno)?.as_ref()
+            && (previa.desde, previa.hasta, previa.salida) == (a.desde, a.hasta, a.salida)
+            && previa.ruta == ruta
+            && previa.siguiente == a.siguiente
+        {
+            return Ok(BloqueListo {
+                desde: a.desde,
+                hasta: a.hasta,
+                bytes_cargados: previa.bytes,
+                ms_carga: 0.0,
+            });
         }
         let bytes = if let Some(carpeta) = a_bajar {
             // `obtener` ya verifica el sha256 del archivo completo.
@@ -438,6 +446,8 @@ impl Nodo {
                 .await
                 .map_err(interno)??
         };
+        // Si la carga falla, el hilo de llama.cpp ya no tiene el bloque viejo: no queda asignado.
+        *self.asignacion.lock().map_err(interno)? = None;
         let t = Instant::now();
         let (hilos, precargar) = (self.hilos, self.precargar);
         let n_embd = self
@@ -451,6 +461,8 @@ impl Nodo {
                 resp,
             })
             .await?;
+        // La conexion al siguiente era del reparto anterior.
+        *self.siguiente.lock().await = None;
         *self.asignacion.lock().map_err(interno)? = Some(Arc::new(Asignacion {
             desde: a.desde,
             hasta: a.hasta,

@@ -1,0 +1,398 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+//! Pasar al respaldo y reprocesar (T2.4, R3). Si durante una generacion cae un nodo del plan,
+//! el coordinador elige un respaldo con los nodos vivos (`respaldo_para`, T2.1), le reasigna a
+//! cada nodo vivo su bloque, abre sesiones nuevas (sin cache vieja) y vuelve a procesar
+//! prompt + tokens ya generados; despues sigue generando. Sin copiar la cache (ADR 0023).
+//! Mientras dure el pedido se queda en el respaldo; reincorporar al nodo que vuelve es R3b.
+
+use std::cell::OnceCell;
+use std::io::Write;
+use std::path::{Path, PathBuf};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
+
+use dei_ggml::{Modelo, Motor};
+use dei_red::mensajes::Muestreo;
+use dei_red::{Conexion, PeerId, Red};
+
+use crate::generar::{
+    Coordinador, LOTE_PREFILL, abrir_sesiones, conectar_en, id_de_sesion, nombre_de,
+};
+use crate::plan::{Plan, Respaldo, respaldo_para};
+
+/// Cuanto se espera, tras un error de red, a que el latido marque a algun nodo como caido.
+const ESPERA_DETECCION: Duration = Duration::from_secs(2);
+
+pub const ENCABEZADO_CSV: &str =
+    "hora_unix_ms,nodo,causa,ms_deteccion,ms_recarga,ms_reproceso,ms_primer_token,respaldo";
+
+/// Indice del nodo del plan principal con ese PeerId.
+pub fn indice_de(plan: &Plan, peer: PeerId) -> Option<usize> {
+    plan.nodos
+        .iter()
+        .position(|n| n.direccion().is_ok_and(|(_, p)| p == peer))
+}
+
+/// Respaldo para el plan una vez descontados los nodos `caidos`; error claro si no hay ninguno.
+pub fn elegir<'a>(plan: &'a Plan, caidos: &[PeerId]) -> Result<&'a Respaldo, String> {
+    let vivos: Vec<PeerId> = plan
+        .nodos
+        .iter()
+        .filter_map(|n| n.direccion().ok().map(|(_, p)| p))
+        .filter(|p| !caidos.contains(p))
+        .collect();
+    respaldo_para(plan, &vivos).ok_or_else(|| {
+        let lista: Vec<String> = vivos
+            .iter()
+            .filter_map(|p| indice_de(plan, *p))
+            .map(|i| format!("nodo {i}"))
+            .collect();
+        format!(
+            "sin respaldo para los nodos vivos: [{}] (caidos: {})",
+            lista.join(", "),
+            caidos.len()
+        )
+    })
+}
+
+/// Lo que hay que volver a procesar: el prompt y los tokens ya generados (el ultimo todavia no
+/// entro a la cache; el resultado del reproceso es el token que sigue).
+pub fn armar_entrada(prompt: &[i32], generados: &[u32]) -> Vec<i32> {
+    prompt
+        .iter()
+        .copied()
+        .chain(generados.iter().map(|g| *g as i32))
+        .collect()
+}
+
+pub struct Caida {
+    pub peers: Vec<PeerId>,
+    pub causa: String,
+    pub ms_deteccion: u64,
+}
+
+/// Una fila del CSV de caidas (sin salto de linea).
+#[allow(clippy::too_many_arguments)]
+pub fn fila_csv(
+    hora_ms: u128,
+    nodo: &str,
+    causa: &str,
+    ms_deteccion: u64,
+    ms_recarga: f64,
+    ms_reproceso: f64,
+    ms_primer_token: f64,
+    respaldo: &str,
+) -> String {
+    format!(
+        "{hora_ms},{nodo},{causa},{ms_deteccion},{ms_recarga:.1},{ms_reproceso:.1},{ms_primer_token:.1},{respaldo}"
+    )
+}
+
+/// Agrega una fila al CSV (con encabezado si el archivo esta vacio); escribe en el momento.
+fn agregar_fila(ruta: &Path, fila: &str) -> std::io::Result<()> {
+    let nuevo = std::fs::metadata(ruta).map_or(true, |m| m.len() == 0);
+    let mut f = std::fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(ruta)?;
+    if nuevo {
+        writeln!(f, "{ENCABEZADO_CSV}")?;
+    }
+    writeln!(f, "{fila}")
+}
+
+/// Prefill por lotes de `entrada` desde la posicion 0; devuelve el token que sigue.
+async fn prefill_plano(coord: &mut Coordinador<'_>, entrada: &[i32]) -> Result<u32, String> {
+    let mut pos = 0u32;
+    let mut token = None;
+    let lotes: Vec<&[i32]> = entrada.chunks(LOTE_PREFILL).collect();
+    for (i, lote) in lotes.iter().enumerate() {
+        let fin = i + 1 == lotes.len();
+        if let Some(t) = coord.avanzar(lote, pos, fin).await? {
+            token = Some(t);
+        }
+        pos += u32::try_from(lote.len()).map_err(|e| e.to_string())?;
+    }
+    token.ok_or_else(|| "el prefill no devolvio token".to_string())
+}
+
+/// Todo lo que hace falta para pasar a un respaldo en medio de una generacion.
+pub struct Recuperador<'m> {
+    pub red: &'m Red,
+    pub plan: &'m Plan,
+    pub motor: &'m Motor,
+    /// Primer bloque local del plan principal.
+    pub principal: &'m Modelo,
+    /// Primer bloque de un respaldo, si es otro archivo (vive lo que dure el pedido).
+    pub celda: &'m OnceCell<(PathBuf, Modelo)>,
+    pub hilos: u32,
+    pub precargar: bool,
+    pub muestreo: Option<Muestreo>,
+    pub registro: Option<PathBuf>,
+    /// Respaldo en uso (`None` = el plan principal).
+    pub usado: Option<String>,
+}
+
+impl<'m> Recuperador<'m> {
+    /// Nodos del plan que el latido ya declaro caidos; espera un poco si todavia no hay ninguno.
+    async fn detectar(&self) -> Option<Caida> {
+        let limite = Instant::now() + ESPERA_DETECCION;
+        loop {
+            let mut peers = Vec::new();
+            let mut primera = None;
+            for n in &self.plan.nodos {
+                let Ok((_, p)) = n.direccion() else { continue };
+                if let Some(c) = self.red.caida(p) {
+                    peers.push(p);
+                    primera.get_or_insert(c);
+                }
+            }
+            if let Some((causa, ms)) = primera {
+                return Some(Caida {
+                    peers,
+                    causa: causa.to_string(),
+                    ms_deteccion: ms,
+                });
+            }
+            if Instant::now() >= limite {
+                return None;
+            }
+            tokio::time::sleep(Duration::from_millis(50)).await;
+        }
+    }
+
+    /// Modelo del primer bloque del respaldo: el principal si es el mismo archivo.
+    fn primer_bloque(&self, r: &Respaldo) -> Result<&'m Modelo, String> {
+        let ruta = &r.primer_bloque.ruta;
+        if *ruta == self.plan.primer_bloque.ruta {
+            return Ok(self.principal);
+        }
+        if self.celda.get().is_none() {
+            let m = self
+                .motor
+                .cargar_modelo_con(ruta, self.precargar)
+                .map_err(|e| e.to_string())?;
+            let _ = self.celda.set((ruta.clone(), m));
+        }
+        match self.celda.get() {
+            Some((cargada, m)) if cargada == ruta => Ok(m),
+            _ => Err(format!(
+                "el respaldo {:?} necesita otro primer bloque ({}) y ya hay uno cargado",
+                r.nombre,
+                ruta.display()
+            )),
+        }
+    }
+
+    /// Prefill de `entrada` (prompt completo); si falla la red, pasa al respaldo y reprocesa.
+    pub async fn prefill(
+        &mut self,
+        coord: &mut Coordinador<'m>,
+        resto: &mut Vec<Conexion>,
+        entrada: &[i32],
+    ) -> Result<u32, String> {
+        match prefill_plano(coord, entrada).await {
+            Ok(t) => Ok(t),
+            Err(e) => self.recuperar(coord, resto, e, entrada).await,
+        }
+    }
+
+    /// Un paso de decodificacion; si falla la red, pasa al respaldo y reprocesa `entrada()`
+    /// (prompt + tokens generados, incluido `id`) para devolver el token que sigue.
+    pub async fn decodificar(
+        &mut self,
+        coord: &mut Coordinador<'m>,
+        resto: &mut Vec<Conexion>,
+        id: i32,
+        pos: u32,
+        entrada: impl FnOnce() -> Vec<i32>,
+    ) -> Result<u32, String> {
+        match coord.avanzar(&[id], pos, true).await {
+            Ok(Some(t)) => Ok(t),
+            Ok(None) => Err("el ultimo paso no devolvio token".into()),
+            Err(e) => self.recuperar(coord, resto, e, &entrada()).await,
+        }
+    }
+
+    async fn recuperar(
+        &mut self,
+        coord: &mut Coordinador<'m>,
+        resto: &mut Vec<Conexion>,
+        mut error: String,
+        entrada: &[i32],
+    ) -> Result<u32, String> {
+        loop {
+            let t0 = Instant::now();
+            let Some(caida) = self.detectar().await else {
+                return Err(error);
+            };
+            let r = elegir(self.plan, &caida.peers).map_err(|e| format!("{e}; error: {error}"))?;
+            if self.usado.as_deref() == Some(r.nombre.as_str()) {
+                return Err(error);
+            }
+            let indices: Vec<String> = caida
+                .peers
+                .iter()
+                .filter_map(|p| indice_de(self.plan, *p))
+                .map(|i| i.to_string())
+                .collect();
+            let nodo = indices.join(";");
+            eprintln!(
+                "nodo(s) {nodo} caido(s) ({}, {} ms sin latido): paso al respaldo {:?}",
+                caida.causa, caida.ms_deteccion, r.nombre
+            );
+
+            // Se sueltan las conexiones viejas: cada nodo libera sus sesiones al cerrarse.
+            resto.clear();
+            let t_recarga = Instant::now();
+            let primero = self.primer_bloque(r)?;
+            if primero.info().capas != r.primer_bloque.hasta + 1 {
+                return Err(format!(
+                    "el primer bloque del respaldo {:?} no tiene las capas que dice el plan",
+                    r.nombre
+                ));
+            }
+            let bloque = primero
+                .abrir_bloque(self.motor, self.plan.contexto_max, self.hilos, false)
+                .map_err(|e| e.to_string())?;
+            let mut conns = Vec::new();
+            for i in 0..r.nodos.len() {
+                conns.push(
+                    conectar_en(self.red, &r.nodos, self.plan.contexto_max, i, true)
+                        .await
+                        .map_err(|e| {
+                            format!(
+                                "{} (al pasar al respaldo): {e}",
+                                nombre_de(&r.nodos, i, false)
+                            )
+                        })?
+                        .0,
+                );
+            }
+            let sesion = id_de_sesion();
+            abrir_sesiones(&mut conns, &sesion, self.muestreo.clone()).await?;
+            let ms_recarga = t_recarga.elapsed().as_secs_f64() * 1000.0;
+            coord.bloque = bloque;
+            coord.conn = conns.remove(0);
+            coord.sesion = sesion;
+            coord.paso = 0;
+            *resto = conns;
+            self.usado = Some(r.nombre.clone());
+
+            let t_rep = Instant::now();
+            match prefill_plano(coord, entrada).await {
+                Ok(token) => {
+                    let ms_reproceso = t_rep.elapsed().as_secs_f64() * 1000.0;
+                    let ms_primer = t0.elapsed().as_secs_f64() * 1000.0;
+                    let hora = SystemTime::now()
+                        .duration_since(UNIX_EPOCH)
+                        .map_or(0, |d| d.as_millis());
+                    let fila = fila_csv(
+                        hora,
+                        &nodo,
+                        &caida.causa,
+                        caida.ms_deteccion,
+                        ms_recarga,
+                        ms_reproceso,
+                        ms_primer,
+                        &r.nombre,
+                    );
+                    eprintln!("caida: {ENCABEZADO_CSV}\ncaida: {fila}");
+                    if let Some(ruta) = &self.registro
+                        && let Err(e) = agregar_fila(ruta, &fila)
+                    {
+                        eprintln!("no se pudo escribir {}: {e}", ruta.display());
+                    }
+                    return Ok(token);
+                }
+                Err(e) => error = e,
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+#[allow(clippy::unwrap_used, clippy::expect_used)]
+mod tests {
+    use super::*;
+
+    fn nodo_t(p: &PeerId, d: u32, h: u32) -> String {
+        format!(
+            "multiaddr = \"/ip4/127.0.0.1/tcp/4001/p2p/{p}\"\nruta = \"x.gguf\"\ndesde = {d}\nhasta = {h}\nsha256 = \"{}\"\n",
+            "ab".repeat(32)
+        )
+    }
+
+    // Principal: primer bloque 0..=7, A 8..=15, B 16..=23; respaldos "sin-b" (A) y "sin-a" (B).
+    fn plan(a: &PeerId, b: &PeerId) -> Plan {
+        let t = format!(
+            "modelo = \"m.gguf\"\n[primer_bloque]\nruta = \"a.gguf\"\nhasta = 7\n[[nodos]]\n{}[[nodos]]\n{}\
+             [[respaldos]]\nnombre = \"sin-b\"\n[respaldos.primer_bloque]\nruta = \"p.gguf\"\nhasta = 11\n[[respaldos.nodos]]\n{}\
+             [[respaldos]]\nnombre = \"sin-a\"\n[respaldos.primer_bloque]\nruta = \"p.gguf\"\nhasta = 11\n[[respaldos.nodos]]\n{}",
+            nodo_t(a, 8, 15),
+            nodo_t(b, 16, 23),
+            nodo_t(a, 12, 23),
+            nodo_t(b, 12, 23),
+        );
+        Plan::desde_texto(&t).unwrap()
+    }
+
+    #[test]
+    fn mapea_peer_a_indice() {
+        let (a, b, c) = (PeerId::random(), PeerId::random(), PeerId::random());
+        let p = plan(&a, &b);
+        assert_eq!(indice_de(&p, a), Some(0));
+        assert_eq!(indice_de(&p, b), Some(1));
+        assert_eq!(indice_de(&p, c), None);
+    }
+
+    #[test]
+    fn elige_el_respaldo_de_los_vivos() {
+        let (a, b) = (PeerId::random(), PeerId::random());
+        let p = plan(&a, &b);
+        assert_eq!(elegir(&p, &[b]).unwrap().nombre, "sin-b");
+        assert_eq!(elegir(&p, &[a]).unwrap().nombre, "sin-a");
+    }
+
+    #[test]
+    fn sin_respaldo_para_los_vivos_da_error_claro() {
+        let (a, b) = (PeerId::random(), PeerId::random());
+        let p = plan(&a, &b);
+        let e = elegir(&p, &[a, b]).unwrap_err();
+        assert!(e.starts_with("sin respaldo para los nodos vivos"), "{e}");
+        // Un plan sin respaldos tampoco tiene a donde pasar.
+        let mut sin = plan(&a, &b);
+        sin.respaldos.clear();
+        assert!(elegir(&sin, &[b]).is_err());
+    }
+
+    #[test]
+    fn la_entrada_es_prompt_mas_generados() {
+        assert_eq!(armar_entrada(&[1, 2, 3], &[10, 11]), vec![1, 2, 3, 10, 11]);
+        assert_eq!(armar_entrada(&[1, 2, 3], &[]), vec![1, 2, 3]);
+    }
+
+    #[test]
+    fn el_csv_lleva_encabezado_una_sola_vez() {
+        let dir = std::env::temp_dir().join(format!("dei-t24-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let ruta = dir.join("caidas.csv");
+        let _ = std::fs::remove_file(&ruta);
+        let f = fila_csv(5, "1", "ConexionCerrada", 12, 100.0, 50.5, 160.0, "sin-b");
+        agregar_fila(&ruta, &f).unwrap();
+        agregar_fila(&ruta, &f).unwrap();
+        let t = std::fs::read_to_string(&ruta).unwrap();
+        let lineas: Vec<&str> = t.lines().collect();
+        assert_eq!(lineas.len(), 3);
+        assert_eq!(lineas[0], ENCABEZADO_CSV);
+        assert_eq!(lineas[1], "5,1,ConexionCerrada,12,100.0,50.5,160.0,sin-b");
+        assert_eq!(
+            lineas[0].split(',').count(),
+            lineas[1].split(',').count(),
+            "columnas"
+        );
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+}
