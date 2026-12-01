@@ -1,0 +1,49 @@
+DEI en esta PC - instrucciones
+==============================
+
+Esta PC va a ayudar a correr un modelo de inteligencia artificial junto con otras PCs.
+No hace falta saber nada de programacion. Solo seguir estos pasos.
+
+1. Descomprimi el archivo dei-prestada.zip
+   Clic derecho sobre el archivo > "Extraer todo" > "Extraer".
+   Te va a quedar una carpeta con estos archivos: dei.exe, unirme.bat, config.txt,
+   actualizar.bat y este LEEME.txt. Conviene dejar la carpeta en Documentos.
+
+2. No tenes que copiar ningun archivo del modelo.
+   El programa lo va bajando solo cuando la PC principal lo pide. Se guarda en la
+   carpeta "bloques" que aparece al lado de dei.exe.
+
+3. Abri config.txt con el Bloc de notas (clic derecho > Abrir con > Bloc de notas).
+   Por ahora no cambies nada. Si quien te paso esta carpeta te dijo otro numero para
+   PUERTO, escribilo despues del = (sin espacios). Guarda con Ctrl+S y cerra.
+
+4. Doble clic en unirme.bat.
+   - Si Windows muestra un cartel azul ("Windows protegio tu PC"), toca "Mas informacion"
+     y despues "Ejecutar de todas formas".
+   - Si Windows pregunta por el firewall ("Permitir el acceso"), marca "Redes privadas"
+     y toca "Permitir acceso". Si no lo permitis, la PC no se puede conectar con las demas.
+
+5. Que tiene que verse en la ventana si anda:
+   - Arriba, unas lineas que dicen "IPv4" con numeros como 192.168.x.x.
+   - Despues, "Arrancando el nodo en el puerto 7001".
+   - Y una linea que empieza con "escuchando en /ip4/..." y tiene muchas letras y numeros
+     al final, despues de "/p2p/".
+   Copia esa linea entera (de /ip4 hasta el final) y mandasela a quien te paso la carpeta.
+   La ventana tiene que quedar abierta mientras la PC este participando.
+
+6. Para cerrar: en la ventana negra apreta Ctrl+C, o cerra la ventana con la X.
+   Cuando aparezca "El nodo se cerro", apreta cualquier tecla para cerrar del todo.
+
+7. Para actualizar a una version nueva:
+   a. Cerra la ventana de unirme.bat (paso 6).
+   b. Doble clic en actualizar.bat y segui las indicaciones (apreta Enter en cada pausa).
+   c. Cuando diga "Listo", abri unirme.bat de nuevo (paso 4).
+   La version anterior queda guardada como dei-anterior.exe, por si hace falta volver atras.
+
+Si algo no anda:
+- Si aparece un cartel que dice que falta un archivo que termina en .dll (por ejemplo
+  VCRUNTIME140.dll, MSVCP140.dll o VCOMP140.dll), instala "Microsoft Visual C++
+  Redistributable" de 64 bits desde https://aka.ms/vs/17/release/vc_redist.x64.exe,
+  reinicia la PC y probá de nuevo.
+- Si la ventana se cierra sola, no cierres nada: saca una foto de la pantalla y
+  mandasela a quien te paso la carpeta.

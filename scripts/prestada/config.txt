@@ -1,0 +1,16 @@
+# Configuracion de DEI en esta PC.
+# Escribi cada dato como clave=valor, sin espacios alrededor del =.
+# Las lineas que empiezan con # son comentarios y no hacen nada.
+
+# Puerto por el que esta PC escucha a los otros nodos. Dejalo en 7001 salvo que te digan otra cosa.
+PUERTO=7001
+
+# Carpeta donde se guardan los bloques del modelo que esta PC recibe. Se crea sola.
+CARPETA_BLOQUES=bloques
+
+# Opciones del programa. No las cambies salvo que te lo pidan.
+FLAGS=--mmap --sin-repack
+
+# Carpeta compartida en la PC principal donde esta la version nueva de dei.exe.
+# Solo la usa actualizar.bat. Te la deja preparada quien administra la PC principal.
+CARPETA_COMPARTIDA=\\PC-PRINCIPAL\dei
