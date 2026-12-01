@@ -64,6 +64,7 @@ pub struct Opciones {
     pub calentar: u32,
     /// SOLO PARA PRUEBAS (T1.28): sin DCUtR; los nodos del plan tienen que ser /p2p-circuit.
     pub solo_relay: bool,
+    pub espera_caida_s: u64,
 }
 
 /// Prompt fijo y neutro del calentamiento: pide un texto largo para que no termine antes de N.
@@ -606,6 +607,7 @@ pub fn ejecutar(motor: &Motor, o: &Opciones) -> Result<(), String> {
         let red = Arc::new(
             Red::iniciar_con(clave, false, None, o.solo_relay).map_err(|e| e.to_string())?,
         );
+        red.fijar_espera_caida(std::time::Duration::from_secs(o.espera_caida_s));
         let conns = conectar_nodos(&red, &plan).await?;
         let listener = tokio::net::TcpListener::bind(o.escuchar)
             .await

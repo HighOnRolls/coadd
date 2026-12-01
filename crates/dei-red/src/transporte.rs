@@ -9,6 +9,7 @@
 
 use std::collections::{HashMap, HashSet};
 use std::path::Path;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
@@ -18,13 +19,14 @@ use libp2p::swarm::dial_opts::DialOpts;
 use libp2p::swarm::{ConnectionId, NetworkBehaviour, SwarmEvent};
 use libp2p::{
     Multiaddr, PeerId, Stream, StreamProtocol, autonat, dcutr, identify, identity, mdns, multiaddr,
-    noise, relay, tcp, yamux,
+    noise, ping, relay, tcp, yamux,
 };
 use libp2p_stream as stream;
 use tokio::sync::{mpsc, oneshot};
 
 use crate::cuadro::{LIMITE_POR_DEFECTO, escribir_cuadro, leer_cuadro};
 use crate::error::ErrorRed;
+use crate::latido::{ESPERA_CAIDA_POR_DEFECTO, INTERVALO, Salud};
 use crate::mensajes::{Mensaje, Sobre, VERSION_MAYOR};
 
 pub const PROTOCOLO: StreamProtocol = StreamProtocol::new("/dei/pipeline/0");
@@ -40,6 +42,8 @@ struct Comportamiento {
     identify: identify::Behaviour,
     autonat_cliente: autonat::v2::client::Behaviour,
     autonat_servidor: autonat::v2::server::Behaviour,
+    // Latido (T2.3): el ping estandar; la caida la decide `latido::Salud`, no el ping.
+    ping: ping::Behaviour,
 }
 
 /// Limites de un relay v2 propio. Los de rust-libp2p por defecto (2 min y 128 KiB por circuito)
@@ -122,6 +126,8 @@ pub struct Red {
     ordenes: mpsc::Sender<Orden>,
     directos: Directos,
     cortados: Cortados,
+    pub(crate) salud: Salud,
+    espera_caida_ms: Arc<AtomicU64>,
 }
 
 impl Red {
@@ -177,6 +183,12 @@ impl Red {
                     )),
                     autonat_cliente: autonat::v2::client::Behaviour::default(),
                     autonat_servidor: autonat::v2::server::Behaviour::default(),
+                    // Timeout alto: libp2p no cierra la conexion por su cuenta, decide `Salud`.
+                    ping: ping::Behaviour::new(
+                        ping::Config::new()
+                            .with_interval(INTERVALO)
+                            .with_timeout(Duration::from_secs(3600)),
+                    ),
                 })
             })
             .map_err(|e| falla(&e))?
@@ -189,14 +201,24 @@ impl Red {
         let cortados: Cortados = Arc::default();
         let cortados_tarea = cortados.clone();
         let es_relay = relay.is_some();
+        let salud = Salud::default();
+        let salud_tarea = salud.clone();
+        let espera_caida_ms = Arc::new(AtomicU64::new(
+            u64::try_from(ESPERA_CAIDA_POR_DEFECTO.as_millis()).unwrap_or(u64::MAX),
+        ));
+        let espera_tarea = espera_caida_ms.clone();
 
         tokio::spawn(async move {
             let mut escuchas: HashMap<_, oneshot::Sender<Result<Multiaddr, String>>> =
                 HashMap::new();
             let mut marcados: HashMap<ConnectionId, oneshot::Sender<Result<PeerId, String>>> =
                 HashMap::new();
+            let mut reloj = tokio::time::interval(Duration::from_millis(100));
             loop {
                 tokio::select! {
+                    _ = reloj.tick() => {
+                        salud_tarea.revisar(Duration::from_millis(espera_tarea.load(Ordering::Relaxed)));
+                    }
                     orden = rx.recv() => match orden {
                         None => return,
                         Some(Orden::Escuchar(dir, resp)) => match swarm.listen_on(dir) {
@@ -252,12 +274,14 @@ impl Red {
                                 "red: conexion {} con {peer_id}",
                                 if endpoint.is_relayed() { "por relay" } else { "directa" }
                             );
+                            salud_tarea.conectado(peer_id);
                             if let Ok(mut c) = cortados_tarea.lock() { c.remove(&peer_id); }
                             if let Some(r) = marcados.remove(&connection_id) {
                                 let _ = r.send(Ok(peer_id));
                             }
                         }
-                        SwarmEvent::ConnectionClosed { peer_id, endpoint, cause, .. } if endpoint.is_relayed() => {
+                        SwarmEvent::ConnectionClosed { peer_id, endpoint, cause, num_established, .. } if endpoint.is_relayed() => {
+                            if num_established == 0 { salud_tarea.cerrada(peer_id); }
                             // Desde aca no se distingue limite de bytes de limite de tiempo: el relay solo corta el circuito.
                             match cause {
                                 Some(e) => eprintln!("red: {MSG_CIRCUITO_CORTADO} (par {peer_id}: {e})"),
@@ -266,7 +290,8 @@ impl Red {
                             if let Ok(mut c) = cortados_tarea.lock() { c.insert(peer_id); }
                         }
                         // T1.37 (A9): deja en el log por que se cae una conexion directa antes del primer stream.
-                        SwarmEvent::ConnectionClosed { peer_id, cause, .. } => {
+                        SwarmEvent::ConnectionClosed { peer_id, cause, num_established, .. } => {
+                            if num_established == 0 { salud_tarea.cerrada(peer_id); }
                             eprintln!("red: conexion directa con {peer_id} cerrada ({})",
                                 cause.map_or_else(|| "sin error".into(), |e| e.to_string()));
                         }
@@ -282,6 +307,9 @@ impl Red {
                                 Err(err) => eprintln!("dcutr: sin conexion directa con {} ({err}); sigue por relay", e.remote_peer_id),
                             }
                             if let Ok(mut m) = directos_tarea.lock() { m.insert(e.remote_peer_id, ok); }
+                        }
+                        SwarmEvent::Behaviour(ComportamientoEvent::Ping(e)) => {
+                            if e.result.is_ok() { salud_tarea.latido(e.peer); }
                         }
                         SwarmEvent::Behaviour(ComportamientoEvent::AutonatCliente(e)) => {
                             eprintln!("autonat: {} {:?}", e.tested_addr, e.result);
@@ -310,7 +338,15 @@ impl Red {
             ordenes,
             directos,
             cortados,
+            salud,
+            espera_caida_ms,
         })
+    }
+
+    /// Segundos sin latido tras los que un nodo mudo se declara caido (defecto 10 s).
+    pub fn fijar_espera_caida(&self, espera: Duration) {
+        let ms = u64::try_from(espera.as_millis()).unwrap_or(u64::MAX);
+        self.espera_caida_ms.store(ms, Ordering::Relaxed);
     }
 
     /// Escucha en `dir` y devuelve la direccion real (util con puerto 0).
@@ -370,7 +406,13 @@ impl Red {
             .open_stream(peer, PROTOCOLO)
             .await
             .map_err(|e| ErrorRed::Transporte(e.to_string()))?;
-        Ok(Conexion::nueva(s, self.limite, peer, self.cortados.clone()))
+        Ok(Conexion::nueva(
+            s,
+            self.limite,
+            peer,
+            self.cortados.clone(),
+            self.salud.clone(),
+        ))
     }
 
     /// Streams entrantes de `/dei/pipeline/0`. Solo se puede pedir una vez por nodo.
@@ -383,10 +425,14 @@ impl Red {
         let (tx, rx) = mpsc::channel(16);
         let limite = self.limite;
         let cortados = self.cortados.clone();
+        let salud = self.salud.clone();
         tokio::spawn(async move {
             while let Some((peer, s)) = entrantes.next().await {
                 if tx
-                    .send((peer, Conexion::nueva(s, limite, peer, cortados.clone())))
+                    .send((
+                        peer,
+                        Conexion::nueva(s, limite, peer, cortados.clone(), salud.clone()),
+                    ))
                     .await
                     .is_err()
                 {
@@ -410,21 +456,48 @@ async fn circuito_cortado(peer: PeerId, cortados: Cortados) -> bool {
     false
 }
 
+fn nodo_caido(peer: PeerId, (causa, ms): (crate::latido::CausaCaida, u64)) -> ErrorRed {
+    ErrorRed::NodoCaido {
+        peer,
+        causa,
+        ms_desde_ultimo_latido: ms,
+    }
+}
+
+/// Tras una falla de E/S: el evento de cierre del swarm puede llegar un poco despues.
+async fn caida_tras_falla(salud: Salud, peer: PeerId) -> Option<ErrorRed> {
+    for _ in 0..10 {
+        if let Some(c) = salud.caida(peer) {
+            return Some(nodo_caido(peer, c));
+        }
+        tokio::time::sleep(Duration::from_millis(30)).await;
+    }
+    None
+}
+
 /// Un stream con cuadros: los mensajes llegan en el orden en que se mandaron.
 pub struct Conexion {
     stream: Stream,
     limite: usize,
     peer: PeerId,
     cortados: Cortados,
+    pub(crate) salud: Salud,
 }
 
 impl Conexion {
-    fn nueva(stream: Stream, limite: usize, peer: PeerId, cortados: Cortados) -> Self {
+    fn nueva(
+        stream: Stream,
+        limite: usize,
+        peer: PeerId,
+        cortados: Cortados,
+        salud: Salud,
+    ) -> Self {
         Self {
             stream,
             limite,
             peer,
             cortados,
+            salud,
         }
     }
 
@@ -434,6 +507,24 @@ impl Conexion {
 
     /// Para mandar un sobre con `v` arbitraria (pruebas de version).
     pub async fn enviar_sobre(&mut self, s: &Sobre) -> Result<(), ErrorRed> {
+        let salud = self.salud.clone();
+        let peer = self.peer;
+        let r = tokio::select! {
+            r = self.enviar_interno(s) => r,
+            c = salud.vigilar(peer) => Err(nodo_caido(peer, c)),
+        };
+        match r {
+            Err(ErrorRed::Io(_) | ErrorRed::Cerrada) => {
+                match caida_tras_falla(salud.clone(), peer).await {
+                    Some(e) => Err(e),
+                    None => r,
+                }
+            }
+            r => r,
+        }
+    }
+
+    async fn enviar_interno(&mut self, s: &Sobre) -> Result<(), ErrorRed> {
         match escribir_cuadro(&mut self.stream, s, self.limite).await {
             Err(ErrorRed::Io(_) | ErrorRed::Cerrada)
                 if circuito_cortado(self.peer, self.cortados.clone()).await =>
@@ -448,6 +539,24 @@ impl Conexion {
     /// Version mayor distinta: `ErrorRed::Version`. Si el relay cortó el circuito: `Transporte`
     /// con `MSG_CIRCUITO_CORTADO`.
     pub async fn recibir(&mut self) -> Result<Option<Mensaje>, ErrorRed> {
+        let salud = self.salud.clone();
+        let peer = self.peer;
+        let r = tokio::select! {
+            r = self.recibir_interno() => r,
+            c = salud.vigilar(peer) => Err(nodo_caido(peer, c)),
+        };
+        match r {
+            Err(ErrorRed::Io(_) | ErrorRed::Cerrada) => {
+                match caida_tras_falla(salud.clone(), peer).await {
+                    Some(e) => Err(e),
+                    None => r,
+                }
+            }
+            r => r,
+        }
+    }
+
+    async fn recibir_interno(&mut self) -> Result<Option<Mensaje>, ErrorRed> {
         match leer_cuadro(&mut self.stream, self.limite, VERSION_MAYOR).await {
             Ok(Some(s)) => Ok(Some(s.mensaje)),
             Ok(None) | Err(ErrorRed::Io(_) | ErrorRed::Cerrada)

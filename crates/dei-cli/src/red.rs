@@ -93,6 +93,9 @@ pub struct ArgsServir {
     /// SOLO PARA PRUEBAS: sin conexion directa ni DCUtR; todo por /p2p-circuit (T1.28).
     #[arg(long)]
     solo_relay: bool,
+    /// Segundos sin latido tras los que un nodo mudo se declara caido (T2.3).
+    #[arg(long, default_value_t = 10)]
+    espera_caida: u64,
 }
 
 impl ArgsServir {
@@ -120,6 +123,7 @@ impl ArgsServir {
             sistema,
             calentar: self.calentar,
             solo_relay: self.solo_relay,
+            espera_caida_s: self.espera_caida,
         })
     }
 }
@@ -170,6 +174,9 @@ pub struct ArgsGenerar {
     /// SOLO PARA PRUEBAS: sin conexion directa ni DCUtR; todo por /p2p-circuit (T1.28).
     #[arg(long)]
     solo_relay: bool,
+    /// Segundos sin latido tras los que un nodo mudo se declara caido (T2.3).
+    #[arg(long, default_value_t = 10)]
+    espera_caida: u64,
 }
 
 impl ArgsGenerar {
@@ -189,6 +196,7 @@ impl ArgsGenerar {
             especiales: self.especiales,
             repeticiones: self.repeticiones,
             solo_relay: self.solo_relay,
+            espera_caida_s: self.espera_caida,
         }
     }
 }

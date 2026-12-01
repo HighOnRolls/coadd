@@ -41,6 +41,7 @@ pub struct Opciones {
     /// Generaciones seguidas en el mismo proceso: el bloque se carga una vez (T1.18).
     pub repeticiones: u32,
     pub solo_relay: bool,
+    pub espera_caida_s: u64,
 }
 
 /// 16 bytes que no se repiten entre corridas (hora + proceso, mezclados con SplitMix64).
@@ -340,6 +341,7 @@ pub fn ejecutar(motor: &Motor, o: &Opciones) -> Result<(), String> {
     rt.block_on(async {
         let clave = cargar_o_crear_clave(&o.clave).map_err(|e| e.to_string())?;
         let red = Red::iniciar_con(clave, false, None, o.solo_relay).map_err(|e| e.to_string())?;
+        red.fijar_espera_caida(std::time::Duration::from_secs(o.espera_caida_s));
         let mut conns = conectar_nodos(&red, &plan).await?;
         let mut tabla = Some(tabla);
         for _ in 0..o.repeticiones {

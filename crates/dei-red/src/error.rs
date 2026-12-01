@@ -22,6 +22,12 @@ pub enum ErrorRed {
     Cbor(String),
     #[error("error de E/S: {0}")]
     Io(#[from] std::io::Error),
+    #[error("nodo {peer} caido ({causa}) tras {ms_desde_ultimo_latido} ms sin latido")]
+    NodoCaido {
+        peer: libp2p::PeerId,
+        causa: crate::latido::CausaCaida,
+        ms_desde_ultimo_latido: u64,
+    },
     #[error("error de transporte: {0}")]
     Transporte(String),
 }
