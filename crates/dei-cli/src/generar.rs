@@ -18,7 +18,8 @@ use dei_red::transporte::cargar_o_crear_clave;
 use dei_red::{Conexion, Red};
 use serde_json::json;
 
-use crate::plan::Plan;
+use crate::plan::{NodoPlan, Plan};
+use crate::respaldo::{Recuperador, armar_entrada};
 
 /// Tokens maximos por lote de prefill (PROTOCOLO seccion 5.4).
 pub(crate) const LOTE_PREFILL: usize = 512;
@@ -42,6 +43,8 @@ pub struct Opciones {
     pub repeticiones: u32,
     pub solo_relay: bool,
     pub espera_caida_s: u64,
+    /// CSV de pasos al respaldo (T2.4).
+    pub registro_caidas: Option<PathBuf>,
 }
 
 /// 16 bytes que no se repiten entre corridas (hora + proceso, mezclados con SplitMix64).
@@ -130,7 +133,12 @@ impl Coordinador<'_> {
 /// "el nodo 1 (<multiaddr>, capas 8..=15)": como se nombra un nodo en los errores. Con `publico`
 /// (la API escucha fuera de loopback, T1.7) no lleva la multiaddr ni la identidad: "el nodo 1 (capas 8..=15)".
 pub(crate) fn nombre_nodo(plan: &Plan, i: usize, publico: bool) -> String {
-    let n = &plan.nodos[i];
+    nombre_de(&plan.nodos, i, publico)
+}
+
+/// Igual que `nombre_nodo` para cualquier reparto (el principal o un respaldo, T2.4).
+pub(crate) fn nombre_de(nodos: &[NodoPlan], i: usize, publico: bool) -> String {
+    let n = &nodos[i];
     if publico {
         return format!("el nodo {i} (capas {}..={})", n.desde, n.hasta);
     }
@@ -160,37 +168,62 @@ pub(crate) async fn conectar_nodo(
     plan: &Plan,
     i: usize,
 ) -> Result<(Conexion, bool), String> {
-    let n = &plan.nodos[i];
+    conectar_en(red, &plan.nodos, plan.contexto_max, i, false).await
+}
+
+/// `conectar_nodo` sobre una lista de nodos cualquiera (el reparto principal o un respaldo).
+pub(crate) async fn conectar_en(
+    red: &Red,
+    nodos: &[NodoPlan],
+    contexto_max: u32,
+    i: usize,
+    reusar: bool,
+) -> Result<(Conexion, bool), String> {
+    let n = &nodos[i];
     let (dir, peer) = n.direccion()?;
-    let de = nombre_nodo(plan, i, false);
-    let por_relay = dir
-        .iter()
-        .any(|p| matches!(p, dei_red::multiaddr::Protocol::P2pCircuit));
-    let t0 = std::time::Instant::now();
-    let real = red.conectar(dir).await.map_err(|e| format!("{de}: {e}"))?;
-    if real != peer {
-        return Err(format!(
-            "{de}: contesto otra identidad ({real}) que la del plan ({peer})"
-        ));
-    }
-    let ms = t0.elapsed().as_secs_f64() * 1000.0;
-    if por_relay && red.solo_relay {
-        eprintln!("{de}: conectado por relay (--solo-relay); circuito en {ms:.0} ms");
-    } else if por_relay {
-        // DCUtR corre solo apenas hay circuito; se le dan unos segundos antes de abrir el stream.
-        let via = match red
-            .esperar_directo(peer, std::time::Duration::from_secs(5))
+    let de = nombre_de(nodos, i, false);
+    // T2.4: con un nodo ya conectado (paso a un respaldo) no se vuelve a marcar: `conectar` falla.
+    let viva = if reusar {
+        tokio::time::timeout(std::time::Duration::from_secs(1), red.abrir(peer))
             .await
-        {
-            Some(true) => "directo (DCUtR)",
-            Some(false) => "por relay (DCUtR fallo)",
-            None => "por relay (DCUtR sin resultado)",
-        };
-        eprintln!("{de}: conectado {via}; circuito en {ms:.0} ms");
+            .ok()
+            .and_then(Result::ok)
     } else {
-        eprintln!("{de}: conectado directo en {ms:.0} ms");
-    }
-    let mut c = red.abrir(peer).await.map_err(|e| format!("{de}: {e}"))?;
+        None
+    };
+    let mut c = if let Some(c) = viva {
+        eprintln!("{de}: conexion existente");
+        c
+    } else {
+        let por_relay = dir
+            .iter()
+            .any(|p| matches!(p, dei_red::multiaddr::Protocol::P2pCircuit));
+        let t0 = std::time::Instant::now();
+        let real = red.conectar(dir).await.map_err(|e| format!("{de}: {e}"))?;
+        if real != peer {
+            return Err(format!(
+                "{de}: contesto otra identidad ({real}) que la del plan ({peer})"
+            ));
+        }
+        let ms = t0.elapsed().as_secs_f64() * 1000.0;
+        if por_relay && red.solo_relay {
+            eprintln!("{de}: conectado por relay (--solo-relay); circuito en {ms:.0} ms");
+        } else if por_relay {
+            // DCUtR corre solo apenas hay circuito; se le dan unos segundos antes de abrir el stream.
+            let via = match red
+                .esperar_directo(peer, std::time::Duration::from_secs(5))
+                .await
+            {
+                Some(true) => "directo (DCUtR)",
+                Some(false) => "por relay (DCUtR fallo)",
+                None => "por relay (DCUtR sin resultado)",
+            };
+            eprintln!("{de}: conectado {via}; circuito en {ms:.0} ms");
+        } else {
+            eprintln!("{de}: conectado directo en {ms:.0} ms");
+        }
+        red.abrir(peer).await.map_err(|e| format!("{de}: {e}"))?
+    };
     c.enviar(hola_coordinador())
         .await
         .map_err(|e| e.to_string())?;
@@ -198,15 +231,15 @@ pub(crate) async fn conectar_nodo(
         Mensaje::Hola(_) => {}
         otro => return Err(format!("{de}: se esperaba hola, llego {otro:?}")),
     }
-    let es_ultimo = i + 1 == plan.nodos.len();
+    let es_ultimo = i + 1 == nodos.len();
     c.enviar(Mensaje::AsignarBloque(AsignarBloque {
         modelo: n.modelo_ref(),
         desde: n.desde,
         hasta: n.hasta,
         embedding: false,
         salida: es_ultimo,
-        siguiente: plan.nodos.get(i + 1).map(|s| s.multiaddr.clone()),
-        contexto_max: plan.contexto_max,
+        siguiente: nodos.get(i + 1).map(|s| s.multiaddr.clone()),
+        contexto_max,
         ruta: n.ruta.clone(),
     }))
     .await
@@ -344,6 +377,19 @@ pub fn ejecutar(motor: &Motor, o: &Opciones) -> Result<(), String> {
         red.fijar_espera_caida(std::time::Duration::from_secs(o.espera_caida_s));
         let mut conns = conectar_nodos(&red, &plan).await?;
         let mut tabla = Some(tabla);
+        let celda = std::cell::OnceCell::new();
+        let mut rec = Recuperador {
+            red: &red,
+            plan: &plan,
+            motor,
+            principal: &primero,
+            celda: &celda,
+            hilos,
+            precargar: o.precargar,
+            muestreo: muestreo.clone(),
+            registro: o.registro_caidas.clone(),
+            usado: None,
+        };
         for _ in 0..o.repeticiones {
         let sesion = id_de_sesion();
         abrir_sesiones(&mut conns, &sesion, muestreo.clone()).await?;
@@ -364,25 +410,23 @@ pub fn ejecutar(motor: &Motor, o: &Opciones) -> Result<(), String> {
         // Prefill por lotes; solo el ultimo devuelve token.
         let t0 = Instant::now();
         let mut pos = 0u32;
-        let mut actual = 0u32;
-        let lotes: Vec<&[i32]> = prompt.chunks(LOTE_PREFILL).collect();
-        for (i, lote) in lotes.iter().enumerate() {
-            let fin = i + 1 == lotes.len();
-            if let Some(t) = coord.avanzar(lote, pos, fin).await? {
-                actual = t;
-            }
-            pos += u32::try_from(lote.len()).map_err(|e| e.to_string())?;
-        }
+        let mut actual = rec.prefill(&mut coord, &mut conns, &prompt).await?;
+        pos += u32::try_from(prompt.len()).map_err(|e| e.to_string())?;
         let ms_prefill = t0.elapsed().as_secs_f64() * 1000.0;
 
         let mut generados = vec![actual];
         let mut ms_token = Vec::new();
         for _ in 1..o.tokens {
             let t = Instant::now();
-            let id = coord
-                .avanzar(&[i32::try_from(actual).map_err(|e| e.to_string())?], pos, true)
-                .await?
-                .ok_or("el ultimo paso no devolvio token")?;
+            let id = rec
+                .decodificar(
+                    &mut coord,
+                    &mut conns,
+                    i32::try_from(actual).map_err(|e| e.to_string())?,
+                    pos,
+                    || armar_entrada(&prompt, &generados),
+                )
+                .await?;
             ms_token.push(t.elapsed().as_secs_f64() * 1000.0);
             pos += 1;
             actual = id;
@@ -390,10 +434,12 @@ pub fn ejecutar(motor: &Motor, o: &Opciones) -> Result<(), String> {
         }
 
         // Sin respuesta en el protocolo: se manda `cerrar_sesion`; las conexiones se reusan.
+        // Tras un paso al respaldo la sesion es otra.
+        let coord_sesion = coord.sesion.clone();
         for c in std::iter::once(&mut coord.conn).chain(conns.iter_mut()) {
             let _ = c
                 .enviar(Mensaje::CerrarSesion(CerrarSesion {
-                    sesion: sesion.clone(),
+                    sesion: coord_sesion.clone(),
                 }))
                 .await;
         }
@@ -402,6 +448,7 @@ pub fn ejecutar(motor: &Motor, o: &Opciones) -> Result<(), String> {
         } = coord;
         tabla = Some(t);
         conns.insert(0, conn);
+        let recuperado = rec.usado.is_some();
 
         let texto: String = generados
             .iter()
@@ -424,6 +471,11 @@ pub fn ejecutar(motor: &Motor, o: &Opciones) -> Result<(), String> {
             "ms_local_crudo": ms_local,
         });
         println!("{resumen}");
+        if recuperado {
+            // El nodo caido no vuelve en este proceso (reincorporacion: R3b): no hay plan al que volver.
+            eprintln!("se paso a un respaldo: no se hacen las repeticiones que quedan");
+            break;
+        }
         }
         for c in &mut conns {
             let _ = c.cerrar().await;

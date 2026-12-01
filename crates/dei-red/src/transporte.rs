@@ -343,6 +343,11 @@ impl Red {
         })
     }
 
+    /// Si `peer` esta declarado caido (T2.3): causa y ms desde su ultimo latido.
+    pub fn caida(&self, peer: PeerId) -> Option<(crate::latido::CausaCaida, u64)> {
+        self.salud.caida(peer)
+    }
+
     /// Segundos sin latido tras los que un nodo mudo se declara caido (defecto 10 s).
     pub fn fijar_espera_caida(&self, espera: Duration) {
         let ms = u64::try_from(espera.as_millis()).unwrap_or(u64::MAX);

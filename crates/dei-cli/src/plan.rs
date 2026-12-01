@@ -60,8 +60,6 @@ pub struct Respaldo {
 }
 
 impl Respaldo {
-    // Lo usa solo `respaldo_para`, que consume R3 (todavia no hay llamador fuera de los tests).
-    #[allow(dead_code)]
     /// PeerIds de los nodos del respaldo (ya validados al cargar el plan).
     fn peers(&self) -> Vec<PeerId> {
         self.nodos
@@ -71,8 +69,7 @@ impl Respaldo {
     }
 }
 
-/// Primer respaldo cuyos nodos estan todos vivos (T2.1; lo usara R3 para cambiar de reparto).
-#[allow(dead_code)]
+/// Primer respaldo cuyos nodos estan todos vivos (T2.1; lo usa `respaldo.rs`, T2.4).
 pub fn respaldo_para<'a>(plan: &'a Plan, vivos: &[PeerId]) -> Option<&'a Respaldo> {
     plan.respaldos
         .iter()

@@ -96,6 +96,9 @@ pub struct ArgsServir {
     /// Segundos sin latido tras los que un nodo mudo se declara caido (T2.3).
     #[arg(long, default_value_t = 10)]
     espera_caida: u64,
+    /// CSV donde se agrega una fila por cada paso a un respaldo (T2.4).
+    #[arg(long)]
+    registro_caidas: Option<PathBuf>,
 }
 
 impl ArgsServir {
@@ -124,6 +127,7 @@ impl ArgsServir {
             calentar: self.calentar,
             solo_relay: self.solo_relay,
             espera_caida_s: self.espera_caida,
+            registro_caidas: self.registro_caidas,
         })
     }
 }
@@ -177,6 +181,9 @@ pub struct ArgsGenerar {
     /// Segundos sin latido tras los que un nodo mudo se declara caido (T2.3).
     #[arg(long, default_value_t = 10)]
     espera_caida: u64,
+    /// CSV donde se agrega una fila por cada paso a un respaldo (T2.4).
+    #[arg(long)]
+    registro_caidas: Option<PathBuf>,
 }
 
 impl ArgsGenerar {
@@ -197,6 +204,7 @@ impl ArgsGenerar {
             repeticiones: self.repeticiones,
             solo_relay: self.solo_relay,
             espera_caida_s: self.espera_caida,
+            registro_caidas: self.registro_caidas,
         }
     }
 }

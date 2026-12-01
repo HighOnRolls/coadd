@@ -30,10 +30,11 @@ use crate::api::{
     self, ErrorApi, Estado, EstadoNodo, Evento, FiltroStop, Pedido, Timings, Trabajo, Utf8Parcial,
 };
 use crate::generar::{
-    Coordinador, LOTE_PREFILL, abrir_sesiones, cerrar_sesiones, conectar_nodo, conectar_nodos,
-    esperar, hola_coordinador, id_de_sesion, nombre_nodo,
+    Coordinador, abrir_sesiones, cerrar_sesiones, conectar_nodo, conectar_nodos, esperar,
+    hola_coordinador, id_de_sesion, nombre_nodo,
 };
 use crate::plan::{NodoPlan, Plan};
+use crate::respaldo::{Recuperador, armar_entrada};
 
 /// Espera maxima de un ping (`/health` y atribucion de un error a un nodo).
 const PING_MAX: Duration = Duration::from_secs(3);
@@ -65,6 +66,8 @@ pub struct Opciones {
     /// SOLO PARA PRUEBAS (T1.28): sin DCUtR; los nodos del plan tienen que ser /p2p-circuit.
     pub solo_relay: bool,
     pub espera_caida_s: u64,
+    /// CSV de pasos al respaldo (T2.4).
+    pub registro_caidas: Option<PathBuf>,
 }
 
 /// Prompt fijo y neutro del calentamiento: pide un texto largo para que no termine antes de N.
@@ -202,6 +205,9 @@ struct Servidor<'m> {
     calentar: u32,
     /// Nodos que se reconectaron con proceso nuevo (cargaron el bloque): tocan volver a calentar.
     reiniciados: Vec<usize>,
+    /// CSV de pasos al respaldo (T2.4).
+    registro_caidas: Option<PathBuf>,
+    precargar: bool,
 }
 
 /// Nodos pendientes de recalentar. `tomar` los entrega una sola vez: dos reconexiones seguidas
@@ -406,6 +412,10 @@ impl Servidor<'_> {
         let mut conns: Vec<Conexion> = self.conns.iter_mut().filter_map(Option::take).collect();
         // Las sesiones se abren en todos los nodos antes de tocar el primer bloque.
         let r: Result<(), ErrorApi>;
+        let mut sesion_fin = sesion.clone();
+        let mut recuperado = false;
+        let celda = std::cell::OnceCell::new();
+        let muestreo_rec = muestreo.clone();
         let tabla = match abrir_sesiones(&mut conns, &sesion, muestreo).await {
             Err(e) => {
                 r = Err(ErrorApi::interno(e));
@@ -421,6 +431,18 @@ impl Servidor<'_> {
                         tabla
                     }
                     Ok(bloque) => {
+                        let mut rec = Recuperador {
+                            red: &self.red,
+                            plan: &self.plan,
+                            motor: self.motor,
+                            principal: self.primero,
+                            celda: &celda,
+                            hilos: self.hilos,
+                            precargar: self.precargar,
+                            muestreo: muestreo_rec,
+                            registro: self.registro_caidas.clone(),
+                            usado: None,
+                        };
                         let mut coord = Coordinador {
                             tabla,
                             bloque,
@@ -432,8 +454,12 @@ impl Servidor<'_> {
                             ms_local: Vec::new(),
                         };
                         r = self
-                            .generar(&mut coord, t, &prompt, max_tokens, n_prompt)
+                            .generar(
+                                &mut coord, &mut conns, &mut rec, t, &prompt, max_tokens, n_prompt,
+                            )
                             .await;
+                        recuperado = rec.usado.is_some();
+                        sesion_fin = coord.sesion.clone();
                         let Coordinador { tabla, conn, .. } = coord;
                         conns.insert(0, conn);
                         tabla
@@ -442,9 +468,15 @@ impl Servidor<'_> {
             }
         };
         // Se cierra siempre, haya salido bien o no.
-        cerrar_sesiones(&mut conns, &sesion).await;
+        cerrar_sesiones(&mut conns, &sesion_fin).await;
         self.tabla = Some(tabla);
         match r {
+            // Tras un paso al respaldo las conexiones son las del respaldo: el pedido siguiente
+            // reabre las del plan principal (reincorporar al nodo caido es R3b).
+            Ok(()) if recuperado => {
+                self.conns.iter_mut().for_each(|c| *c = None);
+                Ok(())
+            }
             Ok(()) => {
                 self.conns = conns.into_iter().map(Some).collect();
                 Ok(())
@@ -453,9 +485,12 @@ impl Servidor<'_> {
         }
     }
 
-    async fn generar(
+    #[allow(clippy::too_many_arguments)]
+    async fn generar<'m>(
         &self,
-        coord: &mut Coordinador<'_>,
+        coord: &mut Coordinador<'m>,
+        resto: &mut Vec<Conexion>,
+        rec: &mut Recuperador<'m>,
         t: &Trabajo,
         prompt: &[i32],
         max_tokens: u32,
@@ -463,16 +498,10 @@ impl Servidor<'_> {
     ) -> Result<(), ErrorApi> {
         let interno = |e: String| ErrorApi::interno(e);
         let inicio = Instant::now();
-        let mut pos = 0u32;
-        let mut actual = 0u32;
-        let lotes: Vec<&[i32]> = prompt.chunks(LOTE_PREFILL).collect();
-        for (i, lote) in lotes.iter().enumerate() {
-            let fin = i + 1 == lotes.len();
-            if let Some(tok) = coord.avanzar(lote, pos, fin).await.map_err(interno)? {
-                actual = tok;
-            }
-            pos += u32::try_from(lote.len()).unwrap_or(u32::MAX);
-        }
+        let mut actual = rec.prefill(coord, resto, prompt).await.map_err(interno)?;
+        let mut pos = u32::try_from(prompt.len()).unwrap_or(u32::MAX);
+        // Tokens ya sampleados (para reprocesar si hay que pasar a un respaldo).
+        let mut historial: Vec<u32> = Vec::new();
         let prompt_ms = inicio.elapsed().as_secs_f64() * 1000.0;
         let inicio_gen = Instant::now();
         let mut decodes = 0u32;
@@ -487,6 +516,7 @@ impl Servidor<'_> {
                 break "stop";
             }
             generados += 1;
+            historial.push(actual);
             let (emitir, corto) = filtro.empujar(&utf8.empujar(&self.entero.bytes_de_token(id)));
             // Si el cliente se fue, nadie escucha: se corta sin seguir calculando.
             if !emitir.is_empty() && t.eventos.send(Evento::Texto(emitir)).is_err() {
@@ -499,11 +529,10 @@ impl Servidor<'_> {
             if generados >= max_tokens {
                 break "length";
             }
-            actual = coord
-                .avanzar(&[id], pos, true)
+            actual = rec
+                .decodificar(coord, resto, id, pos, || armar_entrada(prompt, &historial))
                 .await
-                .map_err(interno)?
-                .ok_or_else(|| interno("el ultimo paso no devolvio token".into()))?;
+                .map_err(interno)?;
             pos += 1;
             decodes += 1;
         };
@@ -653,6 +682,8 @@ pub fn ejecutar(motor: &Motor, o: &Opciones) -> Result<(), String> {
             sistema: o.sistema.clone(),
             calentar: o.calentar,
             reiniciados: Vec::new(),
+            registro_caidas: o.registro_caidas.clone(),
+            precargar: o.precargar,
         };
         let t_calentar = Instant::now();
         srv.calentar(&calentando).await;
