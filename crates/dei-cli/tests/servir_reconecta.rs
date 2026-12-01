@@ -96,26 +96,33 @@ fn servir_se_recupera_solo_cuando_el_nodo_vuelve() {
     )
     .unwrap();
     let escuchar = format!("127.0.0.1:{PUERTO}");
-    let (_servir, _) = lanzar(
-        &[
-            "red",
-            "servir",
-            "--plan",
-            &texto_ruta(&plan),
-            "--escuchar",
-            &escuchar,
-            "--hilos",
-            "4",
-            "--clave",
-            &texto_ruta(&carpeta.join("servir.key")),
-            "--reconexion-s",
-            "60",
-        ],
-        "sirviendo ",
+    // T1.38: con DEI_CALENTAR=<N> el coordinador recalienta al volver el nodo.
+    let calentar = std::env::var("DEI_CALENTAR").unwrap_or_default();
+    let (plan_t, clave_t) = (texto_ruta(&plan), texto_ruta(&carpeta.join("servir.key")));
+    let mut args = vec![
+        "red",
         "servir",
-    );
+        "--plan",
+        &plan_t,
+        "--escuchar",
+        &escuchar,
+        "--hilos",
+        "4",
+        "--clave",
+        &clave_t,
+        "--reconexion-s",
+        "60",
+    ];
+    if !calentar.is_empty() {
+        args.extend(["--calentar", &calentar]);
+    }
+    let (_servir, _) = lanzar(&args, "sirviendo ", "servir");
 
     // 1. Con todo arriba: pedido bueno, con timings, y /health 200.
+    // El calentamiento de arranque (por defecto prendido) da 503 hasta terminar.
+    while http("GET", "/health", "").1.contains("calentando") {
+        std::thread::sleep(std::time::Duration::from_millis(200));
+    }
     let (e, c) = http("POST", "/v1/chat/completions", PEDIDO);
     assert_eq!(e, 200, "{c}");
     let v: serde_json::Value = serde_json::from_str(&c).unwrap();
