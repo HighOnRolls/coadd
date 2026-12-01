@@ -60,6 +60,85 @@ pub fn sha256_archivo(ruta: &Path) -> Result<String, ErrorCarga> {
     Ok(hash.finalize().iter().map(|b| format!("{b:02x}")).collect())
 }
 
+/// Como se verifico un archivo (T2.2).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum Verificacion {
+    /// Coincidian sha256, tamano y fecha guardados en `<archivo>.verificado`: no se releyo.
+    Recordada,
+    /// Se leyo entero; segundos que tardo.
+    Leida(f64),
+}
+
+fn ruta_verificado(ruta: &Path) -> PathBuf {
+    let mut o = ruta.as_os_str().to_owned();
+    o.push(".verificado");
+    PathBuf::from(o)
+}
+
+/// (tamano en bytes, fecha de modificacion en ns desde la epoca Unix).
+fn huella(ruta: &Path) -> Result<(u64, u128), ErrorCarga> {
+    let m = std::fs::metadata(ruta).map_err(|fuente| ErrorCarga::Lectura {
+        ruta: ruta.to_path_buf(),
+        fuente,
+    })?;
+    let ns = m
+        .modified()
+        .ok()
+        .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
+        .map_or(0, |d| d.as_nanos());
+    Ok((m.len(), ns))
+}
+
+/// Guarda `<ruta>.verificado` (sha256, tamano, fecha) para no releer el archivo en el proximo arranque.
+/// Es una optimizacion: si no se puede escribir, se ignora.
+pub fn registrar_verificado(ruta: &Path, sha256: &str) {
+    if let Ok((tam, ns)) = huella(ruta) {
+        let texto = format!(
+            "sha256={}\ntamano={tam}\nmtime_ns={ns}\n",
+            sha256.to_lowercase()
+        );
+        let _ = std::fs::write(ruta_verificado(ruta), texto);
+    }
+}
+
+fn leer_verificado(ruta: &Path) -> Option<(String, u64, u128)> {
+    let texto = std::fs::read_to_string(ruta_verificado(ruta)).ok()?;
+    let campo = |k: &str| {
+        texto
+            .lines()
+            .find_map(|l| l.strip_prefix(k)?.strip_prefix('='))
+    };
+    Some((
+        campo("sha256")?.to_string(),
+        campo("tamano")?.parse().ok()?,
+        campo("mtime_ns")?.parse().ok()?,
+    ))
+}
+
+/// Verifica que `ruta` tenga el sha256 `esperado`. Devuelve el sha256 real (o el esperado si
+/// se recordo) y como se verifico. Si `siempre` es falso y `<ruta>.verificado` coincide con
+/// el sha256 pedido, el tamano y la fecha, no relee el archivo. Si la lectura entera da el
+/// sha256 esperado, reescribe el `.verificado`.
+pub fn verificar_sha256(
+    ruta: &Path,
+    esperado: &str,
+    siempre: bool,
+) -> Result<(String, Verificacion), ErrorCarga> {
+    if !siempre
+        && let Some((sha, tam, ns)) = leer_verificado(ruta)
+        && sha.eq_ignore_ascii_case(esperado)
+        && huella(ruta)? == (tam, ns)
+    {
+        return Ok((sha, Verificacion::Recordada));
+    }
+    let t = std::time::Instant::now();
+    let real = sha256_archivo(ruta)?;
+    if real.eq_ignore_ascii_case(esperado) {
+        registrar_verificado(ruta, &real);
+    }
+    Ok((real, Verificacion::Leida(t.elapsed().as_secs_f64())))
+}
+
 #[cfg(test)]
 #[allow(clippy::unwrap_used, clippy::expect_used)]
 mod tests {
@@ -121,5 +200,90 @@ mod tests {
             format!("{:x}", h.finalize())
         };
         assert_eq!(sha256_archivo(f.path()).unwrap(), esperado);
+    }
+
+    #[test]
+    fn verificacion_recordada() {
+        let d = tempfile::tempdir().unwrap();
+        let r = d.path().join("b.gguf");
+        std::fs::write(&r, b"contenido").unwrap();
+        let sha = sha256_archivo(&r).unwrap();
+        let fecha = std::fs::metadata(&r).unwrap().modified().unwrap();
+        let tocar = |f: std::time::SystemTime| {
+            std::fs::File::options()
+                .write(true)
+                .open(&r)
+                .unwrap()
+                .set_modified(f)
+                .unwrap();
+        };
+        // Primera vez: se lee entero y queda el .verificado.
+        let (_, v) = verificar_sha256(&r, &sha, false).unwrap();
+        assert!(matches!(v, Verificacion::Leida(_)));
+        assert!(d.path().join("b.gguf.verificado").exists());
+        // Contenido cambiado sin cambiar tamano ni fecha: si se recuerda, no se releyo.
+        std::fs::write(&r, b"CONTENIDO").unwrap();
+        tocar(fecha);
+        let (_, v) = verificar_sha256(&r, &sha.to_uppercase(), false).unwrap();
+        assert_eq!(v, Verificacion::Recordada);
+        // --verificar-siempre: lee entero y ve que cambio.
+        let (real, v) = verificar_sha256(&r, &sha, true).unwrap();
+        assert!(matches!(v, Verificacion::Leida(_)));
+        assert_ne!(real, sha);
+        // sha pedido distinto al guardado: lee entero.
+        let (_, v) = verificar_sha256(&r, &"0".repeat(64), false).unwrap();
+        assert!(matches!(v, Verificacion::Leida(_)));
+        // Fecha distinta: lee entero.
+        tocar(fecha + std::time::Duration::from_secs(5));
+        let (_, v) = verificar_sha256(&r, &sha, false).unwrap();
+        assert!(matches!(v, Verificacion::Leida(_)));
+    }
+
+    #[test]
+    fn verificacion_recordada_cache_rota_y_tamano_distinto() {
+        let d = tempfile::tempdir().unwrap();
+        let r = d.path().join("b.gguf");
+        std::fs::write(&r, b"contenido").unwrap();
+        let sha = sha256_archivo(&r).unwrap();
+        registrar_verificado(&r, &sha);
+        assert_eq!(
+            verificar_sha256(&r, &sha, false).unwrap().1,
+            Verificacion::Recordada
+        );
+        std::fs::write(d.path().join("b.gguf.verificado"), "basura").unwrap();
+        assert!(matches!(
+            verificar_sha256(&r, &sha, false).unwrap().1,
+            Verificacion::Leida(_)
+        ));
+        // Lo reescribio: vuelve a recordarse.
+        assert_eq!(
+            verificar_sha256(&r, &sha, false).unwrap().1,
+            Verificacion::Recordada
+        );
+        std::fs::write(&r, b"contenido mas largo").unwrap();
+        let sha2 = sha256_archivo(&r).unwrap();
+        assert!(matches!(
+            verificar_sha256(&r, &sha2, false).unwrap().1,
+            Verificacion::Leida(_)
+        ));
+    }
+
+    /// Medicion T2.2: `DEI_MODELO_PRUEBA=<bloque> cargo test -p dei-carga medir_verificacion -- --ignored --nocapture`.
+    /// Deja un `.verificado` al lado del bloque; no toca el bloque.
+    #[test]
+    #[ignore = "necesita un bloque real en DEI_MODELO_PRUEBA"]
+    fn medir_verificacion_recordada() {
+        let r = PathBuf::from(std::env::var("DEI_MODELO_PRUEBA").unwrap());
+        let t = std::time::Instant::now();
+        let (sha, v) = verificar_sha256(&r, "", true).unwrap();
+        println!(
+            "primero: {v:?} en {:.3} s, sha256 {sha}",
+            t.elapsed().as_secs_f64()
+        );
+        registrar_verificado(&r, &sha);
+        let t = std::time::Instant::now();
+        let (_, v) = verificar_sha256(&r, &sha, false).unwrap();
+        println!("segundo: {v:?} en {:.6} s", t.elapsed().as_secs_f64());
+        assert_eq!(v, Verificacion::Recordada);
     }
 }

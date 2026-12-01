@@ -97,6 +97,7 @@ pub async fn obtener(
     if destino.exists() {
         let real = hash(&destino).await?;
         if real.eq_ignore_ascii_case(sha256) {
+            dei_carga::registrar_verificado(&destino, &real);
             let bytes = std::fs::metadata(&destino).map_err(|e| interno(&e))?.len();
             return Ok(bytes);
         }
@@ -177,6 +178,7 @@ pub async fn obtener(
         ));
     }
     std::fs::rename(&parcial, &destino).map_err(|e| interno(&e))?;
+    dei_carga::registrar_verificado(&destino, &real);
     let s = inicio.elapsed().as_secs_f64();
     let recibido = desde - desde_inicial;
     eprintln!(

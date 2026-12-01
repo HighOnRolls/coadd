@@ -171,6 +171,9 @@ enum Comando {
         /// Usa mmap en vez de cargar el bloque entero en RAM (solo para medir, T1.3c).
         #[arg(long)]
         mmap: bool,
+        /// Verifica el bloque entero aunque ya haya un `.verificado` vigente (T2.2).
+        #[arg(long)]
+        verificar_siempre: bool,
         /// Sin repack de pesos de llama.cpp: los expertos quedan en mmap (modelos mayores que la RAM, T1.31).
         #[arg(long)]
         sin_repack: bool,
@@ -563,6 +566,7 @@ fn ejecutar(comando: Comando, verbose: bool) -> Result<(), String> {
             hilos,
             bloques,
             mmap,
+            verificar_siempre,
             sin_repack,
             flash_attn,
             prefetch_expertos,
@@ -581,6 +585,7 @@ fn ejecutar(comando: Comando, verbose: bool) -> Result<(), String> {
                 clave: &clave,
                 hilos,
                 precargar: !mmap,
+                verificar_siempre,
                 sin_repack,
                 flash_attn,
                 prefetch_expertos,
