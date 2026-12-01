@@ -1,0 +1,24 @@
+diff --git a/crates/dei-ggml/src/lib.rs b/crates/dei-ggml/src/lib.rs
+index 3e24de9..b5561f1 100644
+--- a/crates/dei-ggml/src/lib.rs
++++ b/crates/dei-ggml/src/lib.rs
+@@ -1777,9 +1777,18 @@ pub fn correr_bloques(
+     let mut logits = logits_prompt.clone();
+     let mut tokens = Vec::new();
+     let mut pos = n_prompt;
++    let mut semilla: u64 = 0x9E37_79B9_7F4A_7C15;
+     let inicio = Instant::now();
+     for i in 0..n_gen {
+-        let token = argmax(&logits);
++        // T1.33 (experimento): DEI_T133_ALEATORIO=1 alimenta tokens aleatorios, como llama-bench.
++        let token = if std::env::var("DEI_T133_ALEATORIO").is_ok() {
++            semilla = semilla
++                .wrapping_mul(6_364_136_223_846_793_005)
++                .wrapping_add(1_442_695_040_888_963_407);
++            i32::try_from((semilla >> 33) % 150_000).unwrap_or(0)
++        } else {
++            argmax(&logits)
++        };
+         tokens.push(token);
+         if i + 1 < n_gen {
+             logits = paso(&[token], pos, &mut ms_partes)?;

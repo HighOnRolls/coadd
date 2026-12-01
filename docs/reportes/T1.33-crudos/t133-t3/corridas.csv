@@ -1,0 +1,6 @@
+01-ctl9,lb,-n 32 -r 2 -t 6 -lm mmap --repack 0,2026-11-30T23:54:49.3490547+00:00,47.3
+02-deialea3,dei,--tokens 32 --repeticiones 2 --sin-repack --hilos 6,2026-11-30T23:55:41.7788761+00:00,59.8
+03-deialea4,dei,--tokens 32 --repeticiones 2 --sin-repack --hilos 6,2026-11-30T23:56:46.5844775+00:00,58.3
+04-ctl10,lb,-n 32 -r 2 -t 6 -lm mmap --repack 0,2026-11-30T23:57:49.8946594+00:00,48.3
+05-dei5,dei,--tokens 32 --repeticiones 2 --sin-repack --hilos 6,2026-11-30T23:58:43.2481048+00:00,108.6
+06-ctl11,lb,-n 32 -r 2 -t 6 -lm mmap --repack 0,2026-12-01T00:00:36.8900619+00:00,47.3

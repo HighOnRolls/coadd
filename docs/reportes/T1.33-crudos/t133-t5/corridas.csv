@@ -1,0 +1,5 @@
+01-ctlq4,lb,-n 128 -r 2 -t 6 -lm mmap --repack 0,2026-12-01T00:11:46.0656920+00:00,69.4
+02-dealeq3,dei,--tokens 128 --repeticiones 2 --sin-repack --hilos 6,2026-12-01T00:13:00.5569040+00:00,114
+03-dealeq4,dei,--tokens 128 --repeticiones 2 --sin-repack --hilos 6,2026-12-01T00:14:59.6332606+00:00,114.6
+04-ctlq5,lb,-n 128 -r 2 -t 6 -lm mmap --repack 0,2026-12-01T00:16:59.2784415+00:00,73.4
+05-deiq3,dei,--tokens 128 --repeticiones 2 --sin-repack --hilos 6,2026-12-01T00:18:17.7064934+00:00,122.7

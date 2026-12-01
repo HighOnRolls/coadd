@@ -1,0 +1,7 @@
+01-ctlq1,lb,-n 128 -r 2 -t 6 -lm mmap --repack 0,2026-12-01T00:02:02.1280587+00:00,69.5
+02-deiq1,dei,--tokens 128 --repeticiones 2 --sin-repack --hilos 6,2026-12-01T00:03:16.7479221+00:00,123.6
+03-dealeq1,dei,--tokens 128 --repeticiones 2 --sin-repack --hilos 6,2026-12-01T00:05:25.4420558+00:00,8.1
+04-ctlq2,lb,-n 128 -r 2 -t 6 -lm mmap --repack 0,2026-12-01T00:05:38.5442747+00:00,71.4
+05-dealeq2,dei,--tokens 128 --repeticiones 2 --sin-repack --hilos 6,2026-12-01T00:06:54.9659471+00:00,8.1
+06-deiq2,dei,--tokens 128 --repeticiones 2 --sin-repack --hilos 6,2026-12-01T00:07:08.0704785+00:00,120.7
+07-ctlq3,lb,-n 128 -r 2 -t 6 -lm mmap --repack 0,2026-12-01T00:09:13.8536372+00:00,70.4

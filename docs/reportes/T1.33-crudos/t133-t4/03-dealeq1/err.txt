@@ -1,0 +1,2 @@
+configuracion: repack=apagado (--sin-repack)
+fallo al decodificar: Decode Error -1: n_tokens == 0
