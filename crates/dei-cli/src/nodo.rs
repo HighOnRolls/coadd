@@ -332,6 +332,8 @@ struct Nodo {
     ordenes: Sender<Orden>,
     hilos: u32,
     precargar: bool,
+    /// Verificar el bloque entero aunque haya un `.verificado` vigente (T2.2).
+    verificar_siempre: bool,
     /// Carpeta donde se guardan los bloques que baja del coordinador (T1.11).
     bloques: Option<PathBuf>,
     asignacion: Mutex<Option<Arc<Asignacion>>>,
@@ -352,11 +354,12 @@ fn hola() -> Mensaje {
 }
 
 /// Existe, y su sha256 es el pedido (`hash_distinto` / `sin_modelo`); devuelve su tamano.
-fn verificar_bloque(ruta: &Path, sha256: &str) -> Result<u64, ErrorMsg> {
+/// Si ya se verifico y no cambio, no lo relee (T2.2).
+fn verificar_bloque(ruta: &Path, sha256: &str, siempre: bool) -> Result<u64, ErrorMsg> {
     let bytes = std::fs::metadata(ruta)
         .map_err(|e| error("sin_modelo", format!("{}: {e}", ruta.display())))?
         .len();
-    let real = dei_carga::sha256_archivo(ruta).map_err(interno)?;
+    let (real, como) = dei_carga::verificar_sha256(ruta, sha256, siempre).map_err(interno)?;
     if !real.eq_ignore_ascii_case(sha256) {
         return Err(error(
             "hash_distinto",
@@ -365,6 +368,12 @@ fn verificar_bloque(ruta: &Path, sha256: &str) -> Result<u64, ErrorMsg> {
                 ruta.display()
             ),
         ));
+    }
+    match como {
+        dei_carga::Verificacion::Recordada => eprintln!("bloque verificado (recordado)"),
+        dei_carga::Verificacion::Leida(s) => {
+            eprintln!("bloque verificado (leido entero, {s:.1} s)")
+        }
     }
     Ok(bytes)
 }
@@ -420,8 +429,12 @@ impl Nodo {
             // `obtener` ya verifica el sha256 del archivo completo.
             transferencia::obtener(c, &carpeta, &a.modelo.id, &a.modelo.sha256, TROZO).await?
         } else {
-            let (r, sha) = (ruta.clone(), a.modelo.sha256.clone());
-            tokio::task::spawn_blocking(move || verificar_bloque(&r, &sha))
+            let (r, sha, siempre) = (
+                ruta.clone(),
+                a.modelo.sha256.clone(),
+                self.verificar_siempre,
+            );
+            tokio::task::spawn_blocking(move || verificar_bloque(&r, &sha, siempre))
                 .await
                 .map_err(interno)??
         };
@@ -673,6 +686,8 @@ pub struct OpcionesNodo<'a> {
     pub clave: &'a Path,
     pub hilos: u32,
     pub precargar: bool,
+    /// Verificar el bloque entero en cada asignacion, ignorando el `.verificado` (T2.2).
+    pub verificar_siempre: bool,
     pub sin_repack: bool,
     pub flash_attn: dei_ggml::PoliticaFlash,
     /// Expertos por capa que el nodo trae del disco en el tiempo quieto (0 = apagado, T1.32).
@@ -694,6 +709,7 @@ pub fn ejecutar(o: OpcionesNodo<'_>) -> Result<(), String> {
         clave,
         hilos,
         precargar,
+        verificar_siempre,
         sin_repack,
         flash_attn,
         prefetch_expertos,
@@ -752,6 +768,7 @@ pub fn ejecutar(o: OpcionesNodo<'_>) -> Result<(), String> {
             ordenes: tx,
             hilos,
             precargar,
+            verificar_siempre,
             bloques,
             asignacion: Mutex::new(None),
             siguiente: tokio::sync::Mutex::new(None),
@@ -800,6 +817,7 @@ mod tests {
             ordenes: tx,
             hilos: 1,
             precargar: true,
+            verificar_siempre: false,
             bloques: None,
             asignacion: Mutex::new(None),
             siguiente: tokio::sync::Mutex::new(None),
@@ -905,6 +923,7 @@ mod tests {
             ordenes: tx,
             hilos: 1,
             precargar: true,
+            verificar_siempre: false,
             bloques: None,
             asignacion: Mutex::new(None),
             siguiente: tokio::sync::Mutex::new(None),
@@ -957,11 +976,14 @@ mod tests {
         let ruta = dir.path().join("b.gguf");
         std::fs::write(&ruta, b"contenido").unwrap();
         let real = dei_carga::sha256_archivo(&ruta).unwrap();
-        assert_eq!(verificar_bloque(&ruta, &real.to_uppercase()).unwrap(), 9);
-        let e = verificar_bloque(&ruta, &"0".repeat(64)).unwrap_err();
+        assert_eq!(
+            verificar_bloque(&ruta, &real.to_uppercase(), false).unwrap(),
+            9
+        );
+        let e = verificar_bloque(&ruta, &"0".repeat(64), false).unwrap_err();
         assert_eq!(e.codigo, "hash_distinto");
         assert!(e.detalle.contains(&real), "{}", e.detalle);
-        let e = verificar_bloque(&dir.path().join("no-existe"), &real).unwrap_err();
+        let e = verificar_bloque(&dir.path().join("no-existe"), &real, false).unwrap_err();
         assert_eq!(e.codigo, "sin_modelo");
     }
 }
