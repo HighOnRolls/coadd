@@ -6,14 +6,16 @@
 //! el coordinador elige un respaldo con los nodos vivos (`respaldo_para`, T2.1), le reasigna a
 //! cada nodo vivo su bloque, abre sesiones nuevas (sin cache vieja) y vuelve a procesar
 //! prompt + tokens ya generados; despues sigue generando. Sin copiar la cache (ADR 0023).
-//! Mientras dure el pedido se queda en el respaldo; reincorporar al nodo que vuelve es R3b.
+//! T2.5 (R3b): el respaldo tambien se usa desde el comienzo de un pedido si el nodo todavia no
+//! volvio (`armar`), y al volver se reasignan los bloques del plan principal (ver `servir.rs`).
+//! Al cambiar de bloque local se suelta el viejo ANTES de cargar el nuevo (`reemplazar`).
 
 use std::cell::OnceCell;
 use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
-use dei_ggml::{Modelo, Motor};
+use dei_ggml::{Modelo, Motor, SesionBloque};
 use dei_red::mensajes::Muestreo;
 use dei_red::{Conexion, PeerId, Red};
 
@@ -25,8 +27,7 @@ use crate::plan::{Plan, Respaldo, respaldo_para};
 /// Cuanto se espera, tras un error de red, a que el latido marque a algun nodo como caido.
 const ESPERA_DETECCION: Duration = Duration::from_secs(2);
 
-pub const ENCABEZADO_CSV: &str =
-    "hora_unix_ms,nodo,causa,ms_deteccion,ms_recarga,ms_reproceso,ms_primer_token,respaldo";
+pub const ENCABEZADO_CSV: &str = "hora_unix_ms,nodo,causa,ms_deteccion,ms_recarga,ms_reproceso,ms_primer_token,respaldo,ms_vuelta";
 
 /// Indice del nodo del plan principal con ese PeerId.
 pub fn indice_de(plan: &Plan, peer: PeerId) -> Option<usize> {
@@ -86,12 +87,36 @@ pub fn fila_csv(
     respaldo: &str,
 ) -> String {
     format!(
-        "{hora_ms},{nodo},{causa},{ms_deteccion},{ms_recarga:.1},{ms_reproceso:.1},{ms_primer_token:.1},{respaldo}"
+        "{hora_ms},{nodo},{causa},{ms_deteccion},{ms_recarga:.1},{ms_reproceso:.1},{ms_primer_token:.1},{respaldo},"
     )
 }
 
+/// Fila de la vuelta al plan principal (T2.5): solo `ms_vuelta` lleva numero; el resto de las
+/// medidas de una caida no aplica.
+pub fn fila_vuelta(hora_ms: u128, nodo: &str, respaldo: &str, ms_vuelta: f64) -> String {
+    format!("{hora_ms},{nodo},vuelta,,,,,{respaldo},{ms_vuelta:.1}")
+}
+
+/// Hora actual en ms desde la epoca.
+pub fn hora_ms() -> u128 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map_or(0, |d| d.as_millis())
+}
+
+/// Suelta lo que haya en `slot` y RECIEN DESPUES construye el reemplazo (T2.5: con un modelo
+/// grande el bloque viejo y el nuevo no entran juntos en la RAM). Si `nuevo` falla, `slot` queda vacio.
+pub fn reemplazar<T, E>(
+    slot: &mut Option<T>,
+    nuevo: impl FnOnce() -> Result<T, E>,
+) -> Result<(), E> {
+    *slot = None;
+    *slot = Some(nuevo()?);
+    Ok(())
+}
+
 /// Agrega una fila al CSV (con encabezado si el archivo esta vacio); escribe en el momento.
-fn agregar_fila(ruta: &Path, fila: &str) -> std::io::Result<()> {
+pub fn agregar_fila(ruta: &Path, fila: &str) -> std::io::Result<()> {
     let nuevo = std::fs::metadata(ruta).map_or(true, |m| m.len() == 0);
     let mut f = std::fs::OpenOptions::new()
         .create(true)
@@ -133,6 +158,8 @@ pub struct Recuperador<'m> {
     pub registro: Option<PathBuf>,
     /// Respaldo en uso (`None` = el plan principal).
     pub usado: Option<String>,
+    /// Indices ("1;2") de los nodos del plan que faltaron al pasar al respaldo (para la fila de vuelta).
+    pub faltantes: String,
 }
 
 impl<'m> Recuperador<'m> {
@@ -216,6 +243,47 @@ impl<'m> Recuperador<'m> {
         }
     }
 
+    /// Pasa al respaldo `r`: suelta el bloque local viejo (`bloque`), carga el del respaldo,
+    /// reasigna los bloques de sus nodos y abre sesiones nuevas. Devuelve las conexiones (la
+    /// primera es la del nodo 0 del respaldo), la sesion y los ms que llevo.
+    pub async fn armar(
+        &mut self,
+        r: &Respaldo,
+        bloque: &mut Option<SesionBloque<'m>>,
+    ) -> Result<(Vec<Conexion>, Vec<u8>, f64), String> {
+        let t_recarga = Instant::now();
+        reemplazar(bloque, || {
+            let primero = self.primer_bloque(r)?;
+            if primero.info().capas != r.primer_bloque.hasta + 1 {
+                return Err(format!(
+                    "el primer bloque del respaldo {:?} no tiene las capas que dice el plan",
+                    r.nombre
+                ));
+            }
+            primero
+                .abrir_bloque(self.motor, self.plan.contexto_max, self.hilos, false)
+                .map_err(|e| e.to_string())
+        })?;
+        let mut conns = Vec::new();
+        for i in 0..r.nodos.len() {
+            conns.push(
+                conectar_en(self.red, &r.nodos, self.plan.contexto_max, i, true)
+                    .await
+                    .map_err(|e| {
+                        format!(
+                            "{} (al pasar al respaldo): {e}",
+                            nombre_de(&r.nodos, i, false)
+                        )
+                    })?
+                    .0,
+            );
+        }
+        let sesion = id_de_sesion();
+        abrir_sesiones(&mut conns, &sesion, self.muestreo.clone()).await?;
+        self.usado = Some(r.nombre.clone());
+        Ok((conns, sesion, t_recarga.elapsed().as_secs_f64() * 1000.0))
+    }
+
     async fn recuperar(
         &mut self,
         coord: &mut Coordinador<'m>,
@@ -246,51 +314,20 @@ impl<'m> Recuperador<'m> {
 
             // Se sueltan las conexiones viejas: cada nodo libera sus sesiones al cerrarse.
             resto.clear();
-            let t_recarga = Instant::now();
-            let primero = self.primer_bloque(r)?;
-            if primero.info().capas != r.primer_bloque.hasta + 1 {
-                return Err(format!(
-                    "el primer bloque del respaldo {:?} no tiene las capas que dice el plan",
-                    r.nombre
-                ));
-            }
-            let bloque = primero
-                .abrir_bloque(self.motor, self.plan.contexto_max, self.hilos, false)
-                .map_err(|e| e.to_string())?;
-            let mut conns = Vec::new();
-            for i in 0..r.nodos.len() {
-                conns.push(
-                    conectar_en(self.red, &r.nodos, self.plan.contexto_max, i, true)
-                        .await
-                        .map_err(|e| {
-                            format!(
-                                "{} (al pasar al respaldo): {e}",
-                                nombre_de(&r.nodos, i, false)
-                            )
-                        })?
-                        .0,
-                );
-            }
-            let sesion = id_de_sesion();
-            abrir_sesiones(&mut conns, &sesion, self.muestreo.clone()).await?;
-            let ms_recarga = t_recarga.elapsed().as_secs_f64() * 1000.0;
-            coord.bloque = bloque;
+            let (mut conns, sesion, ms_recarga) = self.armar(r, &mut coord.bloque).await?;
             coord.conn = conns.remove(0);
             coord.sesion = sesion;
             coord.paso = 0;
             *resto = conns;
-            self.usado = Some(r.nombre.clone());
+            self.faltantes.clone_from(&nodo);
 
             let t_rep = Instant::now();
             match prefill_plano(coord, entrada).await {
                 Ok(token) => {
                     let ms_reproceso = t_rep.elapsed().as_secs_f64() * 1000.0;
                     let ms_primer = t0.elapsed().as_secs_f64() * 1000.0;
-                    let hora = SystemTime::now()
-                        .duration_since(UNIX_EPOCH)
-                        .map_or(0, |d| d.as_millis());
                     let fila = fila_csv(
-                        hora,
+                        hora_ms(),
                         &nodo,
                         &caida.causa,
                         caida.ms_deteccion,
@@ -375,6 +412,44 @@ mod tests {
     }
 
     #[test]
+    fn la_fila_de_vuelta_tiene_las_mismas_columnas_y_ms_vuelta() {
+        let v = fila_vuelta(7, "1", "sin-b", 1234.56);
+        let c = fila_csv(5, "1", "ConexionCerrada", 12, 100.0, 50.5, 160.0, "sin-b");
+        assert_eq!(v.split(',').count(), ENCABEZADO_CSV.split(',').count());
+        assert_eq!(c.split(',').count(), ENCABEZADO_CSV.split(',').count());
+        assert_eq!(v, "7,1,vuelta,,,,,sin-b,1234.6");
+    }
+
+    /// Anota en un registro compartido cuando se suelta o se construye algo.
+    struct Marca(
+        &'static str,
+        std::rc::Rc<std::cell::RefCell<Vec<&'static str>>>,
+    );
+    impl Drop for Marca {
+        fn drop(&mut self) {
+            self.1.borrow_mut().push(self.0);
+        }
+    }
+
+    #[test]
+    fn el_bloque_viejo_se_suelta_antes_de_cargar_el_nuevo() {
+        let reg = std::rc::Rc::new(std::cell::RefCell::new(Vec::new()));
+        let mut slot = Some(Marca("suelta viejo", reg.clone()));
+        let r2 = reg.clone();
+        reemplazar(&mut slot, || {
+            r2.borrow_mut().push("carga nuevo");
+            Ok::<_, String>(Marca("suelta nuevo", r2.clone()))
+        })
+        .unwrap();
+        assert_eq!(*reg.borrow(), vec!["suelta viejo", "carga nuevo"]);
+        // Si la carga falla, el viejo ya no esta y el slot queda vacio.
+        let r3 = reg.clone();
+        assert!(reemplazar(&mut slot, || Err::<Marca, _>("sin RAM")).is_err());
+        assert!(slot.is_none());
+        assert_eq!(r3.borrow().last(), Some(&"suelta nuevo"));
+    }
+
+    #[test]
     fn el_csv_lleva_encabezado_una_sola_vez() {
         let dir = std::env::temp_dir().join(format!("dei-t24-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
@@ -387,7 +462,7 @@ mod tests {
         let lineas: Vec<&str> = t.lines().collect();
         assert_eq!(lineas.len(), 3);
         assert_eq!(lineas[0], ENCABEZADO_CSV);
-        assert_eq!(lineas[1], "5,1,ConexionCerrada,12,100.0,50.5,160.0,sin-b");
+        assert_eq!(lineas[1], "5,1,ConexionCerrada,12,100.0,50.5,160.0,sin-b,");
         assert_eq!(
             lineas[0].split(',').count(),
             lineas[1].split(',').count(),
