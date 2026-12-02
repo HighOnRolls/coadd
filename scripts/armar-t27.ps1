@@ -83,8 +83,9 @@ switch ($Accion) {
     }
     'servir' {
         $logs = if ($env:T27_LOGS) { $env:T27_LOGS } else { 'servir' }
-        Lanzar 'servir' @('red', 'servir', '--plan', "$W\plan.toml", '--escuchar', '127.0.0.1:8080', '--hilos', '4', '--clave', "$W\servir.key",
-            '--registro-caidas', "$DLOG\caidas.csv", '--calentar', '8', '--espera-caida', '10') $logs
+        Lanzar 'servir' (@('red', 'servir', '--plan', "$W\plan.toml", '--escuchar', '127.0.0.1:8080', '--hilos', '4', '--clave', "$W\servir.key",
+            '--registro-caidas', "$DLOG\caidas.csv", '--calentar', '8', '--espera-caida', '10') + @($env:T27_SERVIR_EXTRA -split ' ' | Where-Object { $_ })) $logs
+        # T2.7b: T27_SERVIR_EXTRA = argumentos extra de servir separados por espacio (p. ej. "--espera-vuelta 0").
     }
     'listob' {
         $logb = if ($env:T27_LOGB) { $env:T27_LOGB } else { 'nodob' }
