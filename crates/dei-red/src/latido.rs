@@ -64,8 +64,20 @@ impl Salud {
 
     pub(crate) fn latido(&self, peer: PeerId) {
         self.con(|m| {
-            if let Some(e) = m.get_mut(&peer).filter(|e| e.caida.is_none()) {
-                e.ultimo = Instant::now();
+            let Some(e) = m.get_mut(&peer) else { return };
+            match e.caida {
+                None => e.ultimo = Instant::now(),
+                // Un par mudo que reanuda sobre la misma conexion vuelve a estar vivo (T2.5b).
+                // Con `ConexionCerrada` no llegan latidos: esa caida solo la borra `conectado`.
+                Some((CausaCaida::Silencio, _)) => {
+                    let ms = u64::try_from(e.ultimo.elapsed().as_millis()).unwrap_or(u64::MAX);
+                    *e = Estado {
+                        ultimo: Instant::now(),
+                        caida: None,
+                    };
+                    eprintln!("nodo {peer} volvio (latido) tras {ms} ms");
+                }
+                Some(_) => {}
             }
         });
     }
@@ -319,5 +331,21 @@ mod pruebas {
         let _proxy = reanudar.await.unwrap();
         tokio::time::sleep(Duration::from_millis(2500)).await;
         assert!(coord.salud.caida(peer).is_none());
+    }
+
+    #[test]
+    fn caido_por_silencio_vuelve_con_un_latido() {
+        let s = Salud::default();
+        let p = PeerId::random();
+        s.conectado(p);
+        std::thread::sleep(Duration::from_millis(30));
+        s.revisar(Duration::from_millis(10));
+        assert_eq!(s.caida(p).map(|c| c.0), Some(CausaCaida::Silencio));
+        s.latido(p);
+        assert!(s.caida(p).is_none());
+        // Una conexion cerrada no revive con un latido tardio.
+        s.cerrada(p);
+        s.latido(p);
+        assert_eq!(s.caida(p).map(|c| c.0), Some(CausaCaida::ConexionCerrada));
     }
 }
