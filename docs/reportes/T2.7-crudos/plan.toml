@@ -1,0 +1,39 @@
+modelo = 'D:\dev\modelos\Qwen3-0.6B-Q8_0.gguf'
+contexto_max = 1024
+[primer_bloque]
+ruta = 'D:\dev\tmp\t27w\p-0-9-sc.gguf'
+hasta = 9
+[[nodos]]
+multiaddr = '/ip4/127.0.0.1/tcp/56518/p2p/12D3KooWAGcmwu81VumAm62ruLkXoDLKoUarDx3HpB4TK6NgrAvg'
+ruta = 'D:\dev\tmp\t27w\b-10-18.gguf'
+desde = 10
+hasta = 18
+sha256 = '462ab65b8ed274075a34a46eef4d982e13bf75d9da1c3069b9903e21a422d8d4'
+[[nodos]]
+multiaddr = '/ip4/192.168.1.85/tcp/4001/p2p/12D3KooWLVRpo63K84aB1wDbUoGjzryEfCR8aLbp73hQD4FcozJv/p2p-circuit/p2p/12D3KooWBNQwhJXxvAdHa6t7kTp3zxdu3u5AVTPUC7wvVhTGUzGn'
+ruta = 'C:\Users\dei\dei-nodo\t27\b-19-27.gguf'
+desde = 19
+hasta = 27
+sha256 = 'd3056a6d2f65fc4c1100a38f9d2b1a7f635ebabdafbeecc1d7d0689f87f11b42'
+[[respaldos]]
+nombre = 'sin-a'
+[respaldos.primer_bloque]
+ruta = 'D:\dev\tmp\t27w\p-0-13-sc.gguf'
+hasta = 13
+[[respaldos.nodos]]
+multiaddr = '/ip4/192.168.1.85/tcp/4001/p2p/12D3KooWLVRpo63K84aB1wDbUoGjzryEfCR8aLbp73hQD4FcozJv/p2p-circuit/p2p/12D3KooWBNQwhJXxvAdHa6t7kTp3zxdu3u5AVTPUC7wvVhTGUzGn'
+ruta = 'C:\Users\dei\dei-nodo\t27\b-14-27.gguf'
+desde = 14
+hasta = 27
+sha256 = '53222e0141a9912d7eedb082d730a986c9d33d403679d3e25faf66783c7f2b90'
+[[respaldos]]
+nombre = 'sin-b'
+[respaldos.primer_bloque]
+ruta = 'D:\dev\tmp\t27w\p-0-13-sc.gguf'
+hasta = 13
+[[respaldos.nodos]]
+multiaddr = '/ip4/127.0.0.1/tcp/56518/p2p/12D3KooWAGcmwu81VumAm62ruLkXoDLKoUarDx3HpB4TK6NgrAvg'
+ruta = 'D:\dev\tmp\t27w\b-14-27.gguf'
+desde = 14
+hasta = 27
+sha256 = '53222e0141a9912d7eedb082d730a986c9d33d403679d3e25faf66783c7f2b90'

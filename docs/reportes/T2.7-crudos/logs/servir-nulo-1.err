@@ -1,0 +1,13 @@
+configuracion: repack=encendido
+configuracion: flash_attn=auto
+red: conexion directa con 12D3KooWAGcmwu81VumAm62ruLkXoDLKoUarDx3HpB4TK6NgrAvg
+el nodo 0 (/ip4/127.0.0.1/tcp/56518/p2p/12D3KooWAGcmwu81VumAm62ruLkXoDLKoUarDx3HpB4TK6NgrAvg, capas 10..=18): conectado directo en 4 ms
+el nodo 0 (/ip4/127.0.0.1/tcp/56518/p2p/12D3KooWAGcmwu81VumAm62ruLkXoDLKoUarDx3HpB4TK6NgrAvg, capas 10..=18): capas 10..=18 cargadas (321737280 bytes, 0 ms)
+red: conexion directa con 12D3KooWLVRpo63K84aB1wDbUoGjzryEfCR8aLbp73hQD4FcozJv
+red: conexion por relay con 12D3KooWBNQwhJXxvAdHa6t7kTp3zxdu3u5AVTPUC7wvVhTGUzGn
+el nodo 1 (/ip4/192.168.1.85/tcp/4001/p2p/12D3KooWLVRpo63K84aB1wDbUoGjzryEfCR8aLbp73hQD4FcozJv/p2p-circuit/p2p/12D3KooWBNQwhJXxvAdHa6t7kTp3zxdu3u5AVTPUC7wvVhTGUzGn, capas 19..=27): conectado por relay (DCUtR sin resultado); circuito en 25 ms
+el nodo 1 (/ip4/192.168.1.85/tcp/4001/p2p/12D3KooWLVRpo63K84aB1wDbUoGjzryEfCR8aLbp73hQD4FcozJv/p2p-circuit/p2p/12D3KooWBNQwhJXxvAdHa6t7kTp3zxdu3u5AVTPUC7wvVhTGUzGn, capas 19..=27): capas 19..=27 cargadas (321737280 bytes, 0 ms)
+sirviendo Qwen3-0.6B-Q8_0 en http://127.0.0.1:8080/v1 (un pedido a la vez; Ctrl+C para terminar)
+calentamiento: 8 tokens en 0.6 s
+listo para pedidos (0.6 s de calentamiento)
+pedido chatcmpl-8f59e5744f125f8e atendido
