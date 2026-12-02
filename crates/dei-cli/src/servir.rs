@@ -72,6 +72,8 @@ pub struct Opciones {
     pub espera_caida_s: u64,
     /// CSV de pasos al respaldo (T2.4).
     pub registro_caidas: Option<PathBuf>,
+    /// T2.7b: segundos de reintento del sondeo antes de quedarse en el respaldo.
+    pub espera_vuelta_s: f64,
 }
 
 /// Prompt fijo y neutro del calentamiento: pide un texto largo para que no termine antes de N.
@@ -186,6 +188,41 @@ async fn sondear(
         .collect()
 }
 
+/// Pausa entre sondeos del reintento (T2.7b).
+const PAUSA_REINTENTO: Duration = Duration::from_millis(250);
+
+/// T2.7b: repite `sonda` mientras algun nodo no conteste y no hayan pasado `espera` desde el
+/// primer sondeo. Devuelve el ultimo resultado; si hubo reintentos, loguea cuanto se espero.
+async fn sondear_con_reintento<F, Fut>(
+    mut sonda: F,
+    espera: Duration,
+    pausa: Duration,
+) -> Vec<EstadoNodo>
+where
+    F: FnMut() -> Fut,
+    Fut: std::future::Future<Output = Vec<EstadoNodo>>,
+{
+    let t0 = Instant::now();
+    let mut reintento = false;
+    loop {
+        let estados = sonda().await;
+        let faltan = estados.iter().filter(|e| e.error.is_some()).count();
+        if faltan == 0 || t0.elapsed() >= espera {
+            if reintento {
+                let s = t0.elapsed().as_secs_f64();
+                if faltan == 0 {
+                    eprintln!("todos los nodos contestaron tras esperar {s:.1} s");
+                } else {
+                    eprintln!("{faltan} nodo(s) sin contestar tras esperar {s:.1} s");
+                }
+            }
+            return estados;
+        }
+        reintento = true;
+        tokio::time::sleep(pausa.min(espera.saturating_sub(t0.elapsed()))).await;
+    }
+}
+
 /// Todo lo que vive entre pedidos (no cruza hilos: llama.cpp corre en el hilo del trabajador).
 struct Servidor<'m> {
     motor: &'m Motor,
@@ -216,6 +253,8 @@ struct Servidor<'m> {
     en_respaldo: Option<String>,
     /// Nodos que faltaban al pasar al respaldo (para la fila de vuelta).
     faltantes: String,
+    /// T2.7b: cuanto se reintenta el sondeo antes de quedarse en el respaldo.
+    espera_vuelta: Duration,
 }
 
 /// Nodos pendientes de recalentar. `tomar` los entrega una sola vez: dos reconexiones seguidas
@@ -344,7 +383,13 @@ impl Servidor<'_> {
             return;
         }
         let t0 = Instant::now();
-        let estados = sondear(self.red.clone(), self.plan.clone(), PING_MAX, self.publico).await;
+        let (red, plan, publico) = (self.red.clone(), self.plan.clone(), self.publico);
+        let estados = sondear_con_reintento(
+            || sondear(red.clone(), plan.clone(), PING_MAX, publico),
+            self.espera_vuelta,
+            PAUSA_REINTENTO,
+        )
+        .await;
         let caidos: Vec<_> = estados
             .iter()
             .enumerate()
@@ -670,6 +715,12 @@ pub fn ejecutar(motor: &Motor, o: &Opciones) -> Result<(), String> {
             o.reconexion_s
         ));
     }
+    if !(o.espera_vuelta_s.is_finite() && (0.0..=3600.0).contains(&o.espera_vuelta_s)) {
+        return Err(format!(
+            "--espera-vuelta {}: tiene que ser un numero de segundos entre 0 y 3600",
+            o.espera_vuelta_s
+        ));
+    }
     if o.max_tokens_defecto == 0 {
         return Err("--max-tokens-defecto: tiene que ser al menos 1".into());
     }
@@ -772,6 +823,7 @@ pub fn ejecutar(motor: &Motor, o: &Opciones) -> Result<(), String> {
             precargar: o.precargar,
             en_respaldo: None,
             faltantes: String::new(),
+            espera_vuelta: Duration::from_secs_f64(o.espera_vuelta_s),
         };
         let t_calentar = Instant::now();
         srv.calentar(&calentando).await;
@@ -805,6 +857,61 @@ pub fn ejecutar(motor: &Motor, o: &Opciones) -> Result<(), String> {
 #[allow(clippy::unwrap_used, clippy::expect_used)]
 mod tests {
     use super::*;
+
+    fn estados(caidos: bool) -> Vec<EstadoNodo> {
+        vec![EstadoNodo {
+            nodo: "n".into(),
+            rtt_ms: (!caidos).then_some(1.0),
+            error: caidos.then(|| "x".into()),
+        }]
+    }
+
+    #[tokio::test]
+    async fn el_sondeo_reintenta_hasta_que_contesten_o_se_acabe_la_espera() {
+        let ms = Duration::from_millis;
+        // Contesta al tercer intento: se vuelve antes del tope.
+        let mut n = 0;
+        let r = sondear_con_reintento(
+            || {
+                n += 1;
+                std::future::ready(estados(n < 3))
+            },
+            ms(2000),
+            ms(5),
+        )
+        .await;
+        assert!(r[0].error.is_none());
+        assert_eq!(n, 3);
+        // Todos contestan de entrada: un solo sondeo.
+        let mut n = 0;
+        sondear_con_reintento(
+            || {
+                n += 1;
+                std::future::ready(estados(false))
+            },
+            ms(2000),
+            ms(5),
+        )
+        .await;
+        assert_eq!(n, 1);
+        // Nunca contesta: corta cerca del tope y devuelve el error.
+        let t = Instant::now();
+        let r = sondear_con_reintento(|| std::future::ready(estados(true)), ms(100), ms(10)).await;
+        assert!(r[0].error.is_some());
+        assert!(t.elapsed() >= ms(100) && t.elapsed() < ms(1000));
+        // Espera 0: un solo sondeo, sin reintento.
+        let mut n = 0;
+        sondear_con_reintento(
+            || {
+                n += 1;
+                std::future::ready(estados(true))
+            },
+            ms(0),
+            ms(5),
+        )
+        .await;
+        assert_eq!(n, 1);
+    }
 
     #[test]
     fn el_sistema_fijo_solo_se_antepone_si_el_pedido_no_trae_uno() {
