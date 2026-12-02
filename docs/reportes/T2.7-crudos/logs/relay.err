@@ -1,0 +1,39 @@
+relay: 4294967296 bytes y 7200 s por circuito, 128 reservas, 32 circuitos (8 por par) como maximo
+escuchando en /ip4/192.168.1.85/tcp/4001/p2p/12D3KooWLVRpo63K84aB1wDbUoGjzryEfCR8aLbp73hQD4FcozJv
+red: conexion directa con 12D3KooWBNQwhJXxvAdHa6t7kTp3zxdu3u5AVTPUC7wvVhTGUzGn
+red: conexion directa con 12D3KooWQzsWHG1divhBoBMfa3LPXHntG9sTyrfgsAJnX4XH2hCP
+red: conexion directa con 12D3KooWAGcmwu81VumAm62ruLkXoDLKoUarDx3HpB4TK6NgrAvg
+nodo 12D3KooWBNQwhJXxvAdHa6t7kTp3zxdu3u5AVTPUC7wvVhTGUzGn caido (ConexionCerrada) tras 736 ms sin latido
+red: conexion directa con 12D3KooWBNQwhJXxvAdHa6t7kTp3zxdu3u5AVTPUC7wvVhTGUzGn cerrada (Connection error: I/O error: decode error: i/o error: Se ha forzado la interrupción de una conexión existente por el host remoto. (os error 10054))
+red: conexion directa con 12D3KooWBNQwhJXxvAdHa6t7kTp3zxdu3u5AVTPUC7wvVhTGUzGn
+nodo 12D3KooWBNQwhJXxvAdHa6t7kTp3zxdu3u5AVTPUC7wvVhTGUzGn caido (ConexionCerrada) tras 645 ms sin latido
+red: conexion directa con 12D3KooWBNQwhJXxvAdHa6t7kTp3zxdu3u5AVTPUC7wvVhTGUzGn cerrada (Connection error: I/O error: decode error: i/o error: Se ha forzado la interrupción de una conexión existente por el host remoto. (os error 10054))
+red: conexion directa con 12D3KooWBNQwhJXxvAdHa6t7kTp3zxdu3u5AVTPUC7wvVhTGUzGn
+nodo 12D3KooWBNQwhJXxvAdHa6t7kTp3zxdu3u5AVTPUC7wvVhTGUzGn caido (ConexionCerrada) tras 664 ms sin latido
+red: conexion directa con 12D3KooWBNQwhJXxvAdHa6t7kTp3zxdu3u5AVTPUC7wvVhTGUzGn cerrada (Connection error: I/O error: decode error: i/o error: Se ha forzado la interrupción de una conexión existente por el host remoto. (os error 10054))
+red: conexion directa con 12D3KooWBNQwhJXxvAdHa6t7kTp3zxdu3u5AVTPUC7wvVhTGUzGn
+nodo 12D3KooWAGcmwu81VumAm62ruLkXoDLKoUarDx3HpB4TK6NgrAvg caido (Silencio) tras 10003 ms sin latido
+nodo 12D3KooWAGcmwu81VumAm62ruLkXoDLKoUarDx3HpB4TK6NgrAvg volvio (latido) tras 60830 ms
+nodo 12D3KooWAGcmwu81VumAm62ruLkXoDLKoUarDx3HpB4TK6NgrAvg caido (Silencio) tras 10039 ms sin latido
+nodo 12D3KooWAGcmwu81VumAm62ruLkXoDLKoUarDx3HpB4TK6NgrAvg volvio (latido) tras 60075 ms
+nodo 12D3KooWAGcmwu81VumAm62ruLkXoDLKoUarDx3HpB4TK6NgrAvg caido (Silencio) tras 10067 ms sin latido
+nodo 12D3KooWAGcmwu81VumAm62ruLkXoDLKoUarDx3HpB4TK6NgrAvg volvio (latido) tras 60158 ms
+nodo 12D3KooWQzsWHG1divhBoBMfa3LPXHntG9sTyrfgsAJnX4XH2hCP caido (ConexionCerrada) tras 2 ms sin latido
+red: conexion directa con 12D3KooWQzsWHG1divhBoBMfa3LPXHntG9sTyrfgsAJnX4XH2hCP cerrada (Connection error: I/O error: decode error: i/o error: Se ha forzado la interrupción de una conexión existente por el host remoto. (os error 10054))
+red: conexion directa con 12D3KooWQzsWHG1divhBoBMfa3LPXHntG9sTyrfgsAJnX4XH2hCP
+nodo 12D3KooWQzsWHG1divhBoBMfa3LPXHntG9sTyrfgsAJnX4XH2hCP caido (ConexionCerrada) tras 971 ms sin latido
+red: conexion directa con 12D3KooWQzsWHG1divhBoBMfa3LPXHntG9sTyrfgsAJnX4XH2hCP cerrada (Connection error: I/O error: decode error: i/o error: Se ha forzado la interrupción de una conexión existente por el host remoto. (os error 10054))
+red: conexion directa con 12D3KooWQzsWHG1divhBoBMfa3LPXHntG9sTyrfgsAJnX4XH2hCP
+nodo 12D3KooWQzsWHG1divhBoBMfa3LPXHntG9sTyrfgsAJnX4XH2hCP caido (ConexionCerrada) tras 94 ms sin latido
+red: conexion directa con 12D3KooWQzsWHG1divhBoBMfa3LPXHntG9sTyrfgsAJnX4XH2hCP cerrada (Connection error: I/O error: decode error: i/o error: Se ha forzado la interrupción de una conexión existente por el host remoto. (os error 10054))
+red: conexion directa con 12D3KooWQzsWHG1divhBoBMfa3LPXHntG9sTyrfgsAJnX4XH2hCP
+nodo 12D3KooWBNQwhJXxvAdHa6t7kTp3zxdu3u5AVTPUC7wvVhTGUzGn caido (ConexionCerrada) tras 964 ms sin latido
+red: conexion directa con 12D3KooWBNQwhJXxvAdHa6t7kTp3zxdu3u5AVTPUC7wvVhTGUzGn cerrada (Connection error: I/O error: decode error: i/o error: Se ha forzado la interrupción de una conexión existente por el host remoto. (os error 10054))
+red: conexion directa con 12D3KooWBNQwhJXxvAdHa6t7kTp3zxdu3u5AVTPUC7wvVhTGUzGn
+nodo 12D3KooWBNQwhJXxvAdHa6t7kTp3zxdu3u5AVTPUC7wvVhTGUzGn caido (ConexionCerrada) tras 214 ms sin latido
+red: conexion directa con 12D3KooWBNQwhJXxvAdHa6t7kTp3zxdu3u5AVTPUC7wvVhTGUzGn cerrada (Connection error: I/O error: decode error: i/o error: Se ha forzado la interrupción de una conexión existente por el host remoto. (os error 10054))
+red: conexion directa con 12D3KooWBNQwhJXxvAdHa6t7kTp3zxdu3u5AVTPUC7wvVhTGUzGn
+nodo 12D3KooWQzsWHG1divhBoBMfa3LPXHntG9sTyrfgsAJnX4XH2hCP caido (ConexionCerrada) tras 28 ms sin latido
+red: conexion directa con 12D3KooWQzsWHG1divhBoBMfa3LPXHntG9sTyrfgsAJnX4XH2hCP cerrada (Connection error: I/O error: decode error: i/o error: Se ha forzado la interrupción de una conexión existente por el host remoto. (os error 10054))
+nodo 12D3KooWAGcmwu81VumAm62ruLkXoDLKoUarDx3HpB4TK6NgrAvg caido (ConexionCerrada) tras 248 ms sin latido
+red: conexion directa con 12D3KooWAGcmwu81VumAm62ruLkXoDLKoUarDx3HpB4TK6NgrAvg cerrada (Connection error: I/O error: decode error: i/o error: Se ha forzado la interrupción de una conexión existente por el host remoto. (os error 10054))
