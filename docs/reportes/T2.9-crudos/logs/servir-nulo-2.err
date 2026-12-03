@@ -1,0 +1,4 @@
+configuracion: repack=encendido
+configuracion: flash_attn=auto
+red: conexion directa con 12D3KooWGSfyM4LKFvTg9n2YSyUpz4n7SkpfVUeU9EE2GXdBHn1e
+el nodo 0 (/ip4/192.168.1.85/tcp/4001/p2p/12D3KooWGSfyM4LKFvTg9n2YSyUpz4n7SkpfVUeU9EE2GXdBHn1e/p2p-circuit/p2p/12D3KooWK3iDt9iAuEBESrpQagXbMF4UPvqR8LCnDfVAP5BtMcDy, capas 18..=35): error de transporte: Failed to negotiate transport protocol(s): [(/ip4/192.168.1.85/tcp/4001/p2p/12D3KooWGSfyM4LKFvTg9n2YSyUpz4n7SkpfVUeU9EE2GXdBHn1e/p2p-circuit/p2p/12D3KooWK3iDt9iAuEBESrpQagXbMF4UPvqR8LCnDfVAP5BtMcDy: : Failed to connect to destination.: Failed to connect to destination.: Remote reported resource limit exceeded.)]
