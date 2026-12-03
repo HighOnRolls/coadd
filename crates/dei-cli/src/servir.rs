@@ -26,7 +26,7 @@ use std::time::{Duration, Instant};
 use dei_ggml::{ErrorGgml, Modelo, Motor, SesionBloque, TablaEmbedding};
 use dei_red::mensajes::{Mensaje, Muestreo};
 use dei_red::transporte::cargar_o_crear_clave;
-use dei_red::{Conexion, Red};
+use dei_red::{Conexion, PeerId, Red};
 use tokio::sync::{Semaphore, mpsc};
 use tokio::task::JoinSet;
 
@@ -192,20 +192,22 @@ async fn sondear(
 const PAUSA_REINTENTO: Duration = Duration::from_millis(250);
 
 /// T2.7b: repite `sonda` mientras algun nodo no conteste y no hayan pasado `espera` desde el
-/// primer sondeo. Devuelve el ultimo resultado; si hubo reintentos, loguea cuanto se espero.
+/// primer sondeo. `sonda` recibe cuanto tiempo queda (`None` en el primero: ping completo); asi el
+/// ultimo ping no se pasa del tope (T2.7c). Devuelve el ultimo resultado; si hubo reintentos,
+/// loguea cuanto se espero.
 async fn sondear_con_reintento<F, Fut>(
     mut sonda: F,
     espera: Duration,
     pausa: Duration,
 ) -> Vec<EstadoNodo>
 where
-    F: FnMut() -> Fut,
+    F: FnMut(Option<Duration>) -> Fut,
     Fut: std::future::Future<Output = Vec<EstadoNodo>>,
 {
     let t0 = Instant::now();
     let mut reintento = false;
+    let mut estados = sonda(None).await;
     loop {
-        let estados = sonda().await;
         let faltan = estados.iter().filter(|e| e.error.is_some()).count();
         if faltan == 0 || t0.elapsed() >= espera {
             if reintento {
@@ -220,6 +222,28 @@ where
         }
         reintento = true;
         tokio::time::sleep(pausa.min(espera.saturating_sub(t0.elapsed()))).await;
+        let restante = espera.saturating_sub(t0.elapsed());
+        if !restante.is_zero() {
+            estados = sonda(Some(restante)).await;
+        }
+    }
+}
+
+/// T2.7c: decide si vale la pena esperar la vuelta de un nodo caido. Espera solo en el primer
+/// pedido tras la caida o si algun par caido mostro actividad desde el ultimo sondeo.
+#[derive(Default)]
+struct SenalVuelta {
+    /// Inicio del ultimo sondeo hecho mientras se estaba en respaldo; `None` = primer pedido.
+    ultimo: Option<Instant>,
+}
+
+impl SenalVuelta {
+    fn espera(&self, espera: Duration, actividad: Option<Instant>) -> Duration {
+        match (self.ultimo, actividad) {
+            (None, _) => espera,
+            (Some(u), Some(a)) if a > u => espera,
+            _ => Duration::ZERO,
+        }
     }
 }
 
@@ -255,6 +279,9 @@ struct Servidor<'m> {
     faltantes: String,
     /// T2.7b: cuanto se reintenta el sondeo antes de quedarse en el respaldo.
     espera_vuelta: Duration,
+    /// T2.7c: cuando esperar la vuelta y que pares caidos se vigilan.
+    senal: SenalVuelta,
+    pendientes: Vec<PeerId>,
 }
 
 /// Nodos pendientes de recalentar. `tomar` los entrega una sola vez: dos reconexiones seguidas
@@ -384,9 +411,26 @@ impl Servidor<'_> {
         }
         let t0 = Instant::now();
         let (red, plan, publico) = (self.red.clone(), self.plan.clone(), self.publico);
+        let actividad = self
+            .pendientes
+            .iter()
+            .filter_map(|p| self.red.actividad(*p))
+            .max();
+        let espera = if self.en_respaldo.is_none() {
+            self.espera_vuelta
+        } else {
+            self.senal.espera(self.espera_vuelta, actividad)
+        };
         let estados = sondear_con_reintento(
-            || sondear(red.clone(), plan.clone(), PING_MAX, publico),
-            self.espera_vuelta,
+            |tope| {
+                sondear(
+                    red.clone(),
+                    plan.clone(),
+                    tope.map_or(PING_MAX, |t| t.min(PING_MAX)),
+                    publico,
+                )
+            },
+            espera,
             PAUSA_REINTENTO,
         )
         .await;
@@ -424,6 +468,8 @@ impl Servidor<'_> {
                 eprintln!("sigo en respaldo {}: falta nodo {falta}", r.nombre);
                 self.en_respaldo = Some(r.nombre.clone());
                 self.faltantes = falta;
+                self.senal.ultimo = Some(t0);
+                self.pendientes = peers;
             }
             // Sin respaldo para los vivos: espera de reconexion y 503, como antes.
             Err(e) => {
@@ -824,6 +870,8 @@ pub fn ejecutar(motor: &Motor, o: &Opciones) -> Result<(), String> {
             en_respaldo: None,
             faltantes: String::new(),
             espera_vuelta: Duration::from_secs_f64(o.espera_vuelta_s),
+            senal: SenalVuelta::default(),
+            pendientes: Vec::new(),
         };
         let t_calentar = Instant::now();
         srv.calentar(&calentando).await;
@@ -872,7 +920,7 @@ mod tests {
         // Contesta al tercer intento: se vuelve antes del tope.
         let mut n = 0;
         let r = sondear_con_reintento(
-            || {
+            |_| {
                 n += 1;
                 std::future::ready(estados(n < 3))
             },
@@ -885,7 +933,7 @@ mod tests {
         // Todos contestan de entrada: un solo sondeo.
         let mut n = 0;
         sondear_con_reintento(
-            || {
+            |_| {
                 n += 1;
                 std::future::ready(estados(false))
             },
@@ -896,13 +944,13 @@ mod tests {
         assert_eq!(n, 1);
         // Nunca contesta: corta cerca del tope y devuelve el error.
         let t = Instant::now();
-        let r = sondear_con_reintento(|| std::future::ready(estados(true)), ms(100), ms(10)).await;
+        let r = sondear_con_reintento(|_| std::future::ready(estados(true)), ms(100), ms(10)).await;
         assert!(r[0].error.is_some());
         assert!(t.elapsed() >= ms(100) && t.elapsed() < ms(1000));
         // Espera 0: un solo sondeo, sin reintento.
         let mut n = 0;
         sondear_con_reintento(
-            || {
+            |_| {
                 n += 1;
                 std::future::ready(estados(true))
             },
@@ -911,6 +959,40 @@ mod tests {
         )
         .await;
         assert_eq!(n, 1);
+    }
+
+    #[test]
+    fn la_espera_de_vuelta_solo_va_con_senal() {
+        let (espera, t0) = (Duration::from_secs(5), Instant::now());
+        let dt = Duration::from_millis;
+        let mut s = SenalVuelta::default();
+        // Primer pedido tras la caida: espera.
+        assert_eq!(s.espera(espera, None), espera);
+        s.ultimo = Some(t0);
+        // Caido sin senales (ni actividad nueva): el 2.o y el 3.er pedido no esperan.
+        assert_eq!(s.espera(espera, None), Duration::ZERO);
+        assert_eq!(s.espera(espera, Some(t0 - dt(1))), Duration::ZERO);
+        s.ultimo = Some(t0 + dt(10));
+        assert_eq!(s.espera(espera, Some(t0)), Duration::ZERO);
+        // Conexion nueva despues del ultimo sondeo: el pedido siguiente espera.
+        assert_eq!(s.espera(espera, Some(t0 + dt(20))), espera);
+    }
+
+    #[tokio::test]
+    async fn el_ultimo_ping_no_pasa_del_tope() {
+        let ms = Duration::from_millis;
+        let mut topes = Vec::new();
+        sondear_con_reintento(
+            |t| {
+                topes.push(t);
+                std::future::ready(estados(true))
+            },
+            ms(60),
+            ms(20),
+        )
+        .await;
+        assert_eq!(topes[0], None);
+        assert!(topes[1..].iter().all(|t| t.is_some_and(|t| t <= ms(60))));
     }
 
     #[test]
