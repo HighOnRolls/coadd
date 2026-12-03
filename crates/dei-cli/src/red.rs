@@ -99,6 +99,10 @@ pub struct ArgsServir {
     /// CSV donde se agrega una fila por cada paso a un respaldo (T2.4).
     #[arg(long)]
     registro_caidas: Option<PathBuf>,
+    /// Segundos que `servir` reintenta el sondeo de un nodo del plan principal que no contesta,
+    /// antes de quedarse en el respaldo (T2.7b).
+    #[arg(long, default_value_t = 5.0)]
+    espera_vuelta: f64,
 }
 
 impl ArgsServir {
@@ -128,6 +132,7 @@ impl ArgsServir {
             solo_relay: self.solo_relay,
             espera_caida_s: self.espera_caida,
             registro_caidas: self.registro_caidas,
+            espera_vuelta_s: self.espera_vuelta,
         })
     }
 }

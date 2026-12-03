@@ -14,7 +14,7 @@ import time
 
 REPO = r"D:\dev\dei"
 W = r"D:\dev\tmp\t27w"
-CRUDOS = os.path.join(REPO, "docs", "reportes", "T2.7-crudos")
+CRUDOS = os.environ.get("T27_CRUDOS") or os.path.join(REPO, "docs", "reportes", "T2.7-crudos")
 LOGS = os.path.join(W, "logs")  # se copian a CRUDOS/logs al final
 ARMAR = os.path.join(REPO, "scripts", "armar-t27.ps1")
 CONGELAR = os.path.join(REPO, "scripts", "congelar.ps1")
