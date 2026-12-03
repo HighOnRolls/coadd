@@ -1,0 +1,8 @@
+Write a very long story about a dragon and a train journey. The dragon is old and tired, the train crosses the mountains at night, and the passengers slowly discover who the dragon really is. Keep writing at least 600 words.
+
+In the heart of the ancient, mist-wrapped mountains of Eldoria, where the peaks pierced the clouds like the spires of a forgotten cathedral, there
+
+tokens del prompt: 47
+tokens generados: 32
+prompt: 1.5 tokens/s
+generación: 1.5 tokens/s

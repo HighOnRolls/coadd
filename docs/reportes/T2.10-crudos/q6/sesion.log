@@ -1,0 +1,53 @@
+2026-12-03T21:29:08 inicio q6; configs=R-SRV,S-SRV,R-MEL,S-MEL,R3 vueltas=3 tokens=256; dei PC 086333B59915167E052F1BA0EC5744A6B3197DDD4FA9D41BAA86778B734F3FCC; MELINA fase2\dei.exe 086333B59915167E052F1BA0EC5744A6B3197DDD4FA9D41BAA86778B734F3FCC; procesos MELINA: 0; servidor: 0
+2026-12-03T21:29:14 antes de R-SRV-v1 (MELINA cpu% ram_libre_gb): 11.7 11.65 | servidor: cpu_load: 0.01 ram_disp_gb: 14 | RAM libre PC GB: 12,12
+2026-12-03T21:29:18 relay reiniciado (R-SRV-v1) pid 11032
+2026-12-03T21:33:39 en el servidor tras parar el nodo: 0
+2026-12-03T21:33:41 fin R-SRV-v1
+2026-12-03T21:33:46 antes de S-SRV-v1 (MELINA cpu% ram_libre_gb): 11.6 11.54 | servidor: cpu_load: 1.03 ram_disp_gb: 14 | RAM libre PC GB: 11,99
+2026-12-03T21:35:39 fin S-SRV-v1
+2026-12-03T21:35:44 antes de R-MEL-v1 (MELINA cpu% ram_libre_gb): 19.7 11.38 | servidor: cpu_load: 4.25 ram_disp_gb: 14 | RAM libre PC GB: 11,94
+2026-12-03T21:39:37 en MELINA tras parar el nodo: 0
+2026-12-03T21:39:37 fin R-MEL-v1
+2026-12-03T21:39:43 antes de S-MEL-v1 (MELINA cpu% ram_libre_gb): 10.2 11.40 | servidor: cpu_load: 0.09 ram_disp_gb: 14 | RAM libre PC GB: 11,93
+2026-12-03T21:41:25 S-MEL-v1 listo; en MELINA: 0
+2026-12-03T21:41:25 fin S-MEL-v1
+2026-12-03T21:41:31 antes de R3-v1 (MELINA cpu% ram_libre_gb): 12.8 11.52 | servidor: cpu_load: 0.01 ram_disp_gb: 14 | RAM libre PC GB: 11,93
+2026-12-03T21:41:34 relay reiniciado (R3-v1) pid 12728
+2026-12-03T21:45:52 en MELINA tras parar el nodo: 0
+2026-12-03T21:45:56 en el servidor tras parar el nodo: 0
+2026-12-03T21:45:58 fin R3-v1
+2026-12-03T21:46:03 antes de S-SRV-v2 (MELINA cpu% ram_libre_gb): 10.5 11.39 | servidor: cpu_load: 0.75 ram_disp_gb: 14 | RAM libre PC GB: 11,71
+2026-12-03T21:47:57 fin S-SRV-v2
+2026-12-03T21:48:02 antes de R-MEL-v2 (MELINA cpu% ram_libre_gb): 10.8 11.42 | servidor: cpu_load: 4.48 ram_disp_gb: 14 | RAM libre PC GB: 11,72
+2026-12-03T21:51:55 en MELINA tras parar el nodo: 0
+2026-12-03T21:51:55 fin R-MEL-v2
+2026-12-03T21:52:01 antes de S-MEL-v2 (MELINA cpu% ram_libre_gb): 12.2 11.46 | servidor: cpu_load: 0.16 ram_disp_gb: 14 | RAM libre PC GB: 11,71
+2026-12-03T21:53:43 S-MEL-v2 listo; en MELINA: 0
+2026-12-03T21:53:43 fin S-MEL-v2
+2026-12-03T21:53:49 antes de R3-v2 (MELINA cpu% ram_libre_gb): 1.5 11.67 | servidor: cpu_load: 0.03 ram_disp_gb: 14 | RAM libre PC GB: 11,70
+2026-12-03T21:53:52 relay reiniciado (R3-v2) pid 17036
+2026-12-03T21:58:11 en MELINA tras parar el nodo: 0
+2026-12-03T21:58:14 en el servidor tras parar el nodo: 0
+2026-12-03T21:58:16 fin R3-v2
+2026-12-03T21:58:21 antes de R-SRV-v2 (MELINA cpu% ram_libre_gb): 2.1 11.54 | servidor: cpu_load: 1.08 ram_disp_gb: 14 | RAM libre PC GB: 11,63
+2026-12-03T21:58:24 relay reiniciado (R-SRV-v2) pid 17068
+2026-12-03T22:02:29 en el servidor tras parar el nodo: 0
+2026-12-03T22:02:31 fin R-SRV-v2
+2026-12-03T22:02:36 antes de R-MEL-v3 (MELINA cpu% ram_libre_gb): 11.6 11.53 | servidor: cpu_load: 1.97 ram_disp_gb: 14 | RAM libre PC GB: 11,64
+2026-12-03T22:06:29 en MELINA tras parar el nodo: 0
+2026-12-03T22:06:29 fin R-MEL-v3
+2026-12-03T22:06:35 antes de S-MEL-v3 (MELINA cpu% ram_libre_gb): 7.1 11.71 | servidor: cpu_load: 0.03 ram_disp_gb: 14 | RAM libre PC GB: 11,62
+2026-12-03T22:08:18 S-MEL-v3 listo; en MELINA: 0
+2026-12-03T22:08:18 fin S-MEL-v3
+2026-12-03T22:08:24 antes de R3-v3 (MELINA cpu% ram_libre_gb): 10.7 11.79 | servidor: cpu_load: 0.00 ram_disp_gb: 14 | RAM libre PC GB: 11,59
+2026-12-03T22:08:28 relay reiniciado (R3-v3) pid 9280
+2026-12-03T22:12:45 en MELINA tras parar el nodo: 0
+2026-12-03T22:12:49 en el servidor tras parar el nodo: 0
+2026-12-03T22:12:50 fin R3-v3
+2026-12-03T22:12:56 antes de R-SRV-v3 (MELINA cpu% ram_libre_gb): 12.1 11.55 | servidor: cpu_load: 1.32 ram_disp_gb: 14 | RAM libre PC GB: 11,58
+2026-12-03T22:12:59 relay reiniciado (R-SRV-v3) pid 2968
+2026-12-03T22:17:03 en el servidor tras parar el nodo: 0
+2026-12-03T22:17:05 fin R-SRV-v3
+2026-12-03T22:17:10 antes de S-SRV-v3 (MELINA cpu% ram_libre_gb): 10.5 11.56 | servidor: cpu_load: 0.48 ram_disp_gb: 14 | RAM libre PC GB: 11,55
+2026-12-03T22:19:02 fin S-SRV-v3
+2026-12-03T22:19:08 fin q6; procesos MELINA: 0; servidor: 0; dei/llama en la PC: 0

@@ -1,0 +1,6 @@
+Write a very long story about a dragon and a train journey. The dragon is old and tired, the train crosses the mountains at night, and the passengers slowly discover who the dragon really is. Keep writing at least 600 words. The story should be written in a way that is suitable for children, with a gentle tone and a happy ending. The story should be written in a way that
+
+tokens del prompt: 49
+tokens generados: 32
+prompt: 4.2 tokens/s
+generación: 7.8 tokens/s

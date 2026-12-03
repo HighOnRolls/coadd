@@ -1,0 +1,37 @@
+0.00.003.220 I srv  llama_server: initializing ...
+0.00.004.995 I cmn  common_param: common_params_print_info: verbosity = 3 (adjust with the `-lv N` CLI arg)
+0.00.005.138 W srv  llama_server: security: no API key is set and CORS allows all origins (see https://github.com/ggml-org/llama.cpp/pull/25655)
+0.00.022.878 I srv    load_model: loading model 'C:\Users\dei\dei-nodo\gpt-oss-120b-MXFP4.gguf'
+0.00.731.505 W common_fit_params: failed to fit params to free device memory: was unable to fit model into system memory by reducing context, abort
+0.01.258.758 W load: setting token '<|constrain|>' (200003) attribute to USER_DEFINED (16), old attributes: 8
+0.01.258.990 W load: setting token '<|message|>' (200008) attribute to USER_DEFINED (16), old attributes: 8
+0.01.267.484 W load: setting token '<|channel|>' (200005) attribute to USER_DEFINED (16), old attributes: 8
+0.01.267.484 W load: setting token '<|start|>' (200006) attribute to USER_DEFINED (16), old attributes: 8
+0.01.267.503 W load: special_eog_ids contains both '<|return|>' and '<|call|>', or '<|calls|>' and '<|flush|>' tokens, removing '<|end|>' token from EOG list
+0.05.583.395 I cmn          init: llama threadpool init, n_threads = 6
+0.12.469.072 I srv    load_model: initializing, n_slots = 1, n_ctx_slot = 2048, kv_unified = 'false'
+0.12.491.142 I srv  llama_server: model loaded
+0.12.491.152 I srv  llama_server: listening on http://127.0.0.1:8090
+0.15.295.250 I slot get_availabl: id  0 | task -1 | selected slot by LRU, t_last = -1
+0.15.295.653 I slot launch_slot_: id  0 | task 0 | processing task, is_child = 0
+0.46.819.442 I slot print_timing: id  0 | task 0 | prompt processing, n_tokens =     43, progress = 0.91, t =  31.52 s / 1.36 tokens per second
+1.17.335.463 I slot print_timing: id  0 | task 0 | prompt eval time =   38224.50 ms /    47 tokens (  813.29 ms per token,     1.23 tokens per second)
+1.17.335.490 I slot print_timing: id  0 | task 0 |        eval time =   23813.99 ms /    32 tokens (  768.19 ms per token,     1.30 tokens per second)
+1.17.335.502 I slot print_timing: id  0 | task 0 |       total time =   62038.49 ms /    79 tokens
+1.17.335.503 I slot print_timing: id  0 | task 0 |    graphs reused =         31
+1.17.339.625 I slot      release: id  0 | task 0 | stop processing: n_tokens = 78, truncated = 0
+1.17.467.181 I slot get_availabl: id  0 | task -1 | selected slot by LCP similarity, f_sim_best = 1.000 (> 0.100 thold), f_keep = 0.603
+1.17.468.994 I slot launch_slot_: id  0 | task 34 | processing task, is_child = 0
+1.47.621.762 I slot print_timing: id  0 | task 34 | prompt processing, n_tokens =     43, progress = 0.91, t =  30.15 s / 1.43 tokens per second
+3.11.379.713 I slot print_timing: id  0 | task 34 | n_gen =    100, tg =   1.28 t/s, tg_3s =   1.29 t/s
+3.14.598.372 I slot print_timing: id  0 | task 34 | n_gen =    106, tg =   1.30 t/s, tg_3s =   1.86 t/s
+3.17.766.000 I slot print_timing: id  0 | task 34 | n_gen =    109, tg =   1.29 t/s, tg_3s =   0.95 t/s
+3.21.069.726 I slot print_timing: id  0 | task 34 | n_gen =    112, tg =   1.27 t/s, tg_3s =   0.91 t/s
+3.24.435.096 I slot print_timing: id  0 | task 34 | n_gen =    116, tg =   1.27 t/s, tg_3s =   1.19 t/s
+3.27.681.037 I slot print_timing: id  0 | task 34 | n_gen =    121, tg =   1.28 t/s, tg_3s =   1.54 t/s
+3.32.410.882 I slot print_timing: id  0 | task 34 | n_gen =    124, tg =   1.25 t/s, tg_3s =   0.63 t/s
+3.35.359.851 I slot print_timing: id  0 | task 34 | prompt eval time =   36396.48 ms /    47 tokens (  774.39 ms per token,     1.29 tokens per second)
+3.35.359.864 I slot print_timing: id  0 | task 34 |        eval time =  101494.20 ms /   128 tokens (  799.17 ms per token,     1.25 tokens per second)
+3.35.359.866 I slot print_timing: id  0 | task 34 |       total time =  137890.68 ms /   175 tokens
+3.35.359.867 I slot print_timing: id  0 | task 34 |    graphs reused =        157
+3.35.362.733 I slot      release: id  0 | task 34 | stop processing: n_tokens = 174, truncated = 0

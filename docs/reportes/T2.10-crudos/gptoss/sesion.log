@@ -1,0 +1,44 @@
+2026-12-03T20:25:16 inicio gptoss; configs=R3,S-MEL,R2-SRV,S-SRV vueltas=3 tokens=128; dei PC 086333B59915167E052F1BA0EC5744A6B3197DDD4FA9D41BAA86778B734F3FCC; MELINA fase2\dei.exe 086333B59915167E052F1BA0EC5744A6B3197DDD4FA9D41BAA86778B734F3FCC; procesos MELINA: 0; servidor: 0
+2026-12-03T20:25:22 antes de R3-v1 (MELINA cpu% ram_libre_gb): 11.0 10.84 | servidor: cpu_load: 0.95 ram_disp_gb: 14 | RAM libre PC GB: 8,93
+2026-12-03T20:25:26 relay reiniciado (R3-v1) pid 16640
+2026-12-03T20:32:11 en MELINA tras parar el nodo: 0
+2026-12-03T20:32:15 en el servidor tras parar el nodo: 0
+2026-12-03T20:32:16 fin R3-v1
+2026-12-03T20:32:22 antes de S-MEL-v1 (MELINA cpu% ram_libre_gb): 10.4 11.26 | servidor: cpu_load: 0.03 ram_disp_gb: 14 | RAM libre PC GB: 11,42
+2026-12-03T20:36:02 S-MEL-v1 listo; en MELINA: 0
+2026-12-03T20:36:02 fin S-MEL-v1
+2026-12-03T20:36:08 antes de R2-SRV-v1 (MELINA cpu% ram_libre_gb): 6.0 11.58 | servidor: cpu_load: 0.00 ram_disp_gb: 14 | RAM libre PC GB: 11,40
+2026-12-03T20:36:11 relay reiniciado (R2-SRV-v1) pid 15864
+2026-12-03T20:42:55 en el servidor tras parar el nodo: 0
+2026-12-03T20:42:57 fin R2-SRV-v1
+2026-12-03T20:43:02 antes de S-SRV-v1 (MELINA cpu% ram_libre_gb): 10.0 11.41 | servidor: cpu_load: 3.13 ram_disp_gb: 14 | RAM libre PC GB: 12,12
+2026-12-03T20:47:51 fin S-SRV-v1
+2026-12-03T20:47:57 antes de S-MEL-v2 (MELINA cpu% ram_libre_gb): 11.3 11.34 | servidor: cpu_load: 6.09 ram_disp_gb: 14 | RAM libre PC GB: 11,85
+2026-12-03T20:51:39 S-MEL-v2 listo; en MELINA: 0
+2026-12-03T20:51:39 fin S-MEL-v2
+2026-12-03T20:51:45 antes de R2-SRV-v2 (MELINA cpu% ram_libre_gb): 11.4 11.57 | servidor: cpu_load: 0.24 ram_disp_gb: 14 | RAM libre PC GB: 11,83
+2026-12-03T20:51:49 relay reiniciado (R2-SRV-v2) pid 10288
+2026-12-03T20:57:41 en el servidor tras parar el nodo: 0
+2026-12-03T20:57:42 fin R2-SRV-v2
+2026-12-03T20:57:48 antes de S-SRV-v2 (MELINA cpu% ram_libre_gb): 11.3 11.40 | servidor: cpu_load: 3.86 ram_disp_gb: 14 | RAM libre PC GB: 11,98
+2026-12-03T21:02:51 fin S-SRV-v2
+2026-12-03T21:02:56 antes de R3-v2 (MELINA cpu% ram_libre_gb): 12.2 11.36 | servidor: cpu_load: 6.18 ram_disp_gb: 14 | RAM libre PC GB: 11,97
+2026-12-03T21:03:01 relay reiniciado (R3-v2) pid 8168
+2026-12-03T21:08:13 en MELINA tras parar el nodo: 1
+2026-12-03T21:08:16 en el servidor tras parar el nodo: 0
+2026-12-03T21:08:18 fin R3-v2
+2026-12-03T21:08:23 antes de R2-SRV-v3 (MELINA cpu% ram_libre_gb): 18.6 11.53 | servidor: cpu_load: 1.71 ram_disp_gb: 14 | RAM libre PC GB: 11,97
+2026-12-03T21:08:28 relay reiniciado (R2-SRV-v3) pid 17160
+2026-12-03T21:14:22 en el servidor tras parar el nodo: 0
+2026-12-03T21:14:24 fin R2-SRV-v3
+2026-12-03T21:14:29 antes de S-SRV-v3 (MELINA cpu% ram_libre_gb): 14.8 11.48 | servidor: cpu_load: 3.27 ram_disp_gb: 14 | RAM libre PC GB: 12,24
+2026-12-03T21:19:35 fin S-SRV-v3
+2026-12-03T21:19:40 antes de R3-v3 (MELINA cpu% ram_libre_gb): 11.6 11.46 | servidor: cpu_load: 6.22 ram_disp_gb: 14 | RAM libre PC GB: 12,18
+2026-12-03T21:19:44 relay reiniciado (R3-v3) pid 6660
+2026-12-03T21:24:51 en MELINA tras parar el nodo: 0
+2026-12-03T21:24:55 en el servidor tras parar el nodo: 0
+2026-12-03T21:24:56 fin R3-v3
+2026-12-03T21:25:02 antes de S-MEL-v3 (MELINA cpu% ram_libre_gb): 10.9 11.53 | servidor: cpu_load: 0.66 ram_disp_gb: 14 | RAM libre PC GB: 12,22
+2026-12-03T21:28:53 S-MEL-v3 listo; en MELINA: 0
+2026-12-03T21:28:53 fin S-MEL-v3
+2026-12-03T21:29:00 fin gptoss; procesos MELINA: 0; servidor: 0; dei/llama en la PC: 0

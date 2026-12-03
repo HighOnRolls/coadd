@@ -1,0 +1,177 @@
+red: conexion directa con 12D3KooWGSfyM4LKFvTg9n2YSyUpz4n7SkpfVUeU9EE2GXdBHn1e
+escuchando en /ip4/127.0.0.1/tcp/4001/p2p/12D3KooWGSfyM4LKFvTg9n2YSyUpz4n7SkpfVUeU9EE2GXdBHn1e/p2p-circuit/p2p/12D3KooWK3iDt9iAuEBESrpQagXbMF4UPvqR8LCnDfVAP5BtMcDy
+configuracion: repack=apagado (--sin-repack)
+configuracion: flash_attn=auto
+red: conexion por relay con 12D3KooWSGSB8CFBd5JiEuVry7kP714EfsgGZw2ZkFQrSBhwx65s
+dcutr: sin conexion directa con 12D3KooWSGSB8CFBd5JiEuVry7kP714EfsgGZw2ZkFQrSBhwx65s (Failed to hole-punch connection: Outbound stream error: IO error); sigue por relay
+bloque verificado (recordado)
+red: conexion por relay con 12D3KooWDkKBiqvXnFHdahfsFEDKxNPLEhircasw1Aqa7u1WHehU
+dcutr: sin conexion directa con 12D3KooWDkKBiqvXnFHdahfsFEDKxNPLEhircasw1Aqa7u1WHehU (Failed to hole-punch connection: Outbound stream error: IO error); sigue por relay
+calculo paso 0 10203.8187
+calculo paso 1 303.5305
+calculo paso 2 319.9030
+calculo paso 3 293.3495
+calculo paso 4 290.5833
+calculo paso 5 151.1850
+calculo paso 6 104.5556
+calculo paso 7 160.6867
+calculo paso 8 227.8948
+calculo paso 9 313.3360
+calculo paso 10 300.9683
+calculo paso 11 89.9654
+calculo paso 12 356.8646
+calculo paso 13 210.6128
+calculo paso 14 158.3886
+calculo paso 15 138.2183
+calculo paso 16 225.2954
+calculo paso 17 119.1982
+calculo paso 18 98.1889
+calculo paso 19 311.0007
+calculo paso 20 137.5571
+calculo paso 21 108.8658
+calculo paso 22 290.2941
+calculo paso 23 144.8318
+calculo paso 24 132.5374
+calculo paso 25 171.7076
+calculo paso 26 136.5243
+calculo paso 27 134.9484
+calculo paso 28 109.7308
+calculo paso 29 125.2534
+calculo paso 30 106.0619
+calculo paso 31 110.0235
+nodo 12D3KooWSGSB8CFBd5JiEuVry7kP714EfsgGZw2ZkFQrSBhwx65s caido (ConexionCerrada) tras 1002 ms sin latido
+red: circuito por relay cerrado por limite de bytes/tiempo (par 12D3KooWSGSB8CFBd5JiEuVry7kP714EfsgGZw2ZkFQrSBhwx65s: Connection error: I/O error: connection is closed)
+nodo: conexion terminada con error: nodo 12D3KooWSGSB8CFBd5JiEuVry7kP714EfsgGZw2ZkFQrSBhwx65s caido (ConexionCerrada) tras 1002 ms sin latido
+red: conexion por relay con 12D3KooWSGSB8CFBd5JiEuVry7kP714EfsgGZw2ZkFQrSBhwx65s
+dcutr: sin conexion directa con 12D3KooWSGSB8CFBd5JiEuVry7kP714EfsgGZw2ZkFQrSBhwx65s (Failed to hole-punch connection: Outbound stream error: IO error); sigue por relay
+calculo paso 0 7649.5542
+calculo paso 1 298.7325
+calculo paso 2 170.9971
+calculo paso 3 133.5465
+calculo paso 4 115.2223
+calculo paso 5 106.1742
+calculo paso 6 97.3901
+calculo paso 7 106.1865
+calculo paso 8 138.7658
+calculo paso 9 125.6251
+calculo paso 10 123.4081
+calculo paso 11 93.2852
+calculo paso 12 126.2002
+calculo paso 13 112.8409
+calculo paso 14 126.5207
+calculo paso 15 125.7222
+calculo paso 16 121.7679
+calculo paso 17 96.5061
+calculo paso 18 105.7045
+calculo paso 19 120.9105
+calculo paso 20 107.2465
+calculo paso 21 96.4267
+calculo paso 22 111.7647
+calculo paso 23 105.7045
+calculo paso 24 93.8653
+calculo paso 25 106.1276
+calculo paso 26 107.2672
+calculo paso 27 94.9067
+calculo paso 28 96.1288
+calculo paso 29 102.7085
+calculo paso 30 100.5226
+calculo paso 31 101.2061
+calculo paso 32 154.8201
+calculo paso 33 121.3227
+calculo paso 34 130.9922
+calculo paso 35 110.5767
+calculo paso 36 165.9986
+calculo paso 37 160.8859
+calculo paso 38 102.2803
+calculo paso 39 97.6220
+calculo paso 40 149.8340
+calculo paso 41 103.4201
+calculo paso 42 128.3429
+calculo paso 43 166.8934
+calculo paso 44 119.6968
+calculo paso 45 150.2600
+calculo paso 46 118.0357
+calculo paso 47 147.1569
+calculo paso 48 155.7812
+calculo paso 49 122.6180
+calculo paso 50 93.1140
+calculo paso 51 170.3869
+calculo paso 52 151.9010
+calculo paso 53 94.0521
+calculo paso 54 111.8356
+calculo paso 55 184.2063
+calculo paso 56 111.0276
+calculo paso 57 152.6443
+calculo paso 58 146.5191
+calculo paso 59 177.9531
+calculo paso 60 121.7028
+calculo paso 61 132.0822
+calculo paso 62 176.1081
+calculo paso 63 95.2786
+calculo paso 64 121.4731
+calculo paso 65 139.6423
+calculo paso 66 95.8455
+calculo paso 67 91.8518
+calculo paso 68 91.7972
+calculo paso 69 137.4224
+calculo paso 70 110.5186
+calculo paso 71 105.3817
+calculo paso 72 105.7605
+calculo paso 73 103.5829
+calculo paso 74 106.5194
+calculo paso 75 110.2834
+calculo paso 76 88.1811
+calculo paso 77 106.0701
+calculo paso 78 90.4590
+calculo paso 79 111.0577
+calculo paso 80 128.5762
+calculo paso 81 100.9010
+calculo paso 82 95.5021
+calculo paso 83 120.0982
+calculo paso 84 100.7397
+calculo paso 85 104.6250
+calculo paso 86 119.9758
+calculo paso 87 93.4481
+calculo paso 88 110.9599
+calculo paso 89 104.1396
+calculo paso 90 120.5597
+calculo paso 91 97.2990
+calculo paso 92 129.4108
+calculo paso 93 92.7353
+calculo paso 94 96.7932
+calculo paso 95 127.7897
+calculo paso 96 98.6237
+calculo paso 97 100.1597
+calculo paso 98 96.2886
+calculo paso 99 102.7910
+calculo paso 100 91.6793
+calculo paso 101 132.6566
+calculo paso 102 153.9326
+calculo paso 103 95.7652
+calculo paso 104 91.2793
+calculo paso 105 96.6175
+calculo paso 106 95.3767
+calculo paso 107 94.7396
+calculo paso 108 94.8660
+calculo paso 109 118.8565
+calculo paso 110 120.6712
+calculo paso 111 98.5375
+calculo paso 112 95.4044
+calculo paso 113 204.6538
+calculo paso 114 91.7366
+calculo paso 115 114.9453
+calculo paso 116 98.0062
+calculo paso 117 99.5032
+calculo paso 118 90.3696
+calculo paso 119 107.9299
+calculo paso 120 102.2491
+calculo paso 121 95.8452
+calculo paso 122 146.1964
+calculo paso 123 99.2331
+calculo paso 124 114.7359
+calculo paso 125 128.5219
+calculo paso 126 122.2519
+calculo paso 127 179.0935
+nodo 12D3KooWSGSB8CFBd5JiEuVry7kP714EfsgGZw2ZkFQrSBhwx65s caido (ConexionCerrada) tras 762 ms sin latido
+red: circuito por relay cerrado por limite de bytes/tiempo (par 12D3KooWSGSB8CFBd5JiEuVry7kP714EfsgGZw2ZkFQrSBhwx65s: Connection error: I/O error: connection is closed)
+nodo: conexion terminada con error: error de transporte: circuito por relay cerrado por limite de bytes/tiempo
