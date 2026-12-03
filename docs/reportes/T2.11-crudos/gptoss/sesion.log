@@ -1,0 +1,26 @@
+2026-12-03T23:29:10 inicio gptoss; configs=R3,S-MEL vueltas=3 tokens=128; dei PC 086333B59915167E052F1BA0EC5744A6B3197DDD4FA9D41BAA86778B734F3FCC; MELINA fase2\dei.exe 086333B59915167E052F1BA0EC5744A6B3197DDD4FA9D41BAA86778B734F3FCC; procesos MELINA: 0; servidor: 0
+2026-12-03T23:29:15 antes de R3-v1 (MELINA cpu% ram_libre_gb): 12.4 11.18 | servidor: cpu_load: 1.06 ram_disp_gb: 14 | RAM libre PC GB: 11,13
+2026-12-03T23:29:18 relay reiniciado (R3-v1) pid 11744
+2026-12-03T23:34:50 en MELINA tras parar el nodo: 1
+2026-12-03T23:34:54 en el servidor tras parar el nodo: 0
+2026-12-03T23:34:55 fin R3-v1
+2026-12-03T23:35:01 antes de S-MEL-v1 (MELINA cpu% ram_libre_gb): 3.0 11.51 | servidor: cpu_load: 0.39 ram_disp_gb: 14 | RAM libre PC GB: 12,05
+2026-12-03T23:38:51 S-MEL-v1 listo; en MELINA: 0
+2026-12-03T23:38:51 fin S-MEL-v1
+2026-12-03T23:38:56 antes de S-MEL-v2 (MELINA cpu% ram_libre_gb): 12.9 11.64 | servidor: cpu_load: 0.02 ram_disp_gb: 14 | RAM libre PC GB: 11,95
+2026-12-03T23:42:56 S-MEL-v2 listo; en MELINA: 0
+2026-12-03T23:42:56 fin S-MEL-v2
+2026-12-03T23:43:02 antes de R3-v2 (MELINA cpu% ram_libre_gb): 11.2 11.89 | servidor: cpu_load: 0.04 ram_disp_gb: 14 | RAM libre PC GB: 11,91
+2026-12-03T23:43:05 relay reiniciado (R3-v2) pid 13816
+2026-12-03T23:48:11 en MELINA tras parar el nodo: 1
+2026-12-03T23:48:14 en el servidor tras parar el nodo: 0
+2026-12-03T23:48:16 fin R3-v2
+2026-12-03T23:48:21 antes de R3-v3 (MELINA cpu% ram_libre_gb): 12.4 11.86 | servidor: cpu_load: 0.77 ram_disp_gb: 14 | RAM libre PC GB: 12,27
+2026-12-03T23:48:25 relay reiniciado (R3-v3) pid 5520
+2026-12-03T23:53:25 en MELINA tras parar el nodo: 1
+2026-12-03T23:53:28 en el servidor tras parar el nodo: 0
+2026-12-03T23:53:30 fin R3-v3
+2026-12-03T23:53:36 antes de S-MEL-v3 (MELINA cpu% ram_libre_gb): 11.6 11.93 | servidor: cpu_load: 1.20 ram_disp_gb: 14 | RAM libre PC GB: 12,35
+2026-12-03T23:57:34 S-MEL-v3 listo; en MELINA: 0
+2026-12-03T23:57:34 fin S-MEL-v3
+2026-12-03T23:57:42 fin gptoss; procesos MELINA: 0; servidor: 0; dei/llama en la PC: 0
