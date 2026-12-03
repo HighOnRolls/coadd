@@ -17,7 +17,8 @@ if (-not (Test-Path $q6)) { throw "falta $q6" }
 Copy-Item $DeiExe "$car\dei.exe" -Force
 $sha = (Get-FileHash "$car\dei.exe" -Algorithm SHA256).Hash.ToLower()
 if ($ShaDei -and $sha -ne $ShaDei.ToLower()) { throw "sha256 de dei.exe no coincide: $sha" }
-$bat = (Get-Content (Join-Path $PSScriptRoot 'melina-unirme.bat') -Raw).Replace('RELAY_MULTIADDR', $Relay)
+# El repo guarda LF (.gitattributes); cmd.exe necesita CRLF (con LF los goto/etiquetas fallan).
+$bat = ((Get-Content (Join-Path $PSScriptRoot 'melina-unirme.bat') -Raw).Replace('RELAY_MULTIADDR', $Relay) -replace "`r?`n", "`r`n")
 [IO.File]::WriteAllText("$Escritorio\DEI-unirme.bat", $bat, (New-Object Text.ASCIIEncoding))
 if (-not (Test-Path "$car\q6-18-35.listo")) {
     Remove-Item $bloque -ErrorAction SilentlyContinue
