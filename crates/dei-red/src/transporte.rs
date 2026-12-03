@@ -353,6 +353,11 @@ impl Red {
         self.salud.caida(peer)
     }
 
+    /// Ultima actividad de `peer` (conexion nueva o latido exitoso), aunque este declarado caido (T2.7c).
+    pub fn actividad(&self, peer: PeerId) -> Option<std::time::Instant> {
+        self.salud.visto(peer)
+    }
+
     /// Segundos sin latido tras los que un nodo mudo se declara caido (defecto 10 s).
     pub fn fijar_espera_caida(&self, espera: Duration) {
         let ms = u64::try_from(espera.as_millis()).unwrap_or(u64::MAX);

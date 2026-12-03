@@ -37,6 +37,8 @@ impl fmt::Display for CausaCaida {
 #[derive(Debug, Clone, Copy)]
 struct Estado {
     ultimo: Instant,
+    /// Ultima actividad del par (conexion nueva o latido exitoso), este o no declarado caido (T2.7c).
+    visto: Instant,
     caida: Option<(CausaCaida, u64)>,
 }
 
@@ -56,15 +58,22 @@ impl Salud {
                 peer,
                 Estado {
                     ultimo: Instant::now(),
+                    visto: Instant::now(),
                     caida: None,
                 },
             );
         });
     }
 
+    /// Ultima actividad de `peer` (T2.7c); `None` si nunca se conecto.
+    pub(crate) fn visto(&self, peer: PeerId) -> Option<Instant> {
+        self.con(|m| m.get(&peer).map(|e| e.visto)).flatten()
+    }
+
     pub(crate) fn latido(&self, peer: PeerId) {
         self.con(|m| {
             let Some(e) = m.get_mut(&peer) else { return };
+            e.visto = Instant::now();
             match e.caida {
                 None => e.ultimo = Instant::now(),
                 // Un par mudo que reanuda sobre la misma conexion vuelve a estar vivo (T2.5b).
@@ -73,6 +82,7 @@ impl Salud {
                     let ms = u64::try_from(e.ultimo.elapsed().as_millis()).unwrap_or(u64::MAX);
                     *e = Estado {
                         ultimo: Instant::now(),
+                        visto: e.visto,
                         caida: None,
                     };
                     eprintln!("nodo {peer} volvio (latido) tras {ms} ms");
