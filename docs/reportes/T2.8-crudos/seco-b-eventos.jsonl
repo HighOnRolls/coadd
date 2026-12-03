@@ -1,0 +1,6 @@
+{"fase": "base", "n": 1, "estado": 200, "tokens": 256, "igual_a_ref": true, "tps": 19.778174203055922, "t_primer_token_ms": 786, "hueco_max_ms": 78, "total_ms": 13689}
+{"fase": "base", "n": 2, "estado": 200, "tokens": 256, "igual_a_ref": true, "tps": 19.832011199253383, "t_primer_token_ms": 794, "hueco_max_ms": 71, "total_ms": 13654}
+{"fase": "base", "n": 3, "estado": 200, "tokens": 256, "igual_a_ref": true, "tps": 19.778174203055922, "t_primer_token_ms": 769, "hueco_max_ms": 71, "total_ms": 13662}
+{"fase": "muerto", "rep": 1, "t_disparo_ms": 1796298983288, "servidor": "LISTO", "falla": {"estado": 200, "tokens": 128, "hueco_max_ms": 1530, "prefijo_comun": 82, "total_ms": 7554}, "ausencia": {"estado": 200, "tokens": 128, "hueco_max_ms": 58}, "siguiente": {"estado": 200, "tokens": 128, "n503": 0, "hueco_max_ms": 70, "vueltas_al_plan_principal": 1}, "pasos_al_respaldo": 1}
+{"fase": "congelado", "rep": 1, "t_disparo_ms": 1796299020317, "servidor": "descongelado", "falla": {"estado": 200, "tokens": 128, "hueco_max_ms": 71, "prefijo_comun": 128, "total_ms": 6977}, "ausencia": {"estado": 200, "tokens": 128, "hueco_max_ms": 108}, "siguiente": {"estado": 200, "tokens": 128, "n503": 0, "hueco_max_ms": 68, "vueltas_al_plan_principal": 0}, "pasos_al_respaldo": 0}
+{"fase": "nulo", "rep": 1, "ms_hasta_health": 11414, "ms_primer_token": 12184, "estado": 200}
