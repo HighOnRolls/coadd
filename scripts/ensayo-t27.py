@@ -40,11 +40,11 @@ def armar(accion, **env):
     return r.stdout.strip()
 
 
-def pedir(fase, n, al_chunk=None, reintentos_503=0):
+def pedir(fase, n, al_chunk=None, reintentos_503=0, max_tokens=128):
     """Pide por streaming. `al_chunk(k)` se llama en el hilo del lector con el numero de token k.
     Guarda el crudo. Devuelve el dict del pedido."""
     cuerpo = json.dumps({"messages": [{"role": "user", "content": PROMPT}], "temperature": 0,
-                         "max_tokens": 128, "stream": True})
+                         "max_tokens": max_tokens, "stream": True})
     t_ini = ahora_ms()
     n503 = 0
     while True:

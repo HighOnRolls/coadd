@@ -1,0 +1,2 @@
+{"fase": "base", "n": 1, "estado": 200, "tokens": 256, "igual_a_ref": true, "tps": 19.839726133976505, "t_primer_token_ms": 787, "hueco_max_ms": 80, "total_ms": 13642}
+{"fase": "congelado", "rep": 1, "t_disparo_ms": 1796299443769, "servidor": "descongelado", "falla": {"estado": 200, "tokens": 128, "hueco_max_ms": 11019, "prefijo_comun": 93, "total_ms": 17268}, "ausencia": {"estado": 200, "tokens": 128, "hueco_max_ms": 68}, "siguiente": {"estado": 200, "tokens": 128, "n503": 0, "hueco_max_ms": 70, "vueltas_al_plan_principal": 1}, "pasos_al_respaldo": 1}
