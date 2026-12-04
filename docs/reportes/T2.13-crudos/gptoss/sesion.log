@@ -1,0 +1,28 @@
+2026-12-04T00:12:15 inicio gptoss; configs=R3,S-MEL vueltas=3 tokens=128; dei PC 086333B59915167E052F1BA0EC5744A6B3197DDD4FA9D41BAA86778B734F3FCC; MELINA fase2\dei.exe 086333B59915167E052F1BA0EC5744A6B3197DDD4FA9D41BAA86778B734F3FCC; procesos MELINA: 0; servidor: 0
+2026-12-04T00:12:20 antes de R3-v1 (MELINA cpu% ram_libre_gb): 14.3 11.74 | servidor: cpu_load: 0.05 ram_disp_gb: 14 | RAM libre PC GB: 12,52
+2026-12-04T00:12:24 relay reiniciado (R3-v1) pid 15184
+2026-12-04T00:17:31 en MELINA tras parar el nodo: 0
+2026-12-04T00:17:34 en el servidor tras parar el nodo: 0
+2026-12-04T00:17:36 fin R3-v1
+2026-12-04T00:17:41 antes de S-MEL-v1 (MELINA cpu% ram_libre_gb): 6.1 11.88 | servidor: cpu_load: 0.57 ram_disp_gb: 14 | RAM libre PC GB: 12,51
+2026-12-04T00:21:36 S-MEL-v1 listo; en MELINA: 0
+2026-12-04T00:21:36 fin S-MEL-v1
+2026-12-04T00:21:42 antes de S-MEL-v2 (MELINA cpu% ram_libre_gb): 27.7 11.68 | servidor: cpu_load: 0.05 ram_disp_gb: 14 | RAM libre PC GB: 12,46
+2026-12-04T00:21:42 CPU de fondo de MELINA 27.7 > 25; espero 30 s
+2026-12-04T00:22:18 antes de S-MEL-v2 (MELINA cpu% ram_libre_gb): 22.3 11.66 | servidor: cpu_load: 0.02 ram_disp_gb: 14 | RAM libre PC GB: 12,47
+2026-12-04T00:26:30 S-MEL-v2 listo; en MELINA: 0
+2026-12-04T00:26:30 fin S-MEL-v2
+2026-12-04T00:26:36 antes de R3-v2 (MELINA cpu% ram_libre_gb): 19.3 11.86 | servidor: cpu_load: 0.04 ram_disp_gb: 14 | RAM libre PC GB: 12,45
+2026-12-04T00:26:39 relay reiniciado (R3-v2) pid 18040
+2026-12-04T00:31:36 en MELINA tras parar el nodo: 0
+2026-12-04T00:31:40 en el servidor tras parar el nodo: 0
+2026-12-04T00:31:42 fin R3-v2
+2026-12-04T00:31:47 antes de R3-v3 (MELINA cpu% ram_libre_gb): 10.3 11.83 | servidor: cpu_load: 0.60 ram_disp_gb: 14 | RAM libre PC GB: 12,53
+2026-12-04T00:31:50 relay reiniciado (R3-v3) pid 17312
+2026-12-04T00:36:49 en MELINA tras parar el nodo: 0
+2026-12-04T00:36:52 en el servidor tras parar el nodo: 0
+2026-12-04T00:36:54 fin R3-v3
+2026-12-04T00:36:59 antes de S-MEL-v3 (MELINA cpu% ram_libre_gb): 5.7 12.02 | servidor: cpu_load: 0.93 ram_disp_gb: 14 | RAM libre PC GB: 12,42
+2026-12-04T00:40:52 S-MEL-v3 listo; en MELINA: 0
+2026-12-04T00:40:52 fin S-MEL-v3
+2026-12-04T00:41:01 fin gptoss; procesos MELINA: 0; servidor: 0; dei/llama en la PC: 0
