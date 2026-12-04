@@ -1,0 +1,43 @@
+{
+  "equipo": "",
+  "nucleos_fisicos": 8,
+  "nucleos_logicos": 8,
+  "ram_total_bytes": 16366481408,
+  "ram_libre_bytes": 15781404672,
+  "memoria_buffer_bytes": 1073741824,
+  "memoria_gb_s_1_hilo": 28.67803505127578,
+  "memoria_gb_s_n_hilos": 71.36613021083062,
+  "memoria_hilos": 8,
+  "memoria_muestras": 5,
+  "disco": {
+    "archivo": "modelos/Qwen3-30B-A3B-Q6_K.gguf",
+    "archivo_bytes": 25092531712,
+    "secuencial_bytes_leidos": 2147483648,
+    "secuencial_mb_s": 1479.6549675482977,
+    "aleatoria_4k": {
+      "bloque_bytes": 4096,
+      "lecturas": 4000,
+      "mb_s": 14.59591774113855,
+      "iops": 3563.4564797701537,
+      "latencia_mediana_us": 258.76300000000003,
+      "latencia_p95_us": 449.882
+    },
+    "aleatoria_64k": {
+      "bloque_bytes": 65536,
+      "lecturas": 2000,
+      "mb_s": 198.70214565799603,
+      "iops": 3031.9541268615117,
+      "latencia_mediana_us": 305.583,
+      "latencia_p95_us": 528.711
+    },
+    "clase": "NVMe"
+  },
+  "techo": {
+    "modelo": "Qwen3-30B-A3B-Q6_K.gguf",
+    "expertos": 128,
+    "expertos_usados": 8,
+    "bytes_por_token": 2535962624.0,
+    "bytes_por_token_sin_otros": 2535118848.0,
+    "techo_tok_s": 28.141633293579098
+  }
+}
