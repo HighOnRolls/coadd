@@ -76,6 +76,24 @@ pub struct Opciones {
     pub registro_caidas: Option<PathBuf>,
     /// T2.7b: segundos de reintento del sondeo antes de quedarse en el respaldo.
     pub espera_vuelta_s: f64,
+    /// T3.1: archivo con la clave de la API (`Authorization: Bearer`).
+    pub clave_api: Option<PathBuf>,
+    /// T3.1: archivo con la clave de red privada (pnet).
+    pub clave_red: Option<PathBuf>,
+}
+
+/// Lee la clave de la API de un archivo (sin espacios ni saltos de linea en los bordes); no puede estar vacia.
+pub fn leer_clave_api(ruta: &std::path::Path) -> Result<std::sync::Arc<str>, String> {
+    let t = std::fs::read_to_string(ruta)
+        .map_err(|e| format!("--clave-api {}: {e}", ruta.display()))?;
+    let t = t.trim();
+    if t.is_empty() {
+        return Err(format!(
+            "--clave-api {}: el archivo esta vacio",
+            ruta.display()
+        ));
+    }
+    Ok(t.into())
 }
 
 /// Prompt fijo y neutro del calentamiento: pide un texto largo para que no termine antes de N.
@@ -824,11 +842,19 @@ pub fn ejecutar(motor: &Motor, o: &Opciones) -> Result<(), String> {
                 o.escuchar
             ));
         }
-        eprintln!(
-            "AVISO: escuchando en {}, accesible desde otros equipos y SIN autenticacion.",
-            o.escuchar
-        );
+        if o.clave_api.is_none() {
+            eprintln!(
+                "AVISO: escuchando en {}, accesible desde otros equipos y SIN autenticacion (usa --clave-api).",
+                o.escuchar
+            );
+        }
     }
+    let clave_api = o.clave_api.as_deref().map(leer_clave_api).transpose()?;
+    let clave_red = o
+        .clave_red
+        .as_deref()
+        .map(|r| dei_red::transporte::cargar_clave_red(r).map_err(|e| e.to_string()))
+        .transpose()?;
     let plan = Arc::new(Plan::leer(&o.plan)?);
     let hilos = crate::hilos_efectivos(o.hilos);
     let entero = motor
@@ -863,7 +889,8 @@ pub fn ejecutar(motor: &Motor, o: &Opciones) -> Result<(), String> {
     rt.block_on(async {
         let clave = cargar_o_crear_clave(&o.clave).map_err(|e| e.to_string())?;
         let red = Arc::new(
-            Red::iniciar_con(clave, false, None, o.solo_relay).map_err(|e| e.to_string())?,
+            Red::iniciar_con(clave, false, None, o.solo_relay, clave_red)
+                .map_err(|e| e.to_string())?,
         );
         red.fijar_espera_caida(std::time::Duration::from_secs(o.espera_caida_s));
         let conns = conectar_nodos(&red, &plan).await?;
@@ -885,7 +912,9 @@ pub fn ejecutar(motor: &Motor, o: &Opciones) -> Result<(), String> {
                 Box::pin(sondear(r, p, PING_MAX, publico))
             }),
         };
-        let http = tokio::spawn(axum::serve(listener, api::router(estado)).into_future());
+        let http = tokio::spawn(
+            axum::serve(listener, api::proteger(api::router(estado), clave_api)).into_future(),
+        );
         // Linea que esperan los scripts y las pruebas, igual que `dei nodo`.
         eprintln!(
             "sirviendo {modelo_id} en http://{}/v1 (un pedido a la vez; Ctrl+C para terminar)",

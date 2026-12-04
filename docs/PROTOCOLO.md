@@ -115,5 +115,12 @@ No cambia ningún mensaje ni el nombre del protocolo (`/dei/pipeline/0`). Un nod
 
 ## Relays
 Un relay que acepta tráfico de DEI permite circuitos de al menos 1 h y 1 GiB, o publica su política (`dei relay` imprime sus límites efectivos al arrancar). Cada nodo informa si su conexión con un par es directa o por relay (`red: conexion directa|por relay con <par>`). Si el relay corta un circuito por límite, el pedido falla con `circuito por relay cerrado por limite de bytes/tiempo`.
+## Red privada (opcional)
+Una red puede cerrarse con una clave compartida (pnet de libp2p, T3.1). No cambia ningún mensaje ni el nombre del protocolo.
+- **Formato del archivo** (estándar de libp2p, `dei red generar-clave --salida <archivo>`): tres líneas, `/key/swarm/psk/1.0.0/`, `/base16/` y 64 caracteres hex (32 bytes al azar).
+- **Cuándo se aplica:** con `--clave-red <archivo>` en `dei relay`, `dei nodo`, `dei red servir` y `dei red generar`, el transporte TCP hace el handshake pnet (XSalsa20 con la clave) **antes** de Noise. Los circuitos por relay quedan cubiertos porque llegar al relay ya exige la clave.
+- **Todos o ninguno:** si un lado tiene clave y el otro no, o las claves difieren, el handshake falla enseguida y `conectar` devuelve un error que incluye "la clave de red no coincide o falta". Sin `--clave-red` todo funciona como antes (red abierta).
+- La clave de red no es la identidad Ed25519 (`--clave`) ni la clave de la API (`--clave-api`, solo HTTP de `dei red servir`).
+
 ## 9. Fuera de la versión 0
 Expertos repartidos dentro de una capa (modo LAN), especulación en pipeline, transferencia de pesos entre nodos que no pase por el coordinador, privacidad (relay), créditos.

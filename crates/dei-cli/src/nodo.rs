@@ -711,6 +711,8 @@ pub struct OpcionesNodo<'a> {
     pub inactividad_seg: f64,
     /// SOLO PARA PRUEBAS (T1.28): sin DCUtR ni conexiones directas.
     pub solo_relay: bool,
+    /// T3.1: clave de red privada (pnet).
+    pub clave_red: Option<&'a Path>,
 }
 
 /// `dei nodo --escuchar <multiaddr> --clave <archivo>`: corre hasta Ctrl+C.
@@ -730,6 +732,7 @@ pub fn ejecutar(o: OpcionesNodo<'_>) -> Result<(), String> {
         demora,
         inactividad_seg,
         solo_relay,
+        clave_red,
     } = o;
     if !(inactividad_seg.is_finite() && inactividad_seg > 0.0) {
         return Err("--inactividad-seg tiene que ser un numero > 0".into());
@@ -747,11 +750,16 @@ pub fn ejecutar(o: OpcionesNodo<'_>) -> Result<(), String> {
     };
     let dir = escuchar.map(parsear).transpose()?;
     let relay = relay.map(parsear).transpose()?;
+    let clave_red = clave_red
+        .map(|r| dei_red::transporte::cargar_clave_red(r).map_err(|e| e.to_string()))
+        .transpose()?;
     let rt = tokio::runtime::Runtime::new().map_err(|e| e.to_string())?;
     rt.block_on(async {
         let clave = cargar_o_crear_clave(clave).map_err(|e| e.to_string())?;
-        let red =
-            Arc::new(Red::iniciar_con(clave, false, None, solo_relay).map_err(|e| e.to_string())?);
+        let red = Arc::new(
+            Red::iniciar_con(clave, false, None, solo_relay, clave_red)
+                .map_err(|e| e.to_string())?,
+        );
         if let Some(dir) = dir {
             let real = red.escuchar(dir).await.map_err(|e| e.to_string())?;
             eprintln!("escuchando en {real}/p2p/{}", red.peer_id);

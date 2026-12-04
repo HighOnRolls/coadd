@@ -356,6 +356,45 @@ pub fn router(estado: Estado) -> Router {
         .with_state(estado)
 }
 
+/// Igualdad sin cortar en el primer byte distinto (T3.1); el largo si se filtra, no es el secreto.
+fn iguales_ct(a: &[u8], b: &[u8]) -> bool {
+    let mut d = u8::from(a.len() != b.len());
+    for i in 0..a.len().max(b.len()) {
+        d |= a.get(i).copied().unwrap_or(0) ^ b.get(i).copied().unwrap_or(0);
+    }
+    d == 0
+}
+
+/// Con `clave`, toda ruta `/v1/*` exige `Authorization: Bearer <clave>` (401 al estilo OpenAI);
+/// `/health` y el resto quedan abiertos. Sin clave devuelve el router tal cual (T3.1).
+pub fn proteger(router: Router, clave: Option<Arc<str>>) -> Router {
+    let Some(clave) = clave else { return router };
+    router.layer(axum::middleware::from_fn(
+        move |pedido: axum::extract::Request, siguiente: axum::middleware::Next| {
+            let clave = clave.clone();
+            async move {
+                if pedido.uri().path().starts_with("/v1/") {
+                    let ok = pedido
+                        .headers()
+                        .get(header::AUTHORIZATION)
+                        .and_then(|v| v.to_str().ok())
+                        .and_then(|v| v.strip_prefix("Bearer "))
+                        .is_some_and(|t| iguales_ct(t.trim().as_bytes(), clave.as_bytes()));
+                    if !ok {
+                        let cuerpo = json!({"error": {
+                            "message": "clave de API ausente o incorrecta: manda `Authorization: Bearer <clave>`",
+                            "type": "invalid_request_error",
+                            "code": "invalid_api_key",
+                        }});
+                        return (StatusCode::UNAUTHORIZED, axum::Json(cuerpo)).into_response();
+                    }
+                }
+                siguiente.run(pedido).await
+            }
+        },
+    ))
+}
+
 async fn modelos(State(e): State<Estado>) -> axum::Json<Value> {
     axum::Json(modelos_json(&e.modelo, ahora()))
 }
@@ -803,6 +842,40 @@ mod tests {
         let (e, c) = http(dir, "POST", "/v1/chat/completions", "{").await;
         assert_eq!(e, 400);
         assert!(c.contains("cuerpo invalido"), "{c}");
+    }
+
+    #[tokio::test]
+    async fn clave_api_protege_v1_y_deja_health() {
+        let (tx, _rx) = mpsc::channel::<Trabajo>(1);
+        let estado = Estado {
+            trabajos: tx,
+            libre: Arc::new(Semaphore::new(1)),
+            calentando: Arc::new(std::sync::atomic::AtomicBool::new(false)),
+            modelo: "olmoe".into(),
+            salud: Arc::new(|| Box::pin(async { vec![] })),
+        };
+        let l = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let dir = l.local_addr().unwrap();
+        let app = proteger(router(estado), Some("secreta".into()));
+        tokio::spawn(async move { axum::serve(l, app).await });
+        let get = |cab: &'static str| async move {
+            let mut s = TcpStream::connect(dir).await.unwrap();
+            let req =
+                format!("GET /v1/models HTTP/1.1\r\nHost: x\r\nConnection: close\r\n{cab}\r\n");
+            s.write_all(req.as_bytes()).await.unwrap();
+            let mut sal = String::new();
+            s.read_to_string(&mut sal).await.unwrap();
+            (sal[9..12].parse::<u16>().unwrap(), sal)
+        };
+        let (e, c) = get("").await;
+        assert_eq!(e, 401, "{c}");
+        assert!(c.contains("invalid_api_key"), "{c}");
+        assert_eq!(get("Authorization: Bearer otra\r\n").await.0, 401);
+        assert_eq!(get("Authorization: Bearer secreta\r\n").await.0, 200);
+        assert_eq!(http(dir, "GET", "/health", "").await.0, 200);
+        assert!(
+            iguales_ct(b"ab", b"ab") && !iguales_ct(b"ab", b"abc") && !iguales_ct(b"ab", b"ac")
+        );
     }
 
     #[tokio::test]

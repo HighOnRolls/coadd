@@ -13,10 +13,14 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
+use libp2p::core::transport::Transport;
+use libp2p::core::upgrade::Version;
+use libp2p::futures::future::Either;
 use libp2p::futures::{AsyncWriteExt, StreamExt};
+use libp2p::pnet::{PnetConfig, PreSharedKey};
 use libp2p::swarm::behaviour::toggle::Toggle;
 use libp2p::swarm::dial_opts::DialOpts;
-use libp2p::swarm::{ConnectionId, NetworkBehaviour, SwarmEvent};
+use libp2p::swarm::{ConnectionId, DialError, NetworkBehaviour, SwarmEvent};
 use libp2p::{
     Multiaddr, PeerId, Stream, StreamProtocol, autonat, dcutr, identify, identity, mdns, multiaddr,
     noise, ping, relay, tcp, yamux,
@@ -116,6 +120,42 @@ pub fn cargar_o_crear_clave(ruta: &Path) -> Result<identity::Keypair, ErrorRed> 
     Ok(clave)
 }
 
+/// Clave de red privada (pnet de libp2p, PROTOCOLO "Red privada"): 32 bytes compartidos.
+pub type ClaveRed = PreSharedKey;
+
+/// Tiempo maximo del handshake de transporte (pnet + noise + yamux).
+const TIEMPO_HANDSHAKE: Duration = Duration::from_secs(3);
+
+/// Mensaje cuando el handshake de transporte falla y la red puede ser privada.
+pub const MSG_CLAVE_RED: &str = "la clave de red no coincide o falta";
+
+/// Guarda `bytes` como clave de red en `ruta` (formato `/key/swarm/psk/1.0.0/`); no pisa un archivo.
+pub fn guardar_clave_red(ruta: &Path, bytes: [u8; 32]) -> Result<ClaveRed, ErrorRed> {
+    if ruta.exists() {
+        return Err(ErrorRed::Transporte(format!(
+            "{} ya existe; no se pisa",
+            ruta.display()
+        )));
+    }
+    let clave = PreSharedKey::new(bytes);
+    std::fs::write(
+        ruta,
+        format!(
+            "{clave}
+"
+        ),
+    )?;
+    Ok(clave)
+}
+
+/// Lee una clave de red de `ruta`.
+pub fn cargar_clave_red(ruta: &Path) -> Result<ClaveRed, ErrorRed> {
+    let texto = std::fs::read_to_string(ruta)?;
+    texto.parse::<PreSharedKey>().map_err(|e| {
+        ErrorRed::Transporte(format!("clave de red invalida en {}: {e}", ruta.display()))
+    })
+}
+
 /// Un nodo de red: identidad, swarm (en una tarea de tokio) y acceso a los streams.
 pub struct Red {
     pub peer_id: PeerId,
@@ -133,27 +173,47 @@ pub struct Red {
 impl Red {
     /// Arranca el nodo. Debe llamarse dentro de un runtime de tokio.
     pub fn iniciar(clave: identity::Keypair, con_mdns: bool) -> Result<Self, ErrorRed> {
-        Self::iniciar_con(clave, con_mdns, None, false)
+        Self::iniciar_con(clave, con_mdns, None, false, None)
     }
 
     /// Como `iniciar`; con `relay` el nodo ademas sirve de relay v2 para otros. Con `solo_relay`
-    /// no usa DCUtR y solo marca direcciones `/p2p-circuit` (modo de prueba, T1.28).
+    /// no usa DCUtR y solo marca direcciones `/p2p-circuit` (modo de prueba, T1.28). Con `clave_red`
+    /// el TCP hace el handshake pnet antes de noise: solo entra quien tiene la misma clave (T3.1).
     pub fn iniciar_con(
         clave: identity::Keypair,
         con_mdns: bool,
         relay: Option<ConfigRelay>,
         solo_relay: bool,
+        clave_red: Option<ClaveRed>,
     ) -> Result<Self, ErrorRed> {
         let peer_id = clave.public().to_peer_id();
         let falla = |e: &dyn std::fmt::Display| ErrorRed::Transporte(e.to_string());
         let mut swarm = libp2p::SwarmBuilder::with_existing_identity(clave)
             .with_tokio()
-            .with_tcp(
+            .with_other_transport(|k| {
                 // TCP_NODELAY: mensajes chicos de ida y vuelta; DEI_NODELAY=0 lo apaga (solo para medir, T1.3b).
-                tcp::Config::default().nodelay(std::env::var("DEI_NODELAY").as_deref() != Ok("0")),
-                noise::Config::new,
-                yamux::Config::default,
-            )
+                let cfg = tcp::Config::default()
+                    .nodelay(std::env::var("DEI_NODELAY").as_deref() != Ok("0"));
+                let seguridad = noise::Config::new(k)?;
+                Ok::<_, Box<dyn std::error::Error + Send + Sync>>(
+                    tcp::tokio::Transport::new(cfg)
+                        .and_then(move |socket, _| async move {
+                            match clave_red {
+                                Some(psk) => PnetConfig::new(psk)
+                                    .handshake(socket)
+                                    .await
+                                    .map(Either::Left),
+                                None => Ok(Either::Right(socket)),
+                            }
+                        })
+                        .upgrade(Version::V1Lazy)
+                        .authenticate(seguridad)
+                        .multiplex(yamux::Config::default())
+                        // Con clave distinta pnet no falla: noise recibe basura y espera. Se corta el
+                        // handshake (no la conexion ya armada) a los 3 s.
+                        .timeout(TIEMPO_HANDSHAKE),
+                )
+            })
             .map_err(|e| falla(&e))?
             .with_relay_client(noise::Config::new, yamux::Config::default)
             .map_err(|e| falla(&e))?
@@ -302,7 +362,11 @@ impl Red {
                         }
                         SwarmEvent::OutgoingConnectionError { connection_id, error, .. } => {
                             if let Some(r) = marcados.remove(&connection_id) {
-                                let _ = r.send(Err(error.to_string()));
+                                let mut msg = error.to_string();
+                                if matches!(&error, DialError::Transport(v) if v.iter().any(|(_, e)| !matches!(e, libp2p::TransportError::Other(o) if o.kind() == std::io::ErrorKind::ConnectionRefused))) {
+                                    msg = format!("{msg} ({MSG_CLAVE_RED}, o el nodo no responde)");
+                                }
+                                let _ = r.send(Err(msg));
                             }
                         }
                         SwarmEvent::Behaviour(ComportamientoEvent::Dcutr(e)) => {
@@ -647,5 +711,89 @@ mod tests {
         assert_eq!(peer, a.peer_id);
         tokio::time::sleep(Duration::from_secs(3)).await;
         b.abrir(peer).await.unwrap();
+    }
+
+    fn red_con(dir: &Path, nombre: &str, psk: Option<[u8; 32]>, relay: bool) -> Red {
+        let k = cargar_o_crear_clave(&dir.join(nombre)).unwrap();
+        let cfg = relay.then(ConfigRelay::default);
+        Red::iniciar_con(k, false, cfg, relay, psk.map(PreSharedKey::new)).unwrap()
+    }
+
+    async fn escucha(r: &Red) -> Multiaddr {
+        r.escuchar("/ip4/127.0.0.1/tcp/0".parse().unwrap())
+            .await
+            .unwrap()
+            .with(multiaddr::Protocol::P2p(r.peer_id))
+    }
+
+    /// T3.1: misma clave conecta; clave distinta o un lado sin clave falla rapido con el mensaje claro.
+    #[tokio::test]
+    async fn clave_de_red_misma_conecta_y_distinta_o_ausente_falla_rapido() {
+        let d = tempfile::tempdir().unwrap();
+        let (k1, k2) = (Some([1u8; 32]), Some([2u8; 32]));
+        let a = red_con(d.path(), "a", k1, false);
+        let dir_a = escucha(&a).await;
+        let _e = a.aceptar().unwrap();
+        let ok = red_con(d.path(), "ok", k1, false);
+        assert_eq!(ok.conectar(dir_a.clone()).await.unwrap(), a.peer_id);
+        for (n, psk) in [("otra", k2), ("sin", None)] {
+            let r = red_con(d.path(), n, psk, false);
+            let t = std::time::Instant::now();
+            let e = tokio::time::timeout(Duration::from_secs(5), r.conectar(dir_a.clone()))
+                .await
+                .unwrap_or_else(|_| panic!("{n}: colgada mas de 5 s"))
+                .unwrap_err()
+                .to_string();
+            assert!(e.contains(MSG_CLAVE_RED), "{n}: {e}");
+            eprintln!("{n}: fallo en {:?}", t.elapsed());
+        }
+        // El lado sin clave tambien rechaza a uno con clave.
+        let libre = red_con(d.path(), "libre", None, false);
+        let dir_l = escucha(&libre).await;
+        let _e2 = libre.aceptar().unwrap();
+        let con = red_con(d.path(), "con", k1, false);
+        let e = tokio::time::timeout(Duration::from_secs(5), con.conectar(dir_l))
+            .await
+            .expect("con clave hacia sin clave: colgada")
+            .unwrap_err()
+            .to_string();
+        assert!(e.contains(MSG_CLAVE_RED), "{e}");
+    }
+
+    /// T3.1: por relay con clave de punta a punta (relay, nodo detras y cliente comparten la clave).
+    #[tokio::test]
+    async fn clave_de_red_cubre_el_circuito_por_relay() {
+        let d = tempfile::tempdir().unwrap();
+        let k = Some([7u8; 32]);
+        let relay = red_con(d.path(), "relay", k, true);
+        let dir_r = escucha(&relay).await;
+        let nodo = red_con(d.path(), "nodo", k, false);
+        let circuito = nodo.reservar(dir_r.clone()).await.unwrap();
+        let _e = nodo.aceptar().unwrap();
+        let cli = red_con(d.path(), "cli", k, false);
+        assert_eq!(cli.conectar(circuito).await.unwrap(), nodo.peer_id);
+        // Sin la clave no se llega ni al relay.
+        let intruso = red_con(d.path(), "intruso", None, false);
+        assert!(intruso.reservar(dir_r).await.is_err());
+    }
+
+    #[test]
+    fn archivo_de_clave_de_red_va_y_vuelve_y_no_se_pisa() {
+        let d = tempfile::tempdir().unwrap();
+        let ruta = d.path().join("red.psk");
+        let c = guardar_clave_red(&ruta, [9u8; 32]).unwrap();
+        let texto = std::fs::read_to_string(&ruta).unwrap();
+        assert!(
+            texto.starts_with(
+                "/key/swarm/psk/1.0.0/
+/base16/
+"
+            ),
+            "{texto}"
+        );
+        assert_eq!(cargar_clave_red(&ruta).unwrap().to_string(), c.to_string());
+        assert!(guardar_clave_red(&ruta, [1u8; 32]).is_err());
+        std::fs::write(&ruta, "basura").unwrap();
+        assert!(cargar_clave_red(&ruta).is_err());
     }
 }

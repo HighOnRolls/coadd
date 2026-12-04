@@ -42,6 +42,12 @@ pub enum AccionRed {
     Generar(ArgsGenerar),
     /// Igual que `generar` pero queda escuchando pedidos HTTP compatibles con la API de OpenAI (T1.6).
     Servir(ArgsServir),
+    /// Crea una clave de red privada (32 bytes al azar, formato pnet de libp2p) para `--clave-red` (T3.1).
+    GenerarClave {
+        /// Archivo donde guardarla; no pisa uno existente.
+        #[arg(long)]
+        salida: PathBuf,
+    },
 }
 
 #[derive(clap::Args)]
@@ -103,6 +109,12 @@ pub struct ArgsServir {
     /// antes de quedarse en el respaldo (T2.7b).
     #[arg(long, default_value_t = 5.0)]
     espera_vuelta: f64,
+    /// Archivo con la clave de la API: sin ella, `/v1/*` da 401 (T3.1). Tambien `DEI_CLAVE_API_ARCHIVO`.
+    #[arg(long, env = "DEI_CLAVE_API_ARCHIVO")]
+    clave_api: Option<PathBuf>,
+    /// Archivo con la clave de red privada (`dei red generar-clave`): solo entra quien la tiene (T3.1).
+    #[arg(long)]
+    clave_red: Option<PathBuf>,
 }
 
 impl ArgsServir {
@@ -133,6 +145,8 @@ impl ArgsServir {
             espera_caida_s: self.espera_caida,
             registro_caidas: self.registro_caidas,
             espera_vuelta_s: self.espera_vuelta,
+            clave_api: self.clave_api,
+            clave_red: self.clave_red,
         })
     }
 }
@@ -189,6 +203,9 @@ pub struct ArgsGenerar {
     /// CSV donde se agrega una fila por cada paso a un respaldo (T2.4).
     #[arg(long)]
     registro_caidas: Option<PathBuf>,
+    /// Archivo con la clave de red privada (`dei red generar-clave`) (T3.1).
+    #[arg(long)]
+    clave_red: Option<PathBuf>,
 }
 
 impl ArgsGenerar {
@@ -210,11 +227,18 @@ impl ArgsGenerar {
             solo_relay: self.solo_relay,
             espera_caida_s: self.espera_caida,
             registro_caidas: self.registro_caidas,
+            clave_red: self.clave_red,
         }
     }
 }
 
 pub fn ejecutar(accion: AccionRed) -> Result<(), String> {
+    if let AccionRed::GenerarClave { salida } = &accion {
+        let bytes: [u8; 32] = rand::random();
+        dei_red::transporte::guardar_clave_red(salida, bytes).map_err(|e| e.to_string())?;
+        println!("clave de red guardada en {}", salida.display());
+        return Ok(());
+    }
     let AccionRed::Eco {
         escuchar,
         conectar,
