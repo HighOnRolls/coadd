@@ -1,0 +1,7 @@
+hora_unix_ms,nodo,causa,ms_deteccion,ms_recarga,ms_reproceso,ms_primer_token,respaldo,ms_vuelta
+1796388805648,1,Silencio,10026,42587.8,1087.3,44448.0,sin-servidor,
+1796388812408,1,vuelta,,,,,sin-servidor,3682.3
+1796388841764,1,Silencio,10004,451.5,1085.9,1537.7,sin-servidor,
+1796388891597,1,vuelta,,,,,sin-servidor,418.4
+1796388913728,1,Silencio,10007,450.4,1089.4,1540.2,sin-servidor,
+1796388963517,1,vuelta,,,,,sin-servidor,421.3

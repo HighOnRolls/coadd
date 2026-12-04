@@ -1,0 +1,30 @@
+relay: 1099511627776 bytes y 86400 s por circuito, 128 reservas, 64 circuitos (16 por par) como maximo
+escuchando en /ip4/127.0.0.1/tcp/4101/p2p/12D3KooWPnJC2ePnRvHiZU5VjxXjwybHd6Pf8Tt1GX39kBrR7AkS
+red: conexion directa con 12D3KooWQqgVVH1QxrDjaRhUDbzD8nTZ9uiDJZJv6CsGUMPUL5TZ
+red: conexion directa con 12D3KooWHXZep6KesjynLa55AQx8jSitCY9MsYHWkka6Q46ZTnaD
+red: conexion directa con 12D3KooWEJDGkK2toHWY8Z1Pi8bEiss6ZAviErqB6wE3zWMDTc5p
+nodo 12D3KooWHXZep6KesjynLa55AQx8jSitCY9MsYHWkka6Q46ZTnaD caido (ConexionCerrada) tras 76 ms sin latido
+red: conexion directa con 12D3KooWHXZep6KesjynLa55AQx8jSitCY9MsYHWkka6Q46ZTnaD cerrada (Connection error: I/O error: decode error: i/o error: Se ha forzado la interrupción de una conexión existente por el host remoto. (os error 10054))
+relay: circuito cerrado por limite connection aborted entre 12D3KooWEJDGkK2toHWY8Z1Pi8bEiss6ZAviErqB6wE3zWMDTc5p y 12D3KooWHXZep6KesjynLa55AQx8jSitCY9MsYHWkka6Q46ZTnaD
+relay: circuito cerrado por limite connection aborted entre 12D3KooWQqgVVH1QxrDjaRhUDbzD8nTZ9uiDJZJv6CsGUMPUL5TZ y 12D3KooWHXZep6KesjynLa55AQx8jSitCY9MsYHWkka6Q46ZTnaD
+relay: circuito cerrado entre 12D3KooWQqgVVH1QxrDjaRhUDbzD8nTZ9uiDJZJv6CsGUMPUL5TZ y 12D3KooWHXZep6KesjynLa55AQx8jSitCY9MsYHWkka6Q46ZTnaD
+relay: circuito cerrado entre 12D3KooWEJDGkK2toHWY8Z1Pi8bEiss6ZAviErqB6wE3zWMDTc5p y 12D3KooWHXZep6KesjynLa55AQx8jSitCY9MsYHWkka6Q46ZTnaD
+red: conexion directa con 12D3KooWHXZep6KesjynLa55AQx8jSitCY9MsYHWkka6Q46ZTnaD
+nodo 12D3KooWHXZep6KesjynLa55AQx8jSitCY9MsYHWkka6Q46ZTnaD caido (ConexionCerrada) tras 921 ms sin latido
+red: conexion directa con 12D3KooWHXZep6KesjynLa55AQx8jSitCY9MsYHWkka6Q46ZTnaD cerrada (Connection error: I/O error: decode error: i/o error: Se ha forzado la interrupción de una conexión existente por el host remoto. (os error 10054))
+relay: circuito cerrado por limite connection aborted entre 12D3KooWEJDGkK2toHWY8Z1Pi8bEiss6ZAviErqB6wE3zWMDTc5p y 12D3KooWHXZep6KesjynLa55AQx8jSitCY9MsYHWkka6Q46ZTnaD
+relay: circuito cerrado por limite connection aborted entre 12D3KooWQqgVVH1QxrDjaRhUDbzD8nTZ9uiDJZJv6CsGUMPUL5TZ y 12D3KooWHXZep6KesjynLa55AQx8jSitCY9MsYHWkka6Q46ZTnaD
+relay: circuito cerrado entre 12D3KooWQqgVVH1QxrDjaRhUDbzD8nTZ9uiDJZJv6CsGUMPUL5TZ y 12D3KooWHXZep6KesjynLa55AQx8jSitCY9MsYHWkka6Q46ZTnaD
+relay: circuito cerrado entre 12D3KooWEJDGkK2toHWY8Z1Pi8bEiss6ZAviErqB6wE3zWMDTc5p y 12D3KooWHXZep6KesjynLa55AQx8jSitCY9MsYHWkka6Q46ZTnaD
+red: conexion directa con 12D3KooWHXZep6KesjynLa55AQx8jSitCY9MsYHWkka6Q46ZTnaD
+nodo 12D3KooWHXZep6KesjynLa55AQx8jSitCY9MsYHWkka6Q46ZTnaD caido (ConexionCerrada) tras 196 ms sin latido
+red: conexion directa con 12D3KooWHXZep6KesjynLa55AQx8jSitCY9MsYHWkka6Q46ZTnaD cerrada (Connection error: I/O error: decode error: i/o error: Se ha forzado la interrupción de una conexión existente por el host remoto. (os error 10054))
+relay: circuito cerrado por limite connection aborted entre 12D3KooWQqgVVH1QxrDjaRhUDbzD8nTZ9uiDJZJv6CsGUMPUL5TZ y 12D3KooWHXZep6KesjynLa55AQx8jSitCY9MsYHWkka6Q46ZTnaD
+relay: circuito cerrado por limite connection aborted entre 12D3KooWEJDGkK2toHWY8Z1Pi8bEiss6ZAviErqB6wE3zWMDTc5p y 12D3KooWHXZep6KesjynLa55AQx8jSitCY9MsYHWkka6Q46ZTnaD
+relay: circuito cerrado entre 12D3KooWQqgVVH1QxrDjaRhUDbzD8nTZ9uiDJZJv6CsGUMPUL5TZ y 12D3KooWHXZep6KesjynLa55AQx8jSitCY9MsYHWkka6Q46ZTnaD
+relay: circuito cerrado entre 12D3KooWEJDGkK2toHWY8Z1Pi8bEiss6ZAviErqB6wE3zWMDTc5p y 12D3KooWHXZep6KesjynLa55AQx8jSitCY9MsYHWkka6Q46ZTnaD
+red: conexion directa con 12D3KooWHXZep6KesjynLa55AQx8jSitCY9MsYHWkka6Q46ZTnaD
+nodo 12D3KooWEJDGkK2toHWY8Z1Pi8bEiss6ZAviErqB6wE3zWMDTc5p caido (ConexionCerrada) tras 380 ms sin latido
+red: conexion directa con 12D3KooWEJDGkK2toHWY8Z1Pi8bEiss6ZAviErqB6wE3zWMDTc5p cerrada (Connection error: I/O error: decode error: i/o error: Se ha forzado la interrupción de una conexión existente por el host remoto. (os error 10054))
+relay: circuito cerrado por limite connection aborted entre 12D3KooWEJDGkK2toHWY8Z1Pi8bEiss6ZAviErqB6wE3zWMDTc5p y 12D3KooWQqgVVH1QxrDjaRhUDbzD8nTZ9uiDJZJv6CsGUMPUL5TZ
+relay: circuito cerrado por limite connection aborted entre 12D3KooWEJDGkK2toHWY8Z1Pi8bEiss6ZAviErqB6wE3zWMDTc5p y 12D3KooWHXZep6KesjynLa55AQx8jSitCY9MsYHWkka6Q46ZTnaD
