@@ -1,0 +1,6 @@
+red: conexion directa con 12D3KooWBpkmYprZcB9v7X9BNk3F6WVj4vZxgM2zYKiZfuD2Cnj4
+escuchando en /ip4/127.0.0.1/tcp/4101/p2p/12D3KooWBpkmYprZcB9v7X9BNk3F6WVj4vZxgM2zYKiZfuD2Cnj4/p2p-circuit/p2p/12D3KooWJArHZimGbJdZoxz1uMTr6xcyiPeTsaqr2Cng7xyUxchg
+configuracion: repack=encendido
+configuracion: flash_attn=auto
+nodo 12D3KooWBpkmYprZcB9v7X9BNk3F6WVj4vZxgM2zYKiZfuD2Cnj4 caido (ConexionCerrada) tras 694 ms sin latido
+red: conexion directa con 12D3KooWBpkmYprZcB9v7X9BNk3F6WVj4vZxgM2zYKiZfuD2Cnj4 cerrada (Connection error: I/O error: decode error: i/o error: Se ha forzado la interrupción de una conexión existente por el host remoto. (os error 10054))
