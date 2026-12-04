@@ -1120,13 +1120,31 @@ pub fn cortar_bloque(
     salida: &Path,
     sin_cabeza: bool,
 ) -> Result<InformeCorte, ErrorGgml> {
-    let ruta_c = |p: &Path| {
-        cstring(
-            p.to_str()
-                .ok_or_else(|| ErrorGgml::Corte(format!("{} no es UTF-8", p.display())))?,
+    let c_salida = ruta_c(salida)?;
+    let mut liberar = abrir_gguf(origen)?;
+    // SAFETY: `src` y `ctx_ggml` son validos hasta que `liberar` se destruya.
+    unsafe {
+        cortar_interno(
+            &mut liberar,
+            origen,
+            (desde, hasta),
+            sin_cabeza,
+            &c_salida,
+            salida,
         )
-    };
-    let (c_origen, c_salida) = (ruta_c(origen)?, ruta_c(salida)?);
+    }
+}
+
+fn ruta_c(p: &Path) -> Result<CString, ErrorGgml> {
+    cstring(
+        p.to_str()
+            .ok_or_else(|| ErrorGgml::Corte(format!("{} no es UTF-8", p.display())))?,
+    )
+}
+
+/// Abre un GGUF sin cargar los datos (solo cabecera, metadatos e info de tensores).
+fn abrir_gguf(origen: &Path) -> Result<Liberar, ErrorGgml> {
+    let c_origen = ruta_c(origen)?;
     let mut ctx_ggml: *mut llama_cpp_sys_2::ggml_context = std::ptr::null_mut();
     // SAFETY: `ctx_ggml` es un puntero de salida valido y `c_origen` termina en NUL.
     let src = unsafe {
@@ -1138,7 +1156,7 @@ pub fn cortar_bloque(
             },
         )
     };
-    let mut liberar = Liberar {
+    let liberar = Liberar {
         src,
         dst: std::ptr::null_mut(),
         ggml: ctx_ggml,
@@ -1149,16 +1167,146 @@ pub fn cortar_bloque(
             origen.display()
         )));
     }
-    // SAFETY: `src` y `ctx_ggml` son validos hasta que `liberar` se destruya.
+    Ok(liberar)
+}
+
+/// Un tensor del origen que entra al bloque.
+struct Elegido {
+    /// Indice en el GGUF de origen.
+    indice: i64,
+    nombre: String,
+    /// Nombre en el bloque (las capas se renumeran desde 0).
+    nuevo: String,
+    /// Bytes que se copian (una fila si `sin_cabeza` recorta el tensor).
+    bytes: u64,
+    /// Bytes que no son del bloque pero llama.cpp exige.
+    sobra: bool,
+}
+
+struct Seleccion {
+    arquitectura: String,
+    capas: u32,
+    clave_bloques: CString,
+    tensores: Vec<Elegido>,
+}
+
+/// Que tensores usa el bloque `desde..=hasta`: la unica fuente para `cortar_bloque` y
+/// `rangos_bloque`, asi no pueden divergir. No modifica `src` ni `ctx`.
+///
+/// # Safety
+/// `src` y `ctx` tienen que ser los de un `gguf_init_from_file` con `no_alloc`.
+unsafe fn seleccionar(
+    src: *mut llama_cpp_sys_2::gguf_context,
+    ctx: *mut llama_cpp_sys_2::ggml_context,
+    (desde, hasta): (u32, u32),
+    sin_cabeza: bool,
+) -> Result<Seleccion, ErrorGgml> {
+    use llama_cpp_sys_2 as sys;
+    let corte = |m: String| ErrorGgml::Corte(m);
+    // SAFETY: (todo el bloque) `src` y `ctx` son validos por el contrato de la funcion; cada
+    // cadena que devuelve gguf apunta a memoria del contexto y se copia enseguida.
     unsafe {
-        cortar_interno(
-            &mut liberar,
-            origen,
-            (desde, hasta),
-            sin_cabeza,
-            &c_salida,
-            salida,
-        )
+        let clave_arq = cstring("general.architecture")?;
+        let id = sys::gguf_find_key(src, clave_arq.as_ptr());
+        if id < 0 {
+            return Err(corte("falta general.architecture".into()));
+        }
+        let arquitectura = CStr::from_ptr(sys::gguf_get_val_str(src, id))
+            .to_string_lossy()
+            .into_owned();
+        let clave_texto = format!("{arquitectura}.block_count");
+        let clave_bloques = cstring(&clave_texto)?;
+        let id = sys::gguf_find_key(src, clave_bloques.as_ptr());
+        if id < 0 {
+            return Err(corte(format!("falta {clave_texto}")));
+        }
+        let capas = sys::gguf_get_val_u32(src, id);
+        if desde > hasta || hasta >= capas {
+            return Err(corte(format!(
+                "rango {desde}..={hasta} fuera de las {capas} capas del modelo"
+            )));
+        }
+        if sin_cabeza && hasta + 1 == capas {
+            return Err(corte(
+                "--sin-cabeza no vale para el ultimo bloque: necesita su cabeza".into(),
+            ));
+        }
+        let mut tensores = Vec::new();
+        for i in 0..sys::gguf_get_n_tensors(src) {
+            let nombre = CStr::from_ptr(sys::gguf_get_tensor_name(src, i))
+                .to_string_lossy()
+                .into_owned();
+            let nuevo = match capa_de_tensor(&nombre) {
+                Some((n, cola)) if (desde..=hasta).contains(&n) => {
+                    format!("blk.{}.{cola}", n - desde)
+                }
+                Some(_) => continue,
+                None => nombre.clone(),
+            };
+            let mut bytes = sys::gguf_get_tensor_size(src, i) as u64;
+            if sin_cabeza && matches!(nombre.as_str(), "token_embd.weight" | "output.weight") {
+                let t = sys::ggml_get_tensor(ctx, cstring(&nombre)?.as_ptr());
+                if t.is_null() {
+                    return Err(corte(format!("el tensor {nombre} no esta en el contexto")));
+                }
+                // Una sola fila: `nb[1]` es el tamano de una fila en bytes, de cualquier tipo.
+                bytes = (*t).nb[1] as u64;
+            }
+            let sobra = (nombre == "token_embd.weight" && desde > 0)
+                || (matches!(nombre.as_str(), "output_norm.weight" | "output.weight")
+                    && hasta + 1 < capas);
+            tensores.push(Elegido {
+                indice: i,
+                nombre,
+                nuevo,
+                bytes,
+                sobra,
+            });
+        }
+        Ok(Seleccion {
+            arquitectura,
+            capas,
+            clave_bloques,
+            tensores,
+        })
+    }
+}
+
+/// Bytes del GGUF de origen que hacen falta para cortar un bloque (`rangos_bloque`).
+#[derive(Debug, Clone, PartialEq)]
+pub struct RangosBloque {
+    /// Donde empiezan los datos de tensores: `0..inicio_datos` es la cabecera completa.
+    pub inicio_datos: u64,
+    /// `(desplazamiento absoluto, bytes)` de cada tensor del bloque, en orden de archivo.
+    pub rangos: Vec<(u64, u64)>,
+}
+
+/// Que bytes de `origen` usa `cortar_bloque(origen, desde, hasta, .., sin_cabeza)`. Sirve con un
+/// archivo que solo tenga la cabecera real (el resto puede ser ceros o estar disperso).
+pub fn rangos_bloque(
+    origen: &Path,
+    desde: u32,
+    hasta: u32,
+    sin_cabeza: bool,
+) -> Result<RangosBloque, ErrorGgml> {
+    let liberar = abrir_gguf(origen)?;
+    // SAFETY: `src` y `ggml` son validos hasta que `liberar` se destruya.
+    unsafe {
+        let sel = seleccionar(liberar.src, liberar.ggml, (desde, hasta), sin_cabeza)?;
+        let inicio_datos = llama_cpp_sys_2::gguf_get_data_offset(liberar.src) as u64;
+        let mut rangos: Vec<(u64, u64)> = sel
+            .tensores
+            .iter()
+            .map(|e| {
+                let off = llama_cpp_sys_2::gguf_get_tensor_offset(liberar.src, e.indice) as u64;
+                (inicio_datos + off, e.bytes)
+            })
+            .collect();
+        rangos.sort_unstable();
+        Ok(RangosBloque {
+            inicio_datos,
+            rangos,
+        })
     }
 }
 
@@ -1179,36 +1327,12 @@ unsafe fn cortar_interno(
     // SAFETY: (todo el bloque) `src` y `ctx` son validos por el contrato de la funcion; cada
     // cadena que devuelve gguf apunta a memoria del contexto y se copia enseguida.
     unsafe {
-        let clave_arq = cstring("general.architecture")?;
-        let id = sys::gguf_find_key(src, clave_arq.as_ptr());
-        if id < 0 {
-            return Err(corte("falta general.architecture".into()));
-        }
-        let arquitectura = CStr::from_ptr(sys::gguf_get_val_str(src, id))
-            .to_string_lossy()
-            .into_owned();
-        let clave_bloques = format!("{arquitectura}.block_count");
-        let c_clave_bloques = cstring(&clave_bloques)?;
-        let id = sys::gguf_find_key(src, c_clave_bloques.as_ptr());
-        if id < 0 {
-            return Err(corte(format!("falta {clave_bloques}")));
-        }
-        let capas = sys::gguf_get_val_u32(src, id);
-        if desde > hasta || hasta >= capas {
-            return Err(corte(format!(
-                "rango {desde}..={hasta} fuera de las {capas} capas del modelo"
-            )));
-        }
-
-        if sin_cabeza && hasta + 1 == capas {
-            return Err(corte(
-                "--sin-cabeza no vale para el ultimo bloque: necesita su cabeza".into(),
-            ));
-        }
+        let sel = seleccionar(src, ctx, (desde, hasta), sin_cabeza)?;
+        let (arquitectura, capas) = (sel.arquitectura, sel.capas);
         let dst = sys::gguf_init_empty();
         liberar.dst = dst;
         sys::gguf_set_kv(dst, src);
-        sys::gguf_set_val_u32(dst, c_clave_bloques.as_ptr(), hasta - desde + 1);
+        sys::gguf_set_val_u32(dst, sel.clave_bloques.as_ptr(), hasta - desde + 1);
         if sin_cabeza {
             recortar_vocabulario(src, dst)?;
         }
@@ -1216,42 +1340,27 @@ unsafe fn cortar_interno(
         // (offset en el origen, bytes) de cada tensor, en el orden en que entran a `dst`.
         let mut copias: Vec<(u64, u64)> = Vec::new();
         let mut agregados = 0u64;
-        for i in 0..sys::gguf_get_n_tensors(src) {
-            let nombre = CStr::from_ptr(sys::gguf_get_tensor_name(src, i))
-                .to_string_lossy()
-                .into_owned();
-            let nuevo = match capa_de_tensor(&nombre) {
-                Some((n, cola)) if (desde..=hasta).contains(&n) => {
-                    format!("blk.{}.{cola}", n - desde)
-                }
-                Some(_) => continue,
-                None => nombre.clone(),
-            };
-            let mut bytes = sys::gguf_get_tensor_size(src, i) as u64;
-            let c_nombre = cstring(&nombre)?;
-            let t = sys::ggml_get_tensor(ctx, c_nombre.as_ptr());
+        for e in &sel.tensores {
+            let t = sys::ggml_get_tensor(ctx, cstring(&e.nombre)?.as_ptr());
             if t.is_null() {
-                return Err(corte(format!("el tensor {nombre} no esta en el contexto")));
+                return Err(corte(format!(
+                    "el tensor {} no esta en el contexto",
+                    e.nombre
+                )));
             }
-            let c_nuevo = cstring(&nuevo)?;
-            sys::ggml_set_name(t, c_nuevo.as_ptr());
-            if sin_cabeza && matches!(nombre.as_str(), "token_embd.weight" | "output.weight") {
-                // Una sola fila: `nb[1]` es el tamano de una fila en bytes, de cualquier tipo.
+            sys::ggml_set_name(t, cstring(&e.nuevo)?.as_ptr());
+            if sin_cabeza && matches!(e.nombre.as_str(), "token_embd.weight" | "output.weight") {
                 (*t).ne[1] = 1;
                 (*t).nb[2] = (*t).nb[1];
                 (*t).nb[3] = (*t).nb[1];
-                bytes = (*t).nb[1] as u64;
                 // El cuantizado exige que el tensor ocupe lo que dice la forma.
-                debug_assert_eq!(sys::ggml_nbytes(t) as u64, bytes);
+                debug_assert_eq!(sys::ggml_nbytes(t) as u64, e.bytes);
             }
-            let sobra = (nombre == "token_embd.weight" && desde > 0)
-                || (matches!(nombre.as_str(), "output_norm.weight" | "output.weight")
-                    && hasta + 1 < capas);
-            if sobra {
-                agregados += bytes;
+            if e.sobra {
+                agregados += e.bytes;
             }
             sys::gguf_add_tensor(dst, t);
-            copias.push((sys::gguf_get_tensor_offset(src, i) as u64, bytes));
+            copias.push((sys::gguf_get_tensor_offset(src, e.indice) as u64, e.bytes));
         }
 
         if !sys::gguf_write_to_file(dst, c_salida.as_ptr(), true) {
@@ -1296,6 +1405,46 @@ unsafe fn cortar_interno(
             bytes_agregados: agregados,
         })
     }
+}
+
+/// Crea (o reabre) `ruta` con `tamano` bytes y sin ocupar disco hasta que se escriba: en Windows
+/// hay que marcar el archivo como disperso (`FSCTL_SET_SPARSE`) antes de estirarlo; en Linux
+/// `set_len` ya deja huecos. Si el archivo ya existe con ese tamano no se toca su contenido.
+pub fn archivo_disperso(ruta: &Path, tamano: u64) -> std::io::Result<File> {
+    let f = std::fs::OpenOptions::new()
+        .read(true)
+        .write(true)
+        .create(true)
+        .truncate(false)
+        .open(ruta)?;
+    #[cfg(windows)]
+    {
+        use std::os::windows::io::AsRawHandle;
+        use windows_sys::Win32::System::IO::DeviceIoControl;
+        use windows_sys::Win32::System::Ioctl::FSCTL_SET_SPARSE;
+        let mut devuelto = 0u32;
+        // SAFETY: el handle es valido mientras `f` vive; FSCTL_SET_SPARSE sin buffer de entrada
+        // marca el archivo entero y `devuelto` es un puntero de salida valido.
+        let ok = unsafe {
+            DeviceIoControl(
+                f.as_raw_handle().cast(),
+                FSCTL_SET_SPARSE,
+                std::ptr::null(),
+                0,
+                std::ptr::null_mut(),
+                0,
+                &raw mut devuelto,
+                std::ptr::null_mut(),
+            )
+        };
+        if ok == 0 {
+            return Err(std::io::Error::last_os_error());
+        }
+    }
+    if f.metadata()?.len() != tamano {
+        f.set_len(tamano)?;
+    }
+    Ok(f)
 }
 
 fn relleno(sal: &mut File, n: u64) -> Result<(), ErrorGgml> {

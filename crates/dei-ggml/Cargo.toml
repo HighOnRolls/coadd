@@ -26,3 +26,6 @@ non_ascii_idents = "deny"
 unwrap_used = "warn"
 expect_used = "warn"
 undocumented_unsafe_blocks = "deny"
+
+[target."cfg(windows)".dependencies]
+windows-sys = { version = "0.61", features = ["Win32_System_IO", "Win32_System_Ioctl", "Win32_Foundation"] }
