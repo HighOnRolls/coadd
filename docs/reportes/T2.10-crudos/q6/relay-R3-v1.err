@@ -1,0 +1,14 @@
+relay: 1099511627776 bytes y 36000 s por circuito, 128 reservas, 128 circuitos (64 por par) como maximo
+escuchando en /ip4/192.168.1.85/tcp/4001/p2p/12D3KooWGSfyM4LKFvTg9n2YSyUpz4n7SkpfVUeU9EE2GXdBHn1e
+red: conexion directa con 12D3KooWK3iDt9iAuEBESrpQagXbMF4UPvqR8LCnDfVAP5BtMcDy
+red: conexion directa con 12D3KooWDkKBiqvXnFHdahfsFEDKxNPLEhircasw1Aqa7u1WHehU
+red: conexion directa con 12D3KooWSGSB8CFBd5JiEuVry7kP714EfsgGZw2ZkFQrSBhwx65s
+nodo 12D3KooWSGSB8CFBd5JiEuVry7kP714EfsgGZw2ZkFQrSBhwx65s caido (ConexionCerrada) tras 142 ms sin latido
+red: conexion directa con 12D3KooWSGSB8CFBd5JiEuVry7kP714EfsgGZw2ZkFQrSBhwx65s cerrada (Connection error: I/O error: connection is closed)
+red: conexion directa con 12D3KooWSGSB8CFBd5JiEuVry7kP714EfsgGZw2ZkFQrSBhwx65s
+nodo 12D3KooWSGSB8CFBd5JiEuVry7kP714EfsgGZw2ZkFQrSBhwx65s caido (ConexionCerrada) tras 216 ms sin latido
+red: conexion directa con 12D3KooWSGSB8CFBd5JiEuVry7kP714EfsgGZw2ZkFQrSBhwx65s cerrada (Connection error: I/O error: connection is closed)
+nodo 12D3KooWK3iDt9iAuEBESrpQagXbMF4UPvqR8LCnDfVAP5BtMcDy caido (ConexionCerrada) tras 870 ms sin latido
+red: conexion directa con 12D3KooWK3iDt9iAuEBESrpQagXbMF4UPvqR8LCnDfVAP5BtMcDy cerrada (Connection error: I/O error: decode error: i/o error: Se ha forzado la interrupción de una conexión existente por el host remoto. (os error 10054))
+nodo 12D3KooWDkKBiqvXnFHdahfsFEDKxNPLEhircasw1Aqa7u1WHehU caido (ConexionCerrada) tras 1258 ms sin latido
+red: conexion directa con 12D3KooWDkKBiqvXnFHdahfsFEDKxNPLEhircasw1Aqa7u1WHehU cerrada (Connection error: I/O error: i/o error: Se ha forzado la interrupción de una conexión existente por el host remoto. (os error 10054))

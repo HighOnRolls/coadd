@@ -1,0 +1,4 @@
+ping -n 10, 2026-12-03, antes de la bateria, sin nada en paralelo:
+PC (Wi-Fi casa) <-> servidor 5.222.78.18: min 63, max 66, media 64 ms, 0% perdidos
+MELINA (Wi-Fi casa) <-> servidor: min 64, max 65, media 64 ms, 0% perdidos
+RAM total: PC 15,9 GB; MELINA 16 GB; servidor 16 GB (VM de centro de datos, IP publica)

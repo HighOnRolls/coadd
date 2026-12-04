@@ -1,0 +1,10 @@
+Write a very long story about a dragon and a train journey. The dragon is old and tired, the train crosses the mountains at night, and the passengers slowly discover who the dragon really is. Keep writing at least 600 words.
+
+In the heart of the ancient, mist-wrapped mountains of Eldoria, where the peaks pierced the clouds like the spires of a forgotten cathedral, there lay a railway that was as much a marvel of engineering as it was a conduit of stories. The Midnight Express, a sleek, silver train, glided through the night, its lights a soft glow against the darkness, winding its way through tunnels carved into the very bones of the mountains.
+
+On this particular night, the train was filled with a diverse array of passengers: weary travelers, curious scholars, and a few adventurous souls seeking the thrill of the unknown. Among them, a
+
+tokens del prompt: 47
+tokens generados: 128
+prompt: 1.5 tokens/s
+generación: 2.0 tokens/s
