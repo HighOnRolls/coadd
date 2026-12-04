@@ -4,11 +4,18 @@
 # Verifica sha256 de lo copiado contra -ShaDei si se da, y deja sha256 de q6-18-35 en la carpeta (completar-plan.ps1 lo usa).
 param(
     [Parameter(Mandatory = $true)][string]$Relay,
-    [Parameter(Mandatory = $true)][string]$DeiExe,
+    [string]$DeiExe = '',
     [string]$ShaDei = '',
-    [string]$Escritorio = [Environment]::GetFolderPath('Desktop')
+    [string]$Escritorio = [Environment]::GetFolderPath('Desktop'),
+    [switch]$SoloBat  # T2.14: solo genera el .bat (para probarlo sin tocar dei.exe ni los bloques)
 )
 $ErrorActionPreference = 'Stop'
+# El repo guarda LF (.gitattributes); cmd.exe necesita CRLF (con LF los goto/etiquetas fallan).
+# Solo se reemplaza la asignacion `set RELAY=`: el control `if "%RELAY%"==""` no lleva el marcador.
+$bat = ((Get-Content (Join-Path $PSScriptRoot 'melina-unirme.bat') -Raw).Replace('RELAY_MULTIADDR', $Relay) -replace "`r?`n", "`r`n")
+[IO.File]::WriteAllText("$Escritorio\DEI-unirme.bat", $bat, (New-Object Text.ASCIIEncoding))
+if ($SoloBat) { return }
+if (-not $DeiExe) { throw 'falta -DeiExe' }
 $car = 'C:\Users\dei\dei-nodo\fase2'
 $q6 = 'C:\Users\dei\dei-nodo\Qwen3-30B-A3B-Q6_K.gguf'
 $bloque = "$car\q6-18-35.gguf"
@@ -17,9 +24,6 @@ if (-not (Test-Path $q6)) { throw "falta $q6" }
 Copy-Item $DeiExe "$car\dei.exe" -Force
 $sha = (Get-FileHash "$car\dei.exe" -Algorithm SHA256).Hash.ToLower()
 if ($ShaDei -and $sha -ne $ShaDei.ToLower()) { throw "sha256 de dei.exe no coincide: $sha" }
-# El repo guarda LF (.gitattributes); cmd.exe necesita CRLF (con LF los goto/etiquetas fallan).
-$bat = ((Get-Content (Join-Path $PSScriptRoot 'melina-unirme.bat') -Raw).Replace('RELAY_MULTIADDR', $Relay) -replace "`r?`n", "`r`n")
-[IO.File]::WriteAllText("$Escritorio\DEI-unirme.bat", $bat, (New-Object Text.ASCIIEncoding))
 if (-not (Test-Path "$car\q6-18-35.listo")) {
     Remove-Item $bloque -ErrorAction SilentlyContinue
     & "$car\dei.exe" bloque cortar --modelo $q6 --desde 18 --hasta 35 --salida $bloque

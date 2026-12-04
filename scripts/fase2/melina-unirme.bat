@@ -6,7 +6,7 @@ set RELAY=RELAY_MULTIADDR
 set CARPETA=C:\Users\dei\dei-nodo\fase2
 title DEI - nodo de MELINA (fase 2)
 if not exist "%CARPETA%\dei.exe" ( echo Falta %CARPETA%\dei.exe & pause & exit /b 1 )
-if "%RELAY%"=="RELAY_MULTIADDR" ( echo Este .bat no esta configurado: falta el relay. & pause & exit /b 1 )
+if "%RELAY%"=="" ( echo Este .bat no esta configurado: falta el relay. & pause & exit /b 1 )
 :otra
 echo [%date% %time%] arrancando nodo...
 "%CARPETA%\dei.exe" nodo --relay %RELAY% --clave "%CARPETA%\melina.key" --mmap --hilos 6 2>> "%CARPETA%\nodo.log"

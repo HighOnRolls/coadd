@@ -237,20 +237,20 @@ enum Comando {
         /// Archivo de la identidad Ed25519 (se crea si no existe).
         #[arg(long)]
         clave: PathBuf,
-        /// Bytes maximos por circuito (por defecto 4 GiB; libp2p trae 128 KiB).
-        #[arg(long, default_value_t = 4 << 30)]
+        /// Bytes maximos por circuito (por defecto 1 TiB; libp2p trae 128 KiB).
+        #[arg(long, default_value_t = 1 << 40)]
         max_circuito_bytes: u64,
-        /// Segundos maximos por circuito (por defecto 2 h; libp2p trae 120 s).
-        #[arg(long, default_value_t = 2 * 3600)]
+        /// Segundos maximos por circuito (por defecto 24 h; libp2p trae 120 s).
+        #[arg(long, default_value_t = 24 * 3600)]
         max_circuito_seg: u64,
         /// Reservas simultaneas maximas.
         #[arg(long, default_value_t = 128)]
         max_reservas: usize,
         /// Circuitos simultaneos maximos en total (libp2p trae 16).
-        #[arg(long, default_value_t = 32)]
+        #[arg(long, default_value_t = 64)]
         max_circuitos: usize,
         /// Circuitos simultaneos maximos por par (libp2p trae 4).
-        #[arg(long, default_value_t = 8)]
+        #[arg(long, default_value_t = 16)]
         max_circuitos_por_par: usize,
     },
     /// Capa de red (T1.2).
@@ -743,6 +743,53 @@ mod tests {
         let fisicos = hilos_efectivos(0);
         assert!(fisicos >= 1);
         assert_eq!(fisicos as usize, num_cpus::get_physical().max(1));
+    }
+
+    /// T2.14: los limites por defecto del relay del CLI coinciden con `ConfigRelay::default`.
+    #[test]
+    fn limites_por_defecto_del_relay_coinciden_con_config_relay() {
+        use clap::Parser;
+        let cli = Cli::try_parse_from([
+            "dei",
+            "relay",
+            "--escuchar",
+            "/ip4/0.0.0.0/tcp/0",
+            "--clave",
+            "k",
+        ])
+        .unwrap_or_else(|e| panic!("{e}"));
+        let Comando::Relay {
+            max_circuito_bytes,
+            max_circuito_seg,
+            max_reservas,
+            max_circuitos,
+            max_circuitos_por_par,
+            ..
+        } = cli.comando
+        else {
+            panic!("comando inesperado")
+        };
+        let d = dei_red::ConfigRelay::default();
+        assert_eq!(
+            (
+                max_circuito_bytes,
+                max_circuito_seg,
+                max_reservas,
+                max_circuitos,
+                max_circuitos_por_par
+            ),
+            (1 << 40, 86_400, 128, 64, 16)
+        );
+        assert_eq!(
+            (
+                d.max_circuito_bytes,
+                d.max_circuito_seg,
+                d.max_reservas,
+                d.max_circuitos,
+                d.max_circuitos_por_par
+            ),
+            (1 << 40, 86_400, 128, 64, 16)
+        );
     }
 
     /// T1.32: `--prefetch-expertos` esta en `nodo`, apagado por defecto.

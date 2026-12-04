@@ -60,15 +60,15 @@ pub struct ConfigRelay {
 }
 
 impl Default for ConfigRelay {
-    /// Altos, solo para pruebas: 4 GiB y 2 h por circuito.
+    /// Altos, solo para pruebas: 1 TiB y 24 h por circuito (T2.14: los ensayos duran horas).
     fn default() -> Self {
         Self {
-            max_circuito_bytes: 4 << 30,
-            max_circuito_seg: 2 * 3600,
+            max_circuito_bytes: 1 << 40,
+            max_circuito_seg: 24 * 3600,
             max_reservas: 128,
             // Red chica: un pipeline usa 1 circuito por nodo remoto; los defaults de libp2p son 16 y 4.
-            max_circuitos: 32,
-            max_circuitos_por_par: 8,
+            max_circuitos: 64,
+            max_circuitos_por_par: 16,
         }
     }
 }
@@ -315,6 +315,13 @@ impl Red {
                         }
                         SwarmEvent::Behaviour(ComportamientoEvent::Ping(e)) => {
                             if e.result.is_ok() { salud_tarea.latido(e.peer); }
+                        }
+                        // T2.14: el relay deja en el log por que corto un circuito (el error dice cual limite).
+                        SwarmEvent::Behaviour(ComportamientoEvent::RelayServidor(relay::Event::CircuitClosed { src_peer_id, dst_peer_id, error })) => {
+                            match error {
+                                Some(e) => eprintln!("relay: circuito cerrado por limite {e} entre {src_peer_id} y {dst_peer_id}"),
+                                None => eprintln!("relay: circuito cerrado entre {src_peer_id} y {dst_peer_id}"),
+                            }
                         }
                         SwarmEvent::Behaviour(ComportamientoEvent::AutonatCliente(e)) => {
                             eprintln!("autonat: {} {:?}", e.tested_addr, e.result);
@@ -611,8 +618,10 @@ mod pruebas {
         assert_eq!(l.max_circuits, 5);
         assert_eq!(l.max_circuits_per_peer, 2);
         let d = ConfigRelay::default().a_libp2p();
-        assert_eq!((d.max_circuits, d.max_circuits_per_peer), (32, 8));
-        assert_eq!(d.max_circuit_bytes, 4 << 30);
+        assert_eq!((d.max_circuits, d.max_circuits_per_peer), (64, 16));
+        assert_eq!(d.max_circuit_bytes, 1 << 40);
+        assert_eq!(d.max_circuit_duration, Duration::from_secs(86_400));
+        assert_eq!(d.max_reservations, 128);
     }
 }
 
