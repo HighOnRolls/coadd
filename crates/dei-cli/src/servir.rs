@@ -38,7 +38,9 @@ use crate::generar::{
     hola_coordinador, id_de_sesion, nombre_nodo,
 };
 use crate::plan::{NodoPlan, Plan};
-use crate::respaldo::{Recuperador, agregar_fila, armar_entrada, elegir, fila_vuelta, hora_ms};
+use crate::respaldo::{
+    Decision, Recuperador, agregar_fila, armar_entrada, decidir, fila_vuelta, hora_ms,
+};
 
 /// Espera maxima de un ping (`/health` y atribucion de un error a un nodo).
 const PING_MAX: Duration = Duration::from_secs(3);
@@ -197,6 +199,7 @@ const PAUSA_REINTENTO: Duration = Duration::from_millis(250);
 /// loguea cuanto se espero.
 async fn sondear_con_reintento<F, Fut>(
     mut sonda: F,
+    cuenta: impl Fn(usize) -> bool,
     espera: Duration,
     pausa: Duration,
 ) -> Vec<EstadoNodo>
@@ -208,7 +211,9 @@ where
     let mut reintento = false;
     let mut estados = sonda(None).await;
     loop {
-        let faltan = estados.iter().filter(|e| e.error.is_some()).count();
+        let faltan = (estados.iter().enumerate())
+            .filter(|(i, e)| e.error.is_some() && cuenta(*i))
+            .count();
         if faltan == 0 || t0.elapsed() >= espera {
             if reintento {
                 let s = t0.elapsed().as_secs_f64();
@@ -229,6 +234,28 @@ where
     }
 }
 
+/// T2.15: sondeo de un pedido. `marcado(i)`: el nodo `i` esta declarado caido por el latido.
+async fn sondear_para_pedido<F, Fut>(
+    sonda: F,
+    marcado: impl Fn(usize) -> bool,
+    espera: Duration,
+    espera_vuelta: Duration,
+    pausa: Duration,
+) -> Vec<EstadoNodo>
+where
+    F: FnMut(Option<Duration>) -> Fut,
+    Fut: std::future::Future<Output = Vec<EstadoNodo>>,
+{
+    let mut sonda = sonda;
+    let estados = sondear_con_reintento(&mut sonda, |_| true, espera, pausa).await;
+    // Sin senal de vuelta no se espera a los caidos, pero un nodo que no contesto y el latido
+    // no dio por caido (latido viejo) se vuelve a sondear con la espera de siempre.
+    let dudosos = (estados.iter().enumerate()).any(|(i, e)| e.error.is_some() && !marcado(i));
+    if !dudosos || espera >= espera_vuelta {
+        return estados;
+    }
+    sondear_con_reintento(sonda, |i| !marcado(i), espera_vuelta, pausa).await
+}
 /// T2.7c: decide si vale la pena esperar la vuelta de un nodo caido. Espera solo en el primer
 /// pedido tras la caida o si algun par caido mostro actividad desde el ultimo sondeo.
 #[derive(Default)]
@@ -405,9 +432,9 @@ impl Servidor<'_> {
     /// Solo sondea si hay algo que revisar (una conexion caida o ya se estaba en un respaldo).
     /// Todos los nodos contestan: se reasignan los bloques del principal y se recalienta.
     /// Falta alguno y hay respaldo: se queda en el respaldo (sin 503). Sin respaldo: como en T1.9.
-    async fn preparar(&mut self, calentando: &AtomicBool) {
+    async fn preparar(&mut self, calentando: &AtomicBool) -> Result<(), ErrorApi> {
         if self.en_respaldo.is_none() && self.conns.iter().all(Option::is_some) {
-            return;
+            return Ok(());
         }
         let t0 = Instant::now();
         let (red, plan, publico) = (self.red.clone(), self.plan.clone(), self.publico);
@@ -421,7 +448,14 @@ impl Servidor<'_> {
         } else {
             self.senal.espera(self.espera_vuelta, actividad)
         };
-        let estados = sondear_con_reintento(
+        let red2 = red.clone();
+        let plan2 = plan.clone();
+        let marcado = move |i: usize| {
+            plan2.nodos[i]
+                .direccion()
+                .is_ok_and(|(_, p)| red2.caida(p).is_some())
+        };
+        let estados = sondear_para_pedido(
             |tope| {
                 sondear(
                     red.clone(),
@@ -430,7 +464,9 @@ impl Servidor<'_> {
                     publico,
                 )
             },
+            marcado,
             espera,
+            self.espera_vuelta,
             PAUSA_REINTENTO,
         )
         .await;
@@ -440,31 +476,35 @@ impl Servidor<'_> {
             .filter(|(_, e)| e.error.is_some())
             .filter_map(|(i, _)| self.plan.nodos[i].direccion().ok().map(|(_, p)| (i, p)))
             .collect();
-        if caidos.is_empty() {
-            if self.asegurar_nodos().await.is_ok()
-                && let Some(nombre) = self.en_respaldo.take()
-            {
-                let ms = t0.elapsed().as_secs_f64() * 1000.0;
-                eprintln!("vuelta al plan principal ({ms:.0} ms)");
-                self.reiniciados.extend(0..self.plan.nodos.len());
-                let fila = fila_vuelta(hora_ms(), &self.faltantes, &nombre, ms);
-                if let Some(ruta) = &self.registro_caidas
-                    && let Err(e) = agregar_fila(ruta, &fila)
-                {
-                    eprintln!("no se pudo escribir {}: {e}", ruta.display());
-                }
-            }
-            self.recalentar_reiniciados(calentando, false).await;
-            return;
-        }
         let peers: Vec<_> = caidos.iter().map(|(_, p)| *p).collect();
+        let marcados: Vec<_> = peers
+            .iter()
+            .copied()
+            .filter(|p| self.red.caida(*p).is_some())
+            .collect();
         let falta = caidos
             .iter()
             .map(|(i, _)| i.to_string())
             .collect::<Vec<_>>()
             .join(";");
-        match elegir(&self.plan, &peers) {
-            Ok(r) => {
+        match decidir(&self.plan, &peers, &marcados) {
+            Decision::Principal => {
+                if self.asegurar_nodos().await.is_ok()
+                    && let Some(nombre) = self.en_respaldo.take()
+                {
+                    let ms = t0.elapsed().as_secs_f64() * 1000.0;
+                    eprintln!("vuelta al plan principal ({ms:.0} ms)");
+                    self.reiniciados.extend(0..self.plan.nodos.len());
+                    let fila = fila_vuelta(hora_ms(), &self.faltantes, &nombre, ms);
+                    if let Some(ruta) = &self.registro_caidas
+                        && let Err(e) = agregar_fila(ruta, &fila)
+                    {
+                        eprintln!("no se pudo escribir {}: {e}", ruta.display());
+                    }
+                }
+                self.recalentar_reiniciados(calentando, false).await;
+            }
+            Decision::Respaldo(r) => {
                 eprintln!("sigo en respaldo {}: falta nodo {falta}", r.nombre);
                 self.en_respaldo = Some(r.nombre.clone());
                 self.faltantes = falta;
@@ -472,12 +512,18 @@ impl Servidor<'_> {
                 self.pendientes = peers;
             }
             // Sin respaldo para los vivos: espera de reconexion y 503, como antes.
-            Err(e) => {
+            Decision::Reconectar(e) => {
                 eprintln!("{e}");
                 self.en_respaldo = None;
                 self.recalentar_reiniciados(calentando, true).await;
             }
+            Decision::Rechazar(e) => {
+                eprintln!("{e}");
+                self.pendientes = peers;
+                return Err(ErrorApi::nodo_caido(e));
+            }
         }
+        Ok(())
     }
 
     /// Tras un error de red: descarta todas las conexiones (pueden haber quedado a mitad de un
@@ -883,8 +929,11 @@ pub fn ejecutar(motor: &Motor, o: &Opciones) -> Result<(), String> {
             tokio::select! {
                 trabajo = rx.recv() => {
                     let Some(trabajo) = trabajo else { break };
-                    srv.preparar(&calentando).await;
-                    if let Err(e) = srv.atender(&trabajo).await {
+                    let r = match srv.preparar(&calentando).await {
+                        Ok(()) => srv.atender(&trabajo).await,
+                        Err(e) => Err(e),
+                    };
+                    if let Err(e) = r {
                         eprintln!("pedido {} con error: {}", trabajo.id, e.mensaje);
                         let _ = trabajo.eventos.send(Evento::Error(e));
                     } else {
@@ -924,6 +973,7 @@ mod tests {
                 n += 1;
                 std::future::ready(estados(n < 3))
             },
+            |_| true,
             ms(2000),
             ms(5),
         )
@@ -937,6 +987,7 @@ mod tests {
                 n += 1;
                 std::future::ready(estados(false))
             },
+            |_| true,
             ms(2000),
             ms(5),
         )
@@ -944,7 +995,13 @@ mod tests {
         assert_eq!(n, 1);
         // Nunca contesta: corta cerca del tope y devuelve el error.
         let t = Instant::now();
-        let r = sondear_con_reintento(|_| std::future::ready(estados(true)), ms(100), ms(10)).await;
+        let r = sondear_con_reintento(
+            |_| std::future::ready(estados(true)),
+            |_| true,
+            ms(100),
+            ms(10),
+        )
+        .await;
         assert!(r[0].error.is_some());
         assert!(t.elapsed() >= ms(100) && t.elapsed() < ms(1000));
         // Espera 0: un solo sondeo, sin reintento.
@@ -954,6 +1011,7 @@ mod tests {
                 n += 1;
                 std::future::ready(estados(true))
             },
+            |_| true,
             ms(0),
             ms(5),
         )
@@ -961,6 +1019,48 @@ mod tests {
         assert_eq!(n, 1);
     }
 
+    fn estado_de(ok: bool) -> EstadoNodo {
+        estados(!ok).remove(0)
+    }
+
+    #[tokio::test]
+    async fn rep1_el_nodo_con_latido_viejo_se_vuelve_a_sondear_aunque_no_haya_senal() {
+        let ms = Duration::from_millis;
+        // Nodo 0 caido de verdad (marcado); nodo 1 contesta recien al segundo sondeo.
+        let mut n = 0;
+        let r = sondear_para_pedido(
+            |_| {
+                n += 1;
+                std::future::ready(vec![estado_de(false), estado_de(n >= 2)])
+            },
+            |i| i == 0,
+            Duration::ZERO,
+            ms(2000),
+            ms(5),
+        )
+        .await;
+        assert!(r[0].error.is_some());
+        assert!(
+            r[1].error.is_none(),
+            "el nodo 1 sigue sin contestar tras {n} sondeos"
+        );
+        // Con solo el marcado sin contestar no se espera: un solo sondeo.
+        let mut n = 0;
+        let t = Instant::now();
+        sondear_para_pedido(
+            |_| {
+                n += 1;
+                std::future::ready(vec![estado_de(false), estado_de(true)])
+            },
+            |i| i == 0,
+            Duration::ZERO,
+            ms(2000),
+            ms(5),
+        )
+        .await;
+        assert_eq!(n, 1);
+        assert!(t.elapsed() < ms(500));
+    }
     #[test]
     fn la_espera_de_vuelta_solo_va_con_senal() {
         let (espera, t0) = (Duration::from_secs(5), Instant::now());
@@ -987,6 +1087,7 @@ mod tests {
                 topes.push(t);
                 std::future::ready(estados(true))
             },
+            |_| true,
             ms(60),
             ms(20),
         )
