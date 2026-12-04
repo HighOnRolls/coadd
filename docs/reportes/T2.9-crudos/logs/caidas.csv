@@ -1,0 +1,11 @@
+hora_unix_ms,nodo,causa,ms_deteccion,ms_recarga,ms_reproceso,ms_primer_token,respaldo,ms_vuelta
+1796327173461,1,ConexionCerrada,1198,5172.0,8408.3,13580.4,sin-servidor,
+1796327343412,1,vuelta,,,,,sin-servidor,6408.1
+1796327401041,1,ConexionCerrada,468,5236.6,7371.9,12608.6,sin-servidor,
+1796327478012,1,vuelta,,,,,sin-servidor,6313.9
+1796327516044,1,Silencio,10063,5219.3,7100.8,13060.5,sin-servidor,
+1796327559449,1,vuelta,,,,,sin-servidor,5392.1
+1796327625240,1,Silencio,10025,5383.5,7264.1,12647.7,sin-servidor,
+1796327668731,1,vuelta,,,,,sin-servidor,5436.0
+1796327735156,1,Silencio,10027,5405.1,6928.5,12853.5,sin-servidor,
+1796327778755,1,vuelta,,,,,sin-servidor,5568.6

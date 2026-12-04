@@ -1,0 +1,55 @@
+# T2.8 - Plantilla del plan de la fase 2 (Qwen3-30B-A3B Q6_K, 48 capas). Se completa con completar-plan.ps1,
+# que reemplaza los marcadores entre angulos de abajo (RELAY, PEER_MELINA, PEER_SERVIDOR, HOME_SERVIDOR, SHA_*).
+# RELAY = multiaddr del relay con /p2p/PeerId TAL COMO LO USA EL COORDINADOR (IP de la LAN de la PC: marcar la IP
+# publica propia desde adentro de la casa suele fallar por hairpin NAT; MELINA y el servidor usan la IP publica en su --relay).
+# PEER_* = PeerId de cada nodo (salen de las claves fijas, ver docs/pruebas/fase2-guion.md).
+# HOME_SERVIDOR = carpeta personal del usuario en el servidor.
+# sha256: el de q6-18-47 es el real de T1.35 (qwen6-18-47.gguf, ya en MELINA); los de q6-18-35 y q6-36-47 no existen
+# todavia (se cortan en MELINA el viernes y en el servidor el sabado): completar-plan.ps1 los lee de sus archivos de sha256.
+# La PC tiene el MISMO bloque (0-17, sin cabeza) en el plan principal y en los dos respaldos.
+modelo = 'D:/dev/modelos/Qwen3-30B-A3B-Q6_K.gguf'
+
+[primer_bloque]
+ruta = 'D:/dev/modelos/bloques/qwen6-0-17-sc.gguf'
+hasta = 17
+
+# Principal: PC 0-17 | MELINA 18-35 | servidor 36-47
+[[nodos]]
+multiaddr = '/ip4/192.168.1.85/tcp/4001/p2p/12D3KooWGSfyM4LKFvTg9n2YSyUpz4n7SkpfVUeU9EE2GXdBHn1e/p2p-circuit/p2p/12D3KooWK3iDt9iAuEBESrpQagXbMF4UPvqR8LCnDfVAP5BtMcDy'
+ruta = 'C:/Users/dei/dei-nodo/fase2/q6-18-35.gguf'
+desde = 18
+hasta = 35
+sha256 = 'ed27c1cfa524cd09a7f3b03ccf9e37948455623addc8aa0edceb7d763ad1fee1'
+
+[[nodos]]
+multiaddr = '/ip4/192.168.1.85/tcp/4001/p2p/12D3KooWGSfyM4LKFvTg9n2YSyUpz4n7SkpfVUeU9EE2GXdBHn1e/p2p-circuit/p2p/12D3KooWDkKBiqvXnFHdahfsFEDKxNPLEhircasw1Aqa7u1WHehU'
+ruta = '/root/dei-fase2/bloques/q6-36-47.gguf'
+desde = 36
+hasta = 47
+sha256 = '200714605458a7f34f5244503c4ebe8fe570257d7546f57937031f6567d34185'
+
+# Si cae el servidor: PC 0-17 | MELINA 18-47
+[[respaldos]]
+nombre = 'sin-servidor'
+[respaldos.primer_bloque]
+ruta = 'D:/dev/modelos/bloques/qwen6-0-17-sc.gguf'
+hasta = 17
+[[respaldos.nodos]]
+multiaddr = '/ip4/192.168.1.85/tcp/4001/p2p/12D3KooWGSfyM4LKFvTg9n2YSyUpz4n7SkpfVUeU9EE2GXdBHn1e/p2p-circuit/p2p/12D3KooWK3iDt9iAuEBESrpQagXbMF4UPvqR8LCnDfVAP5BtMcDy'
+ruta = 'C:/Users/dei/dei-nodo/qwen6-18-47.gguf'
+desde = 18
+hasta = 47
+sha256 = '6156304eb5a2c01d8c930646c68494f6694053b9115bdfbd2cfe27d8358ef014'
+
+# Si cae MELINA: PC 0-17 | servidor 18-47
+[[respaldos]]
+nombre = 'sin-melina'
+[respaldos.primer_bloque]
+ruta = 'D:/dev/modelos/bloques/qwen6-0-17-sc.gguf'
+hasta = 17
+[[respaldos.nodos]]
+multiaddr = '/ip4/192.168.1.85/tcp/4001/p2p/12D3KooWGSfyM4LKFvTg9n2YSyUpz4n7SkpfVUeU9EE2GXdBHn1e/p2p-circuit/p2p/12D3KooWDkKBiqvXnFHdahfsFEDKxNPLEhircasw1Aqa7u1WHehU'
+ruta = '/root/dei-fase2/bloques/q6-18-47.gguf'
+desde = 18
+hasta = 47
+sha256 = '6156304eb5a2c01d8c930646c68494f6694053b9115bdfbd2cfe27d8358ef014'
