@@ -55,8 +55,7 @@ fn es_sha256(s: &str) -> bool {
 }
 
 impl Manifiesto {
-    /// Lee y valida un manifiesto (lo usan las pruebas; el nodo todavia no lo consume).
-    #[cfg(test)]
+    /// Lee y valida un manifiesto.
     pub fn desde_texto(texto: &str) -> Result<Manifiesto, String> {
         let m: Manifiesto = toml::from_str(texto).map_err(|e| e.to_string())?;
         m.validar()?;

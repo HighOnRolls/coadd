@@ -4,6 +4,7 @@
 
 mod analisis;
 mod api;
+mod bajar;
 mod bench;
 mod bloque;
 mod equipo;
@@ -289,6 +290,23 @@ enum AccionBloque {
         /// Sin cabeza de salida ni vocabulario (T1.1b); solo si no es el ultimo bloque.
         #[arg(long)]
         sin_cabeza: bool,
+    },
+    /// Baja por rangos HTTP solo lo que necesita el bloque, lo corta y lo verifica contra el
+    /// sha256 del manifiesto (T3.2). Si el corte se interrumpe, volver a correr sigue donde quedo.
+    Bajar {
+        /// URL del GGUF entero (el servidor tiene que aceptar pedidos por rango).
+        #[arg(long)]
+        url: String,
+        #[arg(long)]
+        desde: u32,
+        #[arg(long)]
+        hasta: u32,
+        #[arg(long)]
+        sin_cabeza: bool,
+        #[arg(long)]
+        manifiesto: PathBuf,
+        #[arg(long)]
+        salida: PathBuf,
     },
     /// Escribe el manifiesto TOML (modelo de origen, y por bloque tamano y sha256) cortando cada
     /// bloque de `--cortes` (T1.11). Ejemplo: --cortes 0-17s,18-47 (`s` = sin cabeza).
@@ -638,6 +656,16 @@ fn ejecutar(comando: Comando, verbose: bool) -> Result<(), String> {
                 salida,
                 sin_cabeza,
             } => bloque::cortar(&modelo, desde, hasta, &salida, sin_cabeza)?,
+            AccionBloque::Bajar {
+                url,
+                desde,
+                hasta,
+                sin_cabeza,
+                manifiesto,
+                salida,
+            } => {
+                bajar::bajar(&url, (desde, hasta, sin_cabeza), &manifiesto, &salida)?;
+            }
             AccionBloque::Manifiesto {
                 modelo,
                 cortes,
