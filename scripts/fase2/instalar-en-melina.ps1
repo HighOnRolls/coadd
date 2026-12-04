@@ -14,6 +14,10 @@ $ErrorActionPreference = 'Stop'
 # Solo se reemplaza la asignacion `set RELAY=`: el control `if "%RELAY%"==""` no lleva el marcador.
 $bat = ((Get-Content (Join-Path $PSScriptRoot 'melina-unirme.bat') -Raw).Replace('RELAY_MULTIADDR', $Relay) -replace "`r?`n", "`r`n")
 [IO.File]::WriteAllText("$Escritorio\DEI-unirme.bat", $bat, (New-Object Text.ASCIIEncoding))
+# T2.16: el log va a C:\DEI (la sesion de MELINA no es la del usuario dei y no puede escribir en su carpeta).
+New-Item -ItemType Directory -Force 'C:\DEI' | Out-Null
+& icacls 'C:\DEI' /grant '*S-1-5-11:(OI)(CI)M' | Out-Null  # Usuarios autenticados: modificar
+if ($LASTEXITCODE -ne 0) { throw 'no se pudo dar permiso de escritura en C:\DEI' }
 if ($SoloBat) { return }
 if (-not $DeiExe) { throw 'falta -DeiExe' }
 $car = 'C:\Users\dei\dei-nodo\fase2'
