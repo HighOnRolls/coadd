@@ -1,0 +1,9 @@
+n,t_health_s,estado,relay_vivo,nodo_vivo
+1,10,ok,True,True
+2,5.1,ok,True,True
+3,26.6,ok,True,True
+4,40.4,timeout,True,True
+5,31.5,ok,True,True
+6,10.8,ok,True,True
+7,6.6,ok,True,True
+8,6.1,ok,True,True

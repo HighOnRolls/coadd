@@ -1,0 +1,13 @@
+configuracion: repack=encendido
+configuracion: flash_attn=auto
+red: conexion directa con 12D3KooWK49aUDcNgSLBNEnHcJBUNUsCHPeP4kZBDgjaVVz9gGma
+red: conexion por relay con 12D3KooWNyTknTLAjyPz2Eup2zJeBFUqHwwZsrtmNQBaN1cVfaQM
+el nodo 0 (/ip4/127.0.0.1/tcp/4201/p2p/12D3KooWK49aUDcNgSLBNEnHcJBUNUsCHPeP4kZBDgjaVVz9gGma/p2p-circuit/p2p/12D3KooWNyTknTLAjyPz2Eup2zJeBFUqHwwZsrtmNQBaN1cVfaQM, capas 14..=27): conectado por relay (--solo-relay); circuito en 771 ms
+el nodo 0 (/ip4/127.0.0.1/tcp/4201/p2p/12D3KooWK49aUDcNgSLBNEnHcJBUNUsCHPeP4kZBDgjaVVz9gGma/p2p-circuit/p2p/12D3KooWNyTknTLAjyPz2Eup2zJeBFUqHwwZsrtmNQBaN1cVfaQM, capas 14..=27): capas 14..=27 cargadas (405344992 bytes, 0 ms)
+sirviendo Qwen3-0.6B-Q8_0 en http://127.0.0.1:4202/v1 (un pedido a la vez; Ctrl+C para terminar)
+nodo 12D3KooWK49aUDcNgSLBNEnHcJBUNUsCHPeP4kZBDgjaVVz9gGma caido (ConexionCerrada) tras 749 ms sin latido
+red: conexion directa con 12D3KooWK49aUDcNgSLBNEnHcJBUNUsCHPeP4kZBDgjaVVz9gGma cerrada (Connection error: I/O error: decode error: i/o error: Se ha forzado la interrupción de una conexión existente por el host remoto. (os error 10054))
+nodo 12D3KooWNyTknTLAjyPz2Eup2zJeBFUqHwwZsrtmNQBaN1cVfaQM caido (ConexionCerrada) tras 99 ms sin latido
+red: circuito por relay cerrado por limite de bytes/tiempo (par 12D3KooWNyTknTLAjyPz2Eup2zJeBFUqHwwZsrtmNQBaN1cVfaQM: Connection error: I/O error: connection is closed)
+calentamiento fallido tras 3.8 s: el nodo 0 (/ip4/127.0.0.1/tcp/4201/p2p/12D3KooWK49aUDcNgSLBNEnHcJBUNUsCHPeP4kZBDgjaVVz9gGma/p2p-circuit/p2p/12D3KooWNyTknTLAjyPz2Eup2zJeBFUqHwwZsrtmNQBaN1cVfaQM, capas 14..=27) no responde: error de transporte: Dial error: dial condition was configured to only happen when both disconnected (`PeerCondition::Disconnected`) and there is currently no ongoing dialing attempt (`PeerCondition::NotDialing`), but node is already connected or dial is in progress, thus cancelling new dial. (error original: sin respaldo para los nodos vivos: [] (caidos: 1); error: el primer nodo: error de transporte: circuito por relay cerrado por limite de bytes/tiempo)
+listo para pedidos (3.8 s de calentamiento)

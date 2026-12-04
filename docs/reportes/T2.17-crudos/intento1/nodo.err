@@ -1,0 +1,116 @@
+red: conexion directa con 12D3KooWK49aUDcNgSLBNEnHcJBUNUsCHPeP4kZBDgjaVVz9gGma
+escuchando en /ip4/127.0.0.1/tcp/4201/p2p/12D3KooWK49aUDcNgSLBNEnHcJBUNUsCHPeP4kZBDgjaVVz9gGma/p2p-circuit/p2p/12D3KooWNyTknTLAjyPz2Eup2zJeBFUqHwwZsrtmNQBaN1cVfaQM
+configuracion: repack=encendido
+configuracion: flash_attn=auto
+red: conexion por relay con 12D3KooWNrdzwjHD7e1KMQ3qMwoFkqjNPCE1J7KhTYHeUUGKGPh1
+bloque verificado (recordado)
+calculo paso 0 90.8722
+calculo paso 1 21.8916
+calculo paso 2 23.3757
+calculo paso 3 23.6786
+calculo paso 4 25.2077
+calculo paso 5 30.5561
+calculo paso 6 25.3533
+calculo paso 7 24.9172
+calculo paso 8 25.0279
+calculo paso 9 23.0484
+calculo paso 10 32.1992
+calculo paso 11 22.9513
+calculo paso 12 23.5321
+calculo paso 13 22.2969
+calculo paso 14 22.2210
+calculo paso 15 21.5316
+calculo paso 16 23.6607
+calculo paso 17 25.0471
+calculo paso 18 23.1032
+calculo paso 19 23.0186
+calculo paso 20 26.3018
+calculo paso 21 44.3329
+calculo paso 22 50.2340
+calculo paso 23 31.7098
+calculo paso 24 22.2958
+calculo paso 25 38.8042
+calculo paso 26 25.4042
+calculo paso 27 22.5508
+calculo paso 28 25.3849
+calculo paso 29 23.5995
+calculo paso 30 25.9686
+calculo paso 31 26.0647
+calculo paso 32 26.8623
+calculo paso 33 24.0111
+calculo paso 34 23.9557
+calculo paso 35 22.3329
+calculo paso 36 23.2260
+calculo paso 37 23.2130
+calculo paso 38 22.9682
+calculo paso 39 23.3173
+calculo paso 40 23.2595
+calculo paso 41 23.4165
+calculo paso 42 22.7337
+calculo paso 43 24.5323
+calculo paso 44 22.5035
+calculo paso 45 23.3891
+calculo paso 46 23.8690
+calculo paso 47 23.1947
+calculo paso 48 23.0743
+calculo paso 49 23.0886
+calculo paso 50 22.1306
+calculo paso 51 22.4134
+calculo paso 52 21.8842
+calculo paso 53 22.0683
+calculo paso 54 22.4332
+calculo paso 55 23.5403
+calculo paso 56 23.3276
+calculo paso 57 23.3464
+calculo paso 58 23.3106
+calculo paso 59 23.3383
+calculo paso 60 25.5052
+calculo paso 61 23.0480
+calculo paso 62 23.0622
+calculo paso 63 23.8725
+nodo 12D3KooWNrdzwjHD7e1KMQ3qMwoFkqjNPCE1J7KhTYHeUUGKGPh1 caido (ConexionCerrada) tras 21 ms sin latido
+red: circuito por relay cerrado por limite de bytes/tiempo (par 12D3KooWNrdzwjHD7e1KMQ3qMwoFkqjNPCE1J7KhTYHeUUGKGPh1: Connection error: I/O error: connection is closed)
+nodo: conexion terminada con error: nodo 12D3KooWNrdzwjHD7e1KMQ3qMwoFkqjNPCE1J7KhTYHeUUGKGPh1 caido (ConexionCerrada) tras 21 ms sin latido
+nodo: conexion terminada con error: nodo 12D3KooWNrdzwjHD7e1KMQ3qMwoFkqjNPCE1J7KhTYHeUUGKGPh1 caido (ConexionCerrada) tras 21 ms sin latido
+red: conexion por relay con 12D3KooWNrdzwjHD7e1KMQ3qMwoFkqjNPCE1J7KhTYHeUUGKGPh1
+calculo paso 0 93.6089
+calculo paso 1 22.3084
+calculo paso 2 22.0189
+calculo paso 3 22.1703
+calculo paso 4 22.5439
+calculo paso 5 23.1159
+calculo paso 6 21.9096
+calculo paso 7 22.0433
+calculo paso 8 26.4396
+calculo paso 9 34.7512
+calculo paso 10 24.1353
+calculo paso 11 27.6872
+calculo paso 12 28.4718
+calculo paso 13 27.6042
+calculo paso 14 25.3380
+calculo paso 15 24.5360
+calculo paso 16 24.3559
+calculo paso 17 22.7840
+calculo paso 18 33.5237
+calculo paso 19 36.4093
+calculo paso 20 34.6201
+calculo paso 21 34.4627
+calculo paso 22 62.0913
+calculo paso 23 43.2033
+calculo paso 24 67.9869
+calculo paso 25 43.2367
+calculo paso 26 47.3950
+calculo paso 27 51.2627
+calculo paso 28 50.0538
+calculo paso 29 55.9779
+calculo paso 30 84.2588
+calculo paso 31 55.3194
+calculo paso 32 49.2883
+calculo paso 33 47.5130
+calculo paso 34 51.1172
+calculo paso 35 51.1969
+nodo 12D3KooWNrdzwjHD7e1KMQ3qMwoFkqjNPCE1J7KhTYHeUUGKGPh1 caido (ConexionCerrada) tras 95 ms sin latido
+red: circuito por relay cerrado por limite de bytes/tiempo (par 12D3KooWNrdzwjHD7e1KMQ3qMwoFkqjNPCE1J7KhTYHeUUGKGPh1: Connection error: I/O error: connection is closed)
+nodo 12D3KooWK49aUDcNgSLBNEnHcJBUNUsCHPeP4kZBDgjaVVz9gGma caido (ConexionCerrada) tras 286 ms sin latido
+red: conexion directa con 12D3KooWK49aUDcNgSLBNEnHcJBUNUsCHPeP4kZBDgjaVVz9gGma cerrada (Connection error: I/O error: decode error: i/o error: Se ha forzado la interrupción de una conexión existente por el host remoto. (os error 10054))
+nodo: conexion terminada con error: error de transporte: circuito por relay cerrado por limite de bytes/tiempo
