@@ -9,7 +9,7 @@ name = "dei"
 path = "src/main.rs"
 
 [dependencies]
-clap = { version = "4", features = ["derive"] }
+clap = { version = "4", features = ["derive", "env"] }
 dei-carga = { path = "../dei-carga" }
 dei-ggml = { path = "../dei-ggml" }
 dei-red = { path = "../dei-red" }

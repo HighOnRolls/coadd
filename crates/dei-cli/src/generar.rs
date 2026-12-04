@@ -45,6 +45,8 @@ pub struct Opciones {
     pub espera_caida_s: u64,
     /// CSV de pasos al respaldo (T2.4).
     pub registro_caidas: Option<PathBuf>,
+    /// T3.1: clave de red privada (pnet).
+    pub clave_red: Option<PathBuf>,
 }
 
 /// 16 bytes que no se repiten entre corridas (hora + proceso, mezclados con SplitMix64).
@@ -377,7 +379,13 @@ pub fn ejecutar(motor: &Motor, o: &Opciones) -> Result<(), String> {
     let rt = tokio::runtime::Runtime::new().map_err(|e| e.to_string())?;
     rt.block_on(async {
         let clave = cargar_o_crear_clave(&o.clave).map_err(|e| e.to_string())?;
-        let red = Red::iniciar_con(clave, false, None, o.solo_relay).map_err(|e| e.to_string())?;
+        let clave_red = o
+            .clave_red
+            .as_deref()
+            .map(|r| dei_red::transporte::cargar_clave_red(r).map_err(|e| e.to_string()))
+            .transpose()?;
+        let red = Red::iniciar_con(clave, false, None, o.solo_relay, clave_red)
+            .map_err(|e| e.to_string())?;
         red.fijar_espera_caida(std::time::Duration::from_secs(o.espera_caida_s));
         let mut conns = conectar_nodos(&red, &plan).await?;
         let mut tabla = Some(tabla);

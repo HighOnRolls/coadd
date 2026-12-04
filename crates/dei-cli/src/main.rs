@@ -198,6 +198,9 @@ enum Comando {
         /// SOLO PARA PRUEBAS: sin conexion directa ni DCUtR; todo por /p2p-circuit (T1.28).
         #[arg(long)]
         solo_relay: bool,
+        /// Archivo con la clave de red privada (`dei red generar-clave`) (T3.1).
+        #[arg(long)]
+        clave_red: Option<PathBuf>,
     },
     /// Estima tok/s de cada equipo solo y repartido, y recomienda (T1.12b).
     Estimar {
@@ -252,6 +255,9 @@ enum Comando {
         /// Circuitos simultaneos maximos por par (libp2p trae 4).
         #[arg(long, default_value_t = 16)]
         max_circuitos_por_par: usize,
+        /// Archivo con la clave de red privada (`dei red generar-clave`): solo entra quien la tiene (T3.1).
+        #[arg(long)]
+        clave_red: Option<PathBuf>,
     },
     /// Capa de red (T1.2).
     Red {
@@ -549,9 +555,11 @@ fn ejecutar(comando: Comando, verbose: bool) -> Result<(), String> {
             max_reservas,
             max_circuitos,
             max_circuitos_por_par,
+            clave_red,
         } => relay::ejecutar(
             &escuchar,
             &clave,
+            clave_red.as_deref(),
             dei_red::ConfigRelay {
                 max_circuito_bytes,
                 max_circuito_seg,
@@ -575,6 +583,7 @@ fn ejecutar(comando: Comando, verbose: bool) -> Result<(), String> {
             variacion_ms,
             inactividad_seg,
             solo_relay,
+            clave_red,
         } => {
             let demora = nodo::Demora {
                 latencia_ms: latencia_artificial_ms,
@@ -595,6 +604,7 @@ fn ejecutar(comando: Comando, verbose: bool) -> Result<(), String> {
                 demora,
                 inactividad_seg,
                 solo_relay,
+                clave_red: clave_red.as_deref(),
             })?
         }
         Comando::Simular {
