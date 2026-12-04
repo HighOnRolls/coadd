@@ -1,0 +1,8 @@
+2026-12-03T22:26:32 inicio; dei PC 086333B59915167E052F1BA0EC5744A6B3197DDD4FA9D41BAA86778B734F3FCC; procesos MELINA: 0; servidor: 0
+2026-12-03T22:26:37 relay arrancado pid 16952 (limites por defecto); puerto 4001 visto desde el servidor: ABIERTO
+2026-12-03T22:26:38 nodo MELINA listo
+2026-12-03T22:26:40 nodo servidor: LISTO pid 132716
+2026-12-03T22:27:50 servir listo (health 200); empieza la hora
+2026-12-03T23:28:28 fin de la hora
+2026-12-03T23:28:36 tras parar: MELINA 0; servidor 0
+2026-12-03T23:28:40 procesos dei/llama en la PC: 0

@@ -1,0 +1,78 @@
+configuracion: repack=encendido
+configuracion: flash_attn=auto
+red: conexion directa con 12D3KooWGSfyM4LKFvTg9n2YSyUpz4n7SkpfVUeU9EE2GXdBHn1e
+red: conexion por relay con 12D3KooWK3iDt9iAuEBESrpQagXbMF4UPvqR8LCnDfVAP5BtMcDy
+dcutr: sin conexion directa con 12D3KooWK3iDt9iAuEBESrpQagXbMF4UPvqR8LCnDfVAP5BtMcDy (Failed to hole-punch connection: Inbound stream error: Protocol error); sigue por relay
+el nodo 0 (/ip4/192.168.1.85/tcp/4001/p2p/12D3KooWGSfyM4LKFvTg9n2YSyUpz4n7SkpfVUeU9EE2GXdBHn1e/p2p-circuit/p2p/12D3KooWK3iDt9iAuEBESrpQagXbMF4UPvqR8LCnDfVAP5BtMcDy, capas 18..=35): conectado por relay (DCUtR fallo); circuito en 421 ms
+el nodo 0 (/ip4/192.168.1.85/tcp/4001/p2p/12D3KooWGSfyM4LKFvTg9n2YSyUpz4n7SkpfVUeU9EE2GXdBHn1e/p2p-circuit/p2p/12D3KooWK3iDt9iAuEBESrpQagXbMF4UPvqR8LCnDfVAP5BtMcDy, capas 18..=35): capas 18..=35 cargadas (9732478304 bytes, 1306 ms)
+red: conexion por relay con 12D3KooWDkKBiqvXnFHdahfsFEDKxNPLEhircasw1Aqa7u1WHehU
+dcutr: sin conexion directa con 12D3KooWDkKBiqvXnFHdahfsFEDKxNPLEhircasw1Aqa7u1WHehU (Failed to hole-punch connection: Inbound stream error: Protocol error); sigue por relay
+el nodo 1 (/ip4/192.168.1.85/tcp/4001/p2p/12D3KooWGSfyM4LKFvTg9n2YSyUpz4n7SkpfVUeU9EE2GXdBHn1e/p2p-circuit/p2p/12D3KooWDkKBiqvXnFHdahfsFEDKxNPLEhircasw1Aqa7u1WHehU, capas 36..=47): conectado por relay (DCUtR fallo); circuito en 200 ms
+el nodo 1 (/ip4/192.168.1.85/tcp/4001/p2p/12D3KooWGSfyM4LKFvTg9n2YSyUpz4n7SkpfVUeU9EE2GXdBHn1e/p2p-circuit/p2p/12D3KooWDkKBiqvXnFHdahfsFEDKxNPLEhircasw1Aqa7u1WHehU, capas 36..=47): capas 36..=47 cargadas (6660467616 bytes, 7637 ms)
+sirviendo Qwen3-30B-A3B-Q6_K en http://127.0.0.1:8080/v1 (un pedido a la vez; Ctrl+C para terminar)
+calentamiento: 8 tokens en 57.9 s
+listo para pedidos (57.9 s de calentamiento)
+pedido chatcmpl-d49e4c0a4f330aa2 atendido
+pedido chatcmpl-1642893e707d754e atendido
+pedido chatcmpl-31f45d8600090f71 atendido
+pedido chatcmpl-101132854c9931a6 atendido
+pedido chatcmpl-18d9b9956c550048 atendido
+pedido chatcmpl-e8c87628f563be8d atendido
+pedido chatcmpl-1e2f0582695b13d8 atendido
+pedido chatcmpl-9f03efb91f32bdbf atendido
+pedido chatcmpl-d88f4ca6448f5aaf atendido
+pedido chatcmpl-ded4f86719815eb0 atendido
+pedido chatcmpl-f52f4b00095077a5 atendido
+pedido chatcmpl-938c39da190ffbee atendido
+pedido chatcmpl-988ab5f18b4bcb64 atendido
+pedido chatcmpl-6c7176d38e80e306 atendido
+pedido chatcmpl-faac8a3935152a33 atendido
+pedido chatcmpl-b6ca775f1eae8af6 atendido
+pedido chatcmpl-997df17d2dbe3ae0 atendido
+pedido chatcmpl-9b57957329460d07 atendido
+pedido chatcmpl-6aee0aac8cd527c9 atendido
+pedido chatcmpl-2d47c4a5e4d56871 atendido
+pedido chatcmpl-6fc1c494964f2606 atendido
+pedido chatcmpl-6a83e0062858bc2b atendido
+pedido chatcmpl-f6d55a2da7e2f951 atendido
+pedido chatcmpl-31a94edb626f1ab7 atendido
+pedido chatcmpl-e1f490c32536eb9f atendido
+pedido chatcmpl-383f20b9cb0987fc atendido
+pedido chatcmpl-10aa658880eabe29 atendido
+pedido chatcmpl-fb6344e198bb9535 atendido
+pedido chatcmpl-1bb048e3a0eebcab atendido
+pedido chatcmpl-d3b0e15368374370 atendido
+pedido chatcmpl-4f2ce2ff1f4cc759 atendido
+pedido chatcmpl-b1019d2d372ce617 atendido
+pedido chatcmpl-6e9bdefe9799fbf8 atendido
+pedido chatcmpl-79fbb0e612642b28 atendido
+pedido chatcmpl-4ac43858925ad1ac atendido
+pedido chatcmpl-48ea58e4c13fa559 atendido
+pedido chatcmpl-5d5ec4e545910ac9 atendido
+pedido chatcmpl-9b7bcb206a5f3f2e atendido
+pedido chatcmpl-46b2cc6dc816795d atendido
+pedido chatcmpl-bed8837e68668ea0 atendido
+pedido chatcmpl-436dd676fef22333 atendido
+pedido chatcmpl-0fbd0e93622158ee atendido
+pedido chatcmpl-b71e5e3be1cb3973 atendido
+pedido chatcmpl-3414b07a686fa613 atendido
+pedido chatcmpl-5c94de24200e20c5 atendido
+pedido chatcmpl-c3832320889dfe7e atendido
+pedido chatcmpl-cad74212556645f1 atendido
+pedido chatcmpl-8cc2b5d1f57dd843 atendido
+pedido chatcmpl-cebc18243ecfc10c atendido
+pedido chatcmpl-445985ed58738fa6 atendido
+pedido chatcmpl-4f6af3a75f0eb48b atendido
+pedido chatcmpl-907c258711144a5e atendido
+pedido chatcmpl-bc04a93b9b24c507 atendido
+pedido chatcmpl-483a8d3c08440d3a atendido
+pedido chatcmpl-539efd249355e065 atendido
+pedido chatcmpl-63d8b1630b4c4cb7 atendido
+pedido chatcmpl-c1a491a593a31578 atendido
+pedido chatcmpl-1dd213f10c473eba atendido
+pedido chatcmpl-c757b2caee114570 atendido
+pedido chatcmpl-cf56014759682c3c atendido
+pedido chatcmpl-3bb2e66d702d80fc atendido
+pedido chatcmpl-61354db6a3b70642 atendido
+pedido chatcmpl-9bd1567f7ae95301 atendido
+pedido chatcmpl-12beceb5186c97f0 atendido
