@@ -129,8 +129,13 @@ class ControlReal:
         r = subprocess.run(self.ssh + [cmd], capture_output=True, text=True, timeout=timeout)
         return (r.stdout + r.stderr).strip()
 
-    def preparar(self):  # el relay, MELINA y el nodo del servidor ya estan arriba (ver guion)
-        if "LISTO" not in self.lanzar_servidor():
+    def preparar(self):  # el relay y MELINA ya estan arriba (ver guion); el nodo del servidor puede estarlo o no (T2.14)
+        vivo = self.remoto("p=$(cat ~/dei-fase2/nodo.pid 2>/dev/null) && kill -0 \"$p\" 2>/dev/null && echo VIVO || echo NOVIVO")
+        if vivo.splitlines()[-1:] == ["VIVO"]:  # NOVIVO no coincide: la comparacion es de linea completa
+            t27.evento(fase="preparar", servidor="ya vivo, no se relanza")
+            return
+        t27.evento(fase="preparar", servidor="no estaba vivo, se lanza")
+        if not self.lanzar_servidor().startswith("LISTO"):  # "NO LISTO tras 120 s" contiene "LISTO"
             raise RuntimeError("el nodo del servidor no quedo LISTO")
 
     def parar_servidor(self):

@@ -18,7 +18,7 @@ Variables de este guion: `$IP_PUB` = IP pública de la casa, `$IP_LAN` = IP de l
    `powershell -ExecutionPolicy Bypass -File scripts\fase2\subir-al-servidor.ps1 -Servidor $SRV -Clave $CLAVE_SRV`
    Al final imprime el PeerId del servidor; quedan `~/dei-fase2/peer_id.txt` y `~/dei-fase2/bloques.sha256`. Traerlos:
    `scp -i $CLAVE_SRV ${SRV}:dei-fase2/peer_id.txt ${SRV}:dei-fase2/bloques.sha256 $T\`
-4. Opus: arrancar el relay en la PC para fijar su PeerId (la clave queda fija): `dei relay --escuchar /ip4/0.0.0.0/tcp/4001 --clave $T\relay.key` y leer `escuchando en .../p2p/<id>`; cortar el relay. Dos direcciones del mismo relay:
+4. Opus: arrancar el relay en la PC para fijar su PeerId (la clave queda fija): `dei relay --escuchar /ip4/0.0.0.0/tcp/4001 --clave $T\relay.key --max-circuito-bytes 1099511627776 --max-circuito-seg 86400 --max-circuitos 64 --max-circuitos-por-par 16` y leer `escuchando en .../p2p/<id>`; cortar el relay. Dos direcciones del mismo relay:
    - **para el coordinador (plan):** `/ip4/$IP_LAN/tcp/4001/p2p/<id>` (desde adentro de la casa la IP pública puede no andar por hairpin NAT);
    - **para MELINA y el servidor:** `/ip4/$IP_PUB/tcp/4001/p2p/<id>`.
 5. Opus: instalar el kit en MELINA (por SSH o desde MELINA; copia `dei.exe`, deja `DEI-unirme.bat` en el escritorio, corta `q6-18-35` desde el Q6 que ya tiene, lee el PeerId, escribe sha256; Get-FileHash de 12 GB tarda unos minutos):
@@ -33,9 +33,9 @@ Variables de este guion: `$IP_PUB` = IP pública de la casa, `$IP_LAN` = IP de l
 ## Sábado
 1. 👤 Abrir en el router el TCP 4001 hacia la IP de la PC (solo para la prueba). Opus lo anota con la hora.
 2. 👤 Encender el punto de acceso del celular y conectar MELINA a él (MELINA fuera de la Wi-Fi de casa, **no** en la misma red que la PC).
-3. Opus: arrancar el relay en la PC (proceso independiente, `Start-Process`): `dei relay --escuchar /ip4/0.0.0.0/tcp/4001 --clave $T\relay.key` y comprobar desde el servidor que lo alcanza: `ssh ... "timeout 5 bash -c '</dev/tcp/$IP_PUB/4001' && echo ABIERTO"`.
-4. Opus: arrancar el nodo del servidor: `ssh -i $CLAVE_SRV $SRV "bash ~/dei-fase2/servidor-nodo.sh '<relay IP pública>'"` → debe imprimir `LISTO`.
-5. 👤 En MELINA: doble clic en `DEI-unirme.bat` del escritorio (queda una ventana negra abierta; no cerrarla).
+3. Opus: arrancar el relay en la PC (proceso independiente, `Start-Process`): `dei relay --escuchar /ip4/0.0.0.0/tcp/4001 --clave $T\relay.key --max-circuito-bytes 1099511627776 --max-circuito-seg 86400 --max-circuitos 64 --max-circuitos-por-par 16` y comprobar desde el servidor que lo alcanza: `ssh ... "timeout 5 bash -c '</dev/tcp/$IP_PUB/4001' && echo ABIERTO"`.
+4. Opus: arrancar el nodo del servidor: `ssh -i $CLAVE_SRV $SRV "bash ~/dei-fase2/servidor-nodo.sh '<relay IP pública>'"` → debe imprimir `LISTO`. (Desde T2.14 `ensayo-fase2.py` detecta si ya está vivo y no lo relanza.)
+5. 👤 En MELINA: doble clic en `C:\DEI\DEI-unirme.bat` (queda una ventana negra abierta; no cerrarla).
 6. Opus: ver el log del relay (`escuchando`/reservas de los dos pares). Si MELINA no aparece en 2 min, avisar al usuario (no se maneja por SSH); plan B: la prueba corre en 2 nodos con el respaldo `sin-melina` y se anota.
 7. Opus: correr el ensayo (nada en paralelo; ni ping). Es un solo comando; guarda todo en `$T`:
    `python -I scripts\fase2\ensayo-fase2.py --modo real --plan $T\plan.toml --crudos $T\crudos --ssh-destino $SRV --ssh-clave $CLAVE_SRV --relay '<relay IP pública>' --hilos <los de T1.4c> todo`
@@ -56,6 +56,16 @@ Variables de este guion: `$IP_PUB` = IP pública de la casa, `$IP_LAN` = IP de l
 | **nulo** | pausa = arranque en frío de `servir` con este plan (se mide con la parte `nulo`) | |
 
 La tabla compara cada predicción **y** el nulo contra lo medido (error absoluto en la misma tabla). Si el modelo no le gana al nulo, pasar el rango no cuenta como validación.
+
+### Predicciones A3 (Opus, 4/12, antes de medir; MELINA en el punto de acceso del celular)
+| qué | predicción | rango |
+|---|---|---|
+| 3 nodos, 3 redes, Q6, 20 respuestas | 3,8 tok/s, 20/20 | 3,0–4,6 |
+| mayor silencio normal | 1,5 s | ≤ 3 s |
+| proceso muerto (servidor) | 10 s | 5–20 s |
+| congelado 60 s | 22 s | 15–30 s |
+| nulo | arranque en frío de `servir` (se mide) | |
+Razón: T2.9 dio 4,73 con MELINA en la LAN del relay; el celular agrega ~50 ms por token (dos cruces del enlace del celular por token: 211 → ~260 ms).
 
 ## Cierre (todo, en este orden)
 1. Opus: `servidor-parar.sh` en el servidor y matar el relay y `servir` de la PC; confirmar 0 procesos `dei` en la PC (`Get-Process dei*`) y 0 en el servidor (`pgrep -x dei`).
