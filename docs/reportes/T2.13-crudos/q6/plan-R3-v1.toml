@@ -1,0 +1,16 @@
+modelo = 'D:/dev/modelos/Qwen3-30B-A3B-Q6_K.gguf'
+[primer_bloque]
+ruta = 'D:/dev/modelos/bloques/qwen6-0-17-sc.gguf'
+hasta = 17
+[[nodos]]
+multiaddr = '/ip4/192.168.1.85/tcp/4001/p2p/12D3KooWGSfyM4LKFvTg9n2YSyUpz4n7SkpfVUeU9EE2GXdBHn1e/p2p-circuit/p2p/12D3KooWK3iDt9iAuEBESrpQagXbMF4UPvqR8LCnDfVAP5BtMcDy'
+ruta = 'C:/Users/dei/dei-nodo/fase2/q6-18-35.gguf'
+desde = 18
+hasta = 35
+sha256 = 'ed27c1cfa524cd09a7f3b03ccf9e37948455623addc8aa0edceb7d763ad1fee1'
+[[nodos]]
+multiaddr = '/ip4/192.168.1.85/tcp/4001/p2p/12D3KooWGSfyM4LKFvTg9n2YSyUpz4n7SkpfVUeU9EE2GXdBHn1e/p2p-circuit/p2p/12D3KooWDkKBiqvXnFHdahfsFEDKxNPLEhircasw1Aqa7u1WHehU'
+ruta = '/root/dei-fase2/bloques/q6-36-47.gguf'
+desde = 36
+hasta = 47
+sha256 = '200714605458a7f34f5244503c4ebe8fe570257d7546f57937031f6567d34185'
