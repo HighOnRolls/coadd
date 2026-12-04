@@ -1,0 +1,94 @@
+configuracion: repack=encendido
+configuracion: flash_attn=auto
+red: conexion directa con 12D3KooWPnJC2ePnRvHiZU5VjxXjwybHd6Pf8Tt1GX39kBrR7AkS
+red: conexion por relay con 12D3KooWQqgVVH1QxrDjaRhUDbzD8nTZ9uiDJZJv6CsGUMPUL5TZ
+el nodo 0 (/ip4/127.0.0.1/tcp/4101/p2p/12D3KooWPnJC2ePnRvHiZU5VjxXjwybHd6Pf8Tt1GX39kBrR7AkS/p2p-circuit/p2p/12D3KooWQqgVVH1QxrDjaRhUDbzD8nTZ9uiDJZJv6CsGUMPUL5TZ, capas 10..=18): conectado por relay (DCUtR sin resultado); circuito en 37 ms
+el nodo 0 (/ip4/127.0.0.1/tcp/4101/p2p/12D3KooWPnJC2ePnRvHiZU5VjxXjwybHd6Pf8Tt1GX39kBrR7AkS/p2p-circuit/p2p/12D3KooWQqgVVH1QxrDjaRhUDbzD8nTZ9uiDJZJv6CsGUMPUL5TZ, capas 10..=18): capas 10..=18 cargadas (321737280 bytes, 370 ms)
+red: conexion por relay con 12D3KooWHXZep6KesjynLa55AQx8jSitCY9MsYHWkka6Q46ZTnaD
+el nodo 1 (/ip4/127.0.0.1/tcp/4101/p2p/12D3KooWPnJC2ePnRvHiZU5VjxXjwybHd6Pf8Tt1GX39kBrR7AkS/p2p-circuit/p2p/12D3KooWHXZep6KesjynLa55AQx8jSitCY9MsYHWkka6Q46ZTnaD, capas 19..=27): conectado por relay (DCUtR sin resultado); circuito en 17 ms
+el nodo 1 (/ip4/127.0.0.1/tcp/4101/p2p/12D3KooWPnJC2ePnRvHiZU5VjxXjwybHd6Pf8Tt1GX39kBrR7AkS/p2p-circuit/p2p/12D3KooWHXZep6KesjynLa55AQx8jSitCY9MsYHWkka6Q46ZTnaD, capas 19..=27): capas 19..=27 cargadas (321737280 bytes, 353 ms)
+sirviendo Qwen3-0.6B-Q8_0 en http://127.0.0.1:8180/v1 (un pedido a la vez; Ctrl+C para terminar)
+calentamiento: 8 tokens en 1.0 s
+listo para pedidos (1.0 s de calentamiento)
+pedido chatcmpl-4347928a71951d85 atendido
+nodo 12D3KooWHXZep6KesjynLa55AQx8jSitCY9MsYHWkka6Q46ZTnaD caido (ConexionCerrada) tras 641 ms sin latido
+red: circuito por relay cerrado por limite de bytes/tiempo (par 12D3KooWHXZep6KesjynLa55AQx8jSitCY9MsYHWkka6Q46ZTnaD: Connection error: I/O error: connection is closed)
+nodo(s) 1 caido(s) (ConexionCerrada, 641 ms sin latido): paso al respaldo "sin-servidor"
+el nodo 0 (/ip4/127.0.0.1/tcp/4101/p2p/12D3KooWPnJC2ePnRvHiZU5VjxXjwybHd6Pf8Tt1GX39kBrR7AkS/p2p-circuit/p2p/12D3KooWQqgVVH1QxrDjaRhUDbzD8nTZ9uiDJZJv6CsGUMPUL5TZ, capas 10..=27): conexion existente
+el nodo 0 (/ip4/127.0.0.1/tcp/4101/p2p/12D3KooWPnJC2ePnRvHiZU5VjxXjwybHd6Pf8Tt1GX39kBrR7AkS/p2p-circuit/p2p/12D3KooWQqgVVH1QxrDjaRhUDbzD8nTZ9uiDJZJv6CsGUMPUL5TZ, capas 10..=27): capas 10..=27 cargadas (472231200 bytes, 482 ms)
+caida: hora_unix_ms,nodo,causa,ms_deteccion,ms_recarga,ms_reproceso,ms_primer_token,respaldo,ms_vuelta
+caida: 1796387783428,1,ConexionCerrada,641,52296.8,1221.7,53518.8,sin-servidor,
+pedido chatcmpl-8b016e9a938a6902 atendido
+1 nodo(s) sin contestar tras esperar 5.0 s
+sigo en respaldo sin-servidor: falta nodo 1
+el nodo 0 (/ip4/127.0.0.1/tcp/4101/p2p/12D3KooWPnJC2ePnRvHiZU5VjxXjwybHd6Pf8Tt1GX39kBrR7AkS/p2p-circuit/p2p/12D3KooWQqgVVH1QxrDjaRhUDbzD8nTZ9uiDJZJv6CsGUMPUL5TZ, capas 10..=27): conexion existente
+el nodo 0 (/ip4/127.0.0.1/tcp/4101/p2p/12D3KooWPnJC2ePnRvHiZU5VjxXjwybHd6Pf8Tt1GX39kBrR7AkS/p2p-circuit/p2p/12D3KooWQqgVVH1QxrDjaRhUDbzD8nTZ9uiDJZJv6CsGUMPUL5TZ, capas 10..=27): capas 10..=27 cargadas (472231200 bytes, 0 ms)
+pedido chatcmpl-ec7c4fe86889c340 atendido
+red: conexion por relay con 12D3KooWHXZep6KesjynLa55AQx8jSitCY9MsYHWkka6Q46ZTnaD
+el nodo 0 (/ip4/127.0.0.1/tcp/4101/p2p/12D3KooWPnJC2ePnRvHiZU5VjxXjwybHd6Pf8Tt1GX39kBrR7AkS/p2p-circuit/p2p/12D3KooWQqgVVH1QxrDjaRhUDbzD8nTZ9uiDJZJv6CsGUMPUL5TZ, capas 10..=18): conexion existente
+el nodo 0 (/ip4/127.0.0.1/tcp/4101/p2p/12D3KooWPnJC2ePnRvHiZU5VjxXjwybHd6Pf8Tt1GX39kBrR7AkS/p2p-circuit/p2p/12D3KooWQqgVVH1QxrDjaRhUDbzD8nTZ9uiDJZJv6CsGUMPUL5TZ, capas 10..=18): capas 10..=18 cargadas (321737280 bytes, 587 ms)
+el nodo 0 (/ip4/127.0.0.1/tcp/4101/p2p/12D3KooWPnJC2ePnRvHiZU5VjxXjwybHd6Pf8Tt1GX39kBrR7AkS/p2p-circuit/p2p/12D3KooWQqgVVH1QxrDjaRhUDbzD8nTZ9uiDJZJv6CsGUMPUL5TZ, capas 10..=18) reconectado en 0.6 s
+el nodo 1 (/ip4/127.0.0.1/tcp/4101/p2p/12D3KooWPnJC2ePnRvHiZU5VjxXjwybHd6Pf8Tt1GX39kBrR7AkS/p2p-circuit/p2p/12D3KooWHXZep6KesjynLa55AQx8jSitCY9MsYHWkka6Q46ZTnaD, capas 19..=27): conexion existente
+el nodo 1 (/ip4/127.0.0.1/tcp/4101/p2p/12D3KooWPnJC2ePnRvHiZU5VjxXjwybHd6Pf8Tt1GX39kBrR7AkS/p2p-circuit/p2p/12D3KooWHXZep6KesjynLa55AQx8jSitCY9MsYHWkka6Q46ZTnaD, capas 19..=27): capas 19..=27 cargadas (321737280 bytes, 592 ms)
+el nodo 1 (/ip4/127.0.0.1/tcp/4101/p2p/12D3KooWPnJC2ePnRvHiZU5VjxXjwybHd6Pf8Tt1GX39kBrR7AkS/p2p-circuit/p2p/12D3KooWHXZep6KesjynLa55AQx8jSitCY9MsYHWkka6Q46ZTnaD, capas 19..=27) reconectado en 0.6 s
+vuelta al plan principal (1259 ms)
+recalentando nodo 0 (8 tokens)
+recalentando nodo 1 (8 tokens)
+calentamiento: 8 tokens en 14.1 s
+nodo 0 recalentado en 14143 ms
+nodo 1 recalentado en 14143 ms
+pedido chatcmpl-aaf949b520ad9aeb atendido
+nodo 12D3KooWHXZep6KesjynLa55AQx8jSitCY9MsYHWkka6Q46ZTnaD caido (ConexionCerrada) tras 235 ms sin latido
+red: circuito por relay cerrado por limite de bytes/tiempo (par 12D3KooWHXZep6KesjynLa55AQx8jSitCY9MsYHWkka6Q46ZTnaD: Connection error: I/O error: connection is closed)
+nodo(s) 1 caido(s) (ConexionCerrada, 235 ms sin latido): paso al respaldo "sin-servidor"
+el nodo 0 (/ip4/127.0.0.1/tcp/4101/p2p/12D3KooWPnJC2ePnRvHiZU5VjxXjwybHd6Pf8Tt1GX39kBrR7AkS/p2p-circuit/p2p/12D3KooWQqgVVH1QxrDjaRhUDbzD8nTZ9uiDJZJv6CsGUMPUL5TZ, capas 10..=27): conexion existente
+el nodo 0 (/ip4/127.0.0.1/tcp/4101/p2p/12D3KooWPnJC2ePnRvHiZU5VjxXjwybHd6Pf8Tt1GX39kBrR7AkS/p2p-circuit/p2p/12D3KooWQqgVVH1QxrDjaRhUDbzD8nTZ9uiDJZJv6CsGUMPUL5TZ, capas 10..=27): capas 10..=27 cargadas (472231200 bytes, 507 ms)
+caida: hora_unix_ms,nodo,causa,ms_deteccion,ms_recarga,ms_reproceso,ms_primer_token,respaldo,ms_vuelta
+caida: 1796387930653,1,ConexionCerrada,235,532.5,1344.7,1877.4,sin-servidor,
+pedido chatcmpl-b2549bd9173cb48f atendido
+1 nodo(s) sin contestar tras esperar 5.0 s
+sigo en respaldo sin-servidor: falta nodo 1
+el nodo 0 (/ip4/127.0.0.1/tcp/4101/p2p/12D3KooWPnJC2ePnRvHiZU5VjxXjwybHd6Pf8Tt1GX39kBrR7AkS/p2p-circuit/p2p/12D3KooWQqgVVH1QxrDjaRhUDbzD8nTZ9uiDJZJv6CsGUMPUL5TZ, capas 10..=27): conexion existente
+el nodo 0 (/ip4/127.0.0.1/tcp/4101/p2p/12D3KooWPnJC2ePnRvHiZU5VjxXjwybHd6Pf8Tt1GX39kBrR7AkS/p2p-circuit/p2p/12D3KooWQqgVVH1QxrDjaRhUDbzD8nTZ9uiDJZJv6CsGUMPUL5TZ, capas 10..=27): capas 10..=27 cargadas (472231200 bytes, 0 ms)
+pedido chatcmpl-036d8d903717cecd atendido
+red: conexion por relay con 12D3KooWHXZep6KesjynLa55AQx8jSitCY9MsYHWkka6Q46ZTnaD
+el nodo 0 (/ip4/127.0.0.1/tcp/4101/p2p/12D3KooWPnJC2ePnRvHiZU5VjxXjwybHd6Pf8Tt1GX39kBrR7AkS/p2p-circuit/p2p/12D3KooWQqgVVH1QxrDjaRhUDbzD8nTZ9uiDJZJv6CsGUMPUL5TZ, capas 10..=18): conexion existente
+el nodo 0 (/ip4/127.0.0.1/tcp/4101/p2p/12D3KooWPnJC2ePnRvHiZU5VjxXjwybHd6Pf8Tt1GX39kBrR7AkS/p2p-circuit/p2p/12D3KooWQqgVVH1QxrDjaRhUDbzD8nTZ9uiDJZJv6CsGUMPUL5TZ, capas 10..=18): capas 10..=18 cargadas (321737280 bytes, 614 ms)
+el nodo 0 (/ip4/127.0.0.1/tcp/4101/p2p/12D3KooWPnJC2ePnRvHiZU5VjxXjwybHd6Pf8Tt1GX39kBrR7AkS/p2p-circuit/p2p/12D3KooWQqgVVH1QxrDjaRhUDbzD8nTZ9uiDJZJv6CsGUMPUL5TZ, capas 10..=18) reconectado en 0.6 s
+el nodo 1 (/ip4/127.0.0.1/tcp/4101/p2p/12D3KooWPnJC2ePnRvHiZU5VjxXjwybHd6Pf8Tt1GX39kBrR7AkS/p2p-circuit/p2p/12D3KooWHXZep6KesjynLa55AQx8jSitCY9MsYHWkka6Q46ZTnaD, capas 19..=27): conexion existente
+el nodo 1 (/ip4/127.0.0.1/tcp/4101/p2p/12D3KooWPnJC2ePnRvHiZU5VjxXjwybHd6Pf8Tt1GX39kBrR7AkS/p2p-circuit/p2p/12D3KooWHXZep6KesjynLa55AQx8jSitCY9MsYHWkka6Q46ZTnaD, capas 19..=27): capas 19..=27 cargadas (321737280 bytes, 432 ms)
+el nodo 1 (/ip4/127.0.0.1/tcp/4101/p2p/12D3KooWPnJC2ePnRvHiZU5VjxXjwybHd6Pf8Tt1GX39kBrR7AkS/p2p-circuit/p2p/12D3KooWHXZep6KesjynLa55AQx8jSitCY9MsYHWkka6Q46ZTnaD, capas 19..=27) reconectado en 0.4 s
+vuelta al plan principal (1108 ms)
+recalentando nodo 0 (8 tokens)
+recalentando nodo 1 (8 tokens)
+calentamiento: 8 tokens en 1.1 s
+nodo 0 recalentado en 1074 ms
+nodo 1 recalentado en 1074 ms
+pedido chatcmpl-a4e7a01113d98a9c atendido
+nodo 12D3KooWHXZep6KesjynLa55AQx8jSitCY9MsYHWkka6Q46ZTnaD caido (ConexionCerrada) tras 195 ms sin latido
+red: circuito por relay cerrado por limite de bytes/tiempo (par 12D3KooWHXZep6KesjynLa55AQx8jSitCY9MsYHWkka6Q46ZTnaD: Connection error: I/O error: connection is closed)
+nodo(s) 1 caido(s) (ConexionCerrada, 195 ms sin latido): paso al respaldo "sin-servidor"
+el nodo 0 (/ip4/127.0.0.1/tcp/4101/p2p/12D3KooWPnJC2ePnRvHiZU5VjxXjwybHd6Pf8Tt1GX39kBrR7AkS/p2p-circuit/p2p/12D3KooWQqgVVH1QxrDjaRhUDbzD8nTZ9uiDJZJv6CsGUMPUL5TZ, capas 10..=27): conexion existente
+el nodo 0 (/ip4/127.0.0.1/tcp/4101/p2p/12D3KooWPnJC2ePnRvHiZU5VjxXjwybHd6Pf8Tt1GX39kBrR7AkS/p2p-circuit/p2p/12D3KooWQqgVVH1QxrDjaRhUDbzD8nTZ9uiDJZJv6CsGUMPUL5TZ, capas 10..=27): capas 10..=27 cargadas (472231200 bytes, 448 ms)
+caida: hora_unix_ms,nodo,causa,ms_deteccion,ms_recarga,ms_reproceso,ms_primer_token,respaldo,ms_vuelta
+caida: 1796388017607,1,ConexionCerrada,195,468.2,1030.2,1498.6,sin-servidor,
+pedido chatcmpl-2f3e7fad313ac1e0 atendido
+1 nodo(s) sin contestar tras esperar 5.0 s
+sigo en respaldo sin-servidor: falta nodo 1
+el nodo 0 (/ip4/127.0.0.1/tcp/4101/p2p/12D3KooWPnJC2ePnRvHiZU5VjxXjwybHd6Pf8Tt1GX39kBrR7AkS/p2p-circuit/p2p/12D3KooWQqgVVH1QxrDjaRhUDbzD8nTZ9uiDJZJv6CsGUMPUL5TZ, capas 10..=27): conexion existente
+el nodo 0 (/ip4/127.0.0.1/tcp/4101/p2p/12D3KooWPnJC2ePnRvHiZU5VjxXjwybHd6Pf8Tt1GX39kBrR7AkS/p2p-circuit/p2p/12D3KooWQqgVVH1QxrDjaRhUDbzD8nTZ9uiDJZJv6CsGUMPUL5TZ, capas 10..=27): capas 10..=27 cargadas (472231200 bytes, 0 ms)
+pedido chatcmpl-01c1a4058d1c1ba4 atendido
+red: conexion por relay con 12D3KooWHXZep6KesjynLa55AQx8jSitCY9MsYHWkka6Q46ZTnaD
+el nodo 0 (/ip4/127.0.0.1/tcp/4101/p2p/12D3KooWPnJC2ePnRvHiZU5VjxXjwybHd6Pf8Tt1GX39kBrR7AkS/p2p-circuit/p2p/12D3KooWQqgVVH1QxrDjaRhUDbzD8nTZ9uiDJZJv6CsGUMPUL5TZ, capas 10..=18): conexion existente
+el nodo 0 (/ip4/127.0.0.1/tcp/4101/p2p/12D3KooWPnJC2ePnRvHiZU5VjxXjwybHd6Pf8Tt1GX39kBrR7AkS/p2p-circuit/p2p/12D3KooWQqgVVH1QxrDjaRhUDbzD8nTZ9uiDJZJv6CsGUMPUL5TZ, capas 10..=18): capas 10..=18 cargadas (321737280 bytes, 580 ms)
+el nodo 0 (/ip4/127.0.0.1/tcp/4101/p2p/12D3KooWPnJC2ePnRvHiZU5VjxXjwybHd6Pf8Tt1GX39kBrR7AkS/p2p-circuit/p2p/12D3KooWQqgVVH1QxrDjaRhUDbzD8nTZ9uiDJZJv6CsGUMPUL5TZ, capas 10..=18) reconectado en 0.6 s
+el nodo 1 (/ip4/127.0.0.1/tcp/4101/p2p/12D3KooWPnJC2ePnRvHiZU5VjxXjwybHd6Pf8Tt1GX39kBrR7AkS/p2p-circuit/p2p/12D3KooWHXZep6KesjynLa55AQx8jSitCY9MsYHWkka6Q46ZTnaD, capas 19..=27): conexion existente
+el nodo 1 (/ip4/127.0.0.1/tcp/4101/p2p/12D3KooWPnJC2ePnRvHiZU5VjxXjwybHd6Pf8Tt1GX39kBrR7AkS/p2p-circuit/p2p/12D3KooWHXZep6KesjynLa55AQx8jSitCY9MsYHWkka6Q46ZTnaD, capas 19..=27): capas 19..=27 cargadas (321737280 bytes, 492 ms)
+el nodo 1 (/ip4/127.0.0.1/tcp/4101/p2p/12D3KooWPnJC2ePnRvHiZU5VjxXjwybHd6Pf8Tt1GX39kBrR7AkS/p2p-circuit/p2p/12D3KooWHXZep6KesjynLa55AQx8jSitCY9MsYHWkka6Q46ZTnaD, capas 19..=27) reconectado en 0.5 s
+vuelta al plan principal (1146 ms)
+recalentando nodo 0 (8 tokens)
+recalentando nodo 1 (8 tokens)
+calentamiento: 8 tokens en 6.8 s
+nodo 0 recalentado en 6828 ms
+nodo 1 recalentado en 6828 ms
+pedido chatcmpl-ce3c4b70d6dbca34 atendido

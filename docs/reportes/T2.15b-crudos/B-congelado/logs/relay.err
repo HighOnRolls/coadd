@@ -1,0 +1,15 @@
+relay: 1099511627776 bytes y 86400 s por circuito, 128 reservas, 64 circuitos (16 por par) como maximo
+escuchando en /ip4/127.0.0.1/tcp/4101/p2p/12D3KooWGSTKp2DYiPR1FFvGq2UT5zqS42XXtnKYtiwRWPEZvveK
+red: conexion directa con 12D3KooWGKM137ihX3dxjtS2WCwhWiBzkVbFfWHnPMpGQednA1sF
+red: conexion directa con 12D3KooWQDTpshW5hrWw3H2Uw4wk2REkXMeDp71AoPEbYBHwTUAp
+red: conexion directa con 12D3KooWDs6YzfXFCM85BxzKzpJiLKPvtr8ux7E7DUx9p2CnisXG
+nodo 12D3KooWQDTpshW5hrWw3H2Uw4wk2REkXMeDp71AoPEbYBHwTUAp caido (Silencio) tras 10095 ms sin latido
+nodo 12D3KooWQDTpshW5hrWw3H2Uw4wk2REkXMeDp71AoPEbYBHwTUAp volvio (latido) tras 60876 ms
+nodo 12D3KooWQDTpshW5hrWw3H2Uw4wk2REkXMeDp71AoPEbYBHwTUAp caido (Silencio) tras 10001 ms sin latido
+nodo 12D3KooWQDTpshW5hrWw3H2Uw4wk2REkXMeDp71AoPEbYBHwTUAp volvio (latido) tras 60272 ms
+nodo 12D3KooWQDTpshW5hrWw3H2Uw4wk2REkXMeDp71AoPEbYBHwTUAp caido (Silencio) tras 10026 ms sin latido
+nodo 12D3KooWQDTpshW5hrWw3H2Uw4wk2REkXMeDp71AoPEbYBHwTUAp volvio (latido) tras 60553 ms
+nodo 12D3KooWDs6YzfXFCM85BxzKzpJiLKPvtr8ux7E7DUx9p2CnisXG caido (ConexionCerrada) tras 629 ms sin latido
+red: conexion directa con 12D3KooWDs6YzfXFCM85BxzKzpJiLKPvtr8ux7E7DUx9p2CnisXG cerrada (Connection error: I/O error: decode error: i/o error: Se ha forzado la interrupción de una conexión existente por el host remoto. (os error 10054))
+relay: circuito cerrado por limite connection aborted entre 12D3KooWDs6YzfXFCM85BxzKzpJiLKPvtr8ux7E7DUx9p2CnisXG y 12D3KooWGKM137ihX3dxjtS2WCwhWiBzkVbFfWHnPMpGQednA1sF
+relay: circuito cerrado por limite connection aborted entre 12D3KooWDs6YzfXFCM85BxzKzpJiLKPvtr8ux7E7DUx9p2CnisXG y 12D3KooWQDTpshW5hrWw3H2Uw4wk2REkXMeDp71AoPEbYBHwTUAp
