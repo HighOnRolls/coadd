@@ -9,6 +9,7 @@ mod bloque;
 mod equipo;
 mod estimador;
 mod generar;
+mod invitacion;
 mod manifiesto;
 mod muestreo;
 mod nodo;
@@ -232,6 +233,28 @@ enum Comando {
         #[command(subcommand)]
         accion: AccionEquipo,
     },
+    /// Invitaciones: el codigo que un probador usa con `dei unirme` (T3.4).
+    Invitacion {
+        #[command(subcommand)]
+        accion: AccionInvitacion,
+    },
+    /// Se une a una red con un codigo de invitacion: guarda la configuracion y reserva un lugar en el relay (T3.4).
+    Unirme {
+        /// Codigo `dei1....` (de `dei invitacion crear`).
+        codigo: String,
+        /// Carpeta de datos (por defecto %LOCALAPPDATA%\DEI).
+        #[arg(long)]
+        carpeta: Option<PathBuf>,
+        /// Tope de RAM (GB) que el equipo ofrece; se guarda en la configuracion.
+        #[arg(long)]
+        tope_ram_gb: Option<f64>,
+        /// Asignacion manual: primera capa del bloque; arranca `dei nodo` por el relay.
+        #[arg(long, requires = "hasta")]
+        desde: Option<u32>,
+        /// Asignacion manual: ultima capa del bloque.
+        #[arg(long, requires = "desde")]
+        hasta: Option<u32>,
+    },
     /// Relay v2 de libp2p para atravesar NAT (T1.10). Los limites por defecto son altos y solo para pruebas.
     Relay {
         /// Multiaddr donde escuchar (por ejemplo /ip4/0.0.0.0/tcp/4001).
@@ -277,6 +300,34 @@ enum Comando {
         docs: Option<PathBuf>,
         #[arg(long, default_value_t = simulador::SEMILLA_POR_DEFECTO)]
         semilla: u64,
+    },
+}
+
+#[derive(Subcommand)]
+enum AccionInvitacion {
+    /// Escribe el codigo de invitacion (contiene la clave de la red: no publicarlo).
+    Crear {
+        /// Nombre de la red.
+        #[arg(long)]
+        red: String,
+        /// Relay: multiaddr completa con /p2p/<id> (/ip4/.. o /dns4/..).
+        #[arg(long)]
+        relay: String,
+        /// PeerId del coordinador.
+        #[arg(long)]
+        coordinador: String,
+        /// URL de Hugging Face del GGUF.
+        #[arg(long)]
+        url_modelo: String,
+        /// TOML de `dei bloque manifiesto` (de ahi salen sha256 y bytes del modelo).
+        #[arg(long)]
+        manifiesto: PathBuf,
+        /// Archivo de la clave de red (`dei red generar-clave`).
+        #[arg(long)]
+        clave_red: PathBuf,
+        /// Escribe el codigo en este archivo en vez de la salida estandar.
+        #[arg(long)]
+        salida: Option<PathBuf>,
     },
 }
 
@@ -568,6 +619,39 @@ fn ejecutar(comando: Comando, verbose: bool) -> Result<(), String> {
                 max_circuitos_por_par,
             },
         )?,
+        Comando::Invitacion {
+            accion:
+                AccionInvitacion::Crear {
+                    red,
+                    relay,
+                    coordinador,
+                    url_modelo,
+                    manifiesto,
+                    clave_red,
+                    salida,
+                },
+        } => invitacion::crear(
+            &red,
+            &relay,
+            &coordinador,
+            &url_modelo,
+            &manifiesto,
+            &clave_red,
+            salida.as_deref(),
+        )?,
+        Comando::Unirme {
+            codigo,
+            carpeta,
+            tope_ram_gb,
+            desde,
+            hasta,
+        } => invitacion::unirme(invitacion::OpcionesUnirme {
+            codigo: &codigo,
+            carpeta: carpeta.as_deref(),
+            tope_ram_gb,
+            bloque: desde.zip(hasta),
+            verbose,
+        })?,
         Comando::Nodo {
             escuchar,
             relay,

@@ -122,5 +122,14 @@ Una red puede cerrarse con una clave compartida (pnet de libp2p, T3.1). No cambi
 - **Todos o ninguno:** si un lado tiene clave y el otro no, o las claves difieren, el handshake falla enseguida y `conectar` devuelve un error que incluye "la clave de red no coincide o falta". Sin `--clave-red` todo funciona como antes (red abierta).
 - La clave de red no es la identidad Ed25519 (`--clave`) ni la clave de la API (`--clave-api`, solo HTTP de `dei red servir`).
 
+## Invitación
+Un código de texto con todo lo que un probador necesita para unirse (T3.4). No cambia ningún mensaje. **Contiene la clave de la red: da acceso y no debe publicarse.**
+- **Texto:** `dei1.` + base64url sin relleno de un JSON compacto + `.` + 8 hex minúsculas del CRC32 (IEEE) de ese JSON. El CRC se comprueba antes de interpretar el JSON: detecta códigos mal copiados.
+- **Campos del JSON:** `v` (1), `red` (nombre), `relay` (multiaddr completa con `/p2p/<id>`; `/ip4/…`, `/ip6/…`, `/dns4/…` o `/dns6/…`), `coordinador` (PeerId), `modelo` (`url` de Hugging Face, `sha256` y `bytes` del GGUF), `manifiesto` (sha256 del TOML de `dei bloque manifiesto`), `clave_red` (hex de 32 bytes).
+- **Versión:** un `v` distinto de 1 se rechaza ("versión de invitación desconocida") antes de mirar el resto; un campo faltante se nombra en el error.
+- **Comandos:** `dei invitacion crear --red --relay --coordinador --url-modelo --manifiesto --clave-red [--salida]` y `dei unirme <código> [--carpeta] [--tope-ram-gb] [--desde N --hasta M]`.
+- **Qué guarda `dei unirme`** (en `--carpeta`, por defecto `%LOCALAPPDATA%\DEI`): `invitacion.json` (sin la clave), `red.psk` (clave de red) e `identidad.key` (se reutiliza). Reserva un lugar en el relay con la clave (espera máxima 20 s) y termina con `listo: esperando un bloque`; sin `--desde/--hasta` la reserva termina con el proceso. Errores: código mal copiado, versión desconocida, relay inalcanzable, clave rechazada.
+- Las direcciones `/dns4/…` se resuelven en el transporte TCP de todos los nodos y del relay.
+
 ## 9. Fuera de la versión 0
 Expertos repartidos dentro de una capa (modo LAN), especulación en pipeline, transferencia de pesos entre nodos que no pase por el coordinador, privacidad (relay), créditos.
