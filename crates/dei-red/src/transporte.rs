@@ -15,6 +15,7 @@ use std::time::Duration;
 
 use libp2p::core::transport::Transport;
 use libp2p::core::upgrade::Version;
+use libp2p::dns;
 use libp2p::futures::future::Either;
 use libp2p::futures::{AsyncWriteExt, StreamExt};
 use libp2p::pnet::{PnetConfig, PreSharedKey};
@@ -195,23 +196,24 @@ impl Red {
                 let cfg = tcp::Config::default()
                     .nodelay(std::env::var("DEI_NODELAY").as_deref() != Ok("0"));
                 let seguridad = noise::Config::new(k)?;
+                // `/dns4/..` y `/dns6/..` se resuelven antes del TCP (T3.4: relays por nombre).
+                let tcp = dns::tokio::Transport::system(tcp::tokio::Transport::new(cfg))?;
                 Ok::<_, Box<dyn std::error::Error + Send + Sync>>(
-                    tcp::tokio::Transport::new(cfg)
-                        .and_then(move |socket, _| async move {
-                            match clave_red {
-                                Some(psk) => PnetConfig::new(psk)
-                                    .handshake(socket)
-                                    .await
-                                    .map(Either::Left),
-                                None => Ok(Either::Right(socket)),
-                            }
-                        })
-                        .upgrade(Version::V1Lazy)
-                        .authenticate(seguridad)
-                        .multiplex(yamux::Config::default())
-                        // Con clave distinta pnet no falla: noise recibe basura y espera. Se corta el
-                        // handshake (no la conexion ya armada) a los 3 s.
-                        .timeout(TIEMPO_HANDSHAKE),
+                    tcp.and_then(move |socket, _| async move {
+                        match clave_red {
+                            Some(psk) => PnetConfig::new(psk)
+                                .handshake(socket)
+                                .await
+                                .map(Either::Left),
+                            None => Ok(Either::Right(socket)),
+                        }
+                    })
+                    .upgrade(Version::V1Lazy)
+                    .authenticate(seguridad)
+                    .multiplex(yamux::Config::default())
+                    // Con clave distinta pnet no falla: noise recibe basura y espera. Se corta el
+                    // handshake (no la conexion ya armada) a los 3 s.
+                    .timeout(TIEMPO_HANDSHAKE),
                 )
             })
             .map_err(|e| falla(&e))?
@@ -363,7 +365,10 @@ impl Red {
                         SwarmEvent::OutgoingConnectionError { connection_id, error, .. } => {
                             if let Some(r) = marcados.remove(&connection_id) {
                                 let mut msg = error.to_string();
-                                if matches!(&error, DialError::Transport(v) if v.iter().any(|(_, e)| !matches!(e, libp2p::TransportError::Other(o) if o.kind() == std::io::ErrorKind::ConnectionRefused))) {
+                                // Con el resolvedor DNS el io::Error pierde su `kind`: tambien se mira el texto
+                                // (codigo del SO: 10061 en Windows, 111 en Linux).
+                                let rechazada = msg.contains("os error 10061") || msg.contains("os error 111");
+                                if !rechazada && matches!(&error, DialError::Transport(v) if v.iter().any(|(_, e)| !matches!(e, libp2p::TransportError::Other(o) if o.kind() == std::io::ErrorKind::ConnectionRefused))) {
                                     msg = format!("{msg} ({MSG_CLAVE_RED}, o el nodo no responde)");
                                 }
                                 let _ = r.send(Err(msg));
@@ -775,6 +780,27 @@ mod tests {
         // Sin la clave no se llega ni al relay.
         let intruso = red_con(d.path(), "intruso", None, false);
         assert!(intruso.reservar(dir_r).await.is_err());
+    }
+
+    /// T3.4: una direccion `/dns4/localhost/...` se resuelve y conecta (con y sin clave de red).
+    #[tokio::test]
+    async fn dns4_localhost_se_resuelve() {
+        let d = tempfile::tempdir().unwrap();
+        for psk in [None, Some([5u8; 32])] {
+            let a = red_con(d.path(), &format!("a{}", psk.is_some()), psk, false);
+            let real = escucha(&a).await;
+            let _e = a.aceptar().unwrap();
+            let puerto = real.iter().find_map(|p| match p {
+                multiaddr::Protocol::Tcp(p) => Some(p),
+                _ => None,
+            });
+            let dns: Multiaddr =
+                format!("/dns4/localhost/tcp/{}/p2p/{}", puerto.unwrap(), a.peer_id)
+                    .parse()
+                    .unwrap();
+            let b = red_con(d.path(), &format!("b{}", psk.is_some()), psk, false);
+            assert_eq!(b.conectar(dns).await.unwrap(), a.peer_id);
+        }
     }
 
     #[test]

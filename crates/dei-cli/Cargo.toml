@@ -10,6 +10,7 @@ path = "src/main.rs"
 
 [dependencies]
 clap = { version = "4", features = ["derive", "env"] }
+base64 = "0.22"
 dei-carga = { path = "../dei-carga" }
 dei-ggml = { path = "../dei-ggml" }
 dei-red = { path = "../dei-red" }
