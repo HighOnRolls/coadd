@@ -1,0 +1,9 @@
+{
+  "equipo": "servidor-sintetico",
+  "sintetico": "armado a mano desde T2.10: 16 GB, NVMe, 8 vCPU; el ancho de banda de memoria NO se midio, se supuso igual al de MELINA",
+  "nucleos_fisicos": 8,
+  "nucleos_logicos": 8,
+  "ram_total_bytes": 16000000000,
+  "memoria_gb_s_n_hilos": 20.98,
+  "disco": { "clase": "NVMe" }
+}

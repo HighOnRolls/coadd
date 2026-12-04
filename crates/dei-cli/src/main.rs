@@ -15,6 +15,7 @@ mod manifiesto;
 mod muestreo;
 mod nodo;
 mod plan;
+mod planificar;
 mod red;
 mod referencia;
 mod relay;
@@ -228,6 +229,21 @@ enum Comando {
         /// Con --repartos: marca como `referencia` el corte dado con el primer equipo coordinando.
         #[arg(long)]
         marcar_corte: Option<usize>,
+    },
+    /// Reparte las capas entre equipos por reglas simples y escribe un esqueleto de plan (T3.3).
+    Planificar {
+        /// GGUF del modelo (solo se lee la cabecera).
+        #[arg(long)]
+        modelo: PathBuf,
+        /// JSON de `dei equipo medir`; el primero es el coordinador.
+        #[arg(long = "equipo", required = true)]
+        equipos: Vec<PathBuf>,
+        /// Tope de RAM del dueno en GB; uno por equipo, en el mismo orden (sin tope: RAM total - 3 GB).
+        #[arg(long = "tope-ram-gb")]
+        topes_gb: Vec<f64>,
+        /// Escribe el esqueleto del plan (TOML) en este archivo.
+        #[arg(long)]
+        salida: Option<PathBuf>,
     },
     /// Mide el equipo: memoria, disco y techo de tok/s de un modelo (T1.12a).
     Equipo {
@@ -598,6 +614,12 @@ fn ejecutar(comando: Comando, verbose: bool) -> Result<(), String> {
         Comando::Equipo {
             accion: AccionEquipo::Medir { archivo, modelo },
         } => equipo::medir(archivo.as_deref(), modelo.as_deref())?,
+        Comando::Planificar {
+            modelo,
+            equipos,
+            topes_gb,
+            salida,
+        } => planificar::ejecutar(&modelo, &equipos, &topes_gb, salida.as_deref())?,
         Comando::Estimar {
             modelo,
             equipos,
