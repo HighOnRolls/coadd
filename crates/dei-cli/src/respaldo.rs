@@ -58,6 +58,34 @@ pub fn elegir<'a>(plan: &'a Plan, caidos: &[PeerId]) -> Result<&'a Respaldo, Str
     })
 }
 
+/// Que hacer con el pedido que llega (T2.15), segun que nodos no contestaron el sondeo.
+#[derive(Debug)]
+pub enum Decision<'a> {
+    /// Todos contestaron: plan principal.
+    Principal,
+    /// Respaldo con los nodos que contestaron.
+    Respaldo(&'a Respaldo),
+    /// Sin respaldo y sin nodos marcados caidos: reabrir las conexiones con la espera de siempre (T1.9).
+    Reconectar(String),
+    /// 503 rapido: el principal tendria un nodo caido adentro y no hay respaldo que sirva.
+    Rechazar(String),
+}
+
+/// `sin_contestar`: nodos que no contestaron el sondeo; `marcados`: los que ademas el latido
+/// declaro caidos (`Red::caida`). Un nodo marcado no vuelve al plan activo sin una senal de vuelta.
+pub fn decidir<'a>(plan: &'a Plan, sin_contestar: &[PeerId], marcados: &[PeerId]) -> Decision<'a> {
+    if sin_contestar.is_empty() {
+        return Decision::Principal;
+    }
+    // `elegir` solo falla si todo respaldo (tambien el activo) tiene algun nodo sin contestar.
+    match elegir(plan, sin_contestar) {
+        Ok(r) => Decision::Respaldo(r),
+        Err(e) if marcados.is_empty() && plan.respaldos.is_empty() => Decision::Reconectar(e),
+        Err(e) => Decision::Rechazar(format!(
+            "{e}: se rechaza el pedido (503) en vez de volver al plan principal con un nodo caido"
+        )),
+    }
+}
 /// Lo que hay que volver a procesar: el prompt y los tokens ya generados (el ultimo todavia no
 /// entro a la cache; el resultado del reproceso es el token que sigue).
 pub fn armar_entrada(prompt: &[i32], generados: &[u32]) -> Vec<i32> {
@@ -405,6 +433,29 @@ mod tests {
         assert!(elegir(&sin, &[b]).is_err());
     }
 
+    #[test]
+    fn rep1_con_dos_sin_contestar_y_uno_marcado_no_vuelve_al_principal() {
+        let (a, b) = (PeerId::random(), PeerId::random());
+        let p = plan(&a, &b);
+        // Solo el caido de verdad: sigue en el respaldo con el otro.
+        assert!(matches!(
+            decidir(&p, &[a], &[a]),
+            Decision::Respaldo(r) if r.nombre == "sin-a"
+        ));
+        // Rep 1 de T2.14: ademas B con latido viejo no contesto. Antes: Reconectar (50 s y 503).
+        assert!(matches!(decidir(&p, &[a, b], &[a]), Decision::Rechazar(_)));
+        assert!(matches!(
+            decidir(&p, &[a, b], &[a, b]),
+            Decision::Rechazar(_)
+        ));
+        // Todos contestan: principal.
+        assert!(matches!(decidir(&p, &[], &[]), Decision::Principal));
+        // Sin respaldos y sin marcados: se reintenta la conexion (T1.9); con un marcado, 503 rapido.
+        let mut sin = plan(&a, &b);
+        sin.respaldos.clear();
+        assert!(matches!(decidir(&sin, &[b], &[]), Decision::Reconectar(_)));
+        assert!(matches!(decidir(&sin, &[b], &[b]), Decision::Rechazar(_)));
+    }
     #[test]
     fn la_entrada_es_prompt_mas_generados() {
         assert_eq!(armar_entrada(&[1, 2, 3], &[10, 11]), vec![1, 2, 3, 10, 11]);
