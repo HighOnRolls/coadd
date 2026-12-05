@@ -195,7 +195,7 @@ pub fn crear(
 }
 
 /// Carpeta de datos: la forzada, `%LOCALAPPDATA%\DEI` o `~/.local/share/dei`.
-pub(crate) fn carpeta_datos(forzada: Option<&Path>) -> Result<PathBuf, String> {
+pub fn carpeta_datos(forzada: Option<&Path>) -> Result<PathBuf, String> {
     if let Some(c) = forzada {
         return Ok(c.to_path_buf());
     }
