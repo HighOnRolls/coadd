@@ -212,6 +212,13 @@ fn leer_verificado(ruta: &Path) -> Option<(String, u64, u128)> {
     ))
 }
 
+/// sha256 que `registrar_verificado` guardo para `ruta`, si el tamano y la fecha siguen iguales
+/// (T3.10: un bloque cortado y verificado por tensor no tiene sha256 de referencia en el manifiesto).
+pub fn sha256_recordado(ruta: &Path) -> Option<String> {
+    let (sha, tam, ns) = leer_verificado(ruta)?;
+    (huella(ruta).ok()? == (tam, ns)).then_some(sha)
+}
+
 /// Verifica que `ruta` tenga el sha256 `esperado`. Devuelve el sha256 real (o el esperado si
 /// se recordo) y como se verifico. Si `siempre` es falso y `<ruta>.verificado` coincide con
 /// el sha256 pedido, el tamano y la fecha, no relee el archivo. Si la lectura entera da el

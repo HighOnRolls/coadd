@@ -171,19 +171,29 @@ fn asegurar_bloque(
     carpeta: &Path,
 ) -> Result<(bool, String), String> {
     let destino = carpeta_bloques(carpeta).join(&b.archivo);
-    // Un rango fuera del manifiesto no tiene sha256 de referencia: se vuelve a bajar y verificar.
-    if let Some(sha) = &b.sha256
-        && destino.is_file()
-        && dei_carga::verificar_sha256(&destino, sha, false)
-            .is_ok_and(|(real, _)| real.eq_ignore_ascii_case(sha))
-    {
+    // Un rango fuera del manifiesto no tiene sha256 de referencia: vale el que quedo registrado al
+    // bajarlo y verificarlo por tensor (si el archivo cambio, no coincide la huella y se rebaja).
+    let conocido = match &b.sha256 {
+        Some(sha) => {
+            destino.is_file()
+                && dei_carga::verificar_sha256(&destino, sha, false)
+                    .is_ok_and(|(real, _)| real.eq_ignore_ascii_case(sha))
+        }
+        None => destino.is_file() && dei_carga::sha256_recordado(&destino).is_some(),
+    };
+    if conocido {
+        let sha = b
+            .sha256
+            .clone()
+            .or_else(|| dei_carga::sha256_recordado(&destino))
+            .unwrap_or_default();
         eprintln!(
             "bloque {}..={} ya esta en {} (sha256 verificado): no se baja nada",
             b.desde,
             b.hasta,
             destino.display()
         );
-        return Ok((false, sha.clone()));
+        return Ok((false, sha));
     }
     std::fs::create_dir_all(carpeta_bloques(carpeta)).map_err(|e| e.to_string())?;
     eprintln!("bajando el bloque {}..={} de {url}", b.desde, b.hasta);
@@ -197,6 +207,7 @@ fn asegurar_bloque(
         "bloque {}..={} listo: {} bytes bajados en {} pedidos (sha256 {})",
         b.desde, b.hasta, r.bytes_bajados, r.pedidos, r.sha256_bloque
     );
+    dei_carga::registrar_verificado(&destino, &r.sha256_bloque);
     Ok((true, r.sha256_bloque))
 }
 

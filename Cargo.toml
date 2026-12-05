@@ -24,3 +24,7 @@ llama-cpp-2 = { path = "vendor/llama-cpp-2" }
 # Solo dei-cli optimizado: los tests Monte Carlo del simulador pasan de ~290 s a ~11 s; ver docs/reportes/T0.12.md.
 [profile.dev.package.dei-cli]
 opt-level = 2
+
+# T3.10: sha256 en debug rinde ~4 MB/s (25 GB tardarian ~95 min); con opt-level 3 el cuello pasa a ser el disco.
+[profile.dev.package.sha2]
+opt-level = 3

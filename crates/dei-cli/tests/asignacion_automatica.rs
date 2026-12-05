@@ -7,7 +7,8 @@
 //! Los dos nodos reciben su bloque, lo bajan, y el coordinador responde tres pedidos. Segunda
 //! corrida con los bloques ya en disco: no se baja nada y las respuestas son las mismas.
 //! `DEI_MODELO_PLANTILLA=<Qwen3-0.6B-Q8_0.gguf> cargo test -p dei-cli --test asignacion_automatica
-//! -- --ignored --nocapture` (debug; sin --release).
+//! -- --ignored --nocapture` (debug; sin --release). T3.10: con `DEI_MANIFIESTO_V2=1` el manifiesto
+//! es v2 con cortes que no son los del reparto.
 
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
@@ -304,16 +305,33 @@ fn dos_nodos_reciben_asignacion_y_el_coordinador_responde() {
         })
         .collect();
     let manifiesto = base.join("manifiesto.toml");
-    salida(&[
+    // T3.10: con DEI_MANIFIESTO_V2=1 el manifiesto es v2 y sus cortes (0-13s,14-27) no son los del
+    // reparto: cada nodo baja su rango verificando tensor por tensor.
+    let v2 = std::env::var("DEI_MANIFIESTO_V2").is_ok();
+    let cortes_manifiesto = if v2 {
+        assert!(
+            !cortes.contains(&"0-13s".to_string()),
+            "el reparto cae en los cortes del manifiesto"
+        );
+        "0-13s,14-27".to_string()
+    } else {
+        cortes.join(",")
+    };
+    let (modelo_t, manifiesto_t) = (t(&modelo), t(&manifiesto));
+    let mut args = vec![
         "bloque",
         "manifiesto",
         "--modelo",
-        &t(&modelo),
+        &modelo_t,
         "--cortes",
-        &cortes.join(","),
+        &cortes_manifiesto,
         "--salida",
-        &t(&manifiesto),
-    ]);
+        &manifiesto_t,
+    ];
+    if v2 {
+        args.push("--por-tensor");
+    }
+    salida(&args);
 
     // Invitacion: el coordinador es la identidad de coord.key.
     let coord_peer = cargar_o_crear_clave(&base.join("coord.key"))
