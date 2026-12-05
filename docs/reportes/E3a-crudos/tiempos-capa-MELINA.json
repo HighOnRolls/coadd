@@ -1,0 +1,493 @@
+{
+  "fecha": "2026-12-05T09:18:12Z",
+  "equipo": "MELINA",
+  "cpu": "CPU : SSE3 = 1 | SSSE3 = 1 | AVX = 1 | AVX2 = 1 | F16C = 1 | FMA = 1 | BMI2 = 1 | LLAMAFILE = 1 | OPENMP = 1 | REPACK = 1 |",
+  "hilos": 6,
+  "hilos_pedidos": 0,
+  "modelo": "gpt-oss-120b-MXFP4.gguf",
+  "sha256": "omitido (--sin-sobrecarga)",
+  "llama_cpp_2": "0.1.161",
+  "llama_cpp_commit": "d81235049384534c167caea52b85a694f6103d14",
+  "max_tokens": 128,
+  "prompts": [
+    {
+      "id": "prosa-es",
+      "origen": "Miguel de Cervantes, Don Quijote de la Mancha (1605), capitulo primero, edicion de Project Gutenberg n.o 2000; dominio publico. Lineas 1046-1058 del archivo 2000-0.txt, cortado despues de \"amigo de la caza.\".",
+      "tokens_prompt": 243,
+      "tokens_generados": 128
+    },
+    {
+      "id": "dialogo",
+      "origen": "Texto original escrito para T0.5 (dialogo coloquial en ingles).",
+      "tokens_prompt": 285,
+      "tokens_generados": 128
+    },
+    {
+      "id": "datos",
+      "origen": "Texto original escrito para T0.5 (JSON con lecturas de una estacion meteorologica inventada).",
+      "tokens_prompt": 355,
+      "tokens_generados": 128
+    }
+  ],
+  "fase_generada": {
+    "decodes": 384,
+    "tokens": 384,
+    "entrada_ms": 0.72703984375,
+    "capas": [
+      {
+        "capa": 0,
+        "atencion_ms": 2.0842312499999998,
+        "router_ms": 0.1388794270833333,
+        "expertos_ms": 48.15515416666668
+      },
+      {
+        "capa": 1,
+        "atencion_ms": 2.8498177083333327,
+        "router_ms": 0.14109869791666654,
+        "expertos_ms": 47.27799609375001
+      },
+      {
+        "capa": 2,
+        "atencion_ms": 2.7577486979166643,
+        "router_ms": 0.14353020833333344,
+        "expertos_ms": 30.51506901041668
+      },
+      {
+        "capa": 3,
+        "atencion_ms": 2.702164322916667,
+        "router_ms": 0.13616796874999998,
+        "expertos_ms": 23.40052213541667
+      },
+      {
+        "capa": 4,
+        "atencion_ms": 2.6661307291666643,
+        "router_ms": 0.14129062499999992,
+        "expertos_ms": 30.564582291666667
+      },
+      {
+        "capa": 5,
+        "atencion_ms": 2.6665580729166676,
+        "router_ms": 0.1384776041666667,
+        "expertos_ms": 27.310489843750002
+      },
+      {
+        "capa": 6,
+        "atencion_ms": 2.6338062499999992,
+        "router_ms": 0.13537578125000002,
+        "expertos_ms": 42.46286718750001
+      },
+      {
+        "capa": 7,
+        "atencion_ms": 2.7763499999999985,
+        "router_ms": 0.14075520833333335,
+        "expertos_ms": 36.292209375000006
+      },
+      {
+        "capa": 8,
+        "atencion_ms": 2.6785028645833315,
+        "router_ms": 0.13983020833333332,
+        "expertos_ms": 27.45905052083334
+      },
+      {
+        "capa": 9,
+        "atencion_ms": 2.7329768229166675,
+        "router_ms": 0.13692473958333326,
+        "expertos_ms": 24.053497656250002
+      },
+      {
+        "capa": 10,
+        "atencion_ms": 2.5649677083333327,
+        "router_ms": 0.13294296875000006,
+        "expertos_ms": 21.267737760416658
+      },
+      {
+        "capa": 11,
+        "atencion_ms": 2.501002083333333,
+        "router_ms": 0.13049817708333336,
+        "expertos_ms": 20.402916406249997
+      },
+      {
+        "capa": 12,
+        "atencion_ms": 2.3583450520833336,
+        "router_ms": 0.13069921874999993,
+        "expertos_ms": 18.73194427083333
+      },
+      {
+        "capa": 13,
+        "atencion_ms": 2.482800260416667,
+        "router_ms": 0.13287161458333338,
+        "expertos_ms": 16.711073177083318
+      },
+      {
+        "capa": 14,
+        "atencion_ms": 2.4002721354166656,
+        "router_ms": 0.12984479166666665,
+        "expertos_ms": 30.35407421875
+      },
+      {
+        "capa": 15,
+        "atencion_ms": 2.5765684895833316,
+        "router_ms": 0.1352072916666667,
+        "expertos_ms": 26.431346093749983
+      },
+      {
+        "capa": 16,
+        "atencion_ms": 2.578798177083334,
+        "router_ms": 0.13655468750000002,
+        "expertos_ms": 25.834538802083333
+      },
+      {
+        "capa": 17,
+        "atencion_ms": 2.5737367187500007,
+        "router_ms": 0.13279296875,
+        "expertos_ms": 24.453745312499976
+      },
+      {
+        "capa": 18,
+        "atencion_ms": 2.5283997395833313,
+        "router_ms": 0.13721875000000008,
+        "expertos_ms": 24.783379947916657
+      },
+      {
+        "capa": 19,
+        "atencion_ms": 2.626448958333333,
+        "router_ms": 0.13573255208333337,
+        "expertos_ms": 24.60147916666668
+      },
+      {
+        "capa": 20,
+        "atencion_ms": 2.5493984374999994,
+        "router_ms": 0.13366640625,
+        "expertos_ms": 22.504373437499993
+      },
+      {
+        "capa": 21,
+        "atencion_ms": 2.5783265625,
+        "router_ms": 0.13162968750000006,
+        "expertos_ms": 28.357568489583326
+      },
+      {
+        "capa": 22,
+        "atencion_ms": 2.4941869791666655,
+        "router_ms": 0.1301171875000001,
+        "expertos_ms": 26.182810416666683
+      },
+      {
+        "capa": 23,
+        "atencion_ms": 2.4752187500000002,
+        "router_ms": 0.1316494791666666,
+        "expertos_ms": 19.53380703125
+      },
+      {
+        "capa": 24,
+        "atencion_ms": 2.3642817708333355,
+        "router_ms": 0.13067265625,
+        "expertos_ms": 19.06934375000001
+      },
+      {
+        "capa": 25,
+        "atencion_ms": 2.3939653645833334,
+        "router_ms": 0.12215572916666666,
+        "expertos_ms": 16.930299479166674
+      },
+      {
+        "capa": 26,
+        "atencion_ms": 2.402718749999999,
+        "router_ms": 0.1286070312500001,
+        "expertos_ms": 19.894798958333332
+      },
+      {
+        "capa": 27,
+        "atencion_ms": 2.3046265625,
+        "router_ms": 0.14350989583333326,
+        "expertos_ms": 16.69716484375
+      },
+      {
+        "capa": 28,
+        "atencion_ms": 2.299595572916665,
+        "router_ms": 0.1257567708333334,
+        "expertos_ms": 18.507872395833342
+      },
+      {
+        "capa": 29,
+        "atencion_ms": 2.358963020833334,
+        "router_ms": 0.12345989583333335,
+        "expertos_ms": 21.85344661458333
+      },
+      {
+        "capa": 30,
+        "atencion_ms": 2.231029427083332,
+        "router_ms": 0.1164783854166667,
+        "expertos_ms": 24.533352083333337
+      },
+      {
+        "capa": 31,
+        "atencion_ms": 2.2965625000000007,
+        "router_ms": 0.11744505208333329,
+        "expertos_ms": 22.129264062500003
+      },
+      {
+        "capa": 32,
+        "atencion_ms": 2.3105992187500024,
+        "router_ms": 0.11819479166666663,
+        "expertos_ms": 20.20805911458332
+      },
+      {
+        "capa": 33,
+        "atencion_ms": 2.253614322916667,
+        "router_ms": 0.11587317708333335,
+        "expertos_ms": 18.709485937499995
+      },
+      {
+        "capa": 34,
+        "atencion_ms": 2.11757421875,
+        "router_ms": 0.11314739583333329,
+        "expertos_ms": 20.356373437500004
+      },
+      {
+        "capa": 35,
+        "atencion_ms": 2.1929585937500007,
+        "router_ms": 0.11456276041666663,
+        "expertos_ms": 18.37298098958334
+      }
+    ],
+    "salida_ms": 28.644002864583328,
+    "fuera_ms": 0.3952411458333138,
+    "total_ms": 1028.7578242187499,
+    "atencion_pct": 8.686519216669232,
+    "router_pct": 0.4591576054601418,
+    "expertos_pct": 87.96090325401522,
+    "resto_pct": 2.8934199238554017
+  },
+  "fase_prompt": {
+    "decodes": 3,
+    "tokens": 883,
+    "entrada_ms": 131.69203333333334,
+    "capas": [
+      {
+        "capa": 0,
+        "atencion_ms": 114.64666666666669,
+        "router_ms": 1.4988666666666666,
+        "expertos_ms": 3475.2897333333335
+      },
+      {
+        "capa": 1,
+        "atencion_ms": 70.33476666666667,
+        "router_ms": 1.5933333333333335,
+        "expertos_ms": 1889.0266666666666
+      },
+      {
+        "capa": 2,
+        "atencion_ms": 68.76186666666668,
+        "router_ms": 1.4665,
+        "expertos_ms": 1694.9022666666667
+      },
+      {
+        "capa": 3,
+        "atencion_ms": 60.22693333333333,
+        "router_ms": 2.0157000000000003,
+        "expertos_ms": 2033.8014666666666
+      },
+      {
+        "capa": 4,
+        "atencion_ms": 65.40903333333334,
+        "router_ms": 1.9582333333333333,
+        "expertos_ms": 1593.4336666666668
+      },
+      {
+        "capa": 5,
+        "atencion_ms": 65.75886666666666,
+        "router_ms": 2.470666666666667,
+        "expertos_ms": 1739.6019333333334
+      },
+      {
+        "capa": 6,
+        "atencion_ms": 83.34553333333334,
+        "router_ms": 2.127466666666667,
+        "expertos_ms": 1857.4635666666666
+      },
+      {
+        "capa": 7,
+        "atencion_ms": 81.20909999999999,
+        "router_ms": 1.8561666666666667,
+        "expertos_ms": 1885.3945333333334
+      },
+      {
+        "capa": 8,
+        "atencion_ms": 80.5089,
+        "router_ms": 2.5376333333333334,
+        "expertos_ms": 1746.8364333333332
+      },
+      {
+        "capa": 9,
+        "atencion_ms": 91.09036666666667,
+        "router_ms": 3.7309,
+        "expertos_ms": 1757.8974999999998
+      },
+      {
+        "capa": 10,
+        "atencion_ms": 84.25106666666666,
+        "router_ms": 3.5084,
+        "expertos_ms": 1681.8912
+      },
+      {
+        "capa": 11,
+        "atencion_ms": 85.98873333333334,
+        "router_ms": 2.7862666666666667,
+        "expertos_ms": 1863.0616333333335
+      },
+      {
+        "capa": 12,
+        "atencion_ms": 98.0628,
+        "router_ms": 3.4725,
+        "expertos_ms": 1977.9247000000003
+      },
+      {
+        "capa": 13,
+        "atencion_ms": 96.0285,
+        "router_ms": 3.6423,
+        "expertos_ms": 1951.0557666666666
+      },
+      {
+        "capa": 14,
+        "atencion_ms": 121.04913333333333,
+        "router_ms": 3.9751333333333334,
+        "expertos_ms": 2286.4548
+      },
+      {
+        "capa": 15,
+        "atencion_ms": 94.46679999999999,
+        "router_ms": 3.7961000000000005,
+        "expertos_ms": 1856.6887333333334
+      },
+      {
+        "capa": 16,
+        "atencion_ms": 98.98926666666665,
+        "router_ms": 3.5394333333333337,
+        "expertos_ms": 1606.4143333333334
+      },
+      {
+        "capa": 17,
+        "atencion_ms": 96.85863333333333,
+        "router_ms": 3.4699000000000004,
+        "expertos_ms": 1803.4908000000003
+      },
+      {
+        "capa": 18,
+        "atencion_ms": 98.4581,
+        "router_ms": 3.4027333333333334,
+        "expertos_ms": 1679.8419000000001
+      },
+      {
+        "capa": 19,
+        "atencion_ms": 96.71193333333333,
+        "router_ms": 3.9136333333333333,
+        "expertos_ms": 1761.1364999999998
+      },
+      {
+        "capa": 20,
+        "atencion_ms": 94.03446666666666,
+        "router_ms": 3.3705666666666665,
+        "expertos_ms": 2062.7523666666666
+      },
+      {
+        "capa": 21,
+        "atencion_ms": 95.83553333333333,
+        "router_ms": 4.673933333333333,
+        "expertos_ms": 1812.5420000000001
+      },
+      {
+        "capa": 22,
+        "atencion_ms": 97.3892,
+        "router_ms": 3.7113333333333336,
+        "expertos_ms": 1777.787266666667
+      },
+      {
+        "capa": 23,
+        "atencion_ms": 99.85586666666667,
+        "router_ms": 3.9279333333333333,
+        "expertos_ms": 1788.8209333333332
+      },
+      {
+        "capa": 24,
+        "atencion_ms": 93.95346666666666,
+        "router_ms": 3.9617000000000004,
+        "expertos_ms": 2446.3583
+      },
+      {
+        "capa": 25,
+        "atencion_ms": 100.41449999999999,
+        "router_ms": 3.5535666666666668,
+        "expertos_ms": 1986.165166666667
+      },
+      {
+        "capa": 26,
+        "atencion_ms": 107.03143333333333,
+        "router_ms": 3.8829,
+        "expertos_ms": 2274.662533333333
+      },
+      {
+        "capa": 27,
+        "atencion_ms": 97.2436,
+        "router_ms": 3.7449666666666666,
+        "expertos_ms": 2134.6244666666666
+      },
+      {
+        "capa": 28,
+        "atencion_ms": 100.9608,
+        "router_ms": 3.6710333333333334,
+        "expertos_ms": 2072.6419
+      },
+      {
+        "capa": 29,
+        "atencion_ms": 99.1004,
+        "router_ms": 5.316933333333334,
+        "expertos_ms": 2544.0746
+      },
+      {
+        "capa": 30,
+        "atencion_ms": 96.0407,
+        "router_ms": 4.1154,
+        "expertos_ms": 1970.1387333333332
+      },
+      {
+        "capa": 31,
+        "atencion_ms": 97.30103333333334,
+        "router_ms": 3.922266666666667,
+        "expertos_ms": 2577.9009
+      },
+      {
+        "capa": 32,
+        "atencion_ms": 98.6212,
+        "router_ms": 3.816733333333333,
+        "expertos_ms": 1992.2447666666667
+      },
+      {
+        "capa": 33,
+        "atencion_ms": 100.61399999999999,
+        "router_ms": 3.7225333333333332,
+        "expertos_ms": 1747.9526333333336
+      },
+      {
+        "capa": 34,
+        "atencion_ms": 98.10820000000001,
+        "router_ms": 3.7200333333333333,
+        "expertos_ms": 1541.7732333333333
+      },
+      {
+        "capa": 35,
+        "atencion_ms": 98.81363333333333,
+        "router_ms": 3.6248,
+        "expertos_ms": 1350.7739333333334
+      }
+    ],
+    "salida_ms": 1789.3889,
+    "fuera_ms": 120.49243333334744,
+    "total_ms": 75711.36876666667,
+    "atencion_pct": 4.394947664449457,
+    "router_pct": 0.15783428822728063,
+    "expertos_pct": 92.75069650779261,
+    "resto_pct": 2.696521539530693
+  },
+  "sobrecarga": []
+}

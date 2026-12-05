@@ -1,0 +1,9 @@
+﻿vuelta 1 caso a: 215.5 MB/s
+vuelta 1 caso b: 2843.1 MB/s
+vuelta 1 caso c: 3657.2 MB/s
+vuelta 2 caso b: 2820.8 MB/s
+vuelta 2 caso c: 3643.8 MB/s
+vuelta 2 caso a: 215.0 MB/s
+vuelta 3 caso c: 3649.5 MB/s
+vuelta 3 caso a: 215.0 MB/s
+vuelta 3 caso b: 2822.4 MB/s

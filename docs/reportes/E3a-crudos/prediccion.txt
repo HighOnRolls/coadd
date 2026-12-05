@@ -1,0 +1,6 @@
+Prediccion de Opus (spec E3a), anotada antes de medir (2026-12-05):
+(a) 64 KiB QD1 azar: 150-400 MB/s
+(b) 4,4 MB de a una: 1,0-1,8 GB/s
+(c) 12 x 4,4 MB en paralelo: 2,0-3,2 GB/s
+(c)/(a) >= 5x. Corte: si (c) < 2x (a), se archiva la idea A.
+Franja de experto (cabecera GGUF, MXFP4 2880x2880): 4406400 B; se lee 4407296 B (alineado a 4096).
