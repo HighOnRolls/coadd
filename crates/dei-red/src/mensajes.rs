@@ -34,6 +34,11 @@ pub enum Mensaje {
     BloqueListo(BloqueListo),
     PedirBloque(PedirBloque),
     TrozoBloque(TrozoBloque),
+    Presentacion(Presentacion),
+    Asignacion(Asignacion),
+    Listo(Listo),
+    PedirManifiesto(PedirManifiesto),
+    Manifiesto(Manifiesto),
     Pedido(Pedido),
     AbrirSesion(AbrirSesion),
     CerrarSesion(CerrarSesion),
@@ -110,6 +115,53 @@ pub struct TrozoBloque {
     pub total: u64,
     #[serde(with = "serde_bytes")]
     pub datos: Vec<u8>,
+}
+
+/// Bloque que un nodo ya tiene en su carpeta (rango y sha256 del archivo).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct BloqueTenido {
+    pub desde: u32,
+    pub hasta: u32,
+    pub sin_cabeza: bool,
+    pub sha256: String,
+}
+
+/// Nodo -> coordinador (T3.6, PROTOCOLO "Asignacion automatica"): quien se une se presenta.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Presentacion {
+    /// PeerId en texto.
+    pub peer_id: String,
+    /// JSON de `dei equipo medir`, como texto.
+    pub equipo: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tope_ram_gb: Option<f64>,
+    pub bloques: Vec<BloqueTenido>,
+}
+
+/// Coordinador -> nodo: el bloque que le toca llevar, segun el manifiesto.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Asignacion {
+    pub desde: u32,
+    pub hasta: u32,
+    pub sin_cabeza: bool,
+    pub sha256: String,
+}
+
+/// Nodo -> coordinador: ya tiene el bloque asignado (bajado y verificado).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Listo {
+    pub desde: u32,
+    pub hasta: u32,
+}
+
+/// Nodo -> coordinador: pide el manifiesto de la red (el nodo verifica su sha256 contra el de la invitacion).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct PedirManifiesto {}
+
+/// Coordinador -> nodo: el texto TOML del manifiesto.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Manifiesto {
+    pub texto: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -255,6 +307,39 @@ mod tests {
                 desde: 8,
                 total: 1 << 33,
                 datos: vec![7; 5],
+            }),
+            Mensaje::Presentacion(Presentacion {
+                peer_id: "12D3KooWabc".into(),
+                equipo: "{\"equipo\":\"x\"}".into(),
+                tope_ram_gb: Some(1.5),
+                bloques: vec![BloqueTenido {
+                    desde: 0,
+                    hasta: 13,
+                    sin_cabeza: true,
+                    sha256: "ab".into(),
+                }],
+            }),
+            Mensaje::Presentacion(Presentacion {
+                peer_id: "x".into(),
+                equipo: "{}".into(),
+                tope_ram_gb: None,
+                bloques: vec![],
+            }),
+            Mensaje::Asignacion(Asignacion {
+                desde: 14,
+                hasta: 27,
+                sin_cabeza: false,
+                sha256: "cd".into(),
+            }),
+            Mensaje::Listo(Listo {
+                desde: 14,
+                hasta: 27,
+            }),
+            Mensaje::PedirManifiesto(PedirManifiesto {}),
+            Mensaje::Manifiesto(Manifiesto {
+                texto: "[modelo]
+"
+                .into(),
             }),
             Mensaje::Pedido(Pedido {
                 tokens: vec![1, 2, 3],

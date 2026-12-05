@@ -131,5 +131,16 @@ Un código de texto con todo lo que un probador necesita para unirse (T3.4). No 
 - **Qué guarda `dei unirme`** (en `--carpeta`, por defecto `%LOCALAPPDATA%\DEI`): `invitacion.json` (sin la clave), `red.psk` (clave de red) e `identidad.key` (se reutiliza). Reserva un lugar en el relay con la clave (espera máxima 20 s) y termina con `listo: esperando un bloque`; sin `--desde/--hasta` la reserva termina con el proceso. Errores: código mal copiado, versión desconocida, relay inalcanzable, clave rechazada.
 - Las direcciones `/dns4/…` se resuelven en el transporte TCP de todos los nodos y del relay.
 
+## Asignación automática
+El coordinador le dice al nodo qué capas llevar (T3.6). Mismo protocolo `/dei/pipeline/0` y misma `v` (0): son `tipo` nuevos, no cambian los existentes.
+- **Quién llama a quién:** el **nodo** abre el stream hacia el coordinador (`<relay>/p2p-circuit/p2p/<coordinador>`, datos de la invitación); el coordinador (`dei red servir --automatico`) reserva su lugar en el relay y acepta. Sobre ese stream:
+  1. `pedir_manifiesto` `{}` → `manifiesto` `{texto}` (el TOML de `dei bloque manifiesto`). El nodo calcula su sha256 y lo compara con el de la invitación; si no coincide lo descarta y no sigue.
+  2. `presentacion` `{peer_id, equipo, tope_ram_gb?, bloques[]}`: `equipo` es el JSON de `dei equipo medir` como texto (medido una vez y guardado en `equipo.json` de la carpeta de datos; sin `--archivo` ni `--modelo`), `tope_ram_gb` el tope del dueño y `bloques[]` los bloques del manifiesto que ya tiene (`desde`, `hasta`, `sin_cabeza`, `sha256`).
+  3. El coordinador espera presentaciones `--espera-nodos-s` (60 s por defecto) o hasta `--nodos <n>`, corre las reglas de `dei planificar` con su equipo primero y los nodos en orden de llegada, y contesta `asignacion` `{desde, hasta, sin_cabeza, sha256}`. El bloque tiene que ser uno de los cortes del manifiesto (si las reglas piden otro rango, el coordinador falla diciendo qué cortes faltan).
+  4. El nodo baja el bloque con la lógica de `dei bloque bajar` (rangos HTTP contra la URL de la invitación, verificado contra el manifiesto; si ya lo tiene con ese sha256 no baja nada) y contesta `listo` `{desde, hasta}`.
+  5. Con todos los `listo` (y su propio bloque bajado), el coordinador sigue el flujo normal: se conecta a cada nodo, `hola` y `asignar_bloque` (el nodo ya tiene el archivo con ese sha256, así que no pide trozos), y atiende pedidos.
+- **Reserva:** un nodo de más, o que llega después del reparto, recibe `error` con `codigo = "reserva"` y se anota en el log del coordinador. No hay replanificación en caliente.
+- **Versionado:** quien inicia es siempre el nodo, así que un coordinador sin esta función no recibe nada que no entienda, y un nodo viejo (que no manda `presentacion`) sigue con plan manual. Un `tipo` desconocido en un stream lo maneja el receptor como cualquier mensaje inesperado.
+
 ## 9. Fuera de la versión 0
 Expertos repartidos dentro de una capa (modo LAN), especulación en pipeline, transferencia de pesos entre nodos que no pase por el coordinador, privacidad (relay), créditos.

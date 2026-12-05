@@ -816,7 +816,7 @@ name = "dei-cli"
 version = "0.0.0"
 dependencies = [
  "axum",
- "base64",
+ "base64 0.22.1",
  "clap",
  "dei-carga",
  "dei-ggml",

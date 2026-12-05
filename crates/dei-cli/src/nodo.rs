@@ -717,6 +717,8 @@ pub struct OpcionesNodo<'a> {
     pub espera_relay_s: f64,
     /// T2.16: intentos de reconexion antes de terminar con error (0 = infinito).
     pub reintentos_relay: u32,
+    /// T3.6: se presenta al coordinador y lleva el bloque que este le asigne.
+    pub automatico: Option<crate::automatico::ConfigNodo>,
 }
 
 /// T2.16: vigila la conexion con el relay; si pasa `espera` caida, reconecta y reserva de nuevo
@@ -788,6 +790,7 @@ pub fn ejecutar(o: OpcionesNodo<'_>) -> Result<(), String> {
         clave_red,
         espera_relay_s,
         reintentos_relay,
+        automatico,
     } = o;
     if !(espera_relay_s.is_finite() && espera_relay_s > 0.0) {
         return Err("--espera-relay-s tiene que ser un numero > 0".into());
@@ -852,6 +855,9 @@ pub fn ejecutar(o: OpcionesNodo<'_>) -> Result<(), String> {
             asignacion: Mutex::new(None),
             siguiente: tokio::sync::Mutex::new(None),
         });
+        if let Some(cfg) = automatico {
+            tokio::spawn(crate::automatico::unirse(nodo.red.clone(), cfg));
+        }
         let servir = async {
             while let Some((_, c)) = entrantes.recv().await {
                 let nodo = nodo.clone();

@@ -4,6 +4,7 @@
 
 mod analisis;
 mod api;
+mod automatico;
 mod bajar;
 mod bench;
 mod bloque;
@@ -277,6 +278,9 @@ enum Comando {
         /// Asignacion manual: ultima capa del bloque.
         #[arg(long, requires = "desde")]
         hasta: Option<u32>,
+        /// Solo guarda la configuracion y reserva el lugar en el relay; no arranca el nodo (T3.4).
+        #[arg(long, conflicts_with_all = ["desde", "hasta"])]
+        solo_reservar: bool,
     },
     /// Relay v2 de libp2p para atravesar NAT (T1.10). Los limites por defecto son altos y solo para pruebas.
     Relay {
@@ -615,7 +619,7 @@ fn ejecutar(comando: Comando, verbose: bool) -> Result<(), String> {
             accion: red::AccionRed::Servir(args),
         } => {
             let motor = iniciar_motor_repack(verbose, args.sin_repack, args.flash_attn)?;
-            servir::ejecutar(&motor, &args.into_opciones()?)?;
+            servir::ejecutar(&motor, &(*args).into_opciones()?)?;
         }
         Comando::Equipo {
             accion: AccionEquipo::Medir { archivo, modelo },
@@ -691,11 +695,13 @@ fn ejecutar(comando: Comando, verbose: bool) -> Result<(), String> {
             tope_ram_gb,
             desde,
             hasta,
+            solo_reservar,
         } => invitacion::unirme(invitacion::OpcionesUnirme {
             codigo: &codigo,
             carpeta: carpeta.as_deref(),
             tope_ram_gb,
             bloque: desde.zip(hasta),
+            solo_reservar,
             verbose,
         })?,
         Comando::Nodo {
@@ -739,6 +745,7 @@ fn ejecutar(comando: Comando, verbose: bool) -> Result<(), String> {
                 clave_red: clave_red.as_deref(),
                 espera_relay_s,
                 reintentos_relay,
+                automatico: None,
             })?
         }
         Comando::Simular {
