@@ -52,9 +52,9 @@ try {
         $nerr = Join-Path $D "nodo-$nom.err"; Remove-Item $nerr -EA 0
         $ns = Start-Process ssh.exe -ArgumentList ($SshA + @("dei@$Ip", "cmd /c $DeiRemoto nodo --escuchar /ip4/0.0.0.0/tcp/47001 --clave $Dir\nodo.key $ArgsNodo $extra")) -RedirectStandardInput $Vacio -RedirectStandardOutput (Join-Path $D "nodo-$nom.out") -RedirectStandardError $nerr -PassThru -WindowStyle Hidden
         try {
-            $dir = Espera-Escucha $nerr
+            $dirNodo = Espera-Escucha $nerr
             $planf = Join-Path $D "plan-$nom.toml"
-            $t = (Get-Content $Plan -Raw).Replace('{SHA7}', $Sha7) -replace '\{DIR\}', $dir
+            $t = (Get-Content $Plan -Raw).Replace('{SHA7}', $Sha7) -replace '\{DIR\}', $dirNodo
             [IO.File]::WriteAllText($planf, $t, $Utf8)
             foreach ($q in 1..$Pedidos) {
                 $f0 = Foto-Remota
