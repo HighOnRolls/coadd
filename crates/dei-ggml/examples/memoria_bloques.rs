@@ -6,7 +6,7 @@
 //! la memoria privada del proceso desde afuera: carga un bloque con mmap, abre una sesion, hace un
 //! pedido de calentamiento y 5 pedidos de 1 paso, suelta sesion y modelo, y pasa al siguiente.
 //!
-//! Uso: memoria_bloques [--sin-repack] [--retener] [--tope-ram-gb N] ruta[@u] [ruta[@u] ...]
+//! Uso: memoria_bloques [--sin-repack] [--retener] [--tope-ram-gb N] [--prefetch auto|si|no] ruta[@u] [ruta[@u] ...]
 //! (`@u` marca el bloque que contiene la ultima capa). Cada marca sale por stdout con `flush`.
 
 #![allow(clippy::expect_used)] // ejemplo de medicion: falla fuerte, sin manejo de errores
@@ -36,6 +36,10 @@ fn main() {
         match a.as_str() {
             "--sin-repack" => sin_repack = true,
             "--retener" => retener = true,
+            "--prefetch" => {
+                let modo = args.next().expect("valor").parse().expect("auto, si o no");
+                dei_ggml::prefetch::fijar_modo(modo);
+            }
             "--tope-ram-gb" => tope = Some(args.next().expect("valor").parse().expect("numero")),
             _ => match a.strip_suffix("@u") {
                 Some(r) => bloques.push((PathBuf::from(r), true)),
@@ -54,9 +58,13 @@ fn main() {
     let mut retenidos = Vec::new();
     for (i, (ruta, es_ultimo)) in bloques.iter().enumerate() {
         marca(&format!("CARGAR {i} {}", ruta.display()));
+        let t0 = std::time::Instant::now();
         let modelo = motor.cargar_modelo_con(ruta, false).expect("cargar");
         let n_embd = modelo.info().n_embd as usize;
-        marca(&format!("CARGADO {i}"));
+        marca(&format!(
+            "CARGADO {i} carga_ms={}",
+            t0.elapsed().as_millis()
+        ));
         pausa();
         {
             let mut ses = modelo

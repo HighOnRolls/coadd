@@ -1,0 +1,16 @@
+configuracion: repack=encendido
+configuracion: flash_attn=auto
+prefetch del mapeo: no (modo Auto, bloque 8.6 GB, disponible 9.7 GB)
+red: conexion directa con 12D3KooWGSfyM4LKFvTg9n2YSyUpz4n7SkpfVUeU9EE2GXdBHn1e
+red: conexion por relay con 12D3KooWK3iDt9iAuEBESrpQagXbMF4UPvqR8LCnDfVAP5BtMcDy
+dcutr: sin conexion directa con 12D3KooWK3iDt9iAuEBESrpQagXbMF4UPvqR8LCnDfVAP5BtMcDy (Failed to hole-punch connection: Inbound stream error: Protocol error); sigue por relay
+el nodo 0 (/ip4/192.168.1.85/tcp/4001/p2p/12D3KooWGSfyM4LKFvTg9n2YSyUpz4n7SkpfVUeU9EE2GXdBHn1e/p2p-circuit/p2p/12D3KooWK3iDt9iAuEBESrpQagXbMF4UPvqR8LCnDfVAP5BtMcDy, capas 18..=47): conectado por relay (DCUtR fallo); circuito en 310 ms
+el nodo 0 (/ip4/192.168.1.85/tcp/4001/p2p/12D3KooWGSfyM4LKFvTg9n2YSyUpz4n7SkpfVUeU9EE2GXdBHn1e/p2p-circuit/p2p/12D3KooWK3iDt9iAuEBESrpQagXbMF4UPvqR8LCnDfVAP5BtMcDy, capas 18..=47): capas 18..=47 cargadas (15876499680 bytes, 237 ms)
+sirviendo Qwen3-30B-A3B-Q6_K en http://127.0.0.1:8080/v1 (un pedido a la vez; Ctrl+C para terminar)
+calentamiento: 8 tokens en 4.0 s
+listo para pedidos (4.1 s de calentamiento)
+pedido chatcmpl-1aa5cafbc4623e43 atendido
+pedido chatcmpl-27afaa0a1c9c2f7b atendido
+pedido chatcmpl-5ccf6e8114783847 atendido
+pedido chatcmpl-bee5a88a3b7a2e4f atendido
+pedido chatcmpl-a29a521b1cb97b62 atendido
