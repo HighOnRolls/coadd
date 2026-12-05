@@ -1,0 +1,1 @@
+{"choices":[{"finish_reason":"length","index":0,"message":{"content":"Hola! ¿Qué deseas hacer hoy","role":"assistant"}}],"created":1796429391,"id":"chatcmpl-7efece3e2c348812","model":"Qwen3-0.6B-Q8_0","object":"chat.completion","timings":{"generacion_ms":397.8541,"prompt_ms":146.9732,"tok_s":17.594389501075895},"usage":{"completion_tokens":8,"prompt_tokens":16,"total_tokens":24}}

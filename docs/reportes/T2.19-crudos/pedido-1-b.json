@@ -1,0 +1,1 @@
+{"choices":[{"finish_reason":"length","index":0,"message":{"content":"Hadi, hola! 😊","role":"assistant"}}],"created":1796429591,"id":"chatcmpl-2fd8425bcfd43ed7","model":"Qwen3-0.6B-Q8_0","object":"chat.completion","timings":{"generacion_ms":378.7847,"prompt_ms":127.71189999999999,"tok_s":18.48015508546148},"usage":{"completion_tokens":8,"prompt_tokens":16,"total_tokens":24}}

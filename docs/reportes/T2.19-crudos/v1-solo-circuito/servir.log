@@ -1,0 +1,45 @@
+configuracion: repack=encendido
+configuracion: flash_attn=auto
+red: conexion directa con 12D3KooWPNEpthahNquG4kybscRvLB2oaB9arcMnNq1ikYbBPEGM
+red: conexion por relay con 12D3KooWBQiPc5cWEU39nLCm6eJdGKTjrziXNpy2WzhApcmDjpRh
+el nodo 0 (/ip4/127.0.0.1/tcp/4101/p2p/12D3KooWPNEpthahNquG4kybscRvLB2oaB9arcMnNq1ikYbBPEGM/p2p-circuit/p2p/12D3KooWBQiPc5cWEU39nLCm6eJdGKTjrziXNpy2WzhApcmDjpRh, capas 14..=27): conectado por relay (--solo-relay); circuito en 37 ms
+el nodo 0 (/ip4/127.0.0.1/tcp/4101/p2p/12D3KooWPNEpthahNquG4kybscRvLB2oaB9arcMnNq1ikYbBPEGM/p2p-circuit/p2p/12D3KooWBQiPc5cWEU39nLCm6eJdGKTjrziXNpy2WzhApcmDjpRh, capas 14..=27): capas 14..=27 cargadas (405344992 bytes, 756 ms)
+sirviendo Qwen3-0.6B-Q8_0 en http://127.0.0.1:4102/v1 (un pedido a la vez; Ctrl+C para terminar)
+nodo 12D3KooWPNEpthahNquG4kybscRvLB2oaB9arcMnNq1ikYbBPEGM caido (ConexionCerrada) tras 212 ms sin latido
+red: conexion directa con 12D3KooWPNEpthahNquG4kybscRvLB2oaB9arcMnNq1ikYbBPEGM cerrada (Connection error: I/O error: decode error: i/o error: Se ha forzado la interrupción de una conexión existente por el host remoto. (os error 10054))
+nodo 12D3KooWBQiPc5cWEU39nLCm6eJdGKTjrziXNpy2WzhApcmDjpRh caido (ConexionCerrada) tras 161 ms sin latido
+red: circuito cerrado: Connection error: I/O error: connection is closed (par 12D3KooWBQiPc5cWEU39nLCm6eJdGKTjrziXNpy2WzhApcmDjpRh)
+calentamiento fallido tras 2.5 s: el nodo 0 (/ip4/127.0.0.1/tcp/4101/p2p/12D3KooWPNEpthahNquG4kybscRvLB2oaB9arcMnNq1ikYbBPEGM/p2p-circuit/p2p/12D3KooWBQiPc5cWEU39nLCm6eJdGKTjrziXNpy2WzhApcmDjpRh, capas 14..=27) no responde: error de transporte: Dial error: dial condition was configured to only happen when both disconnected (`PeerCondition::Disconnected`) and there is currently no ongoing dialing attempt (`PeerCondition::NotDialing`), but node is already connected or dial is in progress, thus cancelling new dial. (error original: sin respaldo para los nodos vivos: [] (caidos: 1); error: el primer nodo: error de transporte: circuito por relay cerrado: Connection error: I/O error: connection is closed)
+listo para pedidos (2.5 s de calentamiento)
+red: conexion directa con 12D3KooWPNEpthahNquG4kybscRvLB2oaB9arcMnNq1ikYbBPEGM
+red: conexion por relay con 12D3KooWBQiPc5cWEU39nLCm6eJdGKTjrziXNpy2WzhApcmDjpRh
+el nodo 0 (/ip4/127.0.0.1/tcp/4101/p2p/12D3KooWPNEpthahNquG4kybscRvLB2oaB9arcMnNq1ikYbBPEGM/p2p-circuit/p2p/12D3KooWBQiPc5cWEU39nLCm6eJdGKTjrziXNpy2WzhApcmDjpRh, capas 14..=27): conexion existente
+el nodo 0 (/ip4/127.0.0.1/tcp/4101/p2p/12D3KooWPNEpthahNquG4kybscRvLB2oaB9arcMnNq1ikYbBPEGM/p2p-circuit/p2p/12D3KooWBQiPc5cWEU39nLCm6eJdGKTjrziXNpy2WzhApcmDjpRh, capas 14..=27): capas 14..=27 cargadas (405344992 bytes, 0 ms)
+el nodo 0 (/ip4/127.0.0.1/tcp/4101/p2p/12D3KooWPNEpthahNquG4kybscRvLB2oaB9arcMnNq1ikYbBPEGM/p2p-circuit/p2p/12D3KooWBQiPc5cWEU39nLCm6eJdGKTjrziXNpy2WzhApcmDjpRh, capas 14..=27) reconectado en 0.0 s
+pedido chatcmpl-7efece3e2c348812 atendido
+pedido chatcmpl-f921bf56ac8bcb3e atendido
+nodo 12D3KooWPNEpthahNquG4kybscRvLB2oaB9arcMnNq1ikYbBPEGM caido (ConexionCerrada) tras 812 ms sin latido
+red: conexion directa con 12D3KooWPNEpthahNquG4kybscRvLB2oaB9arcMnNq1ikYbBPEGM cerrada (Connection error: I/O error: decode error: i/o error: Se ha forzado la interrupción de una conexión existente por el host remoto. (os error 10054))
+nodo 12D3KooWBQiPc5cWEU39nLCm6eJdGKTjrziXNpy2WzhApcmDjpRh caido (ConexionCerrada) tras 778 ms sin latido
+red: circuito cerrado: Connection error: I/O error: connection is closed (par 12D3KooWBQiPc5cWEU39nLCm6eJdGKTjrziXNpy2WzhApcmDjpRh)
+red: conexion directa con 12D3KooWPNEpthahNquG4kybscRvLB2oaB9arcMnNq1ikYbBPEGM
+red: conexion por relay con 12D3KooWBQiPc5cWEU39nLCm6eJdGKTjrziXNpy2WzhApcmDjpRh
+pedido chatcmpl-863d4e78a2f7a73a: error de transporte: circuito por relay cerrado: Connection error: I/O error: connection is closed; se trata como caida y se reintenta
+el nodo 0 (/ip4/127.0.0.1/tcp/4101/p2p/12D3KooWPNEpthahNquG4kybscRvLB2oaB9arcMnNq1ikYbBPEGM/p2p-circuit/p2p/12D3KooWBQiPc5cWEU39nLCm6eJdGKTjrziXNpy2WzhApcmDjpRh, capas 14..=27): conexion existente
+el nodo 0 (/ip4/127.0.0.1/tcp/4101/p2p/12D3KooWPNEpthahNquG4kybscRvLB2oaB9arcMnNq1ikYbBPEGM/p2p-circuit/p2p/12D3KooWBQiPc5cWEU39nLCm6eJdGKTjrziXNpy2WzhApcmDjpRh, capas 14..=27): capas 14..=27 cargadas (405344992 bytes, 0 ms)
+el nodo 0 (/ip4/127.0.0.1/tcp/4101/p2p/12D3KooWPNEpthahNquG4kybscRvLB2oaB9arcMnNq1ikYbBPEGM/p2p-circuit/p2p/12D3KooWBQiPc5cWEU39nLCm6eJdGKTjrziXNpy2WzhApcmDjpRh, capas 14..=27) reconectado en 0.0 s
+pedido chatcmpl-863d4e78a2f7a73a atendido
+pedido chatcmpl-077f6b859b7349f8 atendido
+nodo 12D3KooWPNEpthahNquG4kybscRvLB2oaB9arcMnNq1ikYbBPEGM caido (ConexionCerrada) tras 709 ms sin latido
+red: conexion directa con 12D3KooWPNEpthahNquG4kybscRvLB2oaB9arcMnNq1ikYbBPEGM cerrada (Connection error: I/O error: decode error: i/o error: Se ha forzado la interrupción de una conexión existente por el host remoto. (os error 10054))
+nodo 12D3KooWBQiPc5cWEU39nLCm6eJdGKTjrziXNpy2WzhApcmDjpRh caido (ConexionCerrada) tras 690 ms sin latido
+red: circuito cerrado: Connection error: I/O error: connection is closed (par 12D3KooWBQiPc5cWEU39nLCm6eJdGKTjrziXNpy2WzhApcmDjpRh)
+red: conexion directa con 12D3KooWPNEpthahNquG4kybscRvLB2oaB9arcMnNq1ikYbBPEGM
+red: conexion por relay con 12D3KooWBQiPc5cWEU39nLCm6eJdGKTjrziXNpy2WzhApcmDjpRh
+pedido chatcmpl-a760d47af62dfc52 con error: nodo 12D3KooWBQiPc5cWEU39nLCm6eJdGKTjrziXNpy2WzhApcmDjpRh caido (ConexionCerrada) tras 690 ms sin latido
+el nodo 0 (/ip4/127.0.0.1/tcp/4101/p2p/12D3KooWPNEpthahNquG4kybscRvLB2oaB9arcMnNq1ikYbBPEGM/p2p-circuit/p2p/12D3KooWBQiPc5cWEU39nLCm6eJdGKTjrziXNpy2WzhApcmDjpRh, capas 14..=27): conexion existente
+el nodo 0 (/ip4/127.0.0.1/tcp/4101/p2p/12D3KooWPNEpthahNquG4kybscRvLB2oaB9arcMnNq1ikYbBPEGM/p2p-circuit/p2p/12D3KooWBQiPc5cWEU39nLCm6eJdGKTjrziXNpy2WzhApcmDjpRh, capas 14..=27): capas 14..=27 cargadas (405344992 bytes, 0 ms)
+el nodo 0 (/ip4/127.0.0.1/tcp/4101/p2p/12D3KooWPNEpthahNquG4kybscRvLB2oaB9arcMnNq1ikYbBPEGM/p2p-circuit/p2p/12D3KooWBQiPc5cWEU39nLCm6eJdGKTjrziXNpy2WzhApcmDjpRh, capas 14..=27) reconectado en 0.0 s
+pedido chatcmpl-44bed94774d09c61 atendido
+nodo 12D3KooWBQiPc5cWEU39nLCm6eJdGKTjrziXNpy2WzhApcmDjpRh caido (ConexionCerrada) tras 128 ms sin latido
+red: circuito cerrado: Connection error: I/O error: connection is closed (par 12D3KooWBQiPc5cWEU39nLCm6eJdGKTjrziXNpy2WzhApcmDjpRh)

@@ -327,6 +327,16 @@ struct Servidor<'m> {
     /// T2.7c: cuando esperar la vuelta y que pares caidos se vigilan.
     senal: SenalVuelta,
     pendientes: Vec<PeerId>,
+    /// T2.19: el pedido en curso ya mando texto al cliente (ya no se puede reintentar entero).
+    emitido: std::cell::Cell<bool>,
+}
+
+/// T2.19: un circuito/conexion cerrada hacia un nodo cuenta como caida de ese nodo: el pedido se
+/// reintenta una vez si todavia no salio texto. Un corte por limite del relay no se reintenta.
+fn reintentable(mensaje: &str, ya_emitio: bool) -> bool {
+    !ya_emitio
+        && (mensaje.contains("circuito por relay cerrado:")
+            || mensaje.contains("caido (ConexionCerrada)"))
 }
 
 /// Nodos pendientes de recalentar. `tomar` los entrega una sola vez: dos reconexiones seguidas
@@ -577,6 +587,28 @@ impl Servidor<'_> {
         }
     }
 
+    /// T2.19: `atender` y, si un circuito cerrado tumbo el pedido antes de emitir texto, se vuelve a
+    /// `preparar` (sondeo, reconexion con la espera de vuelta, respaldo) y se reprocesa una vez.
+    async fn atender_con_reintento(
+        &mut self,
+        t: &Trabajo,
+        calentando: &AtomicBool,
+    ) -> Result<(), ErrorApi> {
+        self.emitido.set(false);
+        match self.atender(t).await {
+            Err(e) if reintentable(&e.mensaje, self.emitido.get()) => {
+                eprintln!(
+                    "pedido {}: {}; se trata como caida y se reintenta",
+                    t.id, e.mensaje
+                );
+                self.conns.iter_mut().for_each(|c| *c = None);
+                self.preparar(calentando).await?;
+                self.atender(t).await
+            }
+            r => r,
+        }
+    }
+
     /// Atiende un pedido. Devuelve el evento final; los trozos de texto salen por `eventos`.
     async fn atender(&mut self, t: &Trabajo) -> Result<(), ErrorApi> {
         let p = &t.pedido;
@@ -760,8 +792,11 @@ impl Servidor<'_> {
             historial.push(actual);
             let (emitir, corto) = filtro.empujar(&utf8.empujar(&self.entero.bytes_de_token(id)));
             // Si el cliente se fue, nadie escucha: se corta sin seguir calculando.
-            if !emitir.is_empty() && t.eventos.send(Evento::Texto(emitir)).is_err() {
-                return Ok(());
+            if !emitir.is_empty() {
+                self.emitido.set(true);
+                if t.eventos.send(Evento::Texto(emitir)).is_err() {
+                    return Ok(());
+                }
             }
             if corto {
                 cortado = true;
@@ -782,6 +817,7 @@ impl Servidor<'_> {
             let (mut cola, _) = filtro.empujar(&utf8.terminar());
             cola.push_str(&filtro.terminar());
             if !cola.is_empty() {
+                self.emitido.set(true);
                 let _ = t.eventos.send(Evento::Texto(cola));
             }
         }
@@ -947,6 +983,7 @@ pub fn ejecutar(motor: &Motor, o: &Opciones) -> Result<(), String> {
             espera_vuelta: Duration::from_secs_f64(o.espera_vuelta_s),
             senal: SenalVuelta::default(),
             pendientes: Vec::new(),
+            emitido: std::cell::Cell::new(false),
         };
         let t_calentar = Instant::now();
         srv.calentar(&calentando).await;
@@ -959,7 +996,7 @@ pub fn ejecutar(motor: &Motor, o: &Opciones) -> Result<(), String> {
                 trabajo = rx.recv() => {
                     let Some(trabajo) = trabajo else { break };
                     let r = match srv.preparar(&calentando).await {
-                        Ok(()) => srv.atender(&trabajo).await,
+                        Ok(()) => srv.atender_con_reintento(&trabajo, &calentando).await,
                         Err(e) => Err(e),
                     };
                     if let Err(e) = r {
@@ -1090,6 +1127,28 @@ mod tests {
         assert_eq!(n, 1);
         assert!(t.elapsed() < ms(500));
     }
+    #[test]
+    fn t219_circuito_cerrado_se_reintenta_solo_sin_texto_y_sin_limite() {
+        let cerrado = "circuito por relay cerrado: connection is closed";
+        assert!(reintentable(cerrado, false));
+        assert!(reintentable(
+            &format!("nodo 1 no responde (error original: {cerrado})"),
+            false
+        ));
+        let latido = "nodo 12D3KooWX caido (ConexionCerrada) tras 690 ms sin latido";
+        assert!(reintentable(latido, false) && !reintentable(latido, true));
+        assert!(!reintentable(
+            "nodo X caido (Silencio) tras 3000 ms sin latido",
+            false
+        ));
+        assert!(!reintentable(cerrado, true));
+        assert!(!reintentable(
+            "circuito por relay cerrado por limite de bytes/tiempo",
+            false
+        ));
+        assert!(!reintentable("el prompt no tiene tokens", false));
+    }
+
     #[test]
     fn la_espera_de_vuelta_solo_va_con_senal() {
         let (espera, t0) = (Duration::from_secs(5), Instant::now());
