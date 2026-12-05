@@ -713,6 +713,59 @@ pub struct OpcionesNodo<'a> {
     pub solo_relay: bool,
     /// T3.1: clave de red privada (pnet).
     pub clave_red: Option<&'a Path>,
+    /// T2.16: segundos sin relay antes de reconectar y reservar de nuevo.
+    pub espera_relay_s: f64,
+    /// T2.16: intentos de reconexion antes de terminar con error (0 = infinito).
+    pub reintentos_relay: u32,
+}
+
+/// T2.16: vigila la conexion con el relay; si pasa `espera` caida, reconecta y reserva de nuevo
+/// con espera creciente (1, 2, 4, 8, 15 s). Solo vuelve (con error) al agotar `reintentos`.
+async fn vigilar_relay(
+    red: Arc<Red>,
+    relay: Multiaddr,
+    espera: Duration,
+    reintentos: u32,
+) -> String {
+    let Some(dei_red::multiaddr::Protocol::P2p(rp)) = relay.iter().last() else {
+        return "el multiaddr del relay no termina en /p2p/<PeerId>".into();
+    };
+    let mut sin_relay: Option<std::time::Instant> = None;
+    loop {
+        tokio::time::sleep(Duration::from_secs(1)).await;
+        if red.caida(rp).is_none() {
+            sin_relay = None;
+            continue;
+        }
+        if sin_relay
+            .get_or_insert_with(std::time::Instant::now)
+            .elapsed()
+            < espera
+        {
+            continue;
+        }
+        let mut pausa = 1;
+        for intento in 1u32.. {
+            eprintln!("nodo: relay perdido; reconectando y reservando (intento {intento})");
+            let _ = red.desconectar(rp).await;
+            let r =
+                tokio::time::timeout(Duration::from_secs(15), red.reservar(relay.clone())).await;
+            match r {
+                Ok(Ok(c)) => {
+                    eprintln!("nodo: reconectado al relay, escuchando en {c}");
+                    break;
+                }
+                Ok(Err(e)) => eprintln!("nodo: intento {intento} fallo: {e}"),
+                Err(_) => eprintln!("nodo: intento {intento} fallo: sin respuesta en 15 s"),
+            }
+            if reintentos > 0 && intento >= reintentos {
+                return format!("no se pudo reconectar al relay tras {intento} intentos");
+            }
+            tokio::time::sleep(Duration::from_secs(pausa)).await;
+            pausa = (pausa * 2).min(15);
+        }
+        sin_relay = None;
+    }
 }
 
 /// `dei nodo --escuchar <multiaddr> --clave <archivo>`: corre hasta Ctrl+C.
@@ -733,7 +786,12 @@ pub fn ejecutar(o: OpcionesNodo<'_>) -> Result<(), String> {
         inactividad_seg,
         solo_relay,
         clave_red,
+        espera_relay_s,
+        reintentos_relay,
     } = o;
+    if !(espera_relay_s.is_finite() && espera_relay_s > 0.0) {
+        return Err("--espera-relay-s tiene que ser un numero > 0".into());
+    }
     if !(inactividad_seg.is_finite() && inactividad_seg > 0.0) {
         return Err("--inactividad-seg tiene que ser un numero > 0".into());
     }
@@ -764,6 +822,7 @@ pub fn ejecutar(o: OpcionesNodo<'_>) -> Result<(), String> {
             let real = red.escuchar(dir).await.map_err(|e| e.to_string())?;
             eprintln!("escuchando en {real}/p2p/{}", red.peer_id);
         }
+        let vigilar = relay.clone();
         if let Some(relay) = relay {
             let circuito = red.reservar(relay).await.map_err(|e| e.to_string())?;
             // libp2p ya agrega /p2p/<PeerId propio> a la direccion de circuito.
@@ -803,9 +862,24 @@ pub fn ejecutar(o: OpcionesNodo<'_>) -> Result<(), String> {
                 });
             }
         };
+        let relay_perdido = async {
+            match vigilar {
+                Some(r) => {
+                    vigilar_relay(
+                        nodo.red.clone(),
+                        r,
+                        Duration::from_secs_f64(espera_relay_s),
+                        reintentos_relay,
+                    )
+                    .await
+                }
+                None => std::future::pending().await,
+            }
+        };
         tokio::select! {
             () = servir => {}
             _ = tokio::signal::ctrl_c() => {}
+            e = relay_perdido => return Err(e),
         }
         Ok(())
     })

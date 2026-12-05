@@ -7,7 +7,7 @@
 
 //! Transporte: TCP + Noise + Yamux, protocolo `/dei/pipeline/0` sobre streams de libp2p.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 use std::path::Path;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
@@ -95,14 +95,41 @@ impl ConfigRelay {
 type Directos = Arc<Mutex<HashMap<PeerId, bool>>>;
 
 /// Pares cuya conexion por relay se cerro (limite del relay u otra falla del circuito).
-type Cortados = Arc<Mutex<HashSet<PeerId>>>;
+type Cortados = Arc<Mutex<HashMap<PeerId, String>>>;
 
-/// Mensaje que ve el pedido cuando el relay corta el circuito.
+/// T2.16: `true` solo si la causa del cierre es un limite del relay (bytes, tiempo o recursos);
+/// una conexion cortada ("connection aborted", "connection is closed") no lo es.
+pub fn causa_es_limite(causa: &str) -> bool {
+    let c = causa.to_lowercase();
+    c.contains("max circuit") || c.contains("limit") || c.contains("timed out")
+}
+
+/// Texto de log de un circuito cerrado con la `causa` dada (T2.16).
+pub fn describir_cierre(causa: &str) -> String {
+    if causa_es_limite(causa) {
+        format!("circuito cerrado por limite {causa}")
+    } else {
+        format!("circuito cerrado: {causa}")
+    }
+}
+
+/// Mensaje que ve el pedido cuando el relay corta el circuito por un limite.
 pub const MSG_CIRCUITO_CORTADO: &str = "circuito por relay cerrado por limite de bytes/tiempo";
+
+/// Mensaje del pedido segun la causa (T2.16): "por limite" solo si lo fue.
+fn mensaje_corte(causa: &str) -> String {
+    if causa_es_limite(causa) {
+        MSG_CIRCUITO_CORTADO.into()
+    } else {
+        format!("circuito por relay cerrado: {causa}")
+    }
+}
 
 enum Orden {
     Escuchar(Multiaddr, oneshot::Sender<Result<Multiaddr, String>>),
     Marcar(Multiaddr, oneshot::Sender<Result<PeerId, String>>),
+    /// T2.16: cierra las conexiones con el par (p. ej. una conexion muerta a medias con el relay).
+    Desconectar(PeerId),
 }
 
 /// Lee la identidad Ed25519 de `ruta`; si no existe la genera y la guarda (PROTOCOLO seccion 2).
@@ -287,6 +314,7 @@ impl Red {
                             Ok(id) => { escuchas.insert(id, resp); }
                             Err(e) => { let _ = resp.send(Err(e.to_string())); }
                         },
+                        Some(Orden::Desconectar(peer)) => { let _ = swarm.disconnect_peer_id(peer); }
                         Some(Orden::Marcar(dir, resp)) => {
                             if solo_relay && !dir.iter().any(|p| matches!(p, multiaddr::Protocol::P2pCircuit)) {
                                 let _ = resp.send(Err(format!("--solo-relay: {dir} no es una direccion /p2p-circuit")));
@@ -350,11 +378,9 @@ impl Red {
                         SwarmEvent::ConnectionClosed { peer_id, endpoint, cause, num_established, .. } if endpoint.is_relayed() => {
                             if num_established == 0 { salud_tarea.cerrada(peer_id); }
                             // Desde aca no se distingue limite de bytes de limite de tiempo: el relay solo corta el circuito.
-                            match cause {
-                                Some(e) => eprintln!("red: {MSG_CIRCUITO_CORTADO} (par {peer_id}: {e})"),
-                                None => eprintln!("red: circuito por relay con {peer_id} cerrado"),
-                            }
-                            if let Ok(mut c) = cortados_tarea.lock() { c.insert(peer_id); }
+                            let causa = cause.map_or_else(|| "sin error".into(), |e| e.to_string());
+                            eprintln!("red: {} (par {peer_id})", describir_cierre(&causa));
+                            if let Ok(mut c) = cortados_tarea.lock() { c.insert(peer_id, causa); }
                         }
                         // T1.37 (A9): deja en el log por que se cae una conexion directa antes del primer stream.
                         SwarmEvent::ConnectionClosed { peer_id, cause, num_established, .. } => {
@@ -388,7 +414,7 @@ impl Red {
                         // T2.14: el relay deja en el log por que corto un circuito (el error dice cual limite).
                         SwarmEvent::Behaviour(ComportamientoEvent::RelayServidor(relay::Event::CircuitClosed { src_peer_id, dst_peer_id, error })) => {
                             match error {
-                                Some(e) => eprintln!("relay: circuito cerrado por limite {e} entre {src_peer_id} y {dst_peer_id}"),
+                                Some(e) => eprintln!("relay: {} entre {src_peer_id} y {dst_peer_id}", describir_cierre(&e.to_string())),
                                 None => eprintln!("relay: circuito cerrado entre {src_peer_id} y {dst_peer_id}"),
                             }
                         }
@@ -473,6 +499,11 @@ impl Red {
         }
     }
 
+    /// Cierra las conexiones con `peer` (no falla si no hay ninguna).
+    pub async fn desconectar(&self, peer: PeerId) -> Result<(), ErrorRed> {
+        self.mandar(Orden::Desconectar(peer)).await
+    }
+
     /// Se conecta a `dir` y devuelve el PeerId del otro nodo.
     pub async fn conectar(&self, dir: Multiaddr) -> Result<PeerId, ErrorRed> {
         let (tx, rx) = oneshot::channel();
@@ -537,14 +568,14 @@ impl Red {
 
 /// Tras una falla de transporte: espera un momento al evento del swarm y dice si el circuito
 /// por relay de `peer` se cerro (el evento puede llegar un poco despues del error del stream).
-async fn circuito_cortado(peer: PeerId, cortados: Cortados) -> bool {
+async fn circuito_cortado(peer: PeerId, cortados: Cortados) -> Option<String> {
     for _ in 0..10 {
-        if cortados.lock().is_ok_and(|c| c.contains(&peer)) {
-            return true;
+        if let Some(causa) = cortados.lock().ok().and_then(|c| c.get(&peer).cloned()) {
+            return Some(causa);
         }
         tokio::time::sleep(Duration::from_millis(30)).await;
     }
-    false
+    None
 }
 
 fn nodo_caido(peer: PeerId, (causa, ms): (crate::latido::CausaCaida, u64)) -> ErrorRed {
@@ -616,14 +647,13 @@ impl Conexion {
     }
 
     async fn enviar_interno(&mut self, s: &Sobre) -> Result<(), ErrorRed> {
-        match escribir_cuadro(&mut self.stream, s, self.limite).await {
-            Err(ErrorRed::Io(_) | ErrorRed::Cerrada)
-                if circuito_cortado(self.peer, self.cortados.clone()).await =>
-            {
-                Err(ErrorRed::Transporte(MSG_CIRCUITO_CORTADO.into()))
-            }
-            r => r,
+        let r = escribir_cuadro(&mut self.stream, s, self.limite).await;
+        if let Err(ErrorRed::Io(_) | ErrorRed::Cerrada) = r
+            && let Some(c) = circuito_cortado(self.peer, self.cortados.clone()).await
+        {
+            return Err(ErrorRed::Transporte(mensaje_corte(&c)));
         }
+        r
     }
 
     /// `Ok(None)` si el otro lado cerro. Un `error` remoto llega como `Mensaje::Error`.
@@ -648,14 +678,15 @@ impl Conexion {
     }
 
     async fn recibir_interno(&mut self) -> Result<Option<Mensaje>, ErrorRed> {
-        match leer_cuadro(&mut self.stream, self.limite, VERSION_MAYOR).await {
+        let r = leer_cuadro(&mut self.stream, self.limite, VERSION_MAYOR).await;
+        match r {
             Ok(Some(s)) => Ok(Some(s.mensaje)),
-            Ok(None) | Err(ErrorRed::Io(_) | ErrorRed::Cerrada)
-                if circuito_cortado(self.peer, self.cortados.clone()).await =>
-            {
-                Err(ErrorRed::Transporte(MSG_CIRCUITO_CORTADO.into()))
+            Ok(None) | Err(ErrorRed::Io(_) | ErrorRed::Cerrada) => {
+                match circuito_cortado(self.peer, self.cortados.clone()).await {
+                    Some(c) => Err(ErrorRed::Transporte(mensaje_corte(&c))),
+                    None => r.map(|_| None),
+                }
             }
-            Ok(None) => Ok(None),
             Err(e) => Err(e),
         }
     }
@@ -670,6 +701,20 @@ impl Conexion {
 #[cfg(test)]
 mod pruebas {
     use super::*;
+
+    #[test]
+    fn causa_de_cierre_distingue_limite_de_corte() {
+        assert!(causa_es_limite("Max circuit bytes reached."));
+        assert!(causa_es_limite("timed out"));
+        assert!(causa_es_limite("Resource limit exceeded"));
+        assert!(!causa_es_limite("connection aborted"));
+        assert!(!causa_es_limite("connection is closed"));
+        assert_eq!(
+            describir_cierre("connection aborted"),
+            "circuito cerrado: connection aborted"
+        );
+        assert!(describir_cierre("timed out").starts_with("circuito cerrado por limite"));
+    }
 
     #[test]
     fn la_config_de_libp2p_toma_los_valores_fijados() {

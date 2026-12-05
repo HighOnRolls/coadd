@@ -1,0 +1,10 @@
+base: 503
+[23:19:44] relay muerto (rep 1)
+[23:20:14] relay de vuelta
+1,23:19:44,23:20:14,200,200,1
+[23:20:20] relay muerto (rep 2)
+[23:20:51] relay de vuelta
+2,23:20:20,23:20:51,500,200,1
+[23:20:56] relay muerto (rep 3)
+[23:21:26] relay de vuelta
+3,23:20:56,23:21:26,500,200,1

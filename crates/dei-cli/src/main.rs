@@ -204,6 +204,12 @@ enum Comando {
         /// Archivo con la clave de red privada (`dei red generar-clave`) (T3.1).
         #[arg(long)]
         clave_red: Option<PathBuf>,
+        /// Segundos sin relay antes de reconectar y reservar de nuevo (T2.16).
+        #[arg(long, default_value_t = 20.0)]
+        espera_relay_s: f64,
+        /// Intentos de reconexion al relay antes de terminar con error; 0 = infinito (T2.16).
+        #[arg(long, default_value_t = 0)]
+        reintentos_relay: u32,
     },
     /// Estima tok/s de cada equipo solo y repartido, y recomienda (T1.12b).
     Estimar {
@@ -708,6 +714,8 @@ fn ejecutar(comando: Comando, verbose: bool) -> Result<(), String> {
             inactividad_seg,
             solo_relay,
             clave_red,
+            espera_relay_s,
+            reintentos_relay,
         } => {
             let demora = nodo::Demora {
                 latencia_ms: latencia_artificial_ms,
@@ -729,6 +737,8 @@ fn ejecutar(comando: Comando, verbose: bool) -> Result<(), String> {
                 inactividad_seg,
                 solo_relay,
                 clave_red: clave_red.as_deref(),
+                espera_relay_s,
+                reintentos_relay,
             })?
         }
         Comando::Simular {
