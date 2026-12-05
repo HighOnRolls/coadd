@@ -4,6 +4,7 @@
 
 mod analisis;
 mod api;
+mod app;
 mod automatico;
 mod bajar;
 mod bench;
@@ -261,6 +262,18 @@ enum Comando {
     Invitacion {
         #[command(subcommand)]
         accion: AccionInvitacion,
+    },
+    /// Pagina local (127.0.0.1) para ver el estado, unirse con un codigo, fijar el tope de RAM y leer el log (T3.7).
+    App {
+        /// Puerto de la pagina.
+        #[arg(long, default_value_t = 8140)]
+        puerto: u16,
+        /// Carpeta de datos (por defecto %LOCALAPPDATA%\DEI).
+        #[arg(long)]
+        carpeta: Option<PathBuf>,
+        /// No abrir el navegador (para pruebas).
+        #[arg(long)]
+        sin_navegador: bool,
     },
     /// Se une a una red con un codigo de invitacion: guarda la configuracion y reserva un lugar en el relay (T3.4).
     Unirme {
@@ -689,6 +702,15 @@ fn ejecutar(comando: Comando, verbose: bool) -> Result<(), String> {
             &clave_red,
             salida.as_deref(),
         )?,
+        Comando::App {
+            puerto,
+            carpeta,
+            sin_navegador,
+        } => app::ejecutar(app::OpcionesApp {
+            puerto,
+            carpeta,
+            sin_navegador,
+        })?,
         Comando::Unirme {
             codigo,
             carpeta,

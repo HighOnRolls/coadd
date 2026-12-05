@@ -188,6 +188,21 @@ espaldo::decidir, servir.rs::sondear_para_pedido):** un nodo marcado caído por 
 - `dei planificar --modelo X.gguf --equipo a.json [--equipo b.json]... [--tope-ram-gb n]... [--salida plan.toml]` (T3.3, `crates/dei-cli/src/planificar.rs`): reparto de capas por reglas, sin constantes del estimador (ADR-0022 punto 6). RAM utilizable = mín(RAM total − 3 GB, tope; sin RAM total, la libre); menor cantidad de equipos (el coordinador, el primer `--equipo`, más los de más RAM) cuya RAM utilizable alcanza los pesos (capas + salida; sin embedding), o todos; los equipos con disco HDD no llevan más capas que las que entran en su RAM utilizable, el resto se reparte entre los demás en proporción a GB/s × núcleos físicos; bloques contiguos en el orden de `--equipo`. Imprime capas, bytes y si cada bloque entra en RAM o lee del disco, y la regla que decidió; `--salida` escribe un esqueleto de `plan.rs` (sin PeerIds, rutas reales ni sha256). Un bloque de un disco rápido puede superar la RAM utilizable (lee por mmap). Validación contra T1.39/T2.10 en `docs/reportes/T3.3.md`.
 - `dei simular` (T0.8, `crates/dei-cli/src/simulador/`, sin crate nuevo): simulador de dos nodos. `dei simular calibrar` lee los archivos de `docs/benchmarks/` (más el GGUF de `DEI_MODELO_PRUEBA` o `--modelo`) y escribe `sim/calibracion.json`: cada valor con `archivo` y `sha256` del archivo de origen, o `null` con `motivo` (los `null` se listan al terminar). `dei simular` (opciones `--escenario <archivo>`, `--docs <carpeta>`, `--semilla <n>`, por defecto 8) corre todos los `sim/escenarios/*.toml` y escribe `docs/benchmarks/simulacion-dos-nodos.json` y `.md` (con semilla, commit y sha256 de la calibración; sin fecha: misma semilla, mismo JSON). Módulos: `motor.rs` (lógica pura, sin archivos), `calibracion.rs`, `escenario.rs` (TOML → motor), `informe.rs` y `mod.rs` (ajustes y validación).
 
+### `dei app` (T3.7, módulo `app.rs` + `pagina.html`)
+
+Página local servida por el propio binario: `dei app [--puerto 8140] [--carpeta C] [--sin-navegador]`. Escucha solo en `127.0.0.1`; HTML y JS embebidos (`include_str!`), sin CDN. Todo pedido con `Host` distinto de `127.0.0.1:<puerto>`/`localhost:<puerto>` o con `Origin` ajeno recibe 403. `dei unirme` corre como proceso hijo (`current_exe`), con su salida en `<carpeta>/dei-nodo.log`; el hijo se mata al salir la app. El tope se guarda en `<carpeta>/tope.json`; la página lo pasa como `--tope-ram-gb` al hijo y `dei unirme` sin esa opción lo lee.
+
+| Ruta | Método | Qué hace |
+|---|---|---|
+| `/` | GET | La página. |
+| `/api/estado` | GET | `{rol: "usuario"\|"nodo", unido, conectado, bloque: {desde, hasta, gb}\|null, tok_s (siempre null: la app no coordina), memoria_gb (del nodo hijo), tope_gb, tope_guardado, ram_total_gb}`. |
+| `/api/unirme` | POST `{codigo}` | Valida el código (400 si está mal copiado), lanza `dei unirme` y espera hasta 30 s el "listo"; 502/504 con el motivo si el relay no responde o rechaza la clave; 409 si ya hay un nodo. |
+| `/api/tope` | POST `{gb}` | Guarda el tope (entre 2 GB y la RAM total); por defecto 60 % de la RAM total, mínimo 2 GB. |
+| `/api/log` | GET | `{lineas: [...]}` las últimas 200. |
+| `/api/abrir-carpeta` | POST | Abre la carpeta de datos en el explorador. |
+
+Errores: `{"error": "mensaje"}`.
+
 ### Fórmulas de `dei simular` (documentadas también en `simulador/motor.rs`)
 - Unidades: `capas + 1` (la salida cuenta como una); un bloque de `n` capas pesa `n / (capas + 1)` y el último suma la salida. Saltos por pasada: cambios de nodo en el anillo `origen → bloques → origen`; local = 0.
 - Generación, pasada de `b` tokens: `Σ frac · t_nodo(b) + viajes · RTT + saltos · bytes/ancho_banda`, con `t_nodo(1) = ms_token_tg` y `t_nodo(b>1) = t_lote(b)`; bytes por salto = `n_embd · bytes_por_valor · b`. Adivinar: `b = D + 1`, pasadas = `ceil(respuesta / tokens_por_pasada)`.

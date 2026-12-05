@@ -270,6 +270,8 @@ pub fn unirme(o: OpcionesUnirme<'_>) -> Result<(), String> {
     }
     let relay = parsear_relay(&inv.relay)?;
     let carpeta = carpeta_datos(o.carpeta)?;
+    // Sin --tope-ram-gb vale el que dejo la pagina local (T3.7).
+    let tope_ram_gb = o.tope_ram_gb.or_else(|| crate::app::leer_tope(&carpeta));
     std::fs::create_dir_all(&carpeta)
         .map_err(|e| format!("no se pudo crear {}: {e}", carpeta.display()))?;
     let psk = carpeta.join("red.psk");
@@ -292,7 +294,7 @@ pub fn unirme(o: OpcionesUnirme<'_>) -> Result<(), String> {
         coordinador: &inv.coordinador,
         modelo: &inv.modelo,
         manifiesto: &inv.manifiesto,
-        tope_ram_gb: o.tope_ram_gb,
+        tope_ram_gb,
     };
     std::fs::write(
         carpeta.join("invitacion.json"),
@@ -324,7 +326,7 @@ pub fn unirme(o: OpcionesUnirme<'_>) -> Result<(), String> {
             url: inv.modelo.url.clone(),
             manifiesto: inv.manifiesto.clone(),
             carpeta: carpeta.clone(),
-            tope_ram_gb: o.tope_ram_gb,
+            tope_ram_gb,
         }),
     };
     crate::nodo::ejecutar(crate::nodo::OpcionesNodo {

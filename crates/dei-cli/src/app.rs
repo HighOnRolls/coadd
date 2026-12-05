@@ -1,0 +1,540 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+//! `dei app` (T3.7): pagina local en 127.0.0.1 para ver el estado, unirse con un codigo, fijar
+//! el tope de RAM y leer el log. HTML embebido; la API JSON esta en docs/ARQUITECTURA.md.
+//!
+//! `unirme` corre como proceso hijo (`dei unirme`, la misma logica que en la consola) porque
+//! el nodo no termina nunca; su salida va a `<carpeta>/dei-nodo.log` y el hijo muere con la app.
+
+use std::io::{Read, Seek, SeekFrom};
+use std::path::{Path, PathBuf};
+use std::process::{Child, Command, Stdio};
+use std::sync::{Arc, Mutex, PoisonError};
+use std::time::Duration;
+
+use axum::Json;
+use axum::Router;
+use axum::extract::{Request, State};
+use axum::http::{StatusCode, header};
+use axum::middleware::Next;
+use axum::response::{Html, IntoResponse, Response};
+use axum::routing::{get, post};
+use serde::Deserialize;
+use serde_json::{Value, json};
+
+use crate::invitacion::{Invitacion, carpeta_datos};
+
+const PAGINA: &str = include_str!("pagina.html");
+const ARCHIVO_LOG: &str = "dei-nodo.log";
+const ARCHIVO_TOPE: &str = "tope.json";
+const LINEAS_LOG: usize = 200;
+/// Cuanto del final del log se lee. shortcut: un log mas largo pierde la linea "listo" vieja; rotar el log si molesta.
+const COLA_LOG: u64 = 1 << 20;
+const MINIMO_TOPE_GB: f64 = 2.0;
+/// La reserva en el relay espera hasta 20 s (invitacion.rs); sobra margen para el arranque.
+const ESPERA_UNIRME: Duration = Duration::from_secs(30);
+const MARCA_CONECTADO: &str = "listo: esperando un bloque";
+
+pub struct OpcionesApp {
+    pub puerto: u16,
+    pub carpeta: Option<PathBuf>,
+    pub sin_navegador: bool,
+}
+
+pub struct Interno {
+    carpeta: PathBuf,
+    puerto: u16,
+    exe: PathBuf,
+    ram_total_gb: Option<f64>,
+    hijo: Mutex<Option<Child>>,
+}
+
+type Estado = Arc<Interno>;
+
+fn bloqueo<T>(m: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
+    m.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+fn error(codigo: StatusCode, mensaje: impl Into<String>) -> Response {
+    (codigo, Json(json!({ "error": mensaje.into() }))).into_response()
+}
+
+// ---------------------------------------------------------------- tope de RAM
+
+/// Tope por defecto: 60 % de la RAM total, minimo 2 GB.
+fn tope_por_defecto(ram_total_gb: Option<f64>) -> f64 {
+    ram_total_gb.map_or(MINIMO_TOPE_GB, |t| (t * 0.6).max(MINIMO_TOPE_GB))
+}
+
+/// Tope guardado en `<carpeta>/tope.json`, si hay.
+pub fn leer_tope(carpeta: &Path) -> Option<f64> {
+    let t = std::fs::read_to_string(carpeta.join(ARCHIVO_TOPE)).ok()?;
+    let g = serde_json::from_str::<Value>(&t).ok()?["tope_ram_gb"].as_f64()?;
+    (g.is_finite() && g > 0.0).then_some(g)
+}
+
+fn guardar_tope(carpeta: &Path, gb: f64) -> Result<(), String> {
+    std::fs::create_dir_all(carpeta).map_err(|e| format!("{}: {e}", carpeta.display()))?;
+    std::fs::write(
+        carpeta.join(ARCHIVO_TOPE),
+        json!({ "tope_ram_gb": gb }).to_string(),
+    )
+    .map_err(|e| format!("no se pudo guardar el tope: {e}"))
+}
+
+// ---------------------------------------------------------------- log y proceso hijo
+
+/// Final del archivo como texto (hasta `max` bytes); vacio si no existe.
+fn cola(ruta: &Path, max: u64) -> String {
+    let Ok(mut f) = std::fs::File::open(ruta) else {
+        return String::new();
+    };
+    let largo = f.metadata().map_or(0, |m| m.len());
+    if f.seek(SeekFrom::Start(largo.saturating_sub(max))).is_err() {
+        return String::new();
+    }
+    let mut b = Vec::new();
+    let _ = f.read_to_end(&mut b);
+    String::from_utf8_lossy(&b).into_owned()
+}
+
+/// Ultimas `n` lineas.
+fn ultimas(texto: &str, n: usize) -> Vec<&str> {
+    let l: Vec<&str> = texto.lines().collect();
+    l[l.len().saturating_sub(n)..].to_vec()
+}
+
+/// `(desde, hasta)` de la ultima linea "listo: bloque D..=H en su lugar".
+fn bloque_del_log(texto: &str) -> Option<(u32, u32)> {
+    texto.lines().rev().find_map(|l| {
+        let r = l.trim().strip_prefix("listo: bloque ")?;
+        let (d, h) = r.split_once("..=")?;
+        let h = h.split_whitespace().next()?;
+        Some((d.parse().ok()?, h.parse().ok()?))
+    })
+}
+
+/// Memoria residente de un proceso, en bytes.
+fn memoria_proceso(pid: u32) -> Option<u64> {
+    #[cfg(windows)]
+    {
+        let o = Command::new("tasklist")
+            .args(["/FI", &format!("PID eq {pid}"), "/NH", "/FO", "CSV"])
+            .output()
+            .ok()?;
+        let t = String::from_utf8_lossy(&o.stdout).into_owned();
+        // "dei.exe","1234","Console","1","123.456 KB": los KB vienen con separador de miles.
+        let campo = t.lines().next()?.rsplit("\",\"").next()?;
+        let d: String = campo.chars().filter(char::is_ascii_digit).collect();
+        d.parse::<u64>().ok().map(|kb| kb * 1024)
+    }
+    #[cfg(not(windows))]
+    {
+        // shortcut: asume paginas de 4 KiB.
+        let t = std::fs::read_to_string(format!("/proc/{pid}/statm")).ok()?;
+        t.split_whitespace()
+            .nth(1)?
+            .parse::<u64>()
+            .ok()
+            .map(|p| p * 4096)
+    }
+}
+
+/// Pid del hijo si sigue vivo; si termino lo recoge y devuelve `None`.
+fn pid_vivo(e: &Interno) -> Option<u32> {
+    let mut g = bloqueo(&e.hijo);
+    match g.as_mut()?.try_wait() {
+        Ok(None) => g.as_ref().map(Child::id),
+        _ => {
+            *g = None;
+            None
+        }
+    }
+}
+
+// ---------------------------------------------------------------- API
+
+async fn pagina() -> Html<&'static str> {
+    Html(PAGINA)
+}
+
+fn estado_json(e: &Interno) -> Value {
+    let pid = pid_vivo(e);
+    let log = cola(&e.carpeta.join(ARCHIVO_LOG), COLA_LOG);
+    let conectado = pid.is_some() && log.contains(MARCA_CONECTADO);
+    let bloque = pid
+        .and_then(|_| bloque_del_log(&log))
+        .map(|(desde, hasta)| {
+            let gb = std::fs::read_to_string(e.carpeta.join("manifiesto.toml"))
+                .ok()
+                .and_then(|t| crate::manifiesto::Manifiesto::desde_texto(&t).ok())
+                .and_then(|m| {
+                    m.bloques
+                        .iter()
+                        .find(|b| (b.desde, b.hasta) == (desde, hasta))
+                        .map(|b| b.bytes as f64 / 1e9)
+                });
+            json!({ "desde": desde, "hasta": hasta, "gb": gb })
+        });
+    let tope = leer_tope(&e.carpeta).unwrap_or_else(|| tope_por_defecto(e.ram_total_gb));
+    json!({
+        "rol": if pid.is_some() { "nodo" } else { "usuario" },
+        "unido": e.carpeta.join("invitacion.json").is_file(),
+        "conectado": conectado,
+        "bloque": bloque,
+        // Esta app no coordina: no hay "ultimo pedido" que medir.
+        "tok_s": Value::Null,
+        "memoria_gb": pid.and_then(memoria_proceso).map(|b| b as f64 / 1e9),
+        "tope_gb": tope,
+        "tope_guardado": leer_tope(&e.carpeta).is_some(),
+        "ram_total_gb": e.ram_total_gb,
+    })
+}
+
+async fn api_estado(State(e): State<Estado>) -> Response {
+    match tokio::task::spawn_blocking(move || estado_json(&e)).await {
+        Ok(j) => Json(j).into_response(),
+        Err(x) => error(StatusCode::INTERNAL_SERVER_ERROR, x.to_string()),
+    }
+}
+
+#[derive(Deserialize)]
+struct PedidoUnirme {
+    codigo: String,
+}
+
+async fn api_unirme(State(e): State<Estado>, Json(p): Json<PedidoUnirme>) -> Response {
+    // Codigo mal copiado: error claro sin tocar nada.
+    if let Err(m) = Invitacion::decodificar(&p.codigo) {
+        return error(StatusCode::BAD_REQUEST, m);
+    }
+    if pid_vivo(&e).is_some() {
+        return error(
+            StatusCode::CONFLICT,
+            "ya hay un nodo corriendo en este equipo",
+        );
+    }
+    let ruta_log = e.carpeta.join(ARCHIVO_LOG);
+    let lanzar = || -> Result<Child, String> {
+        std::fs::create_dir_all(&e.carpeta).map_err(|x| x.to_string())?;
+        let log = std::fs::File::create(&ruta_log).map_err(|x| x.to_string())?;
+        let tope = leer_tope(&e.carpeta).unwrap_or_else(|| tope_por_defecto(e.ram_total_gb));
+        let mut c = Command::new(&e.exe);
+        c.args(["unirme", p.codigo.trim(), "--carpeta"])
+            .arg(&e.carpeta)
+            .args(["--tope-ram-gb", &tope.to_string()])
+            .stdin(Stdio::null())
+            .stdout(log.try_clone().map_err(|x| x.to_string())?)
+            .stderr(log);
+        #[cfg(windows)]
+        std::os::windows::process::CommandExt::creation_flags(&mut c, 0x0800_0000); // sin ventana
+        c.spawn()
+            .map_err(|x| format!("no se pudo lanzar el nodo: {x}"))
+    };
+    match lanzar() {
+        Ok(h) => *bloqueo(&e.hijo) = Some(h),
+        Err(m) => return error(StatusCode::INTERNAL_SERVER_ERROR, m),
+    }
+    // Espera a que el hijo diga "listo" o muera: asi la pagina muestra el motivo real.
+    let t0 = std::time::Instant::now();
+    loop {
+        tokio::time::sleep(Duration::from_millis(250)).await;
+        let texto = cola(&ruta_log, COLA_LOG);
+        if pid_vivo(&e).is_none() {
+            // El error de main puede seguir en lineas con sangria (" - ..."): vale la ultima sin sangria.
+            let motivo: String = texto
+                .lines()
+                .rev()
+                .find(|l| !l.trim().is_empty() && !l.starts_with(' '))
+                .unwrap_or("el nodo termino sin decir por que")
+                .chars()
+                .take(300)
+                .collect();
+            return error(StatusCode::BAD_GATEWAY, motivo);
+        }
+        if texto.contains(MARCA_CONECTADO) {
+            return Json(json!({ "ok": true })).into_response();
+        }
+        if t0.elapsed() > ESPERA_UNIRME {
+            if let Some(mut h) = bloqueo(&e.hijo).take() {
+                let _ = h.kill();
+                let _ = h.wait();
+            }
+            return error(
+                StatusCode::GATEWAY_TIMEOUT,
+                format!("sin respuesta del relay en {} s", ESPERA_UNIRME.as_secs()),
+            );
+        }
+    }
+}
+
+#[derive(Deserialize)]
+struct PedidoTope {
+    gb: f64,
+}
+
+async fn api_tope(State(e): State<Estado>, Json(p): Json<PedidoTope>) -> Response {
+    let max = e.ram_total_gb;
+    if !p.gb.is_finite() || p.gb < MINIMO_TOPE_GB || max.is_some_and(|m| p.gb > m) {
+        return error(
+            StatusCode::BAD_REQUEST,
+            match max {
+                Some(m) => format!("el tope tiene que estar entre {MINIMO_TOPE_GB} y {m:.1} GB"),
+                None => format!("el tope tiene que ser de al menos {MINIMO_TOPE_GB} GB"),
+            },
+        );
+    }
+    if let Err(m) = guardar_tope(&e.carpeta, p.gb) {
+        return error(StatusCode::INTERNAL_SERVER_ERROR, m);
+    }
+    Json(json!({ "tope_gb": p.gb, "aviso": "Guardado: se aplica al proximo arranque del nodo." }))
+        .into_response()
+}
+
+async fn api_log(State(e): State<Estado>) -> Response {
+    let t = cola(&e.carpeta.join(ARCHIVO_LOG), COLA_LOG);
+    Json(json!({ "lineas": ultimas(&t, LINEAS_LOG) })).into_response()
+}
+
+async fn api_abrir_carpeta(State(e): State<Estado>) -> Response {
+    let _ = std::fs::create_dir_all(&e.carpeta);
+    let orden = if cfg!(windows) {
+        "explorer"
+    } else {
+        "xdg-open"
+    };
+    match Command::new(orden).arg(&e.carpeta).spawn() {
+        Ok(_) => Json(json!({ "ok": true })).into_response(),
+        Err(x) => error(
+            StatusCode::INTERNAL_SERVER_ERROR,
+            format!("no se pudo abrir la carpeta: {x}"),
+        ),
+    }
+}
+
+/// `Host` y `Origin` (si viene) son los de esta misma pagina.
+fn es_propio(h: &axum::http::HeaderMap, puerto: u16) -> bool {
+    let hosts = [format!("127.0.0.1:{puerto}"), format!("localhost:{puerto}")];
+    let texto = |k| h.get(k).and_then(|v| v.to_str().ok()).map(str::to_string);
+    let host_ok = texto(header::HOST).is_some_and(|x| hosts.contains(&x));
+    let origen_ok =
+        texto(header::ORIGIN).is_none_or(|o| hosts.iter().any(|x| o == format!("http://{x}")));
+    host_ok && origen_ok
+}
+
+/// Corta CSRF desde otras webs y DNS rebinding.
+async fn solo_propio(State(e): State<Estado>, req: Request, next: Next) -> Response {
+    if !es_propio(req.headers(), e.puerto) {
+        return error(
+            StatusCode::FORBIDDEN,
+            "pedido rechazado: origen distinto de la pagina local",
+        );
+    }
+    next.run(req).await
+}
+
+pub fn router(estado: Estado) -> Router {
+    Router::new()
+        .route("/", get(pagina))
+        .route("/api/estado", get(api_estado))
+        .route("/api/unirme", post(api_unirme))
+        .route("/api/tope", post(api_tope))
+        .route("/api/log", get(api_log))
+        .route("/api/abrir-carpeta", post(api_abrir_carpeta))
+        .layer(axum::middleware::from_fn_with_state(
+            estado.clone(),
+            solo_propio,
+        ))
+        .with_state(estado)
+}
+
+// ---------------------------------------------------------------- arranque
+
+fn abrir_navegador(url: &str) {
+    let r = if cfg!(windows) {
+        Command::new("cmd").args(["/c", "start", "", url]).spawn()
+    } else {
+        Command::new("xdg-open").arg(url).spawn()
+    };
+    if let Err(e) = r {
+        eprintln!("no se pudo abrir el navegador ({e}); abri {url} a mano");
+    }
+}
+
+/// `dei app`: sirve la pagina hasta Ctrl-C.
+pub fn ejecutar(o: OpcionesApp) -> Result<(), String> {
+    let carpeta = carpeta_datos(o.carpeta.as_deref())?;
+    let ram_total_gb = crate::equipo::ram().0.map(|b| b as f64 / 1e9);
+    let exe = std::env::current_exe().map_err(|e| e.to_string())?;
+    let rt = tokio::runtime::Runtime::new().map_err(|e| e.to_string())?;
+    rt.block_on(async {
+        // Solo loopback: la pagina no escucha en ninguna otra interfaz.
+        let l = tokio::net::TcpListener::bind(("127.0.0.1", o.puerto))
+            .await
+            .map_err(|e| format!("no se pudo abrir 127.0.0.1:{}: {e}", o.puerto))?;
+        let estado = Arc::new(Interno {
+            carpeta,
+            puerto: o.puerto,
+            exe,
+            ram_total_gb,
+            hijo: Mutex::new(None),
+        });
+        let url = format!("http://127.0.0.1:{}/", o.puerto);
+        println!("pagina local en {url} (Ctrl-C para salir)");
+        if !o.sin_navegador {
+            abrir_navegador(&url);
+        }
+        let servidor = axum::serve(l, router(estado.clone()));
+        let r = tokio::select! {
+            r = servidor.into_future() => r.map_err(|e| e.to_string()),
+            _ = tokio::signal::ctrl_c() => Ok(()),
+        };
+        if let Some(mut h) = bloqueo(&estado.hijo).take() {
+            let _ = h.kill();
+            let _ = h.wait();
+        }
+        r
+    })
+}
+
+#[cfg(test)]
+#[allow(clippy::unwrap_used)]
+mod tests {
+    use super::*;
+
+    /// Levanta la app en un puerto libre con una carpeta temporal; devuelve la base de la URL.
+    async fn levantar(carpeta: &Path, ram: Option<f64>) -> (String, u16) {
+        let l = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let puerto = l.local_addr().unwrap().port();
+        let e = Arc::new(Interno {
+            carpeta: carpeta.to_path_buf(),
+            puerto,
+            exe: PathBuf::from("no-existe"),
+            ram_total_gb: ram,
+            hijo: Mutex::new(None),
+        });
+        tokio::spawn(async move { axum::serve(l, router(e)).await });
+        (format!("http://127.0.0.1:{puerto}"), puerto)
+    }
+
+    /// (codigo HTTP, cuerpo) de un pedido; `origen` opcional.
+    async fn pedir(
+        url: String,
+        cuerpo: Option<Value>,
+        origen: Option<&'static str>,
+    ) -> (u16, String) {
+        tokio::task::spawn_blocking(move || {
+            let ag: ureq::Agent = ureq::Agent::config_builder()
+                .http_status_as_error(false)
+                .build()
+                .into();
+            let mut r = match cuerpo {
+                Some(c) => {
+                    let mut p = ag.post(&url);
+                    if let Some(o) = origen {
+                        p = p.header("Origin", o);
+                    }
+                    p.header("Content-Type", "application/json")
+                        .send(c.to_string())
+                        .unwrap()
+                }
+                None => {
+                    let mut g = ag.get(&url);
+                    if let Some(o) = origen {
+                        g = g.header("Origin", o);
+                    }
+                    g.call().unwrap()
+                }
+            };
+            (r.status().as_u16(), r.body_mut().read_to_string().unwrap())
+        })
+        .await
+        .unwrap()
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn estado_inicial() {
+        let d = tempfile::tempdir().unwrap();
+        let (base, _) = levantar(d.path(), Some(16.0)).await;
+        let (c, t) = pedir(format!("{base}/api/estado"), None, None).await;
+        assert_eq!(c, 200, "{t}");
+        let j: Value = serde_json::from_str(&t).unwrap();
+        assert_eq!(j["rol"], "usuario");
+        assert_eq!(j["conectado"], false);
+        assert!(j["bloque"].is_null() && j["tok_s"].is_null());
+        assert!((j["tope_gb"].as_f64().unwrap() - 9.6).abs() < 1e-9);
+        let (c, t) = pedir(format!("{base}/"), None, None).await;
+        assert!(c == 200 && t.contains("<html lang=\"es\">"));
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn tope_guardado_y_leido() {
+        let d = tempfile::tempdir().unwrap();
+        let (base, _) = levantar(d.path(), Some(16.0)).await;
+        let (c, t) = pedir(format!("{base}/api/tope"), Some(json!({"gb": 7.5})), None).await;
+        assert_eq!(c, 200, "{t}");
+        assert_eq!(leer_tope(d.path()), Some(7.5));
+        let (_, t) = pedir(format!("{base}/api/estado"), None, None).await;
+        let j: Value = serde_json::from_str(&t).unwrap();
+        assert_eq!(j["tope_gb"], 7.5);
+        // fuera de rango
+        for gb in [1.0, 17.0] {
+            let (c, _) = pedir(format!("{base}/api/tope"), Some(json!({"gb": gb})), None).await;
+            assert_eq!(c, 400, "{gb}");
+        }
+        assert_eq!(leer_tope(d.path()), Some(7.5));
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn unirme_con_codigo_invalido() {
+        let d = tempfile::tempdir().unwrap();
+        let (base, _) = levantar(d.path(), None).await;
+        let (c, t) = pedir(
+            format!("{base}/api/unirme"),
+            Some(json!({"codigo": "hola"})),
+            None,
+        )
+        .await;
+        assert_eq!(c, 400);
+        assert!(t.contains("dei1."), "{t}");
+        assert!(!d.path().join("invitacion.json").exists());
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn origen_ajeno_da_403() {
+        let d = tempfile::tempdir().unwrap();
+        let (base, puerto) = levantar(d.path(), None).await;
+        let (c, _) = pedir(
+            format!("{base}/api/estado"),
+            None,
+            Some("http://evil.example"),
+        )
+        .await;
+        assert_eq!(c, 403);
+        let (c, _) = pedir(
+            format!("{base}/api/tope"),
+            Some(json!({"gb": 4})),
+            Some("http://evil.example"),
+        )
+        .await;
+        assert_eq!(c, 403);
+        assert_eq!(leer_tope(d.path()), None);
+        // el propio origen pasa
+        let propio: &'static str = Box::leak(format!("http://127.0.0.1:{puerto}").into_boxed_str());
+        let (c, _) = pedir(format!("{base}/api/estado"), None, Some(propio)).await;
+        assert_eq!(c, 200);
+    }
+
+    #[test]
+    fn log_y_bloque() {
+        let t = "a\nlisto: esperando un bloque\nlisto: bloque 4..=9 en su lugar; sirviendo\nz\n";
+        assert_eq!(bloque_del_log(t), Some((4, 9)));
+        assert_eq!(bloque_del_log("nada"), None);
+        assert_eq!(ultimas("1\n2\n3", 2), ["2", "3"]);
+        assert_eq!(ultimas("", 5).len(), 0);
+        assert!((tope_por_defecto(Some(1.0)) - 2.0).abs() < 1e-9);
+        assert!((tope_por_defecto(Some(32.0)) - 19.2).abs() < 1e-9);
+    }
+}
