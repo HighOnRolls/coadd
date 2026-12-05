@@ -1,0 +1,35 @@
+configuracion: repack=encendido
+configuracion: flash_attn=auto
+red: conexion directa con 12D3KooWKWrK4sH4uBghVkscmq9y5Y8PUjhLoSeoQ6Af8v2wdohv
+red: conexion por relay con 12D3KooWPMseeXq69DbyoC5AYwUaZBXGMwanrR8c24VBrWXBKrJZ
+el nodo 0 (/ip4/127.0.0.1/tcp/4171/p2p/12D3KooWKWrK4sH4uBghVkscmq9y5Y8PUjhLoSeoQ6Af8v2wdohv/p2p-circuit/p2p/12D3KooWPMseeXq69DbyoC5AYwUaZBXGMwanrR8c24VBrWXBKrJZ, capas 14..=27): conectado por relay (--solo-relay); circuito en 125 ms
+el nodo 0 (/ip4/127.0.0.1/tcp/4171/p2p/12D3KooWKWrK4sH4uBghVkscmq9y5Y8PUjhLoSeoQ6Af8v2wdohv/p2p-circuit/p2p/12D3KooWPMseeXq69DbyoC5AYwUaZBXGMwanrR8c24VBrWXBKrJZ, capas 14..=27): capas 14..=27 cargadas (405344992 bytes, 1330 ms)
+sirviendo Qwen3-0.6B-Q8_0 en http://127.0.0.1:4172/v1 (un pedido a la vez; Ctrl+C para terminar)
+calentamiento: 64 tokens en 24.8 s
+listo para pedidos (24.8 s de calentamiento)
+pedido chatcmpl-344130f2a046c3f0 atendido
+nodo 12D3KooWKWrK4sH4uBghVkscmq9y5Y8PUjhLoSeoQ6Af8v2wdohv caido (ConexionCerrada) tras 164 ms sin latido
+red: conexion directa con 12D3KooWKWrK4sH4uBghVkscmq9y5Y8PUjhLoSeoQ6Af8v2wdohv cerrada (Connection error: I/O error: decode error: i/o error: Se ha forzado la interrupción de una conexión existente por el host remoto. (os error 10054))
+nodo 12D3KooWPMseeXq69DbyoC5AYwUaZBXGMwanrR8c24VBrWXBKrJZ caido (ConexionCerrada) tras 164 ms sin latido
+red: circuito cerrado: Connection error: I/O error: connection is closed (par 12D3KooWPMseeXq69DbyoC5AYwUaZBXGMwanrR8c24VBrWXBKrJZ)
+pedido chatcmpl-b3ecc06ce209ae76 con error: el nodo 0 (/ip4/127.0.0.1/tcp/4171/p2p/12D3KooWKWrK4sH4uBghVkscmq9y5Y8PUjhLoSeoQ6Af8v2wdohv/p2p-circuit/p2p/12D3KooWPMseeXq69DbyoC5AYwUaZBXGMwanrR8c24VBrWXBKrJZ, capas 14..=27) no responde: error de transporte: Dial error: dial condition was configured to only happen when both disconnected (`PeerCondition::Disconnected`) and there is currently no ongoing dialing attempt (`PeerCondition::NotDialing`), but node is already connected or dial is in progress, thus cancelling new dial. (error original: sin respaldo para los nodos vivos: [] (caidos: 1); error: el primer nodo: nodo 12D3KooWPMseeXq69DbyoC5AYwUaZBXGMwanrR8c24VBrWXBKrJZ caido (ConexionCerrada) tras 164 ms sin latido)
+red: conexion directa con 12D3KooWKWrK4sH4uBghVkscmq9y5Y8PUjhLoSeoQ6Af8v2wdohv
+red: conexion por relay con 12D3KooWPMseeXq69DbyoC5AYwUaZBXGMwanrR8c24VBrWXBKrJZ
+el nodo 0 (/ip4/127.0.0.1/tcp/4171/p2p/12D3KooWKWrK4sH4uBghVkscmq9y5Y8PUjhLoSeoQ6Af8v2wdohv/p2p-circuit/p2p/12D3KooWPMseeXq69DbyoC5AYwUaZBXGMwanrR8c24VBrWXBKrJZ, capas 14..=27): conexion existente
+el nodo 0 (/ip4/127.0.0.1/tcp/4171/p2p/12D3KooWKWrK4sH4uBghVkscmq9y5Y8PUjhLoSeoQ6Af8v2wdohv/p2p-circuit/p2p/12D3KooWPMseeXq69DbyoC5AYwUaZBXGMwanrR8c24VBrWXBKrJZ, capas 14..=27): capas 14..=27 cargadas (405344992 bytes, 0 ms)
+el nodo 0 (/ip4/127.0.0.1/tcp/4171/p2p/12D3KooWKWrK4sH4uBghVkscmq9y5Y8PUjhLoSeoQ6Af8v2wdohv/p2p-circuit/p2p/12D3KooWPMseeXq69DbyoC5AYwUaZBXGMwanrR8c24VBrWXBKrJZ, capas 14..=27) reconectado en 0.0 s
+nodo 12D3KooWKWrK4sH4uBghVkscmq9y5Y8PUjhLoSeoQ6Af8v2wdohv caido (ConexionCerrada) tras 768 ms sin latido
+red: conexion directa con 12D3KooWKWrK4sH4uBghVkscmq9y5Y8PUjhLoSeoQ6Af8v2wdohv cerrada (Connection error: I/O error: decode error: i/o error: Se ha forzado la interrupción de una conexión existente por el host remoto. (os error 10054))
+nodo 12D3KooWPMseeXq69DbyoC5AYwUaZBXGMwanrR8c24VBrWXBKrJZ caido (ConexionCerrada) tras 768 ms sin latido
+red: circuito cerrado: Connection error: I/O error: connection is closed (par 12D3KooWPMseeXq69DbyoC5AYwUaZBXGMwanrR8c24VBrWXBKrJZ)
+red: conexion directa con 12D3KooWKWrK4sH4uBghVkscmq9y5Y8PUjhLoSeoQ6Af8v2wdohv
+pedido chatcmpl-f9e78bf8e9ccaf49 con error: el nodo 0 (/ip4/127.0.0.1/tcp/4171/p2p/12D3KooWKWrK4sH4uBghVkscmq9y5Y8PUjhLoSeoQ6Af8v2wdohv/p2p-circuit/p2p/12D3KooWPMseeXq69DbyoC5AYwUaZBXGMwanrR8c24VBrWXBKrJZ, capas 14..=27) no responde: error de transporte: Dial error: dial condition was configured to only happen when both disconnected (`PeerCondition::Disconnected`) and there is currently no ongoing dialing attempt (`PeerCondition::NotDialing`), but node is already connected or dial is in progress, thus cancelling new dial. (error original: sin respaldo para los nodos vivos: [] (caidos: 1); error: nodo 12D3KooWPMseeXq69DbyoC5AYwUaZBXGMwanrR8c24VBrWXBKrJZ caido (ConexionCerrada) tras 768 ms sin latido)
+red: conexion por relay con 12D3KooWPMseeXq69DbyoC5AYwUaZBXGMwanrR8c24VBrWXBKrJZ
+el nodo 0 (/ip4/127.0.0.1/tcp/4171/p2p/12D3KooWKWrK4sH4uBghVkscmq9y5Y8PUjhLoSeoQ6Af8v2wdohv/p2p-circuit/p2p/12D3KooWPMseeXq69DbyoC5AYwUaZBXGMwanrR8c24VBrWXBKrJZ, capas 14..=27): conexion existente
+el nodo 0 (/ip4/127.0.0.1/tcp/4171/p2p/12D3KooWKWrK4sH4uBghVkscmq9y5Y8PUjhLoSeoQ6Af8v2wdohv/p2p-circuit/p2p/12D3KooWPMseeXq69DbyoC5AYwUaZBXGMwanrR8c24VBrWXBKrJZ, capas 14..=27): capas 14..=27 cargadas (405344992 bytes, 0 ms)
+el nodo 0 (/ip4/127.0.0.1/tcp/4171/p2p/12D3KooWKWrK4sH4uBghVkscmq9y5Y8PUjhLoSeoQ6Af8v2wdohv/p2p-circuit/p2p/12D3KooWPMseeXq69DbyoC5AYwUaZBXGMwanrR8c24VBrWXBKrJZ, capas 14..=27) reconectado en 0.0 s
+nodo 12D3KooWKWrK4sH4uBghVkscmq9y5Y8PUjhLoSeoQ6Af8v2wdohv caido (ConexionCerrada) tras 888 ms sin latido
+red: conexion directa con 12D3KooWKWrK4sH4uBghVkscmq9y5Y8PUjhLoSeoQ6Af8v2wdohv cerrada (Connection error: I/O error: decode error: i/o error: Se ha forzado la interrupción de una conexión existente por el host remoto. (os error 10054))
+nodo 12D3KooWPMseeXq69DbyoC5AYwUaZBXGMwanrR8c24VBrWXBKrJZ caido (ConexionCerrada) tras 598 ms sin latido
+red: circuito cerrado: Connection error: I/O error: connection is closed (par 12D3KooWPMseeXq69DbyoC5AYwUaZBXGMwanrR8c24VBrWXBKrJZ)
+pedido chatcmpl-61c49ed3acaac15f con error: el nodo 0 (/ip4/127.0.0.1/tcp/4171/p2p/12D3KooWKWrK4sH4uBghVkscmq9y5Y8PUjhLoSeoQ6Af8v2wdohv/p2p-circuit/p2p/12D3KooWPMseeXq69DbyoC5AYwUaZBXGMwanrR8c24VBrWXBKrJZ, capas 14..=27) no responde: error de transporte: Dial error: dial condition was configured to only happen when both disconnected (`PeerCondition::Disconnected`) and there is currently no ongoing dialing attempt (`PeerCondition::NotDialing`), but node is already connected or dial is in progress, thus cancelling new dial. (error original: sin respaldo para los nodos vivos: [] (caidos: 1); error: el primer nodo: nodo 12D3KooWPMseeXq69DbyoC5AYwUaZBXGMwanrR8c24VBrWXBKrJZ caido (ConexionCerrada) tras 598 ms sin latido)

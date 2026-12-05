@@ -1,0 +1,22 @@
+red: conexion directa con 12D3KooWEuG8Dqdvm8XTfB8QRcrgGCkxgKnEnVrnKCDwsZerHtgP
+escuchando en /ip4/127.0.0.1/tcp/4171/p2p/12D3KooWEuG8Dqdvm8XTfB8QRcrgGCkxgKnEnVrnKCDwsZerHtgP/p2p-circuit/p2p/12D3KooWH8HpqmEusvm72o23eHfrPc8dW8M5NscqUbtYPn2Xvm5F
+configuracion: repack=encendido
+configuracion: flash_attn=auto
+red: conexion por relay con 12D3KooWBPYTuQ2r5UgB8V3tkmdKGUgYGtuTS73VKqULwGo8JonQ
+bloque verificado (recordado)
+calculo paso 0 73.5731
+nodo: 1 sesion(es) liberadas por inactividad
+nodo 12D3KooWBPYTuQ2r5UgB8V3tkmdKGUgYGtuTS73VKqULwGo8JonQ caido (ConexionCerrada) tras 538 ms sin latido
+red: circuito cerrado: Connection error: I/O error: connection is closed (par 12D3KooWBPYTuQ2r5UgB8V3tkmdKGUgYGtuTS73VKqULwGo8JonQ)
+red: conexion por relay con 12D3KooWBPYTuQ2r5UgB8V3tkmdKGUgYGtuTS73VKqULwGo8JonQ
+nodo: 1 sesion(es) liberadas por inactividad
+nodo: 1 sesion(es) liberadas por inactividad
+nodo 12D3KooWBPYTuQ2r5UgB8V3tkmdKGUgYGtuTS73VKqULwGo8JonQ caido (ConexionCerrada) tras 416 ms sin latido
+red: circuito cerrado: Connection error: I/O error: connection is closed (par 12D3KooWBPYTuQ2r5UgB8V3tkmdKGUgYGtuTS73VKqULwGo8JonQ)
+red: conexion por relay con 12D3KooWBPYTuQ2r5UgB8V3tkmdKGUgYGtuTS73VKqULwGo8JonQ
+nodo: 1 sesion(es) liberadas por inactividad
+nodo: 1 sesion(es) liberadas por inactividad
+nodo 12D3KooWBPYTuQ2r5UgB8V3tkmdKGUgYGtuTS73VKqULwGo8JonQ caido (ConexionCerrada) tras 366 ms sin latido
+red: circuito cerrado: Connection error: I/O error: connection is closed (par 12D3KooWBPYTuQ2r5UgB8V3tkmdKGUgYGtuTS73VKqULwGo8JonQ)
+nodo 12D3KooWEuG8Dqdvm8XTfB8QRcrgGCkxgKnEnVrnKCDwsZerHtgP caido (ConexionCerrada) tras 36 ms sin latido
+red: conexion directa con 12D3KooWEuG8Dqdvm8XTfB8QRcrgGCkxgKnEnVrnKCDwsZerHtgP cerrada (Connection error: I/O error: decode error: i/o error: Se ha forzado la interrupción de una conexión existente por el host remoto. (os error 10054))

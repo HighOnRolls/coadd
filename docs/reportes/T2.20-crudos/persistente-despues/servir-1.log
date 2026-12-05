@@ -1,0 +1,9 @@
+configuracion: repack=encendido
+configuracion: flash_attn=auto
+red: conexion directa con 12D3KooWEuG8Dqdvm8XTfB8QRcrgGCkxgKnEnVrnKCDwsZerHtgP
+red: conexion por relay con 12D3KooWH8HpqmEusvm72o23eHfrPc8dW8M5NscqUbtYPn2Xvm5F
+el nodo 0 (/ip4/127.0.0.1/tcp/4171/p2p/12D3KooWEuG8Dqdvm8XTfB8QRcrgGCkxgKnEnVrnKCDwsZerHtgP/p2p-circuit/p2p/12D3KooWH8HpqmEusvm72o23eHfrPc8dW8M5NscqUbtYPn2Xvm5F, capas 14..=27): conectado por relay (--solo-relay); circuito en 34 ms
+el nodo 0 (/ip4/127.0.0.1/tcp/4171/p2p/12D3KooWEuG8Dqdvm8XTfB8QRcrgGCkxgKnEnVrnKCDwsZerHtgP/p2p-circuit/p2p/12D3KooWH8HpqmEusvm72o23eHfrPc8dW8M5NscqUbtYPn2Xvm5F, capas 14..=27): capas 14..=27 cargadas (405344992 bytes, 563 ms)
+sirviendo Qwen3-0.6B-Q8_0 en http://127.0.0.1:4172/v1 (un pedido a la vez; Ctrl+C para terminar)
+listo para pedidos (0.0 s de calentamiento)
+pedido chatcmpl-4258508d9f9e2a22 con error: un nodo perdio la sesion de este pedido cuando ya habia enviado texto: reintenta el pedido (el primer nodo respondio error sesion_desconocida: no hay esa sesion)
