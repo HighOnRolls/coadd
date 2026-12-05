@@ -1,0 +1,136 @@
+red: conexion directa con 12D3KooWPNEpthahNquG4kybscRvLB2oaB9arcMnNq1ikYbBPEGM
+escuchando en /ip4/127.0.0.1/tcp/4101/p2p/12D3KooWPNEpthahNquG4kybscRvLB2oaB9arcMnNq1ikYbBPEGM/p2p-circuit/p2p/12D3KooWBQiPc5cWEU39nLCm6eJdGKTjrziXNpy2WzhApcmDjpRh
+configuracion: repack=encendido
+configuracion: flash_attn=auto
+red: conexion por relay con 12D3KooWEDcc9GEfLroXnJzTYvZCThEqV1PdGwJwkopYLp1SPXFg
+bloque verificado (recordado)
+calculo paso 0 97.9713
+calculo paso 1 23.5983
+calculo paso 2 23.0209
+calculo paso 3 22.3285
+calculo paso 4 23.1249
+calculo paso 5 22.7780
+calculo paso 6 22.9221
+calculo paso 7 23.7208
+calculo paso 8 22.6183
+calculo paso 9 21.8787
+calculo paso 10 22.9139
+calculo paso 11 22.1382
+calculo paso 12 22.1909
+calculo paso 13 23.2596
+calculo paso 14 22.1772
+calculo paso 15 21.8336
+calculo paso 16 23.3246
+calculo paso 17 22.2701
+calculo paso 18 23.2259
+calculo paso 19 28.0276
+calculo paso 20 32.4357
+calculo paso 21 32.2092
+calculo paso 22 31.6386
+calculo paso 23 27.8112
+calculo paso 24 35.2656
+calculo paso 25 25.5366
+calculo paso 26 25.3307
+calculo paso 27 25.9120
+calculo paso 28 26.9241
+calculo paso 29 26.8031
+nodo 12D3KooWPNEpthahNquG4kybscRvLB2oaB9arcMnNq1ikYbBPEGM caido (ConexionCerrada) tras 753 ms sin latido
+red: conexion directa con 12D3KooWPNEpthahNquG4kybscRvLB2oaB9arcMnNq1ikYbBPEGM cerrada (Connection error: I/O error: decode error: i/o error: Se ha forzado la interrupción de una conexión existente por el host remoto. (os error 10054))
+nodo 12D3KooWEDcc9GEfLroXnJzTYvZCThEqV1PdGwJwkopYLp1SPXFg caido (ConexionCerrada) tras 186 ms sin latido
+red: circuito cerrado: Connection error: I/O error: connection is closed (par 12D3KooWEDcc9GEfLroXnJzTYvZCThEqV1PdGwJwkopYLp1SPXFg)
+calculo paso 30 29.7976
+nodo: conexion terminada con error: nodo 12D3KooWEDcc9GEfLroXnJzTYvZCThEqV1PdGwJwkopYLp1SPXFg caido (ConexionCerrada) tras 186 ms sin latido
+nodo: relay perdido; reconectando y reservando (intento 1)
+nodo: intento 1 fallo: error de transporte: el listener se cerro
+nodo: relay perdido; reconectando y reservando (intento 2)
+nodo: intento 2 fallo: error de transporte: el listener se cerro
+nodo: relay perdido; reconectando y reservando (intento 3)
+nodo: intento 3 fallo: error de transporte: el listener se cerro
+nodo: relay perdido; reconectando y reservando (intento 4)
+nodo: intento 4 fallo: error de transporte: el listener se cerro
+nodo: relay perdido; reconectando y reservando (intento 5)
+red: conexion directa con 12D3KooWPNEpthahNquG4kybscRvLB2oaB9arcMnNq1ikYbBPEGM
+nodo: reconectado al relay, escuchando en /ip4/127.0.0.1/tcp/4101/p2p/12D3KooWPNEpthahNquG4kybscRvLB2oaB9arcMnNq1ikYbBPEGM/p2p-circuit/p2p/12D3KooWBQiPc5cWEU39nLCm6eJdGKTjrziXNpy2WzhApcmDjpRh
+red: conexion por relay con 12D3KooWEDcc9GEfLroXnJzTYvZCThEqV1PdGwJwkopYLp1SPXFg
+calculo paso 0 56.3897
+calculo paso 1 22.2318
+calculo paso 2 21.9776
+calculo paso 3 22.0652
+calculo paso 4 22.8327
+calculo paso 5 21.9399
+calculo paso 6 22.8445
+calculo paso 7 22.1813
+calculo paso 0 58.0268
+calculo paso 1 23.1275
+calculo paso 2 22.5736
+calculo paso 3 22.1011
+calculo paso 4 21.9979
+calculo paso 5 23.1319
+calculo paso 6 22.4840
+calculo paso 7 21.8229
+nodo 12D3KooWPNEpthahNquG4kybscRvLB2oaB9arcMnNq1ikYbBPEGM caido (ConexionCerrada) tras 632 ms sin latido
+red: conexion directa con 12D3KooWPNEpthahNquG4kybscRvLB2oaB9arcMnNq1ikYbBPEGM cerrada (Connection error: I/O error: decode error: i/o error: Se ha forzado la interrupción de una conexión existente por el host remoto. (os error 10054))
+nodo 12D3KooWEDcc9GEfLroXnJzTYvZCThEqV1PdGwJwkopYLp1SPXFg caido (ConexionCerrada) tras 714 ms sin latido
+red: circuito cerrado: Connection error: I/O error: connection is closed (par 12D3KooWEDcc9GEfLroXnJzTYvZCThEqV1PdGwJwkopYLp1SPXFg)
+nodo: conexion terminada con error: error de transporte: circuito por relay cerrado: Connection error: I/O error: connection is closed
+nodo: relay perdido; reconectando y reservando (intento 1)
+nodo: intento 1 fallo: error de transporte: el listener se cerro
+nodo: relay perdido; reconectando y reservando (intento 2)
+nodo: intento 2 fallo: error de transporte: el listener se cerro
+nodo: relay perdido; reconectando y reservando (intento 3)
+nodo: intento 3 fallo: error de transporte: el listener se cerro
+nodo: relay perdido; reconectando y reservando (intento 4)
+nodo: intento 4 fallo: error de transporte: el listener se cerro
+nodo: relay perdido; reconectando y reservando (intento 5)
+red: conexion directa con 12D3KooWPNEpthahNquG4kybscRvLB2oaB9arcMnNq1ikYbBPEGM
+nodo: reconectado al relay, escuchando en /ip4/127.0.0.1/tcp/4101/p2p/12D3KooWPNEpthahNquG4kybscRvLB2oaB9arcMnNq1ikYbBPEGM/p2p-circuit/p2p/12D3KooWBQiPc5cWEU39nLCm6eJdGKTjrziXNpy2WzhApcmDjpRh
+red: conexion por relay con 12D3KooWEDcc9GEfLroXnJzTYvZCThEqV1PdGwJwkopYLp1SPXFg
+calculo paso 0 58.5451
+calculo paso 1 23.4137
+calculo paso 2 22.1479
+calculo paso 3 21.9717
+calculo paso 4 21.9992
+calculo paso 5 22.4732
+calculo paso 6 22.2349
+calculo paso 7 21.9024
+calculo paso 0 59.3389
+calculo paso 1 22.9058
+calculo paso 2 23.3011
+calculo paso 3 22.0716
+calculo paso 4 21.8008
+calculo paso 5 22.1803
+calculo paso 6 21.7457
+calculo paso 7 22.7806
+nodo 12D3KooWPNEpthahNquG4kybscRvLB2oaB9arcMnNq1ikYbBPEGM caido (ConexionCerrada) tras 478 ms sin latido
+red: conexion directa con 12D3KooWPNEpthahNquG4kybscRvLB2oaB9arcMnNq1ikYbBPEGM cerrada (Connection error: I/O error: decode error: i/o error: Se ha forzado la interrupción de una conexión existente por el host remoto. (os error 10054))
+nodo 12D3KooWEDcc9GEfLroXnJzTYvZCThEqV1PdGwJwkopYLp1SPXFg caido (ConexionCerrada) tras 662 ms sin latido
+red: circuito cerrado: Connection error: I/O error: connection is closed (par 12D3KooWEDcc9GEfLroXnJzTYvZCThEqV1PdGwJwkopYLp1SPXFg)
+nodo: conexion terminada con error: error de transporte: circuito por relay cerrado: Connection error: I/O error: connection is closed
+nodo: relay perdido; reconectando y reservando (intento 1)
+nodo: intento 1 fallo: error de transporte: el listener se cerro
+nodo: relay perdido; reconectando y reservando (intento 2)
+nodo: intento 2 fallo: error de transporte: el listener se cerro
+nodo: relay perdido; reconectando y reservando (intento 3)
+nodo: intento 3 fallo: error de transporte: el listener se cerro
+nodo: relay perdido; reconectando y reservando (intento 4)
+nodo: intento 4 fallo: error de transporte: el listener se cerro
+nodo: relay perdido; reconectando y reservando (intento 5)
+red: conexion directa con 12D3KooWPNEpthahNquG4kybscRvLB2oaB9arcMnNq1ikYbBPEGM
+nodo: reconectado al relay, escuchando en /ip4/127.0.0.1/tcp/4101/p2p/12D3KooWPNEpthahNquG4kybscRvLB2oaB9arcMnNq1ikYbBPEGM/p2p-circuit/p2p/12D3KooWBQiPc5cWEU39nLCm6eJdGKTjrziXNpy2WzhApcmDjpRh
+red: conexion por relay con 12D3KooWEDcc9GEfLroXnJzTYvZCThEqV1PdGwJwkopYLp1SPXFg
+calculo paso 0 57.0478
+calculo paso 1 29.7126
+calculo paso 2 25.2982
+calculo paso 3 22.3412
+calculo paso 4 22.1323
+calculo paso 5 24.3057
+calculo paso 6 21.8672
+calculo paso 7 22.2232
+calculo paso 0 59.1001
+calculo paso 1 23.0793
+calculo paso 2 22.4383
+calculo paso 3 22.5902
+calculo paso 4 22.1222
+calculo paso 5 21.8786
+calculo paso 6 23.3996
+calculo paso 7 23.3739

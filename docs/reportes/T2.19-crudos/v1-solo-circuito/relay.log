@@ -1,0 +1,22 @@
+relay: 1099511627776 bytes y 86400 s por circuito, 128 reservas, 64 circuitos (16 por par) como maximo
+escuchando en /ip4/127.0.0.1/tcp/4101/p2p/12D3KooWPNEpthahNquG4kybscRvLB2oaB9arcMnNq1ikYbBPEGM
+red: conexion directa con 12D3KooWBQiPc5cWEU39nLCm6eJdGKTjrziXNpy2WzhApcmDjpRh
+red: conexion directa con 12D3KooWEDcc9GEfLroXnJzTYvZCThEqV1PdGwJwkopYLp1SPXFg
+relay: 1099511627776 bytes y 86400 s por circuito, 128 reservas, 64 circuitos (16 por par) como maximo
+escuchando en /ip4/127.0.0.1/tcp/4101/p2p/12D3KooWPNEpthahNquG4kybscRvLB2oaB9arcMnNq1ikYbBPEGM
+red: conexion directa con 12D3KooWBQiPc5cWEU39nLCm6eJdGKTjrziXNpy2WzhApcmDjpRh
+red: conexion directa con 12D3KooWEDcc9GEfLroXnJzTYvZCThEqV1PdGwJwkopYLp1SPXFg
+relay: 1099511627776 bytes y 86400 s por circuito, 128 reservas, 64 circuitos (16 por par) como maximo
+escuchando en /ip4/127.0.0.1/tcp/4101/p2p/12D3KooWPNEpthahNquG4kybscRvLB2oaB9arcMnNq1ikYbBPEGM
+red: conexion directa con 12D3KooWBQiPc5cWEU39nLCm6eJdGKTjrziXNpy2WzhApcmDjpRh
+red: conexion directa con 12D3KooWEDcc9GEfLroXnJzTYvZCThEqV1PdGwJwkopYLp1SPXFg
+relay: 1099511627776 bytes y 86400 s por circuito, 128 reservas, 64 circuitos (16 por par) como maximo
+escuchando en /ip4/127.0.0.1/tcp/4101/p2p/12D3KooWPNEpthahNquG4kybscRvLB2oaB9arcMnNq1ikYbBPEGM
+red: conexion directa con 12D3KooWBQiPc5cWEU39nLCm6eJdGKTjrziXNpy2WzhApcmDjpRh
+red: conexion directa con 12D3KooWEDcc9GEfLroXnJzTYvZCThEqV1PdGwJwkopYLp1SPXFg
+nodo 12D3KooWBQiPc5cWEU39nLCm6eJdGKTjrziXNpy2WzhApcmDjpRh caido (ConexionCerrada) tras 346 ms sin latido
+red: conexion directa con 12D3KooWBQiPc5cWEU39nLCm6eJdGKTjrziXNpy2WzhApcmDjpRh cerrada (Connection error: I/O error: decode error: i/o error: Se ha forzado la interrupción de una conexión existente por el host remoto. (os error 10054))
+relay: circuito cerrado: connection aborted entre 12D3KooWEDcc9GEfLroXnJzTYvZCThEqV1PdGwJwkopYLp1SPXFg y 12D3KooWBQiPc5cWEU39nLCm6eJdGKTjrziXNpy2WzhApcmDjpRh
+relay: circuito cerrado entre 12D3KooWEDcc9GEfLroXnJzTYvZCThEqV1PdGwJwkopYLp1SPXFg y 12D3KooWBQiPc5cWEU39nLCm6eJdGKTjrziXNpy2WzhApcmDjpRh
+nodo 12D3KooWEDcc9GEfLroXnJzTYvZCThEqV1PdGwJwkopYLp1SPXFg caido (ConexionCerrada) tras 149 ms sin latido
+red: conexion directa con 12D3KooWEDcc9GEfLroXnJzTYvZCThEqV1PdGwJwkopYLp1SPXFg cerrada (Connection error: I/O error: decode error: i/o error: Se ha forzado la interrupción de una conexión existente por el host remoto. (os error 10054))
