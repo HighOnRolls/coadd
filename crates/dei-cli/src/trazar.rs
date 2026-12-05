@@ -32,6 +32,8 @@ pub struct Opciones {
     pub docs: Option<PathBuf>,
     pub max_tokens: u32,
     pub hilos_pedidos: u32,
+    /// Omite la sobrecarga (12 generaciones de 128 tokens) y el sha256 del modelo.
+    pub sin_sobrecarga: bool,
 }
 
 #[derive(Deserialize, Debug)]
@@ -429,7 +431,11 @@ pub fn ejecutar(motor: &Motor, ruta: &Path, opciones: &Opciones) -> Result<(), S
 
     let de_fase =
         |fase: Fase| -> Vec<&TiempoDecode> { tiempos.iter().filter(|t| t.fase == fase).collect() };
-    let sobrecarga = medir_sobrecarga(&modelo, motor, hilos)?;
+    let sobrecarga = if opciones.sin_sobrecarga {
+        Vec::new()
+    } else {
+        medir_sobrecarga(&modelo, motor, hilos)?
+    };
 
     let segundos = SystemTime::now()
         .duration_since(UNIX_EPOCH)
@@ -444,7 +450,11 @@ pub fn ejecutar(motor: &Motor, ruta: &Path, opciones: &Opciones) -> Result<(), S
             .file_name()
             .map_or_else(String::new, |n| n.to_string_lossy().into_owned()),
         // Al final: leer 4 GB antes ensuciaria las mediciones.
-        sha256: dei_carga::sha256_archivo(ruta).map_err(|e| e.to_string())?,
+        sha256: if opciones.sin_sobrecarga {
+            "omitido (--sin-sobrecarga)".to_string()
+        } else {
+            dei_carga::sha256_archivo(ruta).map_err(|e| e.to_string())?
+        },
         llama_cpp_2: VERSION_LLAMA_CPP_2.to_string(),
         llama_cpp_commit: COMMIT_LLAMA_CPP.to_string(),
         max_tokens: opciones.max_tokens,

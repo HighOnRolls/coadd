@@ -107,6 +107,12 @@ enum Comando {
         /// 0 = nucleos fisicos del equipo.
         #[arg(long, default_value_t = 0)]
         hilos: u32,
+        /// Sin repack de pesos: los expertos quedan en mmap (modelos mayores que la RAM).
+        #[arg(long)]
+        sin_repack: bool,
+        /// Omite la medicion de sobrecarga y el sha256 final (modelos que no caben en RAM, E3a).
+        #[arg(long)]
+        sin_sobrecarga: bool,
     },
     /// Analiza las trazas de `trazar`: reutilizacion, popularidad y coactivacion de expertos.
     AnalizarRuteo {
@@ -585,14 +591,17 @@ fn ejecutar(comando: Comando, verbose: bool) -> Result<(), String> {
             docs,
             max_tokens,
             hilos,
+            sin_repack,
+            sin_sobrecarga,
         } => {
-            let motor = iniciar_motor(verbose)?;
+            let motor = iniciar_motor_repack(verbose, sin_repack, PoliticaFlash::default())?;
             let opciones = trazar::Opciones {
                 prompts,
                 salida,
                 docs,
                 max_tokens,
                 hilos_pedidos: hilos,
+                sin_sobrecarga,
             };
             trazar::ejecutar(&motor, &ruta, &opciones)?;
         }
