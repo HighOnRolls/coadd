@@ -152,6 +152,9 @@ pub struct Asignacion {
 pub struct Listo {
     pub desde: u32,
     pub hasta: u32,
+    /// sha256 del archivo del bloque que el nodo cortó (T3.10; vacío si no lo informa).
+    #[serde(default)]
+    pub sha256: String,
 }
 
 /// Nodo -> coordinador: pide el manifiesto de la red (el nodo verifica su sha256 contra el de la invitacion).
@@ -334,6 +337,7 @@ mod tests {
             Mensaje::Listo(Listo {
                 desde: 14,
                 hasta: 27,
+                sha256: "ef".into(),
             }),
             Mensaje::PedirManifiesto(PedirManifiesto {}),
             Mensaje::Manifiesto(Manifiesto {

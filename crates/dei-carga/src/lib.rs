@@ -60,6 +60,103 @@ pub fn sha256_archivo(ruta: &Path) -> Result<String, ErrorCarga> {
     Ok(hash.finalize().iter().map(|b| format!("{b:02x}")).collect())
 }
 
+fn hex(h: Sha256) -> String {
+    h.finalize().iter().map(|b| format!("{b:02x}")).collect()
+}
+
+/// sha256 de un bloque de memoria, en hexadecimal minuscula.
+pub fn sha256_bytes(datos: &[u8]) -> String {
+    hex(Sha256::new_with_prefix(datos))
+}
+
+/// sha256 de `largo` bytes desde `inicio` (T3.10). Falla si el archivo termina antes.
+pub fn sha256_rango(ruta: &Path, inicio: u64, largo: u64) -> Result<String, ErrorCarga> {
+    use std::io::{Seek, SeekFrom};
+    let lectura = |fuente| ErrorCarga::Lectura {
+        ruta: ruta.to_path_buf(),
+        fuente,
+    };
+    let mut archivo = std::fs::File::open(ruta).map_err(lectura)?;
+    archivo.seek(SeekFrom::Start(inicio)).map_err(lectura)?;
+    let (mut hash, mut resta) = (Sha256::new(), largo);
+    let mut bloque = vec![0u8; 1 << 20];
+    while resta > 0 {
+        let tope = usize::try_from(resta)
+            .unwrap_or(usize::MAX)
+            .min(bloque.len());
+        let n = archivo.read(&mut bloque[..tope]).map_err(lectura)?;
+        if n == 0 {
+            return Err(lectura(std::io::ErrorKind::UnexpectedEof.into()));
+        }
+        hash.update(&bloque[..n]);
+        resta -= n as u64;
+    }
+    Ok(hex(hash))
+}
+
+/// sha256 del archivo entero y de cada rango `(inicio, largo)` en una sola lectura secuencial
+/// (T3.10; el disco puede ser mecanico). `rangos` va ordenado y sin solaparse. `progreso` recibe los
+/// bytes leidos hasta ahora tras cada bloque de 4 MiB.
+pub fn sha256_archivo_y_rangos(
+    ruta: &Path,
+    rangos: &[(u64, u64)],
+    mut progreso: impl FnMut(u64),
+) -> Result<(String, Vec<String>), ErrorCarga> {
+    let lectura = |fuente| ErrorCarga::Lectura {
+        ruta: ruta.to_path_buf(),
+        fuente,
+    };
+    let invalido = |m: &str| {
+        lectura(std::io::Error::new(
+            std::io::ErrorKind::InvalidInput,
+            m.to_string(),
+        ))
+    };
+    let mut fin_previo = 0;
+    for &(inicio, largo) in rangos {
+        if inicio < fin_previo {
+            return Err(invalido("rangos desordenados o solapados"));
+        }
+        fin_previo = inicio + largo;
+    }
+    let mut archivo = std::fs::File::open(ruta).map_err(lectura)?;
+    let (mut total, mut actual) = (Sha256::new(), Sha256::new());
+    let mut salida = Vec::with_capacity(rangos.len());
+    let mut bloque = vec![0u8; 4 << 20];
+    let mut pos = 0u64;
+    loop {
+        let n = archivo.read(&mut bloque).map_err(lectura)?;
+        if n == 0 {
+            break;
+        }
+        let fin = pos + n as u64;
+        total.update(&bloque[..n]);
+        while let Some(&(inicio, largo)) = rangos.get(salida.len()) {
+            if inicio >= fin {
+                break;
+            }
+            let (a, b) = (inicio.max(pos), (inicio + largo).min(fin));
+            if a < b {
+                actual.update(&bloque[(a - pos) as usize..(b - pos) as usize]);
+            }
+            if inicio + largo > fin {
+                break;
+            }
+            salida.push(hex(std::mem::replace(&mut actual, Sha256::new())));
+        }
+        pos = fin;
+        progreso(pos);
+    }
+    // Rangos de largo 0 pegados al final del archivo.
+    while let Some(&(inicio, largo)) = rangos.get(salida.len()) {
+        if largo != 0 || inicio > pos {
+            return Err(invalido("un rango llega mas alla del final del archivo"));
+        }
+        salida.push(hex(std::mem::replace(&mut actual, Sha256::new())));
+    }
+    Ok((hex(total), salida))
+}
+
 /// Como se verifico un archivo (T2.2).
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum Verificacion {
@@ -179,6 +276,28 @@ mod tests {
             validar_gguf(f.path()),
             Err(ErrorCarga::NoEsGguf(_))
         ));
+    }
+
+    #[test]
+    fn sha256_de_rangos_en_una_pasada_coincide_con_el_de_cada_uno() {
+        // 9 MiB: cruza varios bloques de 4 MiB; rangos que los cruzan, pegados, vacios y al final.
+        let datos: Vec<u8> = (0..9u32 << 20).map(|i| (i % 251) as u8).collect();
+        let f = archivo_con(&datos);
+        let rangos = [
+            (5, 10),
+            (15, 0),
+            (15, 6 << 20),
+            ((6 << 20) + 15, 100),
+            (datos.len() as u64 - 7, 7),
+        ];
+        let (total, v) = sha256_archivo_y_rangos(f.path(), &rangos, |_| {}).unwrap();
+        assert_eq!(total, sha256_archivo(f.path()).unwrap());
+        for (&(a, l), h) in rangos.iter().zip(&v) {
+            assert_eq!(h, &sha256_rango(f.path(), a, l).unwrap(), "{a}+{l}");
+        }
+        assert!(sha256_archivo_y_rangos(f.path(), &[(10, 5), (12, 1)], |_| {}).is_err());
+        assert!(sha256_archivo_y_rangos(f.path(), &[(datos.len() as u64 - 1, 5)], |_| {}).is_err());
+        assert!(sha256_rango(f.path(), datos.len() as u64 - 1, 5).is_err());
     }
 
     #[test]

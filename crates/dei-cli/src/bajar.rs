@@ -3,7 +3,8 @@
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 //! `dei bloque bajar`: baja por rangos HTTP solo la cabecera y los tensores de un bloque, lo corta
-//! con `cortar_bloque` y lo verifica contra el sha256 del manifiesto (T3.2).
+//! con `cortar_bloque` y lo verifica contra el sha256 del manifiesto (T3.2). Con un manifiesto v2
+//! (T3.10) verifica la cabecera y cada tensor bajado, asi que vale cualquier rango de capas.
 
 use std::fs::{File, OpenOptions};
 use std::io::{Read, Write};
@@ -15,6 +16,7 @@ use std::time::{Duration, Instant};
 use dei_ggml::{archivo_disperso, cortar_bloque, rangos_bloque};
 
 use crate::manifiesto::Manifiesto;
+use dei_ggml::RangosBloque;
 
 /// Tamano maximo de un pedido: acota la memoria (por 4 en paralelo) y lo que se rebaja al reintentar.
 const TROZO: u64 = if cfg!(test) { 1024 } else { 16 << 20 };
@@ -31,6 +33,8 @@ pub struct Resumen {
     pub pedidos: u64,
     pub bytes_bloque: u64,
     pub bytes_modelo: u64,
+    /// sha256 del archivo del bloque ya cortado.
+    pub sha256_bloque: String,
 }
 
 /// Un pedido por rango: devuelve exactamente `[inicio, inicio + largo)` y el tamano total del
@@ -182,6 +186,34 @@ fn leer_progreso(ruta: &Path) -> std::collections::HashSet<(u64, u64)> {
         .collect()
 }
 
+/// Verifica contra el manifiesto v2 cada tensor del bloque ya bajado en `disperso`. Los tensores
+/// que `sin_cabeza` recorta a una fila (`token_embd`, `output`) no se bajan enteros y no se
+/// pueden verificar: el bloque nunca lee esa fila (T3.10, decision).
+fn verificar_tensores(
+    man: &Manifiesto,
+    disperso: &Path,
+    rangos: &RangosBloque,
+) -> Result<(), String> {
+    for &(offset, bytes) in &rangos.rangos {
+        let t = man
+            .tensores
+            .binary_search_by_key(&offset, |t| t.offset)
+            .map(|i| &man.tensores[i])
+            .map_err(|_| format!("el tensor en el offset {offset} no esta en el manifiesto"))?;
+        if bytes != t.bytes {
+            continue;
+        }
+        let real = dei_carga::sha256_rango(disperso, offset, bytes).map_err(|e| e.to_string())?;
+        if !real.eq_ignore_ascii_case(&t.sha256) {
+            return Err(format!(
+                "el tensor {} (offset {offset}, {bytes} bytes) no coincide con el manifiesto (sha256 {real}, esperado {}): el servidor sirve otro contenido; no se corta el bloque",
+                t.nombre, t.sha256
+            ));
+        }
+    }
+    Ok(())
+}
+
 pub fn bajar(
     url: &str,
     (desde, hasta, sin_cabeza): (u32, u32, bool),
@@ -194,13 +226,14 @@ pub fn bajar(
     let entrada = manifiesto
         .bloques
         .iter()
-        .find(|b| b.desde == desde && b.hasta == hasta && b.sin_cabeza == sin_cabeza)
-        .ok_or_else(|| {
-            format!(
-                "el manifiesto no tiene el bloque {desde}..={hasta}{}",
-                if sin_cabeza { " sin cabeza" } else { "" }
-            )
-        })?;
+        .find(|b| b.desde == desde && b.hasta == hasta && b.sin_cabeza == sin_cabeza);
+    // Un v1 solo sabe verificar los bloques que lista; un v2 verifica por tensor.
+    if entrada.is_none() && !manifiesto.es_v2() {
+        return Err(format!(
+            "el manifiesto no tiene el bloque {desde}..={hasta}{} (es v1: regenerarlo con --por-tensor para bajar cualquier rango)",
+            if sin_cabeza { " sin cabeza" } else { "" }
+        ));
+    }
     let agente: ureq::Agent = ureq::Agent::config_builder()
         .http_status_as_error(false)
         .timeout_global(Some(Duration::from_secs(600)))
@@ -233,6 +266,16 @@ pub fn bajar(
     }
     let mut cab = cabecera;
     cab.truncate(usize::try_from(rangos.inicio_datos).map_err(|e| e.to_string())?);
+    if let Some(c) = &manifiesto.cabecera {
+        let sha = dei_carga::sha256_bytes(&cab);
+        if rangos.inicio_datos != c.bytes || !sha.eq_ignore_ascii_case(&c.sha256) {
+            let _ = std::fs::remove_dir_all(&parcial);
+            return Err(format!(
+                "la cabecera del GGUF bajado ({} bytes, sha256 {sha}) no coincide con el manifiesto ({} bytes, {}): no es el mismo modelo",
+                rangos.inicio_datos, c.bytes, c.sha256
+            ));
+        }
+    }
     let archivo = archivo_disperso(&disperso, total).map_err(|e| e.to_string())?;
     escribir_en(&archivo, &cab, 0).map_err(|e| e.to_string())?;
 
@@ -288,24 +331,37 @@ pub fn bajar(
         return Err(e);
     }
     drop(archivo);
+    if manifiesto.es_v2()
+        && let Err(e) = verificar_tensores(&manifiesto, &disperso, &rangos)
+    {
+        // El contenido ya no es de fiar: no se corta nada ni se reanuda.
+        let _ = std::fs::remove_dir_all(&parcial);
+        return Err(e);
+    }
 
     let tmp = PathBuf::from(format!("{}.cortando", salida.display()));
     let verificado = cortar_bloque(&disperso, desde, hasta, &tmp, sin_cabeza)
         .map_err(|e| e.to_string())
         .and_then(|inf| {
             let sha = dei_carga::sha256_archivo(&tmp).map_err(|e| e.to_string())?;
-            if sha == entrada.sha256 && inf.bytes_archivo == entrada.bytes {
-                Ok(())
-            } else {
-                Err(format!(
-                    "el bloque bajado no coincide con el manifiesto (sha256 {sha}, esperado {}): se descarta; borre {} para empezar de cero",
-                    entrada.sha256,
-                    parcial.display()
-                ))
+            // Si el manifiesto lista este corte tambien se compara el bloque entero (red de
+            // seguridad extra); si no, los tensores ya verificados garantizan el contenido.
+            match entrada {
+                Some(e) if !(sha.eq_ignore_ascii_case(&e.sha256) && inf.bytes_archivo == e.bytes) => {
+                    Err(format!(
+                        "el bloque bajado no coincide con el manifiesto (sha256 {sha}, esperado {}): se descarta; borre {} para empezar de cero",
+                        e.sha256,
+                        parcial.display()
+                    ))
+                }
+                _ => Ok((sha, inf.bytes_archivo)),
             }
         });
+    let sha256_bloque;
+    let bytes_bloque;
     match verificado {
-        Ok(()) => {
+        Ok((sha, bytes)) => {
+            (sha256_bloque, bytes_bloque) = (sha, bytes);
             std::fs::rename(&tmp, salida).map_err(|e| format!("{}: {e}", salida.display()))?;
             let _ = std::fs::remove_dir_all(&parcial);
         }
@@ -319,12 +375,19 @@ pub fn bajar(
     let r = Resumen {
         bytes_bajados: bajados.load(Ordering::Relaxed),
         pedidos: pedidos.load(Ordering::Relaxed),
-        bytes_bloque: entrada.bytes,
+        bytes_bloque,
         bytes_modelo: total,
+        sha256_bloque,
     };
     println!(
-        "{}: bloque {desde}..={hasta} verificado; bajados {:.1} MB en {} pedidos y {:.1} s (bloque {:.1} MB, modelo entero {:.1} MB)",
+        "{}: bloque {desde}..={hasta} verificado{}; sha256 {}; bajados {:.1} MB en {} pedidos y {:.1} s (bloque {:.1} MB, modelo entero {:.1} MB)",
         salida.display(),
+        if manifiesto.es_v2() {
+            " por tensor"
+        } else {
+            ""
+        },
+        r.sha256_bloque,
         r.bytes_bajados as f64 / 1e6,
         r.pedidos,
         inicio.elapsed().as_secs_f64(),
@@ -497,10 +560,115 @@ mod tests {
                 bytes: datos.len() as u64,
             },
             bloques,
+            cabecera: None,
+            tensores: Vec::new(),
         };
         let ruta = dir.join("m.toml");
         std::fs::write(&ruta, toml::to_string_pretty(&m).unwrap()).unwrap();
         (dir, datos, ruta)
+    }
+
+    /// Manifiesto v2 (sin bloques) del GGUF chico, escrito junto a `local.gguf`.
+    fn preparar_v2(nombre: &str) -> (PathBuf, Vec<u8>, PathBuf) {
+        let dir = std::env::temp_dir().join(format!("dei-t310-{nombre}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let datos = gguf_chico();
+        let local = dir.join("local.gguf");
+        std::fs::write(&local, &datos).unwrap();
+        let lista = dei_ggml::listar_tensores(&local).unwrap();
+        let mut rangos = vec![(0, lista.inicio_datos)];
+        rangos.extend(lista.tensores.iter().map(|t| (t.offset, t.bytes)));
+        let (sha, mut shas) = dei_carga::sha256_archivo_y_rangos(&local, &rangos, |_| {}).unwrap();
+        let m = Manifiesto {
+            modelo: ModeloOrigen {
+                nombre: "local.gguf".into(),
+                sha256: sha,
+                bytes: datos.len() as u64,
+            },
+            bloques: Vec::new(),
+            cabecera: Some(crate::manifiesto::CabeceraManifiesto {
+                bytes: lista.inicio_datos,
+                sha256: shas.remove(0),
+            }),
+            tensores: lista
+                .tensores
+                .iter()
+                .zip(shas)
+                .map(|(t, sha256)| crate::manifiesto::TensorManifiesto {
+                    capa: dei_ggml::capa_del_tensor(&t.nombre),
+                    nombre: t.nombre.clone(),
+                    offset: t.offset,
+                    bytes: t.bytes,
+                    sha256,
+                })
+                .collect(),
+        };
+        let ruta = dir.join("m.toml");
+        std::fs::write(&ruta, toml::to_string_pretty(&m).unwrap()).unwrap();
+        (dir, datos, ruta)
+    }
+
+    #[test]
+    fn v2_baja_cualquier_rango_con_el_mismo_sha_que_el_corte_local() {
+        let (dir, datos, man) = preparar_v2("rangos");
+        let url = servidor(datos.clone(), true, usize::MAX);
+        let local = dir.join("local.gguf");
+        for (i, corte) in [(0, 1, true), (2, 3, false), (1, 4, true), (4, 5, false)]
+            .into_iter()
+            .enumerate()
+        {
+            let salida = dir.join(format!("b{i}.gguf"));
+            let r = bajar(&url, corte, &man, &salida).unwrap();
+            let esperado = dir.join(format!("e{i}.gguf"));
+            cortar_bloque(&local, corte.0, corte.1, &esperado, corte.2).unwrap();
+            let sha = dei_carga::sha256_archivo(&esperado).unwrap();
+            assert_eq!(
+                dei_carga::sha256_archivo(&salida).unwrap(),
+                sha,
+                "{corte:?}"
+            );
+            assert_eq!(r.sha256_bloque, sha, "{corte:?}");
+            assert!(!dir.join(format!("b{i}.gguf.parcial")).exists());
+        }
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn v2_con_un_tensor_alterado_falla_en_ese_tensor_y_no_deja_bloque() {
+        let (dir, mut datos, man) = preparar_v2("alterado");
+        let t = Manifiesto::desde_texto(&std::fs::read_to_string(&man).unwrap()).unwrap();
+        let t = t
+            .tensores
+            .iter()
+            .find(|t| t.nombre == "blk.3.ffn_up.weight")
+            .unwrap();
+        datos[t.offset as usize + 5] ^= 0xff;
+        let url = servidor(datos, true, usize::MAX);
+        let salida = dir.join("bloque.gguf");
+        let e = bajar(&url, (2, 3, false), &man, &salida).unwrap_err();
+        assert!(
+            e.contains("blk.3.ffn_up.weight") && e.contains("no coincide"),
+            "{e}"
+        );
+        assert!(!salida.exists() && !dir.join("bloque.gguf.cortando").exists());
+        assert!(!dir.join("bloque.gguf.parcial").exists());
+        // Un tensor alterado fuera del rango pedido no molesta.
+        let (dir2, mut datos2, man2) = preparar_v2("fuera");
+        datos2[t.offset as usize + 5] ^= 0xff;
+        let url2 = servidor(datos2, true, usize::MAX);
+        bajar(&url2, (0, 1, true), &man2, &dir2.join("b.gguf")).unwrap();
+        let _ = std::fs::remove_dir_all(&dir);
+        let _ = std::fs::remove_dir_all(&dir2);
+    }
+
+    #[test]
+    fn v1_rechaza_un_rango_fuera_del_manifiesto() {
+        let (dir, datos, man) = preparar("v1", &[(0, 1, false), (2, 3, false), (4, 5, false)], 1);
+        let url = servidor(datos, true, usize::MAX);
+        let e = bajar(&url, (1, 4, true), &man, &dir.join("b.gguf")).unwrap_err();
+        assert!(e.contains("es v1") && e.contains("--por-tensor"), "{e}");
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]

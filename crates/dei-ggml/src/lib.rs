@@ -1272,6 +1272,52 @@ unsafe fn seleccionar(
     }
 }
 
+/// Un tensor del GGUF de origen (`listar_tensores`).
+#[derive(Debug, Clone, PartialEq)]
+pub struct InfoTensor {
+    pub nombre: String,
+    /// Desplazamiento absoluto en el archivo (ya suma `inicio_datos`).
+    pub offset: u64,
+    pub bytes: u64,
+}
+
+/// Cabecera y tensores de un GGUF, en orden de archivo (T3.10).
+#[derive(Debug, Clone, PartialEq)]
+pub struct ListaTensores {
+    /// `0..inicio_datos` es la cabecera completa (metadatos, info de tensores y relleno).
+    pub inicio_datos: u64,
+    pub tensores: Vec<InfoTensor>,
+}
+
+/// Todos los tensores de `origen` con su desplazamiento y tamano. Solo lee la cabecera.
+pub fn listar_tensores(origen: &Path) -> Result<ListaTensores, ErrorGgml> {
+    let liberar = abrir_gguf(origen)?;
+    // SAFETY: `src` es valido hasta que `liberar` se destruya; cada nombre se copia enseguida.
+    unsafe {
+        let src = liberar.src;
+        let inicio_datos = llama_cpp_sys_2::gguf_get_data_offset(src) as u64;
+        let mut tensores: Vec<InfoTensor> = (0..llama_cpp_sys_2::gguf_get_n_tensors(src))
+            .map(|i| InfoTensor {
+                nombre: CStr::from_ptr(llama_cpp_sys_2::gguf_get_tensor_name(src, i))
+                    .to_string_lossy()
+                    .into_owned(),
+                offset: inicio_datos + llama_cpp_sys_2::gguf_get_tensor_offset(src, i) as u64,
+                bytes: llama_cpp_sys_2::gguf_get_tensor_size(src, i) as u64,
+            })
+            .collect();
+        tensores.sort_by_key(|t| t.offset);
+        Ok(ListaTensores {
+            inicio_datos,
+            tensores,
+        })
+    }
+}
+
+/// Numero de capa de un tensor `blk.N.resto`; None para embedding, salida y normas finales.
+pub fn capa_del_tensor(nombre: &str) -> Option<u32> {
+    capa_de_tensor(nombre).map(|(n, _)| n)
+}
+
 /// Bytes del GGUF de origen que hacen falta para cortar un bloque (`rangos_bloque`).
 #[derive(Debug, Clone, PartialEq)]
 pub struct RangosBloque {

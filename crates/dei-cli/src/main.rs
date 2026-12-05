@@ -396,8 +396,13 @@ enum AccionBloque {
     Manifiesto {
         #[arg(long)]
         modelo: PathBuf,
+        /// Obligatorio salvo con `--por-tensor`.
         #[arg(long)]
-        cortes: String,
+        cortes: Option<String>,
+        /// Manifiesto v2 (T3.10): ademas el sha256 de la cabecera y de cada tensor, leyendo el
+        /// GGUF una vez de punta a punta; permite bajar y verificar cualquier rango de capas.
+        #[arg(long)]
+        por_tensor: bool,
         #[arg(long)]
         salida: PathBuf,
         /// Donde dejar los bloques cortados (por defecto se cortan en una carpeta temporal y se
@@ -802,9 +807,16 @@ fn ejecutar(comando: Comando, verbose: bool) -> Result<(), String> {
             AccionBloque::Manifiesto {
                 modelo,
                 cortes,
+                por_tensor,
                 salida,
                 carpeta,
-            } => manifiesto::generar(&modelo, &cortes, &salida, carpeta.as_deref())?,
+            } => manifiesto::generar(
+                &modelo,
+                cortes.as_deref(),
+                por_tensor,
+                &salida,
+                carpeta.as_deref(),
+            )?,
             AccionBloque::Medir {
                 entero,
                 bloques,
