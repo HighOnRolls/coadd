@@ -212,6 +212,9 @@ enum Comando {
         /// Intentos de reconexion al relay antes de terminar con error; 0 = infinito (T2.16).
         #[arg(long, default_value_t = 0)]
         reintentos_relay: u32,
+        /// Tope de RAM (GB) que el dueno presta: limita la memoria del proceso, no el bloque (T3.5).
+        #[arg(long)]
+        tope_ram_gb: Option<f64>,
     },
     /// Estima tok/s de cada equipo solo y repartido, y recomienda (T1.12b).
     Estimar {
@@ -744,6 +747,7 @@ fn ejecutar(comando: Comando, verbose: bool) -> Result<(), String> {
             clave_red,
             espera_relay_s,
             reintentos_relay,
+            tope_ram_gb,
         } => {
             let demora = nodo::Demora {
                 latencia_ms: latencia_artificial_ms,
@@ -767,6 +771,7 @@ fn ejecutar(comando: Comando, verbose: bool) -> Result<(), String> {
                 clave_red: clave_red.as_deref(),
                 espera_relay_s,
                 reintentos_relay,
+                tope_ram_gb,
                 automatico: None,
             })?
         }

@@ -342,6 +342,8 @@ struct Nodo {
     ordenes: Sender<Orden>,
     hilos: u32,
     precargar: bool,
+    /// T3.5: tope de RAM en bytes; rechaza bloques cuya memoria privada no entra.
+    tope_ram: Option<u64>,
     /// Verificar el bloque entero aunque haya un `.verificado` vigente (T2.2).
     verificar_siempre: bool,
     /// Carpeta donde se guardan los bloques que baja del coordinador (T1.11).
@@ -446,6 +448,15 @@ impl Nodo {
                 .await
                 .map_err(interno)??
         };
+        if let Some(tope) = self.tope_ram {
+            dei_ggml::tope_ram::comprobar_bloque(
+                tope,
+                &format!("{}-{}", a.desde, a.hasta),
+                a.hasta - a.desde + 1,
+                a.contexto_max,
+            )
+            .map_err(interno)?;
+        }
         // Si la carga falla, el hilo de llama.cpp ya no tiene el bloque viejo: no queda asignado.
         *self.asignacion.lock().map_err(interno)? = None;
         let t = Instant::now();
@@ -717,6 +728,8 @@ pub struct OpcionesNodo<'a> {
     pub espera_relay_s: f64,
     /// T2.16: intentos de reconexion antes de terminar con error (0 = infinito).
     pub reintentos_relay: u32,
+    /// T3.5: tope de RAM del dueno en GB (None = sin tope).
+    pub tope_ram_gb: Option<f64>,
     /// T3.6: se presenta al coordinador y lleva el bloque que este le asigne.
     pub automatico: Option<crate::automatico::ConfigNodo>,
 }
@@ -790,8 +803,16 @@ pub fn ejecutar(o: OpcionesNodo<'_>) -> Result<(), String> {
         clave_red,
         espera_relay_s,
         reintentos_relay,
+        tope_ram_gb,
         automatico,
     } = o;
+    let tope_ram = tope_ram_gb
+        .map(|g| {
+            let bytes = dei_ggml::tope_ram::bytes_de_gb(g).map_err(|e| e.to_string())?;
+            dei_ggml::tope_ram::aplicar(g).map_err(|e| e.to_string())?;
+            Ok::<u64, String>(bytes)
+        })
+        .transpose()?;
     if !(espera_relay_s.is_finite() && espera_relay_s > 0.0) {
         return Err("--espera-relay-s tiene que ser un numero > 0".into());
     }
@@ -850,6 +871,7 @@ pub fn ejecutar(o: OpcionesNodo<'_>) -> Result<(), String> {
             ordenes: tx,
             hilos,
             precargar,
+            tope_ram,
             verificar_siempre,
             bloques,
             asignacion: Mutex::new(None),
@@ -917,6 +939,7 @@ mod tests {
             ordenes: tx,
             hilos: 1,
             precargar: true,
+            tope_ram: None,
             verificar_siempre: false,
             bloques: None,
             asignacion: Mutex::new(None),
@@ -1023,6 +1046,7 @@ mod tests {
             ordenes: tx,
             hilos: 1,
             precargar: true,
+            tope_ram: None,
             verificar_siempre: false,
             bloques: None,
             asignacion: Mutex::new(None),

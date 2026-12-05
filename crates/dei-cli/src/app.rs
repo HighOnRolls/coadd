@@ -75,6 +75,28 @@ pub fn leer_tope(carpeta: &Path) -> Option<f64> {
     (g.is_finite() && g > 0.0).then_some(g)
 }
 
+/// T3.5c: unico lugar que decide el tope de RAM. Prioridad: opcion explicita > `tope.json` >
+/// invitacion > sin tope. Devuelve el valor y su fuente; lo escrito en el log sale de aqui.
+pub fn resolver_tope(
+    explicito: Option<f64>,
+    archivo: Option<f64>,
+    invitacion: Option<f64>,
+) -> Option<(f64, &'static str)> {
+    explicito
+        .map(|g| (g, "opcion"))
+        .or(archivo.map(|g| (g, "tope.json")))
+        .or(invitacion.map(|g| (g, "invitacion")))
+}
+
+/// Resuelve el tope con `tope.json` de `carpeta` y lo deja escrito en el log.
+pub fn tope_con_log(explicito: Option<f64>, carpeta: &Path) -> Option<f64> {
+    let r = resolver_tope(explicito, leer_tope(carpeta), None);
+    if let Some((g, fuente)) = r {
+        eprintln!("tope de RAM: {g} GB ({fuente})");
+    }
+    r.map(|(g, _)| g)
+}
+
 fn guardar_tope(carpeta: &Path, gb: f64) -> Result<(), String> {
     std::fs::create_dir_all(carpeta).map_err(|e| format!("{}: {e}", carpeta.display()))?;
     std::fs::write(
@@ -525,6 +547,15 @@ mod tests {
         let propio: &'static str = Box::leak(format!("http://127.0.0.1:{puerto}").into_boxed_str());
         let (c, _) = pedir(format!("{base}/api/estado"), None, Some(propio)).await;
         assert_eq!(c, 200);
+    }
+
+    #[test]
+    fn prioridad_del_tope() {
+        let r = |a, b, c| resolver_tope(a, b, c);
+        assert_eq!(r(Some(1.0), Some(2.0), Some(3.0)), Some((1.0, "opcion")));
+        assert_eq!(r(None, Some(2.0), Some(3.0)), Some((2.0, "tope.json")));
+        assert_eq!(r(None, None, Some(3.0)), Some((3.0, "invitacion")));
+        assert_eq!(r(None, None, None), None);
     }
 
     #[test]

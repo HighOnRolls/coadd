@@ -82,7 +82,7 @@ pub struct ArgsServir {
     /// Carpeta de datos del coordinador (bloques, equipo.json).
     #[arg(long)]
     carpeta: Option<PathBuf>,
-    /// RAM (GB) que este equipo ofrece, para el reparto.
+    /// Tope de RAM (GB) que este equipo presta: limita el proceso (T3.5) y entra al reparto.
     #[arg(long)]
     tope_ram_gb: Option<f64>,
     /// Con --automatico: arrancar el reparto apenas se presenten `n` nodos.
@@ -167,6 +167,12 @@ impl ArgsServir {
             ),
             None => None,
         };
+        let tope_ram_gb = if self.automatico {
+            let carpeta = crate::invitacion::carpeta_datos(self.carpeta.as_deref())?;
+            crate::app::tope_con_log(self.tope_ram_gb, &carpeta)
+        } else {
+            self.tope_ram_gb
+        };
         let automatico = if self.automatico {
             let falta = |c: &str| format!("--automatico necesita {c}");
             Some(crate::automatico::OpcionesCoord {
@@ -178,7 +184,7 @@ impl ArgsServir {
                 url: self.url_modelo.ok_or_else(|| falta("--url-modelo"))?,
                 modelo: self.modelo.ok_or_else(|| falta("--modelo"))?,
                 carpeta: crate::invitacion::carpeta_datos(self.carpeta.as_deref())?,
-                tope_ram_gb: self.tope_ram_gb,
+                tope_ram_gb,
             })
         } else {
             None
@@ -203,6 +209,7 @@ impl ArgsServir {
             espera_vuelta_s: self.espera_vuelta,
             clave_api: self.clave_api,
             clave_red: self.clave_red,
+            tope_ram_gb,
         })
     }
 }
