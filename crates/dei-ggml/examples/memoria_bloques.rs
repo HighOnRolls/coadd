@@ -68,7 +68,7 @@ fn main() {
         pausa();
         {
             let mut ses = modelo
-                .abrir_bloque_con(&motor, 2048, 6, *es_ultimo, None)
+                .abrir_bloque_con(&motor, 2048, 6, *es_ultimo, None, None)
                 .expect("abrir");
             marca(&format!("SESION_ABIERTA {i}"));
             let entrada: Vec<f32> = (0..8 * n_embd).map(|k| ((k % 97) as f32) * 0.001).collect();

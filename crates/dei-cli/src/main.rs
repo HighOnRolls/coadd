@@ -178,6 +178,14 @@ enum Comando {
         /// siguiente paso (los mas usados en los ultimos 16 tokens). 0 = apagado.
         #[arg(long, default_value_t = 0)]
         prefetch_expertos: usize,
+        /// E3c: al ver el top-k del router, pide al sistema leer de una vez los expertos elegidos
+        /// de esa capa (franjas grandes en paralelo). Apagado por defecto.
+        #[arg(long)]
+        lote_expertos: bool,
+        /// E3c (especulativo, con --lote-expertos): pide tambien los mismos expertos de la capa
+        /// siguiente.
+        #[arg(long, requires = "lote_expertos")]
+        lote_siguiente: bool,
         /// SOLO PARA PRUEBAS: RTT artificial (ms) que este nodo suma a su enlace entrante (L/2 al
         /// recibir y L/2 al enviar cada mensaje). Con N nodos en cadena el ciclo suma N*L.
         #[arg(long, default_value_t = 0.0)]
@@ -745,6 +753,8 @@ fn ejecutar(comando: Comando, verbose: bool) -> Result<(), String> {
             flash_attn,
             prefetch,
             prefetch_expertos,
+            lote_expertos,
+            lote_siguiente,
             latencia_artificial_ms,
             variacion_ms,
             inactividad_seg,
@@ -755,6 +765,11 @@ fn ejecutar(comando: Comando, verbose: bool) -> Result<(), String> {
             tope_ram_gb,
         } => {
             dei_ggml::prefetch::fijar_modo(prefetch);
+            dei_ggml::lote::fijar_modo(match (lote_expertos, lote_siguiente) {
+                (false, _) => dei_ggml::lote::ModoLote::No,
+                (true, false) => dei_ggml::lote::ModoLote::Capa,
+                (true, true) => dei_ggml::lote::ModoLote::Siguiente,
+            });
             let demora = nodo::Demora {
                 latencia_ms: latencia_artificial_ms,
                 variacion_ms,
