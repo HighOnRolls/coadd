@@ -1,0 +1,9 @@
+INICIO sin_repack=false retener=false
+CARGAR 0 C:\Users\dei\dei-nodo\qwen6-18-47.gguf
+CARGADO 0 carga_ms=4856
+SESION_ABIERTA 0
+CALENTADO 0
+CINCO_PEDIDOS 0
+SESION_SOLTADA 0
+MODELO_SOLTADO 0
+FIN

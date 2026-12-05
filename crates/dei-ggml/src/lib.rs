@@ -5,6 +5,7 @@
 //! Unica puerta a llama.cpp/ggml. Unico crate del workspace con `unsafe` permitido.
 
 pub mod expertos;
+pub mod prefetch;
 pub mod tope_ram;
 
 use std::ffi::{CStr, CString, c_void};
@@ -730,6 +731,9 @@ impl Motor {
                 "{} no existe o no es un archivo",
                 ruta.display()
             )));
+        }
+        if !precargar {
+            prefetch::preparar(ruta);
         }
         let params = LlamaModelParams::default()
             .with_n_gpu_layers(0)

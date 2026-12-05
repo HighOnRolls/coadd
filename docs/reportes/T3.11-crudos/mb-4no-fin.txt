@@ -1,0 +1,1 @@
+salida= abortado=False c_libre_inicio=81.15
