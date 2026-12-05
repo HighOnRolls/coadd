@@ -69,7 +69,7 @@ pub fn ancho_banda_lectura(buffer: &[u64], hilos: usize, repeticiones: usize) ->
 // ---------------------------------------------------------------- RAM
 
 /// (total, libre) en bytes. Sin dependencias nuevas: Windows pregunta a PowerShell, Linux lee /proc.
-fn ram() -> (Option<u64>, Option<u64>) {
+pub(crate) fn ram() -> (Option<u64>, Option<u64>) {
     #[cfg(windows)]
     {
         let orden = "$o=Get-CimInstance Win32_OperatingSystem; \"$($o.TotalVisibleMemorySize) $($o.FreePhysicalMemory)\"";
