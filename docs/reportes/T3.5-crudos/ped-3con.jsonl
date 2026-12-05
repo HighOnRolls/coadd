@@ -1,0 +1,5 @@
+{"n": 1, "error": "[WinError 10054] Se ha forzado la interrupci\u00f3n de una conexi\u00f3n existente por el host remoto", "s": 25.6}
+{"n": 2, "error": "<urlopen error [WinError 10061] No se puede establecer una conexi\u00f3n ya que el equipo de destino deneg\u00f3 expresamente dicha conexi\u00f3n>", "s": 2.03}
+{"n": 3, "error": "<urlopen error [WinError 10061] No se puede establecer una conexi\u00f3n ya que el equipo de destino deneg\u00f3 expresamente dicha conexi\u00f3n>", "s": 2.02}
+{"n": 4, "error": "<urlopen error [WinError 10061] No se puede establecer una conexi\u00f3n ya que el equipo de destino deneg\u00f3 expresamente dicha conexi\u00f3n>", "s": 2.03}
+{"n": 5, "error": "<urlopen error [WinError 10061] No se puede establecer una conexi\u00f3n ya que el equipo de destino deneg\u00f3 expresamente dicha conexi\u00f3n>", "s": 2.02}

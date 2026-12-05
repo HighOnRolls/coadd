@@ -6,7 +6,7 @@
 //! la memoria privada del proceso desde afuera: carga un bloque con mmap, abre una sesion, hace un
 //! pedido de calentamiento y 5 pedidos de 1 paso, suelta sesion y modelo, y pasa al siguiente.
 //!
-//! Uso: memoria_bloques [--sin-repack] [--retener] ruta[@u] [ruta[@u] ...]
+//! Uso: memoria_bloques [--sin-repack] [--retener] [--tope-ram-gb N] ruta[@u] [ruta[@u] ...]
 //! (`@u` marca el bloque que contiene la ultima capa). Cada marca sale por stdout con `flush`.
 
 #![allow(clippy::expect_used)] // ejemplo de medicion: falla fuerte, sin manejo de errores
@@ -29,16 +29,22 @@ fn pausa() {
 fn main() {
     let mut sin_repack = false;
     let mut retener = false;
+    let mut tope: Option<f64> = None;
     let mut bloques: Vec<(PathBuf, bool)> = Vec::new();
-    for a in std::env::args().skip(1) {
+    let mut args = std::env::args().skip(1);
+    while let Some(a) = args.next() {
         match a.as_str() {
             "--sin-repack" => sin_repack = true,
             "--retener" => retener = true,
+            "--tope-ram-gb" => tope = Some(args.next().expect("valor").parse().expect("numero")),
             _ => match a.strip_suffix("@u") {
                 Some(r) => bloques.push((PathBuf::from(r), true)),
                 None => bloques.push((PathBuf::from(a), false)),
             },
         }
+    }
+    if let Some(gb) = tope {
+        dei_ggml::tope_ram::aplicar(gb).expect("aplicar tope");
     }
     let motor = Motor::iniciar().expect("iniciar motor");
     motor.sin_repack(sin_repack);
