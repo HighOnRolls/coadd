@@ -136,11 +136,31 @@ El coordinador le dice al nodo qué capas llevar (T3.6). Mismo protocolo `/dei/p
 - **Quién llama a quién:** el **nodo** abre el stream hacia el coordinador (`<relay>/p2p-circuit/p2p/<coordinador>`, datos de la invitación); el coordinador (`dei red servir --automatico`) reserva su lugar en el relay y acepta. Sobre ese stream:
   1. `pedir_manifiesto` `{}` → `manifiesto` `{texto}` (el TOML de `dei bloque manifiesto`). El nodo calcula su sha256 y lo compara con el de la invitación; si no coincide lo descarta y no sigue.
   2. `presentacion` `{peer_id, equipo, tope_ram_gb?, bloques[]}`: `equipo` es el JSON de `dei equipo medir` como texto (medido una vez y guardado en `equipo.json` de la carpeta de datos; sin `--archivo` ni `--modelo`), `tope_ram_gb` el tope del dueño y `bloques[]` los bloques del manifiesto que ya tiene (`desde`, `hasta`, `sin_cabeza`, `sha256`).
-  3. El coordinador espera presentaciones `--espera-nodos-s` (60 s por defecto) o hasta `--nodos <n>`, corre las reglas de `dei planificar` con su equipo primero y los nodos en orden de llegada, y contesta `asignacion` `{desde, hasta, sin_cabeza, sha256}`. El bloque tiene que ser uno de los cortes del manifiesto (si las reglas piden otro rango, el coordinador falla diciendo qué cortes faltan).
-  4. El nodo baja el bloque con la lógica de `dei bloque bajar` (rangos HTTP contra la URL de la invitación, verificado contra el manifiesto; si ya lo tiene con ese sha256 no baja nada) y contesta `listo` `{desde, hasta}`.
+  3. El coordinador espera presentaciones `--espera-nodos-s` (60 s por defecto) o hasta `--nodos <n>`, corre las reglas de `dei planificar` con su equipo primero y los nodos en orden de llegada, y contesta `asignacion` `{desde, hasta, sin_cabeza, sha256}`. Con manifiesto v1 el bloque tiene que ser uno de sus cortes (si las reglas piden otro rango, el coordinador falla diciendo qué cortes faltan); con manifiesto v2 (ver "Manifiesto v2") vale cualquier rango y `sha256` va vacío.
+  4. El nodo baja el bloque con la lógica de `dei bloque bajar` (rangos HTTP contra la URL de la invitación, verificado contra el manifiesto; si ya lo tiene con ese sha256 no baja nada) y contesta `listo` `{desde, hasta, sha256}`: `sha256` es el del archivo del bloque cortado (campo nuevo de T3.10, opcional al leer; el coordinador lo usa en el plan cuando el manifiesto no lista ese corte).
   5. Con todos los `listo` (y su propio bloque bajado), el coordinador sigue el flujo normal: se conecta a cada nodo, `hola` y `asignar_bloque` (el nodo ya tiene el archivo con ese sha256, así que no pide trozos), y atiende pedidos.
 - **Reserva:** un nodo de más, o que llega después del reparto, recibe `error` con `codigo = "reserva"` y se anota en el log del coordinador. No hay replanificación en caliente.
 - **Versionado:** quien inicia es siempre el nodo, así que un coordinador sin esta función no recibe nada que no entienda, y un nodo viejo (que no manda `presentacion`) sigue con plan manual. Un `tipo` desconocido en un stream lo maneja el receptor como cualquier mensaje inesperado.
+
+## Manifiesto v2 (T3.10)
+
+TOML de `dei bloque manifiesto --por-tensor`. Además de `[modelo]` y `[[bloques]]` (que pueden faltar en v2), trae el sha256 de la cabecera y de cada tensor del GGUF de origen, para verificar **cualquier** rango de capas sin haberlo cortado antes. Un manifiesto sin `[cabecera]` ni `[[tensores]]` es v1 y se lee igual; tener solo una de las dos tablas es un error.
+
+```toml
+[cabecera]
+bytes = 5000000            # 0..bytes: metadatos, info de tensores y relleno hasta los datos
+sha256 = "..."
+[[tensores]]               # en orden de archivo, sin solaparse, todos despues de la cabecera
+nombre = "blk.0.attn_q.weight"
+capa = 0                   # se omite en embedding, salida y normas finales
+offset = 5000000           # absoluto en el GGUF de origen
+bytes = 1000
+sha256 = "..."             # del contenido crudo del tensor
+```
+
+- **Generación:** una sola lectura secuencial del GGUF (el disco puede ser mecánico) que calcula a la vez el sha256 del modelo, de la cabecera y de cada tensor.
+- **`dei bloque bajar`:** con v2 verifica la cabecera apenas la baja y cada tensor del bloque antes de cortar; si uno no coincide falla nombrándolo y no deja bloque. Los tensores que `--sin-cabeza` recorta a una fila (`token_embd.weight`, `output.weight`) no se bajan enteros y no se verifican por tensor (el bloque no lee esa fila). El sha256 del bloque cortado se informa; si el manifiesto lista ese corte también se compara.
+- **Corte determinista:** `cortar_bloque` de los mismos tensores da siempre el mismo archivo (cabecera escrita por ggml, tensores en el orden del origen, relleno de ceros), así dos nodos con el mismo rango tienen el mismo sha256 de bloque.
 
 ## 9. Fuera de la versión 0
 Expertos repartidos dentro de una capa (modo LAN), especulación en pipeline, transferencia de pesos entre nodos que no pase por el coordinador, privacidad (relay), créditos.

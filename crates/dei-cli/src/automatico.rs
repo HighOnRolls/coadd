@@ -32,20 +32,31 @@ const ESPERA_COORDINADOR: Duration = Duration::from_secs(600);
 
 // ---------------------------------------------------------------- reparto (puro)
 
+/// Un bloque a bajar: un corte del manifiesto o, con manifiesto v2 (T3.10), cualquier rango.
+#[derive(Debug, Clone, PartialEq)]
+pub struct BloqueElegido {
+    pub archivo: String,
+    pub desde: u32,
+    pub hasta: u32,
+    pub sin_cabeza: bool,
+    /// Solo si el manifiesto lista este corte; si no, se informa al bajarlo.
+    pub sha256: Option<String>,
+}
+
 /// Resultado de aplicar las reglas de `planificar` contra los cortes del manifiesto.
 #[derive(Debug, PartialEq)]
 pub struct Decision {
-    /// Indice (en `manifiesto.bloques`) del bloque del coordinador.
-    pub propio: usize,
-    /// (candidato, indice en `manifiesto.bloques`), en orden de capas.
-    pub nodos: Vec<(usize, usize)>,
+    /// Bloque del coordinador.
+    pub propio: BloqueElegido,
+    /// (candidato, bloque), en orden de capas.
+    pub nodos: Vec<(usize, BloqueElegido)>,
     /// Candidatos sin bloque: quedan de reserva.
     pub reserva: Vec<usize>,
     pub reglas: Vec<String>,
 }
 
-/// El coordinador va primero; `candidatos` en orden de llegada. Cada bloque del reparto tiene
-/// que coincidir con un corte del manifiesto (no se corta nada a medida, T3.2).
+/// El coordinador va primero; `candidatos` en orden de llegada. Con manifiesto v1 cada bloque del
+/// reparto tiene que coincidir con un corte del manifiesto (T3.2); con v2 vale cualquier corte.
 pub fn decidir(
     modelo: &ModeloBytes,
     propio: &Equipo,
@@ -64,32 +75,53 @@ pub fn decidir(
     let mut propio_i = None;
     let mut nodos = Vec::new();
     for b in &r.bloques {
-        let i = man
+        let elegido = match man
             .bloques
             .iter()
-            .position(|m| m.desde as usize == b.desde && m.hasta as usize == b.hasta)
-            .ok_or_else(|| {
+            .find(|m| m.desde as usize == b.desde && m.hasta as usize == b.hasta)
+        {
+            Some(m) => BloqueElegido {
+                archivo: m.archivo.clone(),
+                desde: m.desde,
+                hasta: m.hasta,
+                sin_cabeza: m.sin_cabeza,
+                sha256: Some(m.sha256.to_ascii_lowercase()),
+            },
+            None if man.es_v2() => {
+                let (desde, hasta) = (b.desde as u32, b.hasta as u32);
+                // Como en el manifiesto: solo el ultimo bloque lleva la cabeza de salida.
+                let sin_cabeza = b.hasta + 1 < modelo.capas.len();
+                BloqueElegido {
+                    archivo: man.archivo_de(desde, hasta, sin_cabeza),
+                    desde,
+                    hasta,
+                    sin_cabeza,
+                    sha256: None,
+                }
+            }
+            None => {
                 let cortes: Vec<String> = man
                     .bloques
                     .iter()
                     .map(|m| format!("{}-{}", m.desde, m.hasta))
                     .collect();
-                format!(
-                    "el reparto pide las capas {}..={} y el manifiesto solo tiene los cortes {}: \
-                     regenerarlo con esos cortes (dei bloque manifiesto --cortes)",
+                return Err(format!(
+                    "el reparto pide las capas {}..={} y el manifiesto (v1) solo tiene los cortes {}: \
+                     regenerarlo con --por-tensor (vale cualquier corte) o con esos cortes (--cortes)",
                     b.desde,
                     b.hasta,
                     cortes.join(",")
-                )
-            })?;
+                ));
+            }
+        };
         if b.equipo == 0 {
-            propio_i = Some(i);
+            propio_i = Some(elegido);
         } else {
-            nodos.push((b.equipo - 1, i));
+            nodos.push((b.equipo - 1, elegido));
         }
     }
     let propio_i = propio_i.ok_or("el reparto no le dio bloque al coordinador")?;
-    if man.bloques[propio_i].desde != 0 {
+    if propio_i.desde != 0 {
         return Err("el bloque del coordinador tiene que empezar en la capa 0".into());
     }
     let reserva = (0..candidatos.len())
@@ -131,27 +163,37 @@ fn equipo_de(json: &str, tope_gb: Option<f64>) -> Result<Equipo, String> {
 }
 
 /// Deja el bloque en `<carpeta>/bloques/<archivo>`: si ya esta con ese sha256 no baja nada; si
-/// no, lo baja con la logica de `dei bloque bajar`. Devuelve si hizo falta bajarlo.
+/// no, lo baja con la logica de `dei bloque bajar`. Devuelve si hizo falta bajarlo y el sha256.
 fn asegurar_bloque(
     url: &str,
     ruta_manifiesto: &Path,
-    man: &Manifiesto,
-    indice: usize,
+    b: &BloqueElegido,
     carpeta: &Path,
-) -> Result<bool, String> {
-    let b = &man.bloques[indice];
+) -> Result<(bool, String), String> {
     let destino = carpeta_bloques(carpeta).join(&b.archivo);
-    if destino.is_file()
-        && dei_carga::verificar_sha256(&destino, &b.sha256, false)
-            .is_ok_and(|(real, _)| real.eq_ignore_ascii_case(&b.sha256))
-    {
+    // Un rango fuera del manifiesto no tiene sha256 de referencia: vale el que quedo registrado al
+    // bajarlo y verificarlo por tensor (si el archivo cambio, no coincide la huella y se rebaja).
+    let conocido = match &b.sha256 {
+        Some(sha) => {
+            destino.is_file()
+                && dei_carga::verificar_sha256(&destino, sha, false)
+                    .is_ok_and(|(real, _)| real.eq_ignore_ascii_case(sha))
+        }
+        None => destino.is_file() && dei_carga::sha256_recordado(&destino).is_some(),
+    };
+    if conocido {
+        let sha = b
+            .sha256
+            .clone()
+            .or_else(|| dei_carga::sha256_recordado(&destino))
+            .unwrap_or_default();
         eprintln!(
             "bloque {}..={} ya esta en {} (sha256 verificado): no se baja nada",
             b.desde,
             b.hasta,
             destino.display()
         );
-        return Ok(false);
+        return Ok((false, sha));
     }
     std::fs::create_dir_all(carpeta_bloques(carpeta)).map_err(|e| e.to_string())?;
     eprintln!("bajando el bloque {}..={} de {url}", b.desde, b.hasta);
@@ -162,10 +204,11 @@ fn asegurar_bloque(
         &destino,
     )?;
     eprintln!(
-        "bloque {}..={} listo: {} bytes bajados en {} pedidos",
-        b.desde, b.hasta, r.bytes_bajados, r.pedidos
+        "bloque {}..={} listo: {} bytes bajados en {} pedidos (sha256 {})",
+        b.desde, b.hasta, r.bytes_bajados, r.pedidos, r.sha256_bloque
     );
-    Ok(true)
+    dei_carga::registrar_verificado(&destino, &r.sha256_bloque);
+    Ok((true, r.sha256_bloque))
 }
 
 fn error_msg(codigo: &str, detalle: impl std::fmt::Display) -> Mensaje {
@@ -213,6 +256,37 @@ fn bloques_que_tiene(man: &Manifiesto, carpeta: &Path) -> Vec<BloqueTenido> {
             sha256: b.sha256.to_ascii_lowercase(),
         })
         .collect()
+}
+
+/// El bloque de una asignacion: un corte del manifiesto con ese sha256 o, si la asignacion no trae
+/// sha256 (rango fuera del manifiesto), cualquier rango de un manifiesto v2.
+fn elegir_asignado(man: &Manifiesto, a: &Asignacion) -> Result<BloqueElegido, String> {
+    if a.sha256.is_empty() {
+        if !man.es_v2() {
+            return Err("la asignacion no trae sha256 y el manifiesto es v1".into());
+        }
+        return Ok(BloqueElegido {
+            archivo: man.archivo_de(a.desde, a.hasta, a.sin_cabeza),
+            desde: a.desde,
+            hasta: a.hasta,
+            sin_cabeza: a.sin_cabeza,
+            sha256: None,
+        });
+    }
+    man.bloques
+        .iter()
+        .find(|b| {
+            (b.desde, b.hasta, b.sin_cabeza) == (a.desde, a.hasta, a.sin_cabeza)
+                && b.sha256.eq_ignore_ascii_case(&a.sha256)
+        })
+        .map(|b| BloqueElegido {
+            archivo: b.archivo.clone(),
+            desde: b.desde,
+            hasta: b.hasta,
+            sin_cabeza: b.sin_cabeza,
+            sha256: Some(b.sha256.to_ascii_lowercase()),
+        })
+        .ok_or_else(|| "la asignacion no coincide con ningun bloque del manifiesto".into())
 }
 
 /// Una vuelta: conecta con el coordinador, trae y verifica el manifiesto, se presenta, espera la
@@ -273,21 +347,16 @@ async fn una_vuelta(red: &Arc<Red>, cfg: &ConfigNodo, coord: PeerId) -> Result<b
         a.hasta,
         if a.sin_cabeza { " (sin cabeza)" } else { "" }
     );
-    let i = man
-        .bloques
-        .iter()
-        .position(|b| {
-            (b.desde, b.hasta, b.sin_cabeza) == (a.desde, a.hasta, a.sin_cabeza)
-                && b.sha256.eq_ignore_ascii_case(&a.sha256)
-        })
-        .ok_or("la asignacion no coincide con ningun bloque del manifiesto")?;
+    let elegido = elegir_asignado(&man, &a)?;
     let (url, carpeta) = (cfg.url.clone(), cfg.carpeta.clone());
-    tokio::task::spawn_blocking(move || asegurar_bloque(&url, &ruta_man, &man, i, &carpeta))
-        .await
-        .map_err(|e| e.to_string())??;
+    let (_, sha256) =
+        tokio::task::spawn_blocking(move || asegurar_bloque(&url, &ruta_man, &elegido, &carpeta))
+            .await
+            .map_err(|e| e.to_string())??;
     c.enviar(Mensaje::Listo(Listo {
         desde: a.desde,
         hasta: a.hasta,
+        sha256,
     }))
     .await
     .map_err(|e| e.to_string())?;
@@ -426,11 +495,18 @@ async fn juntar(
 }
 
 /// Espera `listo` de un nodo (la conexion sigue abierta desde la presentacion).
-async fn esperar_listo(peer: PeerId, mut c: Conexion, espera: Duration) -> Result<(), String> {
+async fn esperar_listo(
+    peer: PeerId,
+    mut c: Conexion,
+    espera: Duration,
+) -> Result<(PeerId, String), String> {
     match recibir(&mut c, espera).await {
         Ok(Mensaje::Listo(l)) => {
-            eprintln!("nodo {peer}: listo con las capas {}..={}", l.desde, l.hasta);
-            Ok(())
+            eprintln!(
+                "nodo {peer}: listo con las capas {}..={} (sha256 {})",
+                l.desde, l.hasta, l.sha256
+            );
+            Ok((peer, l.sha256.to_ascii_lowercase()))
         }
         Ok(Mensaje::Error(e)) => Err(format!("nodo {peer}: {}: {}", e.codigo, e.detalle)),
         Ok(otro) => Err(format!("nodo {peer}: se esperaba listo, llego {otro:?}")),
@@ -507,29 +583,28 @@ pub async fn coordinar(red: &Arc<Red>, o: &OpcionesCoord) -> Result<Plan, String
     for r in &d.reglas {
         eprintln!("{r}");
     }
-    let b0 = &man.bloques[d.propio];
+    let b0 = &d.propio;
     eprintln!("coordinador: capas {}..={}", b0.desde, b0.hasta);
     let mut conns: Vec<Option<(PeerId, Conexion)>> = Vec::new();
-    let mut asignados: Vec<(PeerId, usize)> = Vec::new();
+    let mut asignados: Vec<(PeerId, BloqueElegido)> = Vec::new();
     let mut por_nodo: Vec<Option<Conexion>> = validas.iter().map(|_| None).collect();
     let mut peers: Vec<PeerId> = Vec::new();
     for (peer, _, c) in validas {
         peers.push(peer);
         conns.push(Some((peer, c)));
     }
-    for (cand, i) in &d.nodos {
-        let b = &man.bloques[*i];
+    for (cand, b) in &d.nodos {
         let (peer, mut c) = conns[*cand].take().ok_or("candidato repetido")?;
         eprintln!("nodo {peer}: capas {}..={}", b.desde, b.hasta);
         c.enviar(Mensaje::Asignacion(Asignacion {
             desde: b.desde,
             hasta: b.hasta,
             sin_cabeza: b.sin_cabeza,
-            sha256: b.sha256.to_ascii_lowercase(),
+            sha256: b.sha256.clone().unwrap_or_default(),
         }))
         .await
         .map_err(|e| format!("nodo {peer}: {e}"))?;
-        asignados.push((peer, *i));
+        asignados.push((peer, b.clone()));
         por_nodo[*cand] = Some(c);
     }
     for (peer, c) in conns.iter_mut().filter_map(|c| c.as_mut()) {
@@ -541,33 +616,37 @@ pub async fn coordinar(red: &Arc<Red>, o: &OpcionesCoord) -> Result<Plan, String
 
     // Mi bloque y el de los nodos se bajan a la vez.
     let (url, ruta_man, carpeta) = (o.url.clone(), o.manifiesto.clone(), o.carpeta.clone());
-    let man2 = man.clone();
-    let propio_i = d.propio;
-    let mio = tokio::task::spawn_blocking(move || {
-        asegurar_bloque(&url, &ruta_man, &man2, propio_i, &carpeta)
-    });
+    let propio_b = d.propio.clone();
+    let mio =
+        tokio::task::spawn_blocking(move || asegurar_bloque(&url, &ruta_man, &propio_b, &carpeta));
     let esperas: Vec<_> = por_nodo
         .into_iter()
         .zip(&peers)
         .filter_map(|(c, p)| c.map(|c| tokio::spawn(esperar_listo(*p, c, o.espera_bloques))))
         .collect();
     mio.await.map_err(|e| e.to_string())??;
+    let mut shas_listos = Vec::new();
     for e in esperas {
-        e.await.map_err(|e| e.to_string())??;
+        shas_listos.push(e.await.map_err(|e| e.to_string())??);
     }
 
     let relay = &o.relay;
     let nodos = asignados
         .iter()
-        .map(|(peer, i)| {
-            let b = &man.bloques[*i];
+        .map(|(peer, b)| {
+            // Si el manifiesto no lista el corte, el sha256 es el que informo el nodo al bajarlo.
+            let sha256 = match (&b.sha256, shas_listos.iter().find(|l| l.0 == *peer)) {
+                (Some(s), _) => s.clone(),
+                (None, Some(l)) => l.1.clone(),
+                (None, None) => String::new(),
+            };
             NodoPlan {
                 multiaddr: format!("{relay}/p2p-circuit/p2p/{peer}"),
                 ruta: None,
                 origen: Some(b.archivo.clone()),
                 desde: b.desde,
                 hasta: b.hasta,
-                sha256: b.sha256.to_ascii_lowercase(),
+                sha256,
             }
         })
         .collect();
@@ -589,7 +668,7 @@ pub async fn coordinar(red: &Arc<Red>, o: &OpcionesCoord) -> Result<Plan, String
 #[allow(clippy::unwrap_used, clippy::expect_used)]
 mod tests {
     use super::*;
-    use crate::manifiesto::{BloqueManifiesto, ModeloOrigen};
+    use crate::manifiesto::{BloqueManifiesto, CabeceraManifiesto, ModeloOrigen, TensorManifiesto};
 
     const Q6_CAPA: f64 = 512_001_024.0;
     const Q6_EXTRA: f64 = 255_260_672.0;
@@ -637,7 +716,39 @@ mod tests {
                     sha256: format!("{i:02x}").repeat(32),
                 })
                 .collect(),
+            cabecera: None,
+            tensores: Vec::new(),
         }
+    }
+
+    /// Un v2 con cortes cualesquiera: lo unico que importa es que `es_v2`.
+    fn manifiesto_v2(cortes: &[(u32, u32)]) -> Manifiesto {
+        let h = "ab".repeat(32);
+        Manifiesto {
+            cabecera: Some(CabeceraManifiesto {
+                bytes: 1,
+                sha256: h.clone(),
+            }),
+            tensores: vec![TensorManifiesto {
+                nombre: "t".into(),
+                capa: None,
+                offset: 1,
+                bytes: 1,
+                sha256: h,
+            }],
+            ..manifiesto(cortes)
+        }
+    }
+
+    fn rangos(d: &Decision) -> (u32, u32, Vec<(usize, u32, u32)>) {
+        (
+            d.propio.hasta,
+            d.propio.desde,
+            d.nodos
+                .iter()
+                .map(|(c, b)| (*c, b.desde, b.hasta))
+                .collect(),
+        )
     }
 
     /// T3.3 con un solo equipo: el modelo entra en el coordinador y no hay reparto.
@@ -653,7 +764,10 @@ mod tests {
     fn con_dos_equipos_da_el_reparto_de_t33() {
         let m = manifiesto(&[(0, 18), (19, 47)]);
         let d = decidir(&modelo(Q6_CAPA, 48, Q6_EXTRA), &pc(), &[melina()], &m).unwrap();
-        assert_eq!((d.propio, d.nodos, d.reserva), (0, vec![(0, 1)], vec![]));
+        assert_eq!(
+            (rangos(&d), d.reserva),
+            ((18, 0, vec![(0, 19, 47)]), vec![])
+        );
     }
 
     /// T3.3 `gptoss_con_tres_equipos...`: 0-3 | 4-29 | 30-35, en orden de llegada.
@@ -662,7 +776,7 @@ mod tests {
         let m = manifiesto(&[(0, 3), (4, 29), (30, 35)]);
         let mo = modelo(GPTOSS_CAPA, 36, GPTOSS_EXTRA);
         let d = decidir(&mo, &pc(), &[servidor(), melina()], &m).unwrap();
-        assert_eq!((d.propio, d.nodos), (0, vec![(0, 1), (1, 2)]));
+        assert_eq!(rangos(&d), (3, 0, vec![(0, 4, 29), (1, 30, 35)]));
         assert!(d.reserva.is_empty());
     }
 
@@ -678,7 +792,7 @@ mod tests {
         )
         .unwrap();
         // El servidor (mas RAM) es el unico nodo; MELINA queda de reserva.
-        assert_eq!((d.nodos, d.reserva), (vec![(0, 1)], vec![1]));
+        assert_eq!((rangos(&d).2, d.reserva), (vec![(0, 6, 47)], vec![1]));
     }
 
     #[test]
@@ -686,5 +800,21 @@ mod tests {
         let m = manifiesto(&[(0, 23), (24, 47)]);
         let e = decidir(&modelo(Q6_CAPA, 48, Q6_EXTRA), &pc(), &[melina()], &m).unwrap_err();
         assert!(e.contains("0..=18") && e.contains("0-23,24-47"), "{e}");
+    }
+
+    /// T3.10: con v2 el reparto cae donde sea; sin sha256 de referencia y con la cabeza solo al final.
+    #[test]
+    fn un_manifiesto_v2_acepta_cualquier_corte() {
+        let m = manifiesto_v2(&[(0, 23), (24, 47)]);
+        let d = decidir(&modelo(Q6_CAPA, 48, Q6_EXTRA), &pc(), &[melina()], &m).unwrap();
+        assert_eq!(rangos(&d), (18, 0, vec![(0, 19, 47)]));
+        assert_eq!(d.propio.sha256, None);
+        assert!(d.propio.sin_cabeza && !d.nodos[0].1.sin_cabeza);
+        assert_eq!(d.propio.archivo, "m-0-18-sc.gguf");
+        assert_eq!(d.nodos[0].1.archivo, "m-19-47.gguf");
+        // Un corte que si esta en el manifiesto conserva su sha256.
+        let m = manifiesto_v2(&[(0, 18), (19, 47)]);
+        let d = decidir(&modelo(Q6_CAPA, 48, Q6_EXTRA), &pc(), &[melina()], &m).unwrap();
+        assert!(d.propio.sha256.is_some());
     }
 }
