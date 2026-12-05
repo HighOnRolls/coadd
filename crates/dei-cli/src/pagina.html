@@ -26,6 +26,13 @@ pre{background:#111;color:#ddd;padding:.6rem;border-radius:.4rem;max-height:18re
 <dl id="estado"><dt>Cargando…</dt><dd></dd></dl>
 </section>
 
+<section id="acceso" hidden>
+<h2>Acceso directo</h2>
+<p>¿Querés un acceso directo "DEI" en el Escritorio y en el menú Inicio?</p>
+<button id="crear-acceso">Crear acceso directo</button>
+<div class="msg" id="msg-acceso"></div>
+</section>
+
 <section>
 <h2>Unirme</h2>
 <p>Pegá acá el código <code>dei1.…</code> que te pasaron.</p>
@@ -74,6 +81,7 @@ async function estado() {
       const dt = document.createElement("dt"), dd = document.createElement("dd");
       dt.textContent = k; dd.textContent = v; return [dt, dd];
     }));
+    $("acceso").hidden = !e.ofrecer_acceso;
     if (document.activeElement !== $("tope")) $("tope").value = e.tope_gb;
   } catch (x) { aviso("msg-log", x.message, false); }
 }
@@ -91,6 +99,10 @@ $("unirme").onclick = async () => {
 $("guardar-tope").onclick = async () => {
   try { const j = await api("/api/tope", {gb: parseFloat($("tope").value)}); aviso("msg-tope", j.aviso, true); estado(); }
   catch (x) { aviso("msg-tope", x.message, false); }
+};
+$("crear-acceso").onclick = async () => {
+  try { await api("/api/acceso-directo", {}); aviso("msg-acceso", "Listo: creé el acceso directo DEI.", true); setTimeout(estado, 2500); }
+  catch (x) { aviso("msg-acceso", x.message, false); }
 };
 $("copiar").onclick = async () => {
   try { await navigator.clipboard.writeText($("log").textContent); aviso("msg-log", "Log copiado.", true); }

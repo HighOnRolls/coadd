@@ -8,6 +8,10 @@ license.workspace = true
 name = "dei"
 path = "src/main.rs"
 
+[[bin]]
+name = "dei-app"
+path = "src/bin/dei-app.rs"
+
 [dependencies]
 clap = { version = "4", features = ["derive", "env"] }
 base64 = "0.22"

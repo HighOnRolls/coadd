@@ -11,6 +11,7 @@
 use std::io::{Read, Seek, SeekFrom};
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Duration;
 
@@ -29,6 +30,12 @@ use crate::invitacion::{Invitacion, carpeta_datos};
 const PAGINA: &str = include_str!("pagina.html");
 const ARCHIVO_LOG: &str = "dei-nodo.log";
 const ARCHIVO_TOPE: &str = "tope.json";
+/// Donde `dei-app.exe` (sin consola) deja sus avisos (T3.8).
+pub const ARCHIVO_LOG_APP: &str = "dei-app.log";
+const NOMBRE_ACCESO: &str = "DEI";
+/// `CREATE_NO_WINDOW`: el proceso hijo no abre ventana de consola.
+#[cfg(windows)]
+const SIN_VENTANA: u32 = 0x0800_0000;
 const LINEAS_LOG: usize = 200;
 /// Cuanto del final del log se lee. shortcut: un log mas largo pierde la linea "listo" vieja; rotar el log si molesta.
 const COLA_LOG: u64 = 1 << 20;
@@ -43,10 +50,38 @@ pub struct OpcionesApp {
     pub sin_navegador: bool,
 }
 
+/// `dei.exe` que lanza `unirme`: el propio ejecutable, o el `dei.exe` vecino si somos `dei-app.exe`.
+fn exe_del_nodo(propio: PathBuf) -> PathBuf {
+    let es_app = propio
+        .file_stem()
+        .is_some_and(|n| n.eq_ignore_ascii_case("dei-app"));
+    match propio.parent() {
+        Some(d) if es_app => d.join(format!("dei{}", std::env::consts::EXE_SUFFIX)),
+        _ => propio,
+    }
+}
+
+/// Aviso a stderr y a `<carpeta>/dei-app.log` (sin consola, el log es lo unico que queda).
+pub fn avisar(carpeta: &Path, mensaje: &str) {
+    eprintln!("{mensaje}");
+    use std::io::Write;
+    let _ = std::fs::create_dir_all(carpeta);
+    if let Ok(mut f) = std::fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(carpeta.join(ARCHIVO_LOG_APP))
+    {
+        let _ = writeln!(f, "{mensaje}");
+    }
+}
+
 pub struct Interno {
     carpeta: PathBuf,
     puerto: u16,
     exe: PathBuf,
+    /// Ejecutable de esta app (al que apunta el acceso directo).
+    exe_app: PathBuf,
+    ofrecer_acceso: AtomicBool,
     ram_total_gb: Option<f64>,
     hijo: Mutex<Option<Child>>,
 }
@@ -212,6 +247,7 @@ fn estado_json(e: &Interno) -> Value {
         "tope_gb": tope,
         "tope_guardado": leer_tope(&e.carpeta).is_some(),
         "ram_total_gb": e.ram_total_gb,
+        "ofrecer_acceso": e.ofrecer_acceso.load(Ordering::Relaxed),
     })
 }
 
@@ -251,7 +287,7 @@ async fn api_unirme(State(e): State<Estado>, Json(p): Json<PedidoUnirme>) -> Res
             .stdout(log.try_clone().map_err(|x| x.to_string())?)
             .stderr(log);
         #[cfg(windows)]
-        std::os::windows::process::CommandExt::creation_flags(&mut c, 0x0800_0000); // sin ventana
+        std::os::windows::process::CommandExt::creation_flags(&mut c, SIN_VENTANA);
         c.spawn()
             .map_err(|x| format!("no se pudo lanzar el nodo: {x}"))
     };
@@ -336,6 +372,98 @@ async fn api_abrir_carpeta(State(e): State<Estado>) -> Response {
     }
 }
 
+// ---------------------------------------------------------------- acceso directo
+
+/// Script de PowerShell que crea `<nombre>.lnk` en cada carpeta de `destinos` apuntando a `exe`.
+/// Las rutas van entre comillas simples (se duplican las comillas simples internas).
+fn script_acceso(exe: &Path, destinos: &[PathBuf], nombre: &str) -> String {
+    let q = |t: &str| t.replace('\'', "''");
+    let mut s =
+        String::from("$ErrorActionPreference='Stop';$w=New-Object -ComObject WScript.Shell;");
+    for d in destinos {
+        let lnk = d.join(format!("{nombre}.lnk"));
+        s += &format!(
+            "$a=$w.CreateShortcut('{}');$a.TargetPath='{}';$a.WorkingDirectory='{}';$a.Save();",
+            q(&lnk.to_string_lossy()),
+            q(&exe.to_string_lossy()),
+            q(&exe.parent().unwrap_or(Path::new(".")).to_string_lossy()),
+        );
+    }
+    s
+}
+
+/// Escritorio y menu Inicio del usuario actual (`%USERPROFILE%\Desktop` puede estar redirigido a OneDrive:
+/// se le pregunta a Windows).
+fn carpetas_acceso() -> Result<Vec<PathBuf>, String> {
+    let mut s = Command::new("powershell");
+    s.args(["-NoProfile", "-NonInteractive", "-Command"])
+        .arg("[Environment]::GetFolderPath('Desktop');[Environment]::GetFolderPath('Programs')")
+        .stdin(Stdio::null());
+    #[cfg(windows)]
+    std::os::windows::process::CommandExt::creation_flags(&mut s, SIN_VENTANA);
+    let o = s
+        .output()
+        .map_err(|e| format!("no se pudo correr powershell: {e}"))?;
+    let v: Vec<PathBuf> = String::from_utf8_lossy(&o.stdout)
+        .lines()
+        .map(str::trim)
+        .filter(|l| !l.is_empty())
+        .map(PathBuf::from)
+        .collect();
+    if v.len() == 2 {
+        Ok(v)
+    } else {
+        Err("no se encontro el Escritorio ni el menu Inicio".into())
+    }
+}
+
+/// Crea "DEI" apuntando a `exe` en `destinos` (o en el Escritorio y el menu Inicio si es `None`).
+pub fn crear_acceso(exe: &Path, destinos: Option<&[PathBuf]>) -> Result<(), String> {
+    let destinos = match destinos {
+        Some(d) => d.to_vec(),
+        None => carpetas_acceso()?,
+    };
+    let mut c = Command::new("powershell");
+    c.args(["-NoProfile", "-NonInteractive", "-Command"])
+        .arg(script_acceso(exe, &destinos, NOMBRE_ACCESO))
+        .stdin(Stdio::null());
+    #[cfg(windows)]
+    std::os::windows::process::CommandExt::creation_flags(&mut c, SIN_VENTANA);
+    let o = c
+        .output()
+        .map_err(|e| format!("no se pudo correr powershell: {e}"))?;
+    if o.status.success() {
+        Ok(())
+    } else {
+        Err(format!(
+            "no se pudo crear el acceso directo: {}",
+            String::from_utf8_lossy(&o.stderr).trim()
+        ))
+    }
+}
+
+/// Hay un `DEI.lnk` en el Escritorio o en el menu Inicio.
+fn hay_acceso() -> bool {
+    carpetas_acceso()
+        .map(|v| {
+            v.iter()
+                .any(|d| d.join(format!("{NOMBRE_ACCESO}.lnk")).is_file())
+        })
+        .unwrap_or(true) // sin saber, no molestar con la oferta
+}
+
+async fn api_acceso_directo(State(e): State<Estado>) -> Response {
+    let exe = e.exe_app.clone();
+    match tokio::task::spawn_blocking(move || crear_acceso(&exe, None)).await {
+        Ok(Ok(())) => {
+            e.ofrecer_acceso.store(false, Ordering::Relaxed);
+            Json(json!({ "ok": true })).into_response()
+        }
+        Ok(Err(m)) => error(StatusCode::INTERNAL_SERVER_ERROR, m),
+        Err(x) => error(StatusCode::INTERNAL_SERVER_ERROR, x.to_string()),
+    }
+}
+
 /// `Host` y `Origin` (si viene) son los de esta misma pagina.
 fn es_propio(h: &axum::http::HeaderMap, puerto: u16) -> bool {
     let hosts = [format!("127.0.0.1:{puerto}"), format!("localhost:{puerto}")];
@@ -365,6 +493,7 @@ pub fn router(estado: Estado) -> Router {
         .route("/api/tope", post(api_tope))
         .route("/api/log", get(api_log))
         .route("/api/abrir-carpeta", post(api_abrir_carpeta))
+        .route("/api/acceso-directo", post(api_acceso_directo))
         .layer(axum::middleware::from_fn_with_state(
             estado.clone(),
             solo_propio,
@@ -374,39 +503,79 @@ pub fn router(estado: Estado) -> Router {
 
 // ---------------------------------------------------------------- arranque
 
-fn abrir_navegador(url: &str) {
+fn abrir_navegador(url: &str, carpeta: &Path) {
     let r = if cfg!(windows) {
-        Command::new("cmd").args(["/c", "start", "", url]).spawn()
+        let mut c = Command::new("cmd");
+        c.args(["/c", "start", "", url]);
+        #[cfg(windows)]
+        std::os::windows::process::CommandExt::creation_flags(&mut c, SIN_VENTANA);
+        c.spawn()
     } else {
         Command::new("xdg-open").arg(url).spawn()
     };
     if let Err(e) = r {
-        eprintln!("no se pudo abrir el navegador ({e}); abri {url} a mano");
+        avisar(
+            carpeta,
+            &format!("no se pudo abrir el navegador ({e}); abri {url} a mano"),
+        );
     }
 }
 
-/// `dei app`: sirve la pagina hasta Ctrl-C.
+/// La pagina de `puerto` es la de esta app (una instancia ya corre ahi).
+fn es_nuestra(puerto: u16) -> bool {
+    ureq::get(format!("http://127.0.0.1:{puerto}/api/estado"))
+        .call()
+        .ok()
+        .and_then(|mut r| r.body_mut().read_to_string().ok())
+        .and_then(|t| serde_json::from_str::<Value>(&t).ok())
+        .is_some_and(|j| j.get("tope_gb").is_some())
+}
+
+/// `dei app` / `dei-app.exe`: sirve la pagina hasta Ctrl-C. Una sola instancia: si el puerto ya
+/// es de esta app, solo abre el navegador en esa pagina.
 pub fn ejecutar(o: OpcionesApp) -> Result<(), String> {
     let carpeta = carpeta_datos(o.carpeta.as_deref())?;
     let ram_total_gb = crate::equipo::ram().0.map(|b| b as f64 / 1e9);
-    let exe = std::env::current_exe().map_err(|e| e.to_string())?;
+    let exe_app = std::env::current_exe().map_err(|e| e.to_string())?;
+    let exe = exe_del_nodo(exe_app.clone());
     let rt = tokio::runtime::Runtime::new().map_err(|e| e.to_string())?;
     rt.block_on(async {
         // Solo loopback: la pagina no escucha en ninguna otra interfaz.
         let l = tokio::net::TcpListener::bind(("127.0.0.1", o.puerto))
             .await
-            .map_err(|e| format!("no se pudo abrir 127.0.0.1:{}: {e}", o.puerto))?;
+            .map_err(|e| e.to_string());
+        let l = match l {
+            Ok(l) => l,
+            Err(_) if es_nuestra(o.puerto) => {
+                let url = format!("http://127.0.0.1:{}/", o.puerto);
+                avisar(
+                    &carpeta,
+                    &format!("ya hay una instancia en {url}; solo abro el navegador"),
+                );
+                if !o.sin_navegador {
+                    abrir_navegador(&url, &carpeta);
+                }
+                return Ok(());
+            }
+            Err(e) => return Err(format!("no se pudo abrir 127.0.0.1:{}: {e}", o.puerto)),
+        };
+        let ofrecer_acceso = cfg!(windows) && !hay_acceso();
         let estado = Arc::new(Interno {
             carpeta,
             puerto: o.puerto,
             exe,
+            exe_app,
+            ofrecer_acceso: AtomicBool::new(ofrecer_acceso),
             ram_total_gb,
             hijo: Mutex::new(None),
         });
         let url = format!("http://127.0.0.1:{}/", o.puerto);
-        println!("pagina local en {url} (Ctrl-C para salir)");
+        avisar(
+            &estado.carpeta,
+            &format!("pagina local en {url} (Ctrl-C para salir)"),
+        );
         if !o.sin_navegador {
-            abrir_navegador(&url);
+            abrir_navegador(&url, &estado.carpeta);
         }
         let servidor = axum::serve(l, router(estado.clone()));
         let r = tokio::select! {
@@ -434,6 +603,8 @@ mod tests {
             carpeta: carpeta.to_path_buf(),
             puerto,
             exe: PathBuf::from("no-existe"),
+            exe_app: PathBuf::from("no-existe"),
+            ofrecer_acceso: AtomicBool::new(false),
             ram_total_gb: ram,
             hijo: Mutex::new(None),
         });
@@ -567,5 +738,74 @@ mod tests {
         assert_eq!(ultimas("", 5).len(), 0);
         assert!((tope_por_defecto(Some(1.0)) - 2.0).abs() < 1e-9);
         assert!((tope_por_defecto(Some(32.0)) - 19.2).abs() < 1e-9);
+    }
+
+    #[test]
+    fn exe_vecino_para_dei_app() {
+        let d = Path::new("C:/x");
+        assert_eq!(
+            exe_del_nodo(d.join(format!("dei-app{}", std::env::consts::EXE_SUFFIX))),
+            d.join(format!("dei{}", std::env::consts::EXE_SUFFIX))
+        );
+        assert_eq!(
+            exe_del_nodo(PathBuf::from("/a/dei")),
+            PathBuf::from("/a/dei")
+        );
+    }
+
+    #[test]
+    fn script_de_acceso_cita_rutas() {
+        let s = script_acceso(
+            Path::new("C:/it's/dei-app.exe"),
+            &[PathBuf::from("C:/tmp")],
+            "DEI",
+        );
+        assert!(s.contains("it''s"), "{s}");
+        assert!(s.contains("DEI.lnk"), "{s}");
+        assert!(s.contains("TargetPath"), "{s}");
+    }
+
+    #[test]
+    fn una_sola_instancia() {
+        let c = tempfile::tempdir().unwrap();
+        let rt = tokio::runtime::Runtime::new().unwrap();
+        let puerto = rt.block_on(async {
+            let (_, p) = levantar(c.path(), Some(16.0)).await;
+            p
+        });
+        // El puerto ya es de una pagina nuestra: la segunda instancia sale sin error.
+        let r = ejecutar(OpcionesApp {
+            puerto,
+            carpeta: Some(c.path().to_path_buf()),
+            sin_navegador: true,
+        });
+        assert_eq!(r, Ok(()));
+        assert!(
+            std::fs::read_to_string(c.path().join(ARCHIVO_LOG_APP))
+                .unwrap()
+                .contains("ya hay una instancia")
+        );
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn crea_acceso_en_carpeta_temporal() {
+        let c = tempfile::tempdir().unwrap();
+        let exe = c.path().join("dei-app.exe");
+        crear_acceso(&exe, Some(&[c.path().to_path_buf()])).unwrap();
+        let lnk = c.path().join("DEI.lnk");
+        assert!(lnk.is_file());
+        let o = Command::new("powershell")
+            .args(["-NoProfile", "-Command"])
+            .arg(format!(
+                "(New-Object -ComObject WScript.Shell).CreateShortcut('{}').TargetPath",
+                lnk.display()
+            ))
+            .output()
+            .unwrap();
+        assert_eq!(
+            String::from_utf8_lossy(&o.stdout).trim(),
+            exe.to_string_lossy()
+        );
     }
 }

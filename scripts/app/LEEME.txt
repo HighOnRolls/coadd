@@ -1,0 +1,6 @@
+DEI - instrucciones
+1. Descomprimi el .zip (clic derecho > Extraer todo) en una carpeta que vayas a conservar, por ejemplo Documentos.
+2. Doble clic en dei-app.exe: se abre una pagina en tu navegador (no aparece ninguna ventana negra).
+3. Pega ahi el codigo dei1... que te pasaron y toca Unirme.
+4. Elegi el tope de RAM que ofrece tu equipo y toca Guardar.
+5. Listo. Si queres un acceso directo, tocalo en la pagina; para ver que hace el programa, abri el log desde la misma pagina.

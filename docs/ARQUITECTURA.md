@@ -24,7 +24,7 @@ Se suman de a uno por módulo cuando una spec lo pide (ADR 0011).
 | `dei-ggml` | lib | Única puerta a llama.cpp/ggml. Único crate con `unsafe` permitido (sus propios `[lints]`, no hereda `unsafe_code = "deny"`). |
 | `dei-carga` | lib | Módulo 06 (Model Loading Toolkit). Por ahora solo valida archivos GGUF. |
 | `dei-red` | lib | Capa de red (T1.2, PROTOCOLO v0): mensajes, cuadros y transporte libp2p. Sin modelo; no depende de `dei-ggml` (T1.3 suma la conversión f32/f16 de las activaciones). |
-| `dei-cli` | bin `dei` | Línea de comandos (ver abajo). |
+| `dei-cli` | lib `dei_cli` + bins `dei`, `dei-app` | Línea de comandos (ver abajo). **T3.8:** los módulos viven en `src/lib.rs` (`pub mod`, solo para compartirlos); `dei-app` (`src/bin/dei-app.rs`, `windows_subsystem = "windows"`) es `dei app` sin consola: log en `<datos>\dei-app.log`, una sola instancia (si el puerto ya es de esta página, solo abre el navegador), `--crear-acceso` crea "DEI" en Escritorio e Inicio, y lanza el `dei.exe` de su carpeta para `unirme`. `scripts/empaquetar-app.ps1` arma `DEI-<versión>-windows.zip` (crt-static). |
 
 ### Interfaz pública de `dei-ggml`
 ```rust

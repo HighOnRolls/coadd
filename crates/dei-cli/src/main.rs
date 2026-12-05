@@ -2,39 +2,17 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-mod analisis;
-mod api;
-mod app;
-mod automatico;
-mod bajar;
-mod bench;
-mod bloque;
-mod equipo;
-mod estimador;
-mod generar;
-mod invitacion;
-mod manifiesto;
-mod muestreo;
-mod nodo;
-mod plan;
-mod planificar;
-mod red;
-mod referencia;
-mod relay;
-mod respaldo;
-mod rutas;
-mod servir;
-mod simulador;
-mod transferencia;
-mod trazar;
+use dei_cli::{
+    PROMPT_POR_DEFECTO, analisis, app, bajar, bench, bloque, cargar, equipo, estimador, generar,
+    hilos_efectivos, iniciar_motor, iniciar_motor_repack, invitacion, manifiesto, nodo, planificar,
+    red, referencia, relay, servir, simulador, trazar,
+};
 
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::process::ExitCode;
 
 use clap::{Parser, Subcommand};
-use dei_ggml::{Modelo, Motor, OpcionesGeneracion, PoliticaFlash};
-
-const PROMPT_POR_DEFECTO: &str = "The three most important ideas in distributed computing are";
+use dei_ggml::{OpcionesGeneracion, PoliticaFlash};
 
 #[derive(Parser)]
 #[command(name = "dei", about = "DEI: inferencia distribuida de expertos")]
@@ -862,50 +840,6 @@ fn ejecutar(comando: Comando, verbose: bool) -> Result<(), String> {
         })?,
     }
     Ok(())
-}
-
-/// Hilos que se le pasan a llama.cpp: los pedidos, o los nucleos fisicos si se pidio 0.
-/// llama.cpp con 0 usa un 4 fijo (`GGML_DEFAULT_N_THREADS`), no los nucleos del equipo.
-pub(crate) fn hilos_efectivos(pedidos: u32) -> u32 {
-    if pedidos > 0 {
-        pedidos
-    } else {
-        u32::try_from(num_cpus::get_physical()).unwrap_or(1).max(1)
-    }
-}
-
-pub(crate) fn iniciar_motor(verbose: bool) -> Result<Motor, String> {
-    let mut motor = Motor::iniciar().map_err(|e| e.to_string())?;
-    if !verbose {
-        motor.silenciar_logs();
-    }
-    Ok(motor)
-}
-
-/// Como `iniciar_motor`, y deja en el log la configuracion del repack de pesos (T1.31).
-pub(crate) fn iniciar_motor_repack(
-    verbose: bool,
-    sin_repack: bool,
-    flash_attn: PoliticaFlash,
-) -> Result<Motor, String> {
-    let motor = iniciar_motor(verbose)?;
-    motor.sin_repack(sin_repack);
-    motor.flash_attn(flash_attn);
-    eprintln!("configuracion: {}", texto_repack(sin_repack));
-    eprintln!("configuracion: flash_attn={}", flash_attn.texto());
-    Ok(motor)
-}
-
-pub(crate) fn texto_repack(sin_repack: bool) -> &'static str {
-    if sin_repack {
-        "repack=apagado (--sin-repack)"
-    } else {
-        "repack=encendido"
-    }
-}
-
-fn cargar(motor: &Motor, ruta: &Path) -> Result<Modelo, String> {
-    motor.cargar_modelo(ruta).map_err(|e| e.to_string())
 }
 
 fn opcional(valor: Option<u32>) -> String {
