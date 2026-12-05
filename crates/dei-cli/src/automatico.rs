@@ -394,6 +394,22 @@ pub async fn unirse(red: Arc<Red>, cfg: ConfigNodo) {
 
 // ---------------------------------------------------------------- coordinador
 
+/// Nombre del registro de estado del coordinador (lo lee `dei app` en modo anfitrion, T3.12).
+pub const ARCHIVO_ESTADO: &str = "estado-red.log";
+
+/// Escribe en stderr y agrega al registro de estado de la carpeta del coordinador.
+fn anotar(carpeta: &Path, mensaje: &str) {
+    eprintln!("{mensaje}");
+    if let Ok(mut f) = std::fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(carpeta.join(ARCHIVO_ESTADO))
+    {
+        use std::io::Write;
+        let _ = writeln!(f, "{mensaje}");
+    }
+}
+
 pub struct OpcionesCoord {
     pub relay: String,
     pub nodos: Option<usize>,
@@ -484,8 +500,8 @@ async fn juntar(
             }
             p = presentadas.recv() => {
                 let Some(p) = p else { break };
-                eprintln!("nodo {} presentado ({} de {})", p.0, juntas.len() + 1,
-                    o.nodos.map_or("?".into(), |n| n.to_string()));
+                anotar(&o.carpeta, &format!("nodo {} presentado ({} de {})", p.0, juntas.len() + 1,
+                    o.nodos.map_or("?".into(), |n| n.to_string())));
                 juntas.retain(|j| j.0 != p.0);
                 juntas.push(p);
             }
@@ -499,12 +515,16 @@ async fn esperar_listo(
     peer: PeerId,
     mut c: Conexion,
     espera: Duration,
+    carpeta: PathBuf,
 ) -> Result<(PeerId, String), String> {
     match recibir(&mut c, espera).await {
         Ok(Mensaje::Listo(l)) => {
-            eprintln!(
-                "nodo {peer}: listo con las capas {}..={} (sha256 {})",
-                l.desde, l.hasta, l.sha256
+            anotar(
+                &carpeta,
+                &format!(
+                    "nodo {peer}: listo con las capas {}..={} (sha256 {})",
+                    l.desde, l.hasta, l.sha256
+                ),
             );
             Ok((peer, l.sha256.to_ascii_lowercase()))
         }
@@ -595,7 +615,10 @@ pub async fn coordinar(red: &Arc<Red>, o: &OpcionesCoord) -> Result<Plan, String
     }
     for (cand, b) in &d.nodos {
         let (peer, mut c) = conns[*cand].take().ok_or("candidato repetido")?;
-        eprintln!("nodo {peer}: capas {}..={}", b.desde, b.hasta);
+        anotar(
+            &o.carpeta,
+            &format!("nodo {peer}: capas {}..={}", b.desde, b.hasta),
+        );
         c.enviar(Mensaje::Asignacion(Asignacion {
             desde: b.desde,
             hasta: b.hasta,
@@ -622,7 +645,9 @@ pub async fn coordinar(red: &Arc<Red>, o: &OpcionesCoord) -> Result<Plan, String
     let esperas: Vec<_> = por_nodo
         .into_iter()
         .zip(&peers)
-        .filter_map(|(c, p)| c.map(|c| tokio::spawn(esperar_listo(*p, c, o.espera_bloques))))
+        .filter_map(|(c, p)| {
+            c.map(|c| tokio::spawn(esperar_listo(*p, c, o.espera_bloques, o.carpeta.clone())))
+        })
         .collect();
     mio.await.map_err(|e| e.to_string())??;
     let mut shas_listos = Vec::new();

@@ -42,6 +42,8 @@ pub enum AccionRed {
     Generar(ArgsGenerar),
     /// Igual que `generar` pero queda escuchando pedidos HTTP compatibles con la API de OpenAI (T1.6).
     Servir(Box<ArgsServir>),
+    /// El anfitrion arma la red con un solo comando: claves, manifiesto, relay, invitacion y coordinador (T3.12).
+    Crear(crate::crear::ArgsCrear),
     /// Crea una clave de red privada (32 bytes al azar, formato pnet de libp2p) para `--clave-red` (T3.1).
     GenerarClave {
         /// Archivo donde guardarla; no pisa uno existente.
@@ -312,7 +314,7 @@ pub fn ejecutar(accion: AccionRed) -> Result<(), String> {
         mdns,
     } = accion
     else {
-        return Err("`red generar` y `red servir` se atienden en main".into());
+        return Err("`red generar`, `red servir` y `red crear` se atienden en main".into());
     };
     let rt = tokio::runtime::Runtime::new().map_err(|e| e.to_string())?;
     rt.block_on(async {

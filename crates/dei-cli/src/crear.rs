@@ -1,0 +1,577 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+//! `dei red crear` (T3.12): el anfitrion arma la red con un solo comando.
+//!
+//! Decision: el relay corre como hilo del mismo proceso (con su propio runtime de tokio) y el
+//! coordinador es `servir --automatico` en el hilo principal. Por que: al morir el proceso mueren
+//! los dos, sin Job Object (que pediria `unsafe` fuera del crate de FFI) ni hijos huerfanos.
+
+use std::net::ToSocketAddrs;
+use std::path::{Path, PathBuf};
+use std::time::{Duration, UNIX_EPOCH};
+
+use clap::Parser;
+use dei_ggml::Motor;
+use dei_red::PeerId;
+use dei_red::transporte::{cargar_o_crear_clave, guardar_clave_red};
+use serde::{Deserialize, Serialize};
+
+use crate::manifiesto::Manifiesto;
+
+const PUERTO_RELAY_POR_DEFECTO: u16 = 4001;
+const ARCHIVO_PSK: &str = "red.psk";
+const ARCHIVO_CLAVE_RELAY: &str = "relay.key";
+const ARCHIVO_CLAVE_COORD: &str = "coordinador.key";
+pub const ARCHIVO_MANIFIESTO: &str = "manifiesto.toml";
+const ARCHIVO_FUENTE: &str = "modelo-fuente.json";
+pub const ARCHIVO_INVITACION: &str = "invitacion.txt";
+
+#[derive(clap::Args)]
+pub struct ArgsCrear {
+    /// GGUF entero local (el que el anfitrion tiene en disco).
+    #[arg(long)]
+    modelo: PathBuf,
+    /// URL de Hugging Face del mismo archivo (la que va en la invitacion).
+    #[arg(long)]
+    url_modelo: String,
+    /// Nombre de la red (carpeta `<datos>/redes/<nombre>`).
+    #[arg(long, default_value = "dei")]
+    nombre: String,
+    /// Direccion publica del relay, `host:puerto` (por ejemplo dei-casa.duckdns.org:4001). Sin ella
+    /// se detecta la IP publica, que puede cambiar.
+    #[arg(long)]
+    relay_publico: Option<String>,
+    /// Puerto donde escucha el relay (por defecto, el de --relay-publico o 4001).
+    #[arg(long)]
+    puerto_relay: Option<u16>,
+    /// Carpeta de datos (por defecto %LOCALAPPDATA%\DEI); la red queda en `redes/<nombre>`.
+    #[arg(long)]
+    carpeta: Option<PathBuf>,
+    /// Arrancar el reparto apenas se presenten `n` nodos.
+    #[arg(long)]
+    nodos: Option<usize>,
+    /// Tope de RAM (GB) que este equipo presta.
+    #[arg(long)]
+    tope_ram_gb: Option<f64>,
+    /// Puerto de la API (solo en 127.0.0.1).
+    #[arg(long, default_value_t = 8080)]
+    puerto_api: u16,
+}
+
+/// Lo que se sabe del GGUF cuando se genero el manifiesto.
+#[derive(Debug, Serialize, Deserialize, PartialEq)]
+struct Fuente {
+    bytes: u64,
+    fecha_s: u64,
+}
+
+fn fuente_de(modelo: &Path) -> Result<Fuente, String> {
+    let m = std::fs::metadata(modelo).map_err(|e| format!("{}: {e}", modelo.display()))?;
+    let fecha_s = m
+        .modified()
+        .ok()
+        .and_then(|t| t.duration_since(UNIX_EPOCH).ok())
+        .map_or(0, |d| d.as_secs());
+    Ok(Fuente {
+        bytes: m.len(),
+        fecha_s,
+    })
+}
+
+/// El nombre se usa como carpeta: nada de separadores ni `..`.
+fn nombre_valido(n: &str) -> Result<(), String> {
+    let mal = n.trim().is_empty()
+        || n.starts_with('.')
+        || n.contains(['/', '\\', ':'])
+        || n.chars().any(char::is_control);
+    if mal {
+        Err(format!(
+            "--nombre {n:?}: tiene que ser un nombre simple (sin barras, sin dos puntos, sin empezar con punto)"
+        ))
+    } else {
+        Ok(())
+    }
+}
+
+pub struct Claves {
+    pub psk: PathBuf,
+    pub relay: PathBuf,
+    pub coordinador: PathBuf,
+    pub creadas: bool,
+}
+
+/// Crea la clave de red y las identidades del relay y del coordinador si no existen; si existen,
+/// las deja como estan (la invitacion sigue valiendo entre reinicios).
+pub fn asegurar_claves(dir: &Path) -> Result<Claves, String> {
+    std::fs::create_dir_all(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
+    let c = Claves {
+        psk: dir.join(ARCHIVO_PSK),
+        relay: dir.join(ARCHIVO_CLAVE_RELAY),
+        coordinador: dir.join(ARCHIVO_CLAVE_COORD),
+        creadas: !dir.join(ARCHIVO_PSK).exists(),
+    };
+    if c.creadas {
+        let bytes: [u8; 32] = rand::random();
+        guardar_clave_red(&c.psk, bytes).map_err(|e| e.to_string())?;
+    }
+    for k in [&c.relay, &c.coordinador] {
+        cargar_o_crear_clave(k).map_err(|e| e.to_string())?;
+    }
+    Ok(c)
+}
+
+pub fn peer_de(clave: &Path) -> Result<PeerId, String> {
+    Ok(cargar_o_crear_clave(clave)
+        .map_err(|e| e.to_string())?
+        .public()
+        .to_peer_id())
+}
+
+/// El manifiesto de la carpeta sigue valiendo para este GGUF: es v2, el tamano y la fecha son los
+/// guardados y el sha256 de la cabecera coincide.
+pub fn manifiesto_vigente(modelo: &Path, dir: &Path) -> bool {
+    let vigente = || -> Result<bool, String> {
+        let texto =
+            std::fs::read_to_string(dir.join(ARCHIVO_MANIFIESTO)).map_err(|e| e.to_string())?;
+        let m = Manifiesto::desde_texto(&texto)?;
+        let Some(cab) = m.cabecera.as_ref() else {
+            return Ok(false);
+        };
+        let guardada: Fuente = serde_json::from_str(
+            &std::fs::read_to_string(dir.join(ARCHIVO_FUENTE)).map_err(|e| e.to_string())?,
+        )
+        .map_err(|e| e.to_string())?;
+        let actual = fuente_de(modelo)?;
+        if actual != guardada || actual.bytes != m.modelo.bytes {
+            return Ok(false);
+        }
+        let sha = dei_carga::sha256_rango(modelo, 0, cab.bytes).map_err(|e| e.to_string())?;
+        Ok(sha.eq_ignore_ascii_case(&cab.sha256))
+    };
+    vigente().unwrap_or(false)
+}
+
+/// Devuelve la ruta del manifiesto y si hubo que generarlo.
+pub fn asegurar_manifiesto(modelo: &Path, dir: &Path) -> Result<(PathBuf, bool), String> {
+    let destino = dir.join(ARCHIVO_MANIFIESTO);
+    if manifiesto_vigente(modelo, dir) {
+        eprintln!("manifiesto vigente: se reutiliza {}", destino.display());
+        return Ok((destino, false));
+    }
+    eprintln!("generando el manifiesto por tensor (lee el GGUF entero una vez)...");
+    let fuente = fuente_de(modelo)?;
+    let tmp = dir.join(format!("{ARCHIVO_MANIFIESTO}.tmp"));
+    crate::manifiesto::generar(modelo, None, true, &tmp, None)?;
+    std::fs::rename(&tmp, &destino).map_err(|e| format!("{}: {e}", destino.display()))?;
+    std::fs::write(
+        dir.join(ARCHIVO_FUENTE),
+        serde_json::to_string(&fuente).map_err(|e| e.to_string())?,
+    )
+    .map_err(|e| e.to_string())?;
+    Ok((destino, true))
+}
+
+/// La URL sirve el mismo archivo: tamano total (Content-Range) y sha256 de la cabecera por rango.
+pub fn verificar_url(url: &str, m: &Manifiesto) -> Result<(), String> {
+    let cab = m
+        .cabecera
+        .as_ref()
+        .ok_or("el manifiesto no es v2 (sin cabecera)")?;
+    let agente: ureq::Agent = ureq::Agent::config_builder()
+        .http_status_as_error(false)
+        .timeout_global(Some(Duration::from_secs(120)))
+        .build()
+        .into();
+    let (datos, total) = crate::bajar::pedir(&agente, url, 0, cab.bytes)
+        .map_err(|e| format!("--url-modelo no se pudo leer por rango: {e}"))?;
+    if total != m.modelo.bytes {
+        return Err(format!(
+            "--url-modelo sirve un archivo de {total} bytes y el modelo local tiene {}: no es el mismo archivo",
+            m.modelo.bytes
+        ));
+    }
+    let sha = dei_carga::sha256_bytes(&datos);
+    if !sha.eq_ignore_ascii_case(&cab.sha256) {
+        return Err(format!(
+            "--url-modelo sirve otro contenido (sha256 de la cabecera {sha}, esperado {}): no es el mismo archivo",
+            cab.sha256
+        ));
+    }
+    Ok(())
+}
+
+/// `host:puerto` -> `(multiaddr sin /p2p, puerto)`. Un nombre se resuelve por DNS para avisar
+/// ahora si no existe; en la invitacion queda el nombre (sobrevive a un cambio de IP).
+pub fn multiaddr_publica(texto: &str, resolver: bool) -> Result<(String, u16), String> {
+    let (host, puerto) = texto
+        .trim()
+        .rsplit_once(':')
+        .ok_or_else(|| format!("--relay-publico {texto:?}: tiene que ser host:puerto"))?;
+    let puerto: u16 = puerto
+        .parse()
+        .map_err(|_| format!("--relay-publico {texto:?}: puerto invalido"))?;
+    let host = host.trim_start_matches('[').trim_end_matches(']');
+    if host.is_empty() {
+        return Err(format!("--relay-publico {texto:?}: falta el host"));
+    }
+    let dir = match host.parse::<std::net::IpAddr>() {
+        Ok(std::net::IpAddr::V4(i)) => format!("/ip4/{i}/tcp/{puerto}"),
+        Ok(std::net::IpAddr::V6(i)) => format!("/ip6/{i}/tcp/{puerto}"),
+        Err(_) => {
+            if resolver {
+                (host, puerto)
+                    .to_socket_addrs()
+                    .map_err(|e| format!("{host} no resuelve por DNS: {e}"))?
+                    .next()
+                    .ok_or_else(|| format!("{host} no resuelve por DNS"))?;
+            }
+            format!("/dns4/{host}/tcp/{puerto}")
+        }
+    };
+    Ok((dir, puerto))
+}
+
+fn ip_publica() -> Result<std::net::IpAddr, String> {
+    let agente: ureq::Agent = ureq::Agent::config_builder()
+        .timeout_global(Some(Duration::from_secs(15)))
+        .build()
+        .into();
+    let texto = agente
+        .get("https://api.ipify.org")
+        .call()
+        .map_err(|e| e.to_string())?
+        .into_body()
+        .read_to_string()
+        .map_err(|e| e.to_string())?;
+    texto
+        .trim()
+        .parse()
+        .map_err(|_| format!("respuesta inesperada: {texto:?}"))
+}
+
+pub struct Preparada {
+    pub dir: PathBuf,
+    pub nombre: String,
+    pub modelo: PathBuf,
+    pub url_modelo: String,
+    pub claves: Claves,
+    pub manifiesto: PathBuf,
+    pub relay_publico: String,
+    pub aviso_ip: bool,
+    pub puerto_relay: u16,
+    pub puerto_api: u16,
+    pub nodos: Option<usize>,
+    pub tope_ram_gb: Option<f64>,
+}
+
+/// Pasos 1 a 3 de la spec: carpeta y claves, manifiesto y verificacion de la URL.
+pub fn preparar(a: &ArgsCrear) -> Result<Preparada, String> {
+    nombre_valido(&a.nombre)?;
+    let dir = crate::invitacion::carpeta_datos(a.carpeta.as_deref())?
+        .join("redes")
+        .join(&a.nombre);
+    let claves = asegurar_claves(&dir)?;
+    eprintln!(
+        "red {:?} en {} ({})",
+        a.nombre,
+        dir.display(),
+        if claves.creadas {
+            "claves nuevas"
+        } else {
+            "claves reutilizadas"
+        }
+    );
+    let (manifiesto, _) = asegurar_manifiesto(&a.modelo, &dir)?;
+    let m = Manifiesto::desde_texto(
+        &std::fs::read_to_string(&manifiesto)
+            .map_err(|e| format!("{}: {e}", manifiesto.display()))?,
+    )?;
+    verificar_url(&a.url_modelo, &m)?;
+    eprintln!("la URL sirve el mismo archivo (tamano y sha256 de la cabecera)");
+    let (relay_publico, puerto_pub, aviso_ip) = match &a.relay_publico {
+        Some(t) => {
+            let (d, p) = multiaddr_publica(t, true)?;
+            (d, p, false)
+        }
+        None => {
+            let ip = ip_publica().map_err(|e| {
+                format!(
+                    "no se pudo detectar la IP publica ({e}): pasar --relay-publico host:puerto"
+                )
+            })?;
+            let p = a.puerto_relay.unwrap_or(PUERTO_RELAY_POR_DEFECTO);
+            let d = multiaddr_publica(&format!("{ip}:{p}"), false)?.0;
+            (d, p, true)
+        }
+    };
+    Ok(Preparada {
+        dir,
+        nombre: a.nombre.clone(),
+        modelo: a.modelo.clone(),
+        url_modelo: a.url_modelo.clone(),
+        claves,
+        manifiesto,
+        relay_publico,
+        aviso_ip,
+        puerto_relay: a.puerto_relay.unwrap_or(puerto_pub),
+        puerto_api: a.puerto_api,
+        nodos: a.nodos,
+        tope_ram_gb: a.tope_ram_gb,
+    })
+}
+
+#[derive(Parser)]
+struct EnvoltorioServir {
+    #[command(flatten)]
+    args: crate::red::ArgsServir,
+}
+
+/// Pasos 4 a 6: relay en un hilo, invitacion y coordinador `--automatico` (bloquea).
+pub fn correr(motor: &Motor, p: &Preparada) -> Result<(), String> {
+    let relay_id = peer_de(&p.claves.relay)?;
+    let coord_id = peer_de(&p.claves.coordinador)?;
+    let escuchar = format!("/ip4/0.0.0.0/tcp/{}", p.puerto_relay);
+    let (tx, rx) = std::sync::mpsc::channel::<Result<(), String>>();
+    let (clave, psk) = (p.claves.relay.clone(), p.claves.psk.clone());
+    std::thread::spawn(move || {
+        let rt = match tokio::runtime::Runtime::new() {
+            Ok(r) => r,
+            Err(e) => return drop(tx.send(Err(e.to_string()))),
+        };
+        rt.block_on(async {
+            match crate::relay::iniciar(
+                &escuchar,
+                &clave,
+                Some(&psk),
+                dei_red::ConfigRelay::default(),
+            )
+            .await
+            {
+                Ok((red, _)) => {
+                    let _ = tx.send(Ok(()));
+                    // La Red tiene que seguir viva: el hilo muere con el proceso.
+                    let _red = red;
+                    std::future::pending::<()>().await;
+                }
+                Err(e) => drop(tx.send(Err(e))),
+            }
+        });
+    });
+    rx.recv_timeout(Duration::from_secs(30))
+        .map_err(|_| "el relay no arranco en 30 s".to_string())?
+        .map_err(|e| format!("relay en el puerto {}: {e}", p.puerto_relay))?;
+    eprintln!("relay escuchando en el puerto {}", p.puerto_relay);
+
+    let relay_invitacion = format!("{}/p2p/{relay_id}", p.relay_publico);
+    let salida = p.dir.join(ARCHIVO_INVITACION);
+    crate::invitacion::crear(
+        &p.nombre,
+        &relay_invitacion,
+        &coord_id.to_string(),
+        &p.url_modelo,
+        &p.manifiesto,
+        &p.claves.psk,
+        Some(&salida),
+    )?;
+    let codigo = std::fs::read_to_string(&salida).map_err(|e| e.to_string())?;
+    println!(
+        "\nInvitacion (tambien en {}):\n{}",
+        salida.display(),
+        codigo.trim()
+    );
+    println!("Direccion publica del relay: {relay_invitacion}");
+    if p.aviso_ip {
+        println!(
+            "AVISO: la direccion es la IP publica detectada y puede cambiar; para una invitacion estable usar --relay-publico con un nombre DNS."
+        );
+    }
+    println!("API local: http://127.0.0.1:{}", p.puerto_api);
+    // Estado nuevo en cada arranque: lo lee `dei app`.
+    let _ = std::fs::remove_file(p.dir.join(crate::automatico::ARCHIVO_ESTADO));
+
+    let mut v: Vec<String> = vec![
+        "dei".into(),
+        "--automatico".into(),
+        "--modelo".into(),
+        p.modelo.display().to_string(),
+        "--manifiesto".into(),
+        p.manifiesto.display().to_string(),
+        "--url-modelo".into(),
+        p.url_modelo.clone(),
+        "--relay".into(),
+        format!("/ip4/127.0.0.1/tcp/{}/p2p/{relay_id}", p.puerto_relay),
+        "--carpeta".into(),
+        p.dir.display().to_string(),
+        "--clave".into(),
+        p.claves.coordinador.display().to_string(),
+        "--clave-red".into(),
+        p.claves.psk.display().to_string(),
+        "--escuchar".into(),
+        format!("127.0.0.1:{}", p.puerto_api),
+    ];
+    if let Some(n) = p.nodos {
+        v.extend(["--nodos".into(), n.to_string()]);
+    }
+    if let Some(g) = p.tope_ram_gb {
+        v.extend(["--tope-ram-gb".into(), g.to_string()]);
+    }
+    let e = EnvoltorioServir::try_parse_from(v).map_err(|e| e.to_string())?;
+    crate::servir::ejecutar(motor, &e.args.into_opciones()?)
+}
+
+/// Cuenta lineas del registro del coordinador: (presentados, asignados, listos). Lo usa `dei app`.
+pub fn contar_estado(log: &str) -> (usize, usize, usize) {
+    let c = |f: &dyn Fn(&str) -> bool| log.lines().filter(|l| f(l)).count();
+    (
+        c(&|l| l.contains(" presentado (")),
+        c(&|l| l.contains(": capas ") && l.starts_with("nodo ")),
+        c(&|l| l.contains(": listo con las capas")),
+    )
+}
+
+/// Red creada en esta carpeta de datos (la primera con `invitacion.txt`): (nombre, codigo, carpeta).
+pub fn red_creada(datos: &Path) -> Option<(String, String, PathBuf)> {
+    let mut redes: Vec<_> = std::fs::read_dir(datos.join("redes"))
+        .ok()?
+        .flatten()
+        .collect();
+    redes.sort_by_key(std::fs::DirEntry::file_name);
+    redes.into_iter().find_map(|e| {
+        let codigo = std::fs::read_to_string(e.path().join(ARCHIVO_INVITACION)).ok()?;
+        Some((
+            e.file_name().to_string_lossy().into_owned(),
+            codigo.trim().to_string(),
+            e.path(),
+        ))
+    })
+}
+
+#[cfg(test)]
+#[allow(clippy::unwrap_used, clippy::expect_used)]
+mod tests {
+    use super::*;
+    use crate::bajar::tests::{gguf_chico, servidor};
+
+    fn modelo_en(dir: &Path) -> PathBuf {
+        let m = dir.join("m.gguf");
+        std::fs::write(&m, gguf_chico()).unwrap();
+        m
+    }
+
+    #[test]
+    fn claves_se_reutilizan() {
+        let d = tempfile::tempdir().unwrap();
+        let a = asegurar_claves(d.path()).unwrap();
+        assert!(a.creadas);
+        let (psk, rel, coord) = (
+            std::fs::read(&a.psk).unwrap(),
+            peer_de(&a.relay).unwrap(),
+            peer_de(&a.coordinador).unwrap(),
+        );
+        assert_ne!(rel, coord);
+        let b = asegurar_claves(d.path()).unwrap();
+        assert!(!b.creadas);
+        assert_eq!(std::fs::read(&b.psk).unwrap(), psk);
+        assert_eq!(peer_de(&b.relay).unwrap(), rel);
+        assert_eq!(peer_de(&b.coordinador).unwrap(), coord);
+    }
+
+    #[test]
+    fn manifiesto_se_reutiliza_y_detecta_gguf_cambiado() {
+        let d = tempfile::tempdir().unwrap();
+        let m = modelo_en(d.path());
+        let red = d.path().join("red");
+        std::fs::create_dir_all(&red).unwrap();
+        assert!(!manifiesto_vigente(&m, &red));
+        let (ruta, generado) = asegurar_manifiesto(&m, &red).unwrap();
+        assert!(generado);
+        let antes = std::fs::read(&ruta).unwrap();
+        let (_, generado) = asegurar_manifiesto(&m, &red).unwrap();
+        assert!(!generado, "mismo GGUF: no se regenera");
+        assert_eq!(std::fs::read(&ruta).unwrap(), antes);
+
+        // Cambia un byte de la cabecera sin cambiar el tamano; la fecha tambien cambia.
+        let mut datos = std::fs::read(&m).unwrap();
+        datos[20] ^= 1;
+        std::fs::write(&m, &datos).unwrap();
+        let f = std::fs::File::options().write(true).open(&m).unwrap();
+        f.set_modified(std::time::SystemTime::now() + Duration::from_secs(5))
+            .unwrap();
+        assert!(!manifiesto_vigente(&m, &red));
+
+        // Cambio de tamano.
+        std::fs::write(&m, gguf_chico()).unwrap();
+        asegurar_manifiesto(&m, &red).unwrap();
+        assert!(manifiesto_vigente(&m, &red));
+        let mut mas = gguf_chico();
+        mas.extend([0u8; 64]);
+        std::fs::write(&m, mas).unwrap();
+        assert!(!manifiesto_vigente(&m, &red));
+    }
+
+    #[test]
+    fn url_igual_pasa_y_distinta_falla() {
+        let d = tempfile::tempdir().unwrap();
+        let m = modelo_en(d.path());
+        let red = d.path().join("red");
+        std::fs::create_dir_all(&red).unwrap();
+        let (ruta, _) = asegurar_manifiesto(&m, &red).unwrap();
+        let man = Manifiesto::desde_texto(&std::fs::read_to_string(ruta).unwrap()).unwrap();
+
+        verificar_url(&servidor(gguf_chico(), true, usize::MAX), &man).unwrap();
+
+        // Mismo tamano, otro contenido en la cabecera.
+        let mut otro = gguf_chico();
+        otro[20] ^= 1;
+        let e = verificar_url(&servidor(otro, true, usize::MAX), &man).unwrap_err();
+        assert!(e.contains("otro contenido"), "{e}");
+
+        // Otro tamano.
+        let mut mas = gguf_chico();
+        mas.extend([0u8; 32]);
+        let e = verificar_url(&servidor(mas, true, usize::MAX), &man).unwrap_err();
+        assert!(e.contains("no es el mismo archivo"), "{e}");
+
+        // Sin soporte de Range.
+        let e = verificar_url(&servidor(gguf_chico(), false, usize::MAX), &man).unwrap_err();
+        assert!(e.contains("206"), "{e}");
+    }
+
+    #[test]
+    fn direccion_publica() {
+        assert_eq!(
+            multiaddr_publica("203.0.113.5:4001", false).unwrap(),
+            ("/ip4/203.0.113.5/tcp/4001".into(), 4001)
+        );
+        assert_eq!(
+            multiaddr_publica("dei-casa.duckdns.org:4170", false).unwrap(),
+            ("/dns4/dei-casa.duckdns.org/tcp/4170".into(), 4170)
+        );
+        assert_eq!(
+            multiaddr_publica("[::1]:4001", false).unwrap().0,
+            "/ip6/::1/tcp/4001"
+        );
+        for mal in ["sin-puerto", "host:abc", ":4001", "h:70000"] {
+            assert!(multiaddr_publica(mal, false).is_err(), "{mal}");
+        }
+    }
+
+    #[test]
+    fn nombres_de_red() {
+        for ok in ["dei", "red-1", "mi red"] {
+            assert!(nombre_valido(ok).is_ok(), "{ok}");
+        }
+        for mal in ["", " ", "..", ".x", "a/b", "a\\b", "c:x"] {
+            assert!(nombre_valido(mal).is_err(), "{mal}");
+        }
+    }
+
+    #[test]
+    fn estado_del_registro() {
+        let log = "nodo A presentado (1 de ?)\nnodo B presentado (2 de ?)\ncoordinador: capas 0..=3\nnodo A: capas 4..=9\nnodo B: capas 10..=15\nnodo A: listo con las capas 4..=9 (sha256 x)\n";
+        assert_eq!(contar_estado(log), (2, 2, 1));
+        assert_eq!(contar_estado(""), (0, 0, 0));
+    }
+}

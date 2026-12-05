@@ -39,7 +39,7 @@ pub struct Resumen {
 
 /// Un pedido por rango: devuelve exactamente `[inicio, inicio + largo)` y el tamano total del
 /// archivo. Solo acepta 206: si el servidor contesta otra cosa no se baja nada mas.
-fn pedir(
+pub fn pedir(
     agente: &ureq::Agent,
     url: &str,
     inicio: u64,
@@ -399,7 +399,7 @@ pub fn bajar(
 
 #[cfg(test)]
 #[allow(clippy::unwrap_used)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
     use crate::manifiesto::{BloqueManifiesto, ModeloOrigen};
     use axum::extract::State;
@@ -419,7 +419,7 @@ mod tests {
     }
 
     /// GGUF v3 de 6 capas, F32, escrito a mano (alineacion 32, con tokenizador de 2 tokens).
-    fn gguf_chico() -> Vec<u8> {
+    pub(crate) fn gguf_chico() -> Vec<u8> {
         let mut tensores: Vec<(String, Vec<u64>)> = vec![
             ("token_embd.weight".into(), vec![8, 16]),
             ("output_norm.weight".into(), vec![8]),
@@ -501,7 +501,7 @@ mod tests {
     }
 
     /// Servidor local; devuelve la URL.
-    fn servidor(datos: Vec<u8>, con_rango: bool, fallar_desde: usize) -> String {
+    pub(crate) fn servidor(datos: Vec<u8>, con_rango: bool, fallar_desde: usize) -> String {
         let (tx, rx) = std::sync::mpsc::channel();
         std::thread::spawn(move || {
             tokio::runtime::Builder::new_current_thread()

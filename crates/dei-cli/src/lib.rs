@@ -19,6 +19,7 @@ pub mod automatico;
 pub mod bajar;
 pub mod bench;
 pub mod bloque;
+pub mod crear;
 pub mod equipo;
 pub mod estimador;
 pub mod generar;
