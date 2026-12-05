@@ -164,6 +164,12 @@ fn trabajar(
                 r.map_err(|e| eprintln!("prefetch de expertos desactivado: {e}"))
                     .ok()
             });
+        // E3c: con `--lote-expertos` el callback pide de a lotes los expertos elegidos de cada capa.
+        let lote = dei_ggml::expertos::MapaExpertos::leer(&ruta_bloque)
+            .map_err(|e| eprintln!("lote de expertos desactivado: {e}"))
+            .ok()
+            .and_then(|m| dei_ggml::lote::Lote::nuevo(m, dei_ggml::lote::modo_actual()))
+            .map(Arc::new);
         let mut sesiones: HashMap<Vec<u8>, EstadoSesion<'_>> = HashMap::new();
         // Se despierta cada tanto aunque no lleguen ordenes, para barrer sesiones vencidas.
         let barrido = inactividad.clamp(Duration::from_millis(10), Duration::from_secs(1));
@@ -195,6 +201,7 @@ fn trabajar(
                                 hilos,
                                 es_ultimo,
                                 prefetch.as_ref().map(Prefetch::registro),
+                                lote.clone(),
                             )
                             .map_err(interno)
                             .map(|s| {
@@ -209,6 +216,17 @@ fn trabajar(
                     let _ = resp.send(r);
                 }
                 Orden::Cerrar { sesion, resp } => {
+                    if let Some(l) = &lote {
+                        use std::sync::atomic::Ordering::Relaxed;
+                        let e = &l.estadisticas;
+                        eprintln!(
+                            "lote-expertos: pedidos {} rangos {} bytes {} fallos {}",
+                            e.pedidos.load(Relaxed),
+                            e.rangos.load(Relaxed),
+                            e.bytes.load(Relaxed),
+                            e.fallos.load(Relaxed)
+                        );
+                    }
                     let r = sesiones
                         .remove(&sesion)
                         .map(|_| ())

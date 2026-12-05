@@ -5,6 +5,7 @@
 //! Unica puerta a llama.cpp/ggml. Unico crate del workspace con `unsafe` permitido.
 
 pub mod expertos;
+pub mod lote;
 pub mod prefetch;
 pub mod tope_ram;
 
@@ -1516,6 +1517,8 @@ struct Captura {
     objetivo: Option<Vec<u8>>,
     /// T1.32: si esta, el callback anota ahi los expertos de cada `ffn_moe_topk-N`.
     registro: Option<Arc<expertos::RegistroRuteo>>,
+    /// E3c: si esta, pide la lectura de los expertos elegidos apenas se conoce el top-k.
+    lote: Option<Arc<lote::Lote>>,
     n_embd: usize,
     panico: AtomicBool,
     datos: Mutex<DatosCaptura>,
@@ -1570,9 +1573,67 @@ impl Captura {
         true
     }
 
+    /// Un `MUL_MAT_ID` trae como `src[0]` el tensor de expertos: de ahi sale la base del mapeo.
+    fn aprender_base(lote: &lote::Lote, t: &ggml_tensor) {
+        // SAFETY: `src[0]` de un MUL_MAT_ID es un tensor valido mientras dura el callback; su
+        // nombre termina en NUL (ggml_set_name).
+        let Some(w) = (unsafe { t.src[0].as_ref() }) else {
+            return;
+        };
+        if w.data.is_null() {
+            return;
+        }
+        // SAFETY: igual que arriba.
+        let nombre = unsafe { CStr::from_ptr(w.name.as_ptr()) }.to_string_lossy();
+        lote.aprender(&nombre, w.data as usize);
+    }
+
+    /// Lee los ids del token unico (decode) y pide los expertos al sistema. Con varios tokens
+    /// (prompt) no hace nada: casi todos los expertos se usan y el disco ya lee en secuencia.
+    fn pedir_lote(lote: &lote::Lote, capa: usize, t: &ggml_tensor) {
+        let (k, n) = (dim(t, 0), dim(t, 1));
+        if n != 1
+            || k == 0
+            || k > 64
+            || t.type_ != llama_cpp_sys_2::GGML_TYPE_I32
+            || t.data.is_null()
+        {
+            return;
+        }
+        let ids: Vec<u32> = (0..k)
+            .filter_map(|j| {
+                // SAFETY: tensor ya calculado (fase !ask), memoria de CPU valida para `ne` con
+                // los pasos `nb`; lectura de 4 bytes sin suponer alineacion.
+                let id = unsafe {
+                    t.data
+                        .cast::<u8>()
+                        .add(j * t.nb[0])
+                        .cast::<i32>()
+                        .read_unaligned()
+                };
+                u32::try_from(id).ok()
+            })
+            .collect();
+        lote.pedir(capa, &ids);
+    }
+
     fn procesar(&self, t: &ggml_tensor, ask: bool) -> bool {
         // SAFETY: `name` es un arreglo de 64 bytes que ggml_set_name termina siempre en NUL.
         let nombre = unsafe { CStr::from_ptr(t.name.as_ptr()) }.to_bytes();
+        if let Some(lote) = &self.lote {
+            if ask && t.op == llama_cpp_sys_2::GGML_OP_MUL_MAT_ID {
+                Self::aprender_base(lote, t);
+            }
+            if let Some(Evento::Topk(capa)) = clasificar(nombre) {
+                if ask {
+                    return true;
+                }
+                Self::pedir_lote(lote, capa, t);
+                if self.registro.is_none() {
+                    return true;
+                }
+            }
+        }
         if let (Some(reg), Some(Evento::Topk(capa))) = (&self.registro, clasificar(nombre)) {
             return Self::registrar(reg, capa, t, ask);
         }
@@ -1770,7 +1831,7 @@ impl Modelo {
         hilos: u32,
         es_ultimo: bool,
     ) -> Result<SesionBloque<'_>, ErrorGgml> {
-        self.abrir_bloque_con(motor, contexto, hilos, es_ultimo, None)
+        self.abrir_bloque_con(motor, contexto, hilos, es_ultimo, None, None)
     }
 
     /// Como `abrir_bloque`, y con `registro` el callback anota el ruteo de cada token (T1.32).
@@ -1781,6 +1842,7 @@ impl Modelo {
         hilos: u32,
         es_ultimo: bool,
         registro: Option<Arc<expertos::RegistroRuteo>>,
+        lote: Option<Arc<lote::Lote>>,
     ) -> Result<SesionBloque<'_>, ErrorGgml> {
         let info = self.info();
         let n_embd = info.n_embd as usize;
@@ -1789,10 +1851,11 @@ impl Modelo {
                 "el modelo no informa capas ni n_embd".into(),
             ));
         }
-        let captura = (!es_ultimo || registro.is_some()).then(|| {
+        let captura = (!es_ultimo || registro.is_some() || lote.is_some()).then(|| {
             Box::new(Captura {
                 objetivo: (!es_ultimo).then(|| format!("l_out-{}", info.capas - 1).into_bytes()),
                 registro,
+                lote,
                 n_embd,
                 panico: AtomicBool::new(false),
                 datos: Mutex::new(DatosCaptura::default()),
@@ -2553,6 +2616,7 @@ mod tests {
                 4,
                 true,
                 pf.as_ref().map(Prefetch::registro),
+                None,
             )
             .unwrap();
         let mut paso = |entrada: &[i32], pos: u32| {
