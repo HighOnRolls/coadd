@@ -19,16 +19,26 @@ internet (ADR 0018). Licencia MPL-2.0.
 - El repo está en `D:\dev\dei`. Si la sesión arrancó en otra carpeta (por ejemplo `C:\Users\Mateo` tras un corte del control remoto), hacé `cd D:\dev\dei` antes de cualquier otra cosa. No busques el repo en otro lado.
 - Una tarea = una spec en docs/specs/. No hagas nada que la spec no pida.
   Si falta información, anotalo en el reporte; no inventes.
-- Una rama por tarea: t/<id>-<slug>. PR a main; nunca mergees vos. El merge lo hace Opus (delegado por el usuario el 2026-11-25) cuando el CI está verde y revisó el PR; el usuario conserva el veto y puede revertir.
+  Si el encargo con que te lanzan contradice la spec (máquinas, puertos, alcance), manda la spec; anotalo en Desvíos.
+- Una rama por tarea: t/<id>-<slug>. PR a main; nunca mergees vos. El merge lo hace Opus (delegado por el usuario el 2026-11-25) cuando el CI está verde y revisó el PR; el usuario conserva el veto y puede revertir. Hasta el 1/1/2027 Actions no tiene minutos: "verde" = hook local (Windows) + tests en Linux.
 - Si un test falla dos veces seguidas por la misma causa, pará y reportalo.
 - Si aparece una decisión de diseño que la spec no cubre, pará y reportala.
 - Nunca correr `find` ni búsquedas recursivas sobre un disco entero; buscar dentro del repo, o con `Get-ChildItem -Depth` acotado y con límite de tiempo.
 - Todo muestreador se prueba 10 s antes de una corrida larga y escribe cada muestra al archivo en el momento (nunca acumular en memoria).
-- Corridas de más de ~10 min: lanzarlas con `Start-Process` como proceso independiente y seguirlas con chequeos cortos (`/loop`), no como tareas en segundo plano de la sesión.
+- Corridas de más de ~10 min: lanzarlas con `Start-Process` como proceso independiente y seguirlas con chequeos cortos (`/loop`), no como tareas en segundo plano de la sesión. Si quedan más de ~30 min de espera, no esperes en la sesión (cada turno de espera gasta cupo): dejá la corrida andando, anotá en `docs/reportes/<id>-en-curso.md` qué corre, dónde escribe y cómo se resume, commiteá y terminá; Opus retoma la tarea cuando termine la corrida.
 - Reprocesar el crudo antes de volver a medir. Toda medición guarda su crudo completo (CSV o JSON tal como lo da la herramienta, sin resumir ni pisar; los resúmenes van en archivos aparte). Si se arregla un parser o un cálculo, primero se reprocesan los crudos existentes y se compara contra lo reportado; solo se vuelve a medir si el crudo no alcanza (falta una columna, la medición en sí estuvo mal). En el reporte se dice cuál de los dos caminos se tomó. Origen: T0.8f, el arreglo de la coma decimal se validó sobre el CSV de una corrida de 25 min en vez de repetirla.
 - Si ves una herramienta, permiso, configuración o forma de trabajo que aceleraría el proceso (acceso, automatización, algo que evite una vuelta de ida y vuelta con el usuario), proponela al principio del reporte o apenas la detectes, no al final. Avisar de antemano es parte de la tarea.
 - Toda validación (predicho contra medido) se compara también contra un **modelo nulo** trivial (por ejemplo "igual que el caso de ajuste" o "igual que la línea de base"), con su error en la misma tabla. Si el modelo no le gana al nulo, pasar el criterio no cuenta como validación; decilo en el reporte.
 - La medición que valida una predicción corre sola: nada en paralelo (ni ping). El costo de lo que acompaña se mide en un paso aparte.
+
+## Windows y MELINA (errores que ya pasaron)
+- Procesos: matá solo por el PID de lo que lanzaste vos. Nunca por nombre ni por patrón de línea de comandos (así se cayó el relay en T2.16 y se perdió una ronda de T3.5). `dei-relay.exe` y su vigía no se tocan.
+- PowerShell no distingue mayúsculas en las variables: `$dir` y `$Dir` son la misma (rompió un merge y una ronda de E3c). Usá nombres distintos de verdad.
+- Los `.ps1` se llaman con `powershell -NoProfile -ExecutionPolicy Bypass -File <script>` (la política de la PC los bloquea).
+- Archivos de código o scripts: escribilos con la herramienta Write o Edit, no con heredoc de bash (se come las barras invertidas, T3.13).
+- `Cargo.lock` modificado sin que la tarea toque dependencias: `git checkout -- Cargo.lock`, no lo commitees.
+- MELINA (`ssh dei@192.168.1.166`): un proceso lanzado desde un `ssh` abierto muere al cerrarse el SSH; lanzá con `Start-Process` desprendido o con una tarea programada. La sesión de Windows es de otro usuario: logs y archivos compartidos en `C:\DEI`. Borrá al final los binarios y bloques que creaste.
+- Puertos: cada tarea usa los de su spec (pruebas >= 4171). El 4001 es del relay.
 
 ## Idioma
 - Todo en español: identificadores, comentarios, mensajes de error, commits, PR y docs/. Identificadores solo ASCII (anio, tamano). Excepciones: términos de dependencias o estándares (GGUF, tensor, token, backend, hash), el aviso MPL de cada archivo, el texto de LICENSE y el marcador `// SAFETY:` (clippy lo exige con ese texto exacto).
