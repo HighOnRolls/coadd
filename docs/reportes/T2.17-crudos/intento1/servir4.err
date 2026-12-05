@@ -1,0 +1,3 @@
+configuracion: repack=encendido
+configuracion: flash_attn=auto
+el nodo 0 (/ip4/127.0.0.1/tcp/4201/p2p/12D3KooWK49aUDcNgSLBNEnHcJBUNUsCHPeP4kZBDgjaVVz9gGma/p2p-circuit/p2p/12D3KooWNyTknTLAjyPz2Eup2zJeBFUqHwwZsrtmNQBaN1cVfaQM, capas 14..=27): error de transporte: Failed to negotiate transport protocol(s): [(/ip4/127.0.0.1/tcp/4201/p2p/12D3KooWK49aUDcNgSLBNEnHcJBUNUsCHPeP4kZBDgjaVVz9gGma/p2p-circuit/p2p/12D3KooWNyTknTLAjyPz2Eup2zJeBFUqHwwZsrtmNQBaN1cVfaQM: : Response from behaviour was canceled: Response from behaviour was canceled: oneshot canceled)] (la clave de red no coincide o falta, o el nodo no responde)

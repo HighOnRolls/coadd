@@ -86,6 +86,11 @@ impl ConfigRelay {
             max_reservations: self.max_reservas,
             max_circuits: self.max_circuitos,
             max_circuits_per_peer: self.max_circuitos_por_par,
+            // T2.17: sin limite de tasa. Los de libp2p (bolsa de 30 circuitos por par, +1 cada 2 min,
+            // y se gasta aunque el destino no exista) cortaban el 31.er arranque de `servir` con
+            // "resource limit exceeded"; el tope de circuitos ya acota el uso.
+            reservation_rate_limiters: Vec::new(),
+            circuit_src_rate_limiters: Vec::new(),
             ..Default::default()
         }
     }
@@ -418,6 +423,13 @@ impl Red {
                                 None => eprintln!("relay: circuito cerrado entre {src_peer_id} y {dst_peer_id}"),
                             }
                         }
+                        // T2.17: sin esto, un rechazo del relay (limite de circuitos o de tasa) no deja rastro.
+                        SwarmEvent::Behaviour(ComportamientoEvent::RelayServidor(relay::Event::CircuitReqDenied { src_peer_id, dst_peer_id, status })) => {
+                            eprintln!("relay: circuito rechazado ({status:?}) entre {src_peer_id} y {dst_peer_id}");
+                        }
+                        SwarmEvent::Behaviour(ComportamientoEvent::RelayServidor(relay::Event::ReservationReqDenied { src_peer_id, status })) => {
+                            eprintln!("relay: reserva rechazada ({status:?}) de {src_peer_id}");
+                        }
                         SwarmEvent::Behaviour(ComportamientoEvent::AutonatCliente(e)) => {
                             eprintln!("autonat: {} {:?}", e.tested_addr, e.result);
                         }
@@ -736,6 +748,7 @@ mod pruebas {
         assert_eq!(d.max_circuit_bytes, 1 << 40);
         assert_eq!(d.max_circuit_duration, Duration::from_secs(86_400));
         assert_eq!(d.max_reservations, 128);
+        assert!(d.circuit_src_rate_limiters.is_empty() && d.reservation_rate_limiters.is_empty());
     }
 }
 

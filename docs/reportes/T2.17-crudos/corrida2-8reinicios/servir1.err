@@ -1,0 +1,9 @@
+configuracion: repack=encendido
+configuracion: flash_attn=auto
+red: conexion directa con 12D3KooWK49aUDcNgSLBNEnHcJBUNUsCHPeP4kZBDgjaVVz9gGma
+red: conexion por relay con 12D3KooWNyTknTLAjyPz2Eup2zJeBFUqHwwZsrtmNQBaN1cVfaQM
+el nodo 0 (/ip4/127.0.0.1/tcp/4201/p2p/12D3KooWK49aUDcNgSLBNEnHcJBUNUsCHPeP4kZBDgjaVVz9gGma/p2p-circuit/p2p/12D3KooWNyTknTLAjyPz2Eup2zJeBFUqHwwZsrtmNQBaN1cVfaQM, capas 14..=27): conectado por relay (--solo-relay); circuito en 406 ms
+el nodo 0 (/ip4/127.0.0.1/tcp/4201/p2p/12D3KooWK49aUDcNgSLBNEnHcJBUNUsCHPeP4kZBDgjaVVz9gGma/p2p-circuit/p2p/12D3KooWNyTknTLAjyPz2Eup2zJeBFUqHwwZsrtmNQBaN1cVfaQM, capas 14..=27): capas 14..=27 cargadas (405344992 bytes, 575 ms)
+sirviendo Qwen3-0.6B-Q8_0 en http://127.0.0.1:4202/v1 (un pedido a la vez; Ctrl+C para terminar)
+calentamiento: 64 tokens en 6.3 s
+listo para pedidos (6.3 s de calentamiento)
