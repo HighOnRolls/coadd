@@ -1,0 +1,25 @@
+<!--
+  Windows Sandbox para la prueba de la puerta 3 punto 1 (T3.9).
+  Uso: doble clic en este archivo (requiere la funcion "Windows Sandbox" activada).
+
+  Monta D:\dev\dei-resultados\zip (solo lectura) dentro del Sandbox. Ahi esta el
+  DEI-<version>-windows.zip, asi el probador hace el paso 1 de la guia (descomprimir)
+  como lo haria un usuario real. Si el zip esta en otro lado, cambia <HostFolder>.
+  Si cambia la version del zip, no hace falta tocar nada: se ve el nombre al abrir la carpeta.
+
+  Red habilitada: el Sandbox necesita internet para unirse al relay.
+  Al cerrar el Sandbox, todo lo que se hizo adentro se borra.
+-->
+<Configuration>
+  <MappedFolders>
+    <MappedFolder>
+      <HostFolder>D:\dev\dei-resultados\zip</HostFolder>
+      <SandboxFolder>C:\Users\WDAGUtilityAccount\Desktop\zip-DEI</SandboxFolder>
+      <ReadOnly>true</ReadOnly>
+    </MappedFolder>
+  </MappedFolders>
+  <Networking>Enable</Networking>
+  <LogonCommand>
+    <Command>explorer.exe C:\Users\WDAGUtilityAccount\Desktop\zip-DEI</Command>
+  </LogonCommand>
+</Configuration>
