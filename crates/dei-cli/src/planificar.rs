@@ -375,12 +375,12 @@ mod tests {
         serde_json::from_str(&std::fs::read_to_string(raiz.join(f)).unwrap()).unwrap()
     }
 
-    /// Orden de T2.10: PC (coordinador), servidor (sintetico), MELINA.
+    /// Orden de T2.10: PC (coordinador), servidor (medido, T3.3b), MELINA.
     fn equipos(con_nucleos: bool, con_servidor: bool) -> Vec<Equipo> {
         let eq = |f: &str| Equipo::desde_json(&json(f), None, con_nucleos).unwrap();
         let mut v = vec![eq("T1.26-crudos/equipo-principal.json")];
         if con_servidor {
-            v.push(eq("T3.3-crudos/equipo-servidor-sintetico.json"));
+            v.push(eq("T3.3-crudos/equipo-servidor.json"));
         }
         v.push(eq("T1.26-crudos/equipo-melina.json"));
         v
@@ -448,13 +448,13 @@ mod tests {
         sin_pasar_tope(&r, &eq);
     }
 
+    /// Con el servidor medido (T3.3b) el reparto NO coincide con el medido (0-6 | 7-20 | 21-35):
+    /// se fija lo que dan las reglas para que un cambio de regla no pase desapercibido.
     #[test]
-    fn gptoss_con_tres_equipos_usa_los_tres_y_la_pc_tiene_ocho() {
+    fn gptoss_con_tres_equipos_usa_los_tres_y_no_coincide_con_el_medido() {
         let eq = equipos(true, true);
         let r = repartir(&gptoss(), &eq).unwrap();
-        assert_eq!(r.bloques.len(), 3);
-        assert_eq!((r.bloques[0].desde, r.bloques[0].hasta), (0, 7));
-        assert_eq!(r.bloques[2].hasta, 35);
+        assert_eq!(rangos(&r), vec![(0, 0, 3), (1, 4, 29), (2, 30, 35)]);
         sin_pasar_tope(&r, &eq);
     }
 
