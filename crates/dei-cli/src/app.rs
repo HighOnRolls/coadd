@@ -236,7 +236,15 @@ fn estado_json(e: &Interno) -> Value {
             json!({ "desde": desde, "hasta": hasta, "gb": gb })
         });
     let tope = leer_tope(&e.carpeta).unwrap_or_else(|| tope_por_defecto(e.ram_total_gb));
+    // T3.12: si en esta carpeta de datos hay una red creada, la pagina muestra "anfitrion".
+    let anfitrion = crate::crear::red_creada(&e.carpeta).map(|(nombre, invitacion, dir)| {
+        let log = cola(&dir.join(crate::automatico::ARCHIVO_ESTADO), COLA_LOG);
+        let (presentados, asignados, listos) = crate::crear::contar_estado(&log);
+        json!({ "red": nombre, "invitacion": invitacion,
+                "presentados": presentados, "asignados": asignados, "listos": listos })
+    });
     json!({
+        "anfitrion": anfitrion,
         "rol": if pid.is_some() { "nodo" } else { "usuario" },
         "unido": e.carpeta.join("invitacion.json").is_file(),
         "conectado": conectado,
@@ -645,6 +653,41 @@ mod tests {
         })
         .await
         .unwrap()
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn estado_de_anfitrion() {
+        let d = tempfile::tempdir().unwrap();
+        let (base, _) = levantar(d.path(), Some(16.0)).await;
+        let (_, t) = pedir(format!("{base}/api/estado"), None, None).await;
+        assert!(serde_json::from_str::<Value>(&t).unwrap()["anfitrion"].is_null());
+        let red = d.path().join("redes").join("mi-red");
+        std::fs::create_dir_all(&red).unwrap();
+        std::fs::write(
+            red.join("invitacion.txt"),
+            "dei1.abc
+",
+        )
+        .unwrap();
+        std::fs::write(
+            red.join("estado-red.log"),
+            "nodo A presentado (1 de ?)
+nodo A: capas 4..=9
+",
+        )
+        .unwrap();
+        let (_, t) = pedir(format!("{base}/api/estado"), None, None).await;
+        let a = &serde_json::from_str::<Value>(&t).unwrap()["anfitrion"];
+        assert_eq!(a["red"], "mi-red");
+        assert_eq!(a["invitacion"], "dei1.abc");
+        assert_eq!(
+            (
+                a["presentados"].as_u64(),
+                a["asignados"].as_u64(),
+                a["listos"].as_u64()
+            ),
+            (Some(1), Some(1), Some(0))
+        );
     }
 
     #[tokio::test(flavor = "multi_thread")]

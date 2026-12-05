@@ -26,6 +26,15 @@ pre{background:#111;color:#ddd;padding:.6rem;border-radius:.4rem;max-height:18re
 <dl id="estado"><dt>Cargando…</dt><dd></dd></dl>
 </section>
 
+<section id="anfitrion" hidden>
+<h2>Anfitrión</h2>
+<p>Red <b id="a-red"></b>. Pasá esta invitación a quien quieras sumar (da acceso a la red: no la publiques).</p>
+<input type="text" id="a-codigo" readonly>
+<button id="a-copiar">Copiar invitación</button>
+<div class="msg" id="msg-anfitrion"></div>
+<p id="a-nodos"></p>
+</section>
+
 <section id="acceso" hidden>
 <h2>Acceso directo</h2>
 <p>¿Querés un acceso directo "DEI" en el Escritorio y en el menú Inicio?</p>
@@ -81,6 +90,11 @@ async function estado() {
       const dt = document.createElement("dt"), dd = document.createElement("dd");
       dt.textContent = k; dd.textContent = v; return [dt, dd];
     }));
+    $("anfitrion").hidden = !e.anfitrion;
+    if (e.anfitrion) {
+      $("a-red").textContent = e.anfitrion.red; $("a-codigo").value = e.anfitrion.invitacion;
+      $("a-nodos").textContent = `Nodos: ${e.anfitrion.presentados} presentados, ${e.anfitrion.asignados} asignados, ${e.anfitrion.listos} listos.`;
+    }
     $("acceso").hidden = !e.ofrecer_acceso;
     if (document.activeElement !== $("tope")) $("tope").value = e.tope_gb;
   } catch (x) { aviso("msg-log", x.message, false); }
@@ -103,6 +117,10 @@ $("guardar-tope").onclick = async () => {
 $("crear-acceso").onclick = async () => {
   try { await api("/api/acceso-directo", {}); aviso("msg-acceso", "Listo: creé el acceso directo DEI.", true); setTimeout(estado, 2500); }
   catch (x) { aviso("msg-acceso", x.message, false); }
+};
+$("a-copiar").onclick = async () => {
+  try { await navigator.clipboard.writeText($("a-codigo").value); aviso("msg-anfitrion", "Invitación copiada.", true); }
+  catch (x) { $("a-codigo").select(); aviso("msg-anfitrion", "No se pudo copiar: está seleccionada, copiala a mano.", false); }
 };
 $("copiar").onclick = async () => {
   try { await navigator.clipboard.writeText($("log").textContent); aviso("msg-log", "Log copiado.", true); }

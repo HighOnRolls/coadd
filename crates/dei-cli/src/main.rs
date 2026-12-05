@@ -3,9 +3,9 @@
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 use dei_cli::{
-    PROMPT_POR_DEFECTO, analisis, app, bajar, bench, bloque, cargar, equipo, estimador, generar,
-    hilos_efectivos, iniciar_motor, iniciar_motor_repack, invitacion, manifiesto, nodo, planificar,
-    red, referencia, relay, servir, simulador, trazar,
+    PROMPT_POR_DEFECTO, analisis, app, bajar, bench, bloque, cargar, crear, equipo, estimador,
+    generar, hilos_efectivos, iniciar_motor, iniciar_motor_repack, invitacion, manifiesto, nodo,
+    planificar, red, referencia, relay, servir, simulador, trazar,
 };
 
 use std::path::PathBuf;
@@ -624,6 +624,13 @@ fn ejecutar(comando: Comando, verbose: bool) -> Result<(), String> {
             dei_ggml::prefetch::fijar_modo(args.prefetch);
             let motor = iniciar_motor_repack(verbose, args.sin_repack, args.flash_attn)?;
             servir::ejecutar(&motor, &(*args).into_opciones()?)?;
+        }
+        Comando::Red {
+            accion: red::AccionRed::Crear(args),
+        } => {
+            let p = crear::preparar(&args)?;
+            let motor = iniciar_motor_repack(verbose, false, PoliticaFlash::default())?;
+            crear::correr(&motor, &p)?;
         }
         Comando::Equipo {
             accion: AccionEquipo::Medir { archivo, modelo },
