@@ -186,7 +186,7 @@ pub fn crear(
 }
 
 /// Carpeta de datos: la forzada, `%LOCALAPPDATA%\DEI` o `~/.local/share/dei`.
-fn carpeta_datos(forzada: Option<&Path>) -> Result<PathBuf, String> {
+pub(crate) fn carpeta_datos(forzada: Option<&Path>) -> Result<PathBuf, String> {
     if let Some(c) = forzada {
         return Ok(c.to_path_buf());
     }
@@ -214,6 +214,8 @@ pub struct OpcionesUnirme<'a> {
     pub carpeta: Option<&'a Path>,
     pub tope_ram_gb: Option<f64>,
     pub bloque: Option<(u32, u32)>,
+    /// Sin bloque manual: reservar y volver, sin esperar la asignacion automatica (T3.4).
+    pub solo_reservar: bool,
     pub verbose: bool,
 }
 
@@ -294,17 +296,28 @@ pub fn unirme(o: OpcionesUnirme<'_>) -> Result<(), String> {
     println!("PeerId: {peer}");
     println!("configuracion guardada en {}", carpeta.display());
     println!("listo: esperando un bloque");
-    let Some((desde, hasta)) = o.bloque else {
-        return Ok(());
+    let automatico = match o.bloque {
+        Some((desde, hasta)) => {
+            if desde > hasta {
+                return Err("--desde tiene que ser <= --hasta".into());
+            }
+            // Asignacion manual: el nodo baja el bloque del coordinador al recibir la asignacion (T1.11).
+            eprintln!(
+                "capas {desde}..={hasta}: el bloque se baja del coordinador al recibir la asignacion"
+            );
+            None
+        }
+        None if o.solo_reservar => return Ok(()),
+        // T3.6: sin capas a mano, el coordinador asigna el bloque.
+        None => Some(crate::automatico::ConfigNodo {
+            relay: inv.relay.clone(),
+            coordinador: inv.coordinador.clone(),
+            url: inv.modelo.url.clone(),
+            manifiesto: inv.manifiesto.clone(),
+            carpeta: carpeta.clone(),
+            tope_ram_gb: o.tope_ram_gb,
+        }),
     };
-    if desde > hasta {
-        return Err("--desde tiene que ser <= --hasta".into());
-    }
-    // shortcut: `dei bloque bajar` (T3.2) no esta en esta rama; el nodo baja el bloque del
-    // coordinador al recibir la asignacion (T1.11). Cuando exista, bajarlo aca antes de arrancar.
-    eprintln!(
-        "capas {desde}..={hasta}: el bloque se baja del coordinador al recibir la asignacion"
-    );
     crate::nodo::ejecutar(crate::nodo::OpcionesNodo {
         escuchar: None,
         relay: Some(&inv.relay),
@@ -323,6 +336,7 @@ pub fn unirme(o: OpcionesUnirme<'_>) -> Result<(), String> {
         clave_red: Some(&psk),
         espera_relay_s: 20.0,
         reintentos_relay: 0,
+        automatico,
     })
 }
 

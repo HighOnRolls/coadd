@@ -76,7 +76,7 @@ pub fn respaldo_para<'a>(plan: &'a Plan, vivos: &[PeerId]) -> Option<&'a Respald
         .find(|r| r.peers().iter().all(|p| vivos.contains(p)))
 }
 
-fn contexto_por_defecto() -> u32 {
+pub(crate) fn contexto_por_defecto() -> u32 {
     2048
 }
 
@@ -153,7 +153,7 @@ impl Plan {
         Ok(plan)
     }
 
-    fn validar(&self) -> Result<(), String> {
+    pub(crate) fn validar(&self) -> Result<(), String> {
         validar_reparto(&self.primer_bloque, &self.nodos, "plan")?;
         let ultima = self.nodos.last().map_or(0, |n| n.hasta);
         let peers: Vec<PeerId> = self
