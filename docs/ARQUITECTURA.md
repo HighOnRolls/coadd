@@ -206,6 +206,8 @@ Página local servida por el propio binario: `dei app [--puerto 8140] [--carpeta
 | `/api/tope` | POST `{gb}` | Guarda el tope (entre 2 GB y la RAM total); por defecto 60 % de la RAM total, mínimo 2 GB. |
 | `/api/log` | GET | `{lineas: [...]}` las últimas 200. |
 | `/api/abrir-carpeta` | POST | Abre la carpeta de datos en el explorador. |
+| `/api/espacio` | POST `{codigo}` | (T3.13, `espacio.rs`) Disco del bloque en el peor caso (mayor bloque del manifiesto o, sin manifiesto, modelo / 2 nodos; acotado por el tope de RAM; descontando lo ya bajado) y libre en la carpeta de datos: `{necesario_gb, origen, libre_gb, alcanza, aviso}`. `/api/unirme` responde 507 con ese aviso antes de lanzar nada. `/api/estado` suma `bajada {bajados_gb, total_gb}` (de `progreso.txt`), `en_reserva` y `anfitrion.esperando`. |
+| `/api/salir` | POST | (T3.13) Termina el nodo hijo y, 300 ms después, la app. |
 
 Errores: `{"error": "mensaje"}`.
 

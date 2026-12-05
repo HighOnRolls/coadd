@@ -43,6 +43,8 @@ const MINIMO_TOPE_GB: f64 = 2.0;
 /// La reserva en el relay espera hasta 20 s (invitacion.rs); sobra margen para el arranque.
 const ESPERA_UNIRME: Duration = Duration::from_secs(30);
 const MARCA_CONECTADO: &str = "listo: esperando un bloque";
+/// Linea que deja `automatico::una_vuelta` cuando el coordinador no necesita a este equipo (T3.13).
+const MARCA_RESERVA: &str = "el coordinador me dejo de reserva";
 
 pub struct OpcionesApp {
     pub puerto: u16,
@@ -84,6 +86,8 @@ pub struct Interno {
     ofrecer_acceso: AtomicBool,
     ram_total_gb: Option<f64>,
     hijo: Mutex<Option<Child>>,
+    /// `/api/salir` lo despierta: `ejecutar` deja de servir y termina.
+    salir: tokio::sync::Notify,
 }
 
 type Estado = Arc<Interno>;
@@ -241,9 +245,18 @@ fn estado_json(e: &Interno) -> Value {
         let log = cola(&dir.join(crate::automatico::ARCHIVO_ESTADO), COLA_LOG);
         let (presentados, asignados, listos) = crate::crear::contar_estado(&log);
         json!({ "red": nombre, "invitacion": invitacion,
-                "presentados": presentados, "asignados": asignados, "listos": listos })
+                "presentados": presentados, "asignados": asignados, "listos": listos,
+                "esperando": crate::crear::esperando_nodos(&log) })
+    });
+    // T3.13: GB bajados / GB totales del bloque mientras se baja.
+    let bajados = pid.map_or(0, |_| crate::espacio::bajado_en_curso(&e.carpeta));
+    let bajada = (bajados > 0).then(|| {
+        json!({ "bajados_gb": bajados as f64 / 1e9,
+                "total_gb": bloque.as_ref().and_then(|b| b["gb"].as_f64()) })
     });
     json!({
+        "bajada": bajada,
+        "en_reserva": pid.is_some() && log.contains(MARCA_RESERVA),
         "anfitrion": anfitrion,
         "rol": if pid.is_some() { "nodo" } else { "usuario" },
         "unido": e.carpeta.join("invitacion.json").is_file(),
@@ -271,16 +284,78 @@ struct PedidoUnirme {
     codigo: String,
 }
 
+/// Disco que puede necesitar el bloque con la invitacion `inv` y el libre en la carpeta de datos.
+fn espacio_json(e: &Interno, inv: &Invitacion) -> Value {
+    let man = std::fs::read_to_string(e.carpeta.join("manifiesto.toml"))
+        .ok()
+        .and_then(|t| crate::manifiesto::Manifiesto::desde_texto(&t).ok());
+    let tope = leer_tope(&e.carpeta).unwrap_or_else(|| tope_por_defecto(e.ram_total_gb));
+    let n = crate::espacio::bloque_peor_caso(inv.modelo.bytes, man.as_ref(), tope);
+    // Lo ya bajado no hace falta bajarlo otra vez.
+    let falta = n
+        .bytes
+        .saturating_sub(crate::espacio::ya_bajado(&e.carpeta));
+    let libre = crate::espacio::espacio_libre(&e.carpeta);
+    let alcanza = crate::espacio::alcanza(falta, libre);
+    let aviso = (!alcanza).then(|| {
+        format!(
+            "No alcanza el disco: el bloque puede ocupar hasta {:.1} GB y hay {:.1} GB libres en {}. Liberá espacio o elegí otra carpeta antes de unirte.",
+            falta as f64 / 1e9,
+            libre.unwrap_or(0) as f64 / 1e9,
+            e.carpeta.display()
+        )
+    });
+    json!({ "necesario_gb": n.bytes as f64 / 1e9, "origen": n.origen,
+            "libre_gb": libre.map(|l| l as f64 / 1e9), "alcanza": alcanza, "aviso": aviso })
+}
+
+async fn api_espacio(State(e): State<Estado>, Json(p): Json<PedidoUnirme>) -> Response {
+    let inv = match Invitacion::decodificar(&p.codigo) {
+        Ok(i) => i,
+        Err(m) => return error(StatusCode::BAD_REQUEST, m),
+    };
+    match tokio::task::spawn_blocking(move || espacio_json(&e, &inv)).await {
+        Ok(j) => Json(j).into_response(),
+        Err(x) => error(StatusCode::INTERNAL_SERVER_ERROR, x.to_string()),
+    }
+}
+
+/// Termina el nodo hijo y despues la app. El protocolo no tiene mensaje de despedida: el
+/// coordinador se entera por la conexion cortada.
+async fn api_salir(State(e): State<Estado>) -> Response {
+    if let Some(mut h) = bloqueo(&e.hijo).take() {
+        let _ = h.kill();
+        let _ = h.wait();
+    }
+    // Da tiempo a que la respuesta llegue a la pagina antes de cerrar el servidor.
+    let e2 = e.clone();
+    tokio::spawn(async move {
+        tokio::time::sleep(Duration::from_millis(300)).await;
+        e2.salir.notify_one();
+    });
+    Json(json!({ "ok": true })).into_response()
+}
+
 async fn api_unirme(State(e): State<Estado>, Json(p): Json<PedidoUnirme>) -> Response {
     // Codigo mal copiado: error claro sin tocar nada.
-    if let Err(m) = Invitacion::decodificar(&p.codigo) {
-        return error(StatusCode::BAD_REQUEST, m);
-    }
+    let inv = match Invitacion::decodificar(&p.codigo) {
+        Ok(i) => i,
+        Err(m) => return error(StatusCode::BAD_REQUEST, m),
+    };
     if pid_vivo(&e).is_some() {
         return error(
             StatusCode::CONFLICT,
             "ya hay un nodo corriendo en este equipo",
         );
+    }
+    // Antes de bajar nada: si el disco no alcanza, error claro.
+    {
+        let (e2, inv) = (e.clone(), inv);
+        if let Ok(j) = tokio::task::spawn_blocking(move || espacio_json(&e2, &inv)).await
+            && let Some(a) = j["aviso"].as_str()
+        {
+            return error(StatusCode::INSUFFICIENT_STORAGE, a);
+        }
     }
     let ruta_log = e.carpeta.join(ARCHIVO_LOG);
     let lanzar = || -> Result<Child, String> {
@@ -498,6 +573,8 @@ pub fn router(estado: Estado) -> Router {
         .route("/", get(pagina))
         .route("/api/estado", get(api_estado))
         .route("/api/unirme", post(api_unirme))
+        .route("/api/espacio", post(api_espacio))
+        .route("/api/salir", post(api_salir))
         .route("/api/tope", post(api_tope))
         .route("/api/log", get(api_log))
         .route("/api/abrir-carpeta", post(api_abrir_carpeta))
@@ -576,6 +653,7 @@ pub fn ejecutar(o: OpcionesApp) -> Result<(), String> {
             ofrecer_acceso: AtomicBool::new(ofrecer_acceso),
             ram_total_gb,
             hijo: Mutex::new(None),
+            salir: tokio::sync::Notify::new(),
         });
         let url = format!("http://127.0.0.1:{}/", o.puerto);
         avisar(
@@ -589,6 +667,7 @@ pub fn ejecutar(o: OpcionesApp) -> Result<(), String> {
         let r = tokio::select! {
             r = servidor.into_future() => r.map_err(|e| e.to_string()),
             _ = tokio::signal::ctrl_c() => Ok(()),
+            _ = estado.salir.notified() => Ok(()),
         };
         if let Some(mut h) = bloqueo(&estado.hijo).take() {
             let _ = h.kill();
@@ -605,6 +684,11 @@ mod tests {
 
     /// Levanta la app en un puerto libre con una carpeta temporal; devuelve la base de la URL.
     async fn levantar(carpeta: &Path, ram: Option<f64>) -> (String, u16) {
+        let (base, puerto, _) = levantar_con_estado(carpeta, ram).await;
+        (base, puerto)
+    }
+
+    async fn levantar_con_estado(carpeta: &Path, ram: Option<f64>) -> (String, u16, Estado) {
         let l = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
         let puerto = l.local_addr().unwrap().port();
         let e = Arc::new(Interno {
@@ -615,9 +699,11 @@ mod tests {
             ofrecer_acceso: AtomicBool::new(false),
             ram_total_gb: ram,
             hijo: Mutex::new(None),
+            salir: tokio::sync::Notify::new(),
         });
-        tokio::spawn(async move { axum::serve(l, router(e)).await });
-        (format!("http://127.0.0.1:{puerto}"), puerto)
+        let r = router(e.clone());
+        tokio::spawn(async move { axum::serve(l, r).await });
+        (format!("http://127.0.0.1:{puerto}"), puerto, e)
     }
 
     /// (codigo HTTP, cuerpo) de un pedido; `origen` opcional.
@@ -761,6 +847,118 @@ nodo A: capas 4..=9
         let propio: &'static str = Box::leak(format!("http://127.0.0.1:{puerto}").into_boxed_str());
         let (c, _) = pedir(format!("{base}/api/estado"), None, Some(propio)).await;
         assert_eq!(c, 200);
+    }
+
+    fn codigo_de_modelo(bytes: u64) -> String {
+        use crate::invitacion::ModeloInvitacion;
+        Invitacion {
+            v: 1,
+            red: "prueba".into(),
+            relay: format!(
+                "/dns4/relay.ejemplo.org/tcp/4001/p2p/{}",
+                dei_red::PeerId::random()
+            ),
+            coordinador: dei_red::PeerId::random().to_string(),
+            modelo: ModeloInvitacion {
+                url: "https://ejemplo.org/m.gguf".into(),
+                sha256: "a".repeat(64),
+                bytes,
+            },
+            manifiesto: "b".repeat(64),
+            clave_red: "c".repeat(64),
+        }
+        .codificar()
+        .unwrap()
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn espacio_alcanza_con_un_modelo_chico() {
+        let d = tempfile::tempdir().unwrap();
+        let (base, _) = levantar(d.path(), Some(16.0)).await;
+        let c = codigo_de_modelo(2_000);
+        let (cod, t) = pedir(
+            format!("{base}/api/espacio"),
+            Some(json!({ "codigo": c })),
+            None,
+        )
+        .await;
+        assert_eq!(cod, 200, "{t}");
+        let j: Value = serde_json::from_str(&t).unwrap();
+        assert_eq!(j["alcanza"], true, "{j}");
+        assert_eq!(j["origen"], "estimado");
+        assert!((j["necesario_gb"].as_f64().unwrap() - 1e-6).abs() < 1e-9);
+        assert!(j["aviso"].is_null());
+        let (cod, _) = pedir(
+            format!("{base}/api/espacio"),
+            Some(json!({ "codigo": "dei1.mal" })),
+            None,
+        )
+        .await;
+        assert_eq!(cod, 400);
+    }
+
+    /// Un modelo imposible de alojar en cualquier disco: aviso claro y `unirme` no lanza nada.
+    #[tokio::test(flavor = "multi_thread")]
+    async fn espacio_insuficiente_avisa_y_no_deja_unirse() {
+        let d = tempfile::tempdir().unwrap();
+        guardar_tope(d.path(), 1e9).unwrap();
+        let (base, _) = levantar(d.path(), None).await;
+        let c = codigo_de_modelo(u64::MAX / 4);
+        let (cod, t) = pedir(
+            format!("{base}/api/espacio"),
+            Some(json!({ "codigo": c })),
+            None,
+        )
+        .await;
+        assert_eq!(cod, 200, "{t}");
+        let j: Value = serde_json::from_str(&t).unwrap();
+        assert_eq!(j["alcanza"], false, "{j}");
+        assert!(
+            j["aviso"]
+                .as_str()
+                .unwrap()
+                .starts_with("No alcanza el disco"),
+            "{j}"
+        );
+        let (cod, t) = pedir(
+            format!("{base}/api/unirme"),
+            Some(json!({ "codigo": c })),
+            None,
+        )
+        .await;
+        assert_eq!(cod, 507, "{t}");
+        assert!(t.contains("No alcanza el disco"), "{t}");
+        assert!(
+            !d.path().join(ARCHIVO_LOG).exists(),
+            "no debio lanzar el nodo"
+        );
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn salir_solo_por_post_propio_y_cierra_la_app() {
+        let d = tempfile::tempdir().unwrap();
+        let (base, puerto, e) = levantar_con_estado(d.path(), None).await;
+        // GET no existe; otro origen, rechazado.
+        let (c, _) = pedir(format!("{base}/api/salir"), None, None).await;
+        assert_eq!(c, 405);
+        let (c, _) = pedir(
+            format!("{base}/api/salir"),
+            Some(json!({})),
+            Some("http://evil.example"),
+        )
+        .await;
+        assert_eq!(c, 403);
+        assert!(
+            tokio::time::timeout(Duration::from_millis(500), e.salir.notified())
+                .await
+                .is_err()
+        );
+        let propio: &'static str = Box::leak(format!("http://127.0.0.1:{puerto}").into_boxed_str());
+        let (c, _) = pedir(format!("{base}/api/salir"), Some(json!({})), Some(propio)).await;
+        assert_eq!(c, 200);
+        tokio::time::timeout(Duration::from_secs(3), e.salir.notified())
+            .await
+            .unwrap();
     }
 
     #[test]

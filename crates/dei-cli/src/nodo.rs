@@ -235,7 +235,9 @@ fn trabajar(
                                 p.detener();
                             }
                             let t = Instant::now();
-                            let r = e.sesion.avanzar(EntradaBloque::Oculto(&oculto), posicion);
+                            let r = con_actividad_al_terminar(&mut e.ultima, || {
+                                e.sesion.avanzar(EntradaBloque::Oculto(&oculto), posicion)
+                            });
                             // T1.4: ms de calculo del bloque por paso (el desglose de la puerta 1).
                             eprintln!(
                                 "calculo paso {paso} {:.4}",
@@ -266,6 +268,14 @@ fn trabajar(
             return;
         }
     }
+}
+
+/// Corre un paso y refresca `ultima` al terminar: un paso mas largo que la inactividad no debe
+/// liberar su propia sesion (T3.13, hallazgo de T2.20).
+fn con_actividad_al_terminar<R>(ultima: &mut Instant, paso: impl FnOnce() -> R) -> R {
+    let r = paso();
+    *ultima = Instant::now();
+    r
 }
 
 /// Saca de `sesiones` las que llevan mas de `inactividad` sin actividad (libera su KV) y
@@ -1092,6 +1102,18 @@ mod tests {
         assert_eq!(m.len(), 1);
         assert!(m.contains_key(&b"nueva"[..]));
         assert_eq!(vivas.load(Ordering::Relaxed), 1);
+    }
+
+    #[test]
+    fn un_paso_mas_largo_que_la_inactividad_no_libera_su_sesion() {
+        let inactividad = Duration::from_millis(50);
+        let mut ultima = Instant::now();
+        con_actividad_al_terminar(&mut ultima, || std::thread::sleep(inactividad * 3));
+        let mut m: HashMap<Vec<u8>, Instant> = HashMap::new();
+        m.insert(b"s".to_vec(), ultima);
+        let vivas = AtomicUsize::new(0);
+        liberar_vencidas(&mut m, inactividad, |i| *i, &vivas);
+        assert_eq!(m.len(), 1);
     }
 
     #[test]
