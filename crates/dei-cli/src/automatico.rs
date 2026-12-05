@@ -21,14 +21,15 @@ use crate::manifiesto::Manifiesto;
 use crate::plan::{NodoPlan, Plan, PrimerBloque};
 use crate::planificar::{Equipo, EquipoJson, ModeloBytes, repartir};
 
-/// Espera por defecto de presentaciones (`--espera-nodos-s`).
-pub const ESPERA_NODOS_S: u64 = 60;
 /// Tope de espera de una respuesta del otro lado (la asignacion llega tras la ventana de espera).
 const ESPERA_MENSAJE: Duration = Duration::from_secs(900);
 /// Pausa entre reintentos del nodo que no encuentra al coordinador.
 const PAUSA_REINTENTO: Duration = Duration::from_secs(3);
 /// Cuanto insiste el nodo con el coordinador antes de rendirse.
 const ESPERA_COORDINADOR: Duration = Duration::from_secs(600);
+
+/// Detalle del `error` `reserva` (T3.13): lo que la pagina de `dei app` le muestra al dueno.
+const MOTIVO_RESERVA: &str = "la red no necesita tu equipo por ahora";
 
 // ---------------------------------------------------------------- reparto (puro)
 
@@ -413,7 +414,8 @@ fn anotar(carpeta: &Path, mensaje: &str) {
 pub struct OpcionesCoord {
     pub relay: String,
     pub nodos: Option<usize>,
-    pub espera_nodos: Duration,
+    /// `None` (por defecto): sin limite, hasta que la RAM utilizable sumada alcance para el modelo.
+    pub espera_nodos: Option<Duration>,
     pub espera_bloques: Duration,
     pub manifiesto: PathBuf,
     pub url: String,
@@ -470,24 +472,48 @@ async fn reserva_tardia(
             p = presentadas.recv() => {
                 let Some((peer, _, mut c)) = p else { return };
                 eprintln!("nodo {peer} llego tarde: queda de reserva (sin replanificar en caliente)");
-                let _ = c.enviar(error_msg("reserva", "llegaste despues del reparto; quedas de reserva")).await;
+                let _ = c.enviar(error_msg("reserva", MOTIVO_RESERVA)).await;
             }
         }
     }
 }
 
-/// Espera presentaciones hasta `nodos` o `espera_nodos`; un mismo nodo que se presenta de nuevo
-/// reemplaza a su presentacion anterior.
+/// RAM utilizable sumada (coordinador + presentados) y pesos del modelo, en bytes (regla 2).
+fn ram_y_pesos(modelo: &ModeloBytes, propio: &Equipo, juntas: &[Presentada]) -> (f64, f64) {
+    let nodos: f64 = juntas
+        .iter()
+        .filter_map(|j| equipo_de(&j.1.equipo, j.1.tope_ram_gb).ok())
+        .map(|e| e.usable as f64)
+        .sum();
+    (propio.usable as f64 + nodos, modelo.pesos())
+}
+
+fn linea_espera(suma: f64, pesos: f64) -> String {
+    format!(
+        "esperando nodos: {:.1} GB de {:.1} GB",
+        suma / 1e9,
+        pesos / 1e9
+    )
+}
+
+/// Espera presentaciones hasta que la RAM sumada alcance para el modelo, `nodos` o `espera_nodos`
+/// (lo que ocurra primero; sin `espera_nodos` no hay limite de tiempo). Un mismo nodo que se
+/// presenta de nuevo reemplaza a su presentacion anterior.
 async fn juntar(
     entrantes: &mut mpsc::Receiver<(PeerId, Conexion)>,
     presentadas: &mut mpsc::Receiver<Presentada>,
     tx: &mpsc::Sender<Presentada>,
     manifiesto: &Arc<String>,
     o: &OpcionesCoord,
+    (modelo, propio): (&ModeloBytes, &Equipo),
 ) -> Vec<Presentada> {
     let mut juntas: Vec<Presentada> = Vec::new();
-    let limite = tokio::time::sleep(o.espera_nodos);
+    let limite = tokio::time::sleep(o.espera_nodos.unwrap_or(Duration::MAX / 4));
     tokio::pin!(limite);
+    anotar(&o.carpeta, &{
+        let (s, p) = ram_y_pesos(modelo, propio, &juntas);
+        linea_espera(s, p)
+    });
     loop {
         if o.nodos.is_some_and(|n| juntas.len() >= n) {
             break;
@@ -504,6 +530,11 @@ async fn juntar(
                     o.nodos.map_or("?".into(), |n| n.to_string())));
                 juntas.retain(|j| j.0 != p.0);
                 juntas.push(p);
+                let (suma, pesos) = ram_y_pesos(modelo, propio, &juntas);
+                if suma >= pesos {
+                    break;
+                }
+                anotar(&o.carpeta, &linea_espera(suma, pesos));
             }
         }
     }
@@ -560,17 +591,29 @@ pub async fn coordinar(red: &Arc<Red>, o: &OpcionesCoord) -> Result<Plan, String
     let (tx, mut presentadas) = mpsc::channel::<Presentada>(16);
     let manifiesto = Arc::new(texto);
     eprintln!(
-        "esperando nodos ({} s{})",
-        o.espera_nodos.as_secs(),
+        "esperando nodos ({}{})",
+        o.espera_nodos
+            .map_or("sin limite de tiempo".to_string(), |d| format!(
+                "{} s",
+                d.as_secs()
+            )),
         o.nodos.map_or(String::new(), |n| format!(" o {n} nodos"))
     );
-    let juntas = juntar(&mut entrantes, &mut presentadas, &tx, &manifiesto, o).await;
+    let juntas = juntar(
+        &mut entrantes,
+        &mut presentadas,
+        &tx,
+        &manifiesto,
+        o,
+        (&modelo, &propio),
+    )
+    .await;
     // Desde aca, quien llegue queda de reserva.
     tokio::spawn(reserva_tardia(entrantes, presentadas, tx, manifiesto));
     if juntas.is_empty() {
         return Err(format!(
             "ningun nodo se presento en {} s",
-            o.espera_nodos.as_secs()
+            o.espera_nodos.map_or(0, |d| d.as_secs())
         ));
     }
 
@@ -599,7 +642,17 @@ pub async fn coordinar(red: &Arc<Red>, o: &OpcionesCoord) -> Result<Plan, String
         }
     }
     let equipos: Vec<Equipo> = validas.iter().map(|v| v.1.clone()).collect();
-    let d = decidir(&modelo, &propio, &equipos, &man)?;
+    let d = match decidir(&modelo, &propio, &equipos, &man) {
+        Ok(d) => d,
+        Err(e) => {
+            // Nadie queda esperando para siempre: los nodos presentados pasan a reserva.
+            for (peer, _, c) in &mut validas {
+                eprintln!("nodo {peer}: de reserva ({e})");
+                let _ = c.enviar(error_msg("reserva", MOTIVO_RESERVA)).await;
+            }
+            return Err(e);
+        }
+    };
     for r in &d.reglas {
         eprintln!("{r}");
     }
@@ -632,9 +685,7 @@ pub async fn coordinar(red: &Arc<Red>, o: &OpcionesCoord) -> Result<Plan, String
     }
     for (peer, c) in conns.iter_mut().filter_map(|c| c.as_mut()) {
         eprintln!("nodo {peer}: de reserva (el modelo ya esta repartido)");
-        let _ = c
-            .enviar(error_msg("reserva", "el reparto no necesito este equipo"))
-            .await;
+        let _ = c.enviar(error_msg("reserva", MOTIVO_RESERVA)).await;
     }
 
     // Mi bloque y el de los nodos se bajan a la vez.

@@ -21,6 +21,7 @@ pub mod bench;
 pub mod bloque;
 pub mod crear;
 pub mod equipo;
+pub mod espacio;
 pub mod estimador;
 pub mod generar;
 pub mod invitacion;

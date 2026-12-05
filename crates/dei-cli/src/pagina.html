@@ -47,7 +47,9 @@ pre{background:#111;color:#ddd;padding:.6rem;border-radius:.4rem;max-height:18re
 <p>Pegá acá el código <code>dei1.…</code> que te pasaron.</p>
 <input type="text" id="codigo" placeholder="dei1.…" autocomplete="off" spellcheck="false">
 <button id="unirme">Unirme</button>
+<div class="msg" id="msg-espacio"></div>
 <div class="msg" id="msg-unirme"></div>
+<div class="msg" id="msg-reserva"></div>
 </section>
 
 <section>
@@ -55,6 +57,13 @@ pre{background:#111;color:#ddd;padding:.6rem;border-radius:.4rem;max-height:18re
 <label>GB que ofrece este equipo: <input type="number" id="tope" step="0.5" min="2" style="width:6rem"></label>
 <button id="guardar-tope">Guardar</button>
 <div class="msg" id="msg-tope"></div>
+</section>
+
+<section>
+<h2>Salir</h2>
+<p>Dejás de aportar a la red y se cierra esta página.</p>
+<button id="salir">Salir</button>
+<div class="msg" id="msg-salir"></div>
 </section>
 
 <section>
@@ -84,16 +93,18 @@ async function estado() {
       ["Relay", e.conectado ? "conectado" : "no conectado"],
       ["Bloque", e.bloque ? `capas ${e.bloque.desde}–${e.bloque.hasta}` + (e.bloque.gb != null ? ` (${gb(e.bloque.gb)})` : "") : "ninguno"],
       ["Último pedido", e.tok_s != null ? e.tok_s.toFixed(2) + " tok/s" : "no aplica (este equipo no coordina)"],
+      ["Descarga", e.bajada ? `${e.bajada.bajados_gb.toFixed(1)} GB bajados de ${e.bajada.total_gb != null ? gb(e.bajada.total_gb) : "un total que todavía no se sabe"}` : "ninguna en curso"],
       ["Memoria del nodo", `${gb(e.memoria_gb)} de un tope de ${gb(e.tope_gb)}`],
     ];
     $("estado").replaceChildren(...filas.flatMap(([k, v]) => {
       const dt = document.createElement("dt"), dd = document.createElement("dd");
       dt.textContent = k; dd.textContent = v; return [dt, dd];
     }));
+    aviso("msg-reserva", e.en_reserva ? "En reserva: la red no necesita tu equipo por ahora." : "", true);
     $("anfitrion").hidden = !e.anfitrion;
     if (e.anfitrion) {
       $("a-red").textContent = e.anfitrion.red; $("a-codigo").value = e.anfitrion.invitacion;
-      $("a-nodos").textContent = `Nodos: ${e.anfitrion.presentados} presentados, ${e.anfitrion.asignados} asignados, ${e.anfitrion.listos} listos.`;
+      $("a-nodos").textContent = `Nodos: ${e.anfitrion.presentados} presentados, ${e.anfitrion.asignados} asignados, ${e.anfitrion.listos} listos.` + (e.anfitrion.esperando ? " Estado: " + e.anfitrion.esperando + "." : "");
     }
     $("acceso").hidden = !e.ofrecer_acceso;
     if (document.activeElement !== $("tope")) $("tope").value = e.tope_gb;
@@ -103,6 +114,23 @@ async function log() {
   try { const j = await api("/api/log"); const p = $("log"); p.textContent = j.lineas.join("\n"); p.scrollTop = p.scrollHeight; }
   catch (x) { aviso("msg-log", x.message, false); }
 }
+let espacioPedido = "";
+async function espacio() {
+  const c = $("codigo").value.trim();
+  if (c === espacioPedido) return;
+  espacioPedido = c;
+  if (!c) { aviso("msg-espacio", "", true); return; }
+  try {
+    const j = await api("/api/espacio", {codigo: c});
+    aviso("msg-espacio", j.aviso || `Disco: el bloque puede ocupar hasta ${gb(j.necesario_gb)} (${j.origen}) y hay ${gb(j.libre_gb)} libres.`, j.alcanza);
+  } catch (x) { aviso("msg-espacio", x.message, false); }
+}
+$("codigo").oninput = espacio;
+$("salir").onclick = async () => {
+  if (!confirm("¿Seguro? Dejás de aportar a la red")) return;
+  try { await api("/api/salir", {}); aviso("msg-salir", "Listo: DEI se cerró. Ya podés cerrar esta pestaña.", true); $("salir").disabled = true; }
+  catch (x) { aviso("msg-salir", x.message, false); }
+};
 $("unirme").onclick = async () => {
   aviso("msg-unirme", "Conectando con el relay… puede tardar hasta 30 s.", true);
   $("unirme").disabled = true;

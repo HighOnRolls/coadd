@@ -27,6 +27,8 @@ const ARCHIVO_CLAVE_COORD: &str = "coordinador.key";
 pub const ARCHIVO_MANIFIESTO: &str = "manifiesto.toml";
 const ARCHIVO_FUENTE: &str = "modelo-fuente.json";
 pub const ARCHIVO_INVITACION: &str = "invitacion.txt";
+/// Linea que `crear` agrega a `estado-red.log` al arrancar: separa un arranque del siguiente.
+const MARCA_REINICIO: &str = "--- crear arrancado ---";
 
 #[derive(clap::Args)]
 pub struct ArgsCrear {
@@ -388,8 +390,15 @@ pub fn correr(motor: &Motor, p: &Preparada) -> Result<(), String> {
         );
     }
     println!("API local: http://127.0.0.1:{}", p.puerto_api);
-    // Estado nuevo en cada arranque: lo lee `dei app`.
-    let _ = std::fs::remove_file(p.dir.join(crate::automatico::ARCHIVO_ESTADO));
+    // El estado se continua entre arranques (lo lee `dei app`); la marca separa uno de otro.
+    let _ = std::fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(p.dir.join(crate::automatico::ARCHIVO_ESTADO))
+        .and_then(|mut f| {
+            use std::io::Write;
+            writeln!(f, "{MARCA_REINICIO}")
+        });
 
     let mut v: Vec<String> = vec![
         "dei".into(),
@@ -423,12 +432,31 @@ pub fn correr(motor: &Motor, p: &Preparada) -> Result<(), String> {
 
 /// Cuenta lineas del registro del coordinador: (presentados, asignados, listos). Lo usa `dei app`.
 pub fn contar_estado(log: &str) -> (usize, usize, usize) {
+    // Solo cuenta el ultimo arranque de `crear`.
+    let log = log
+        .rsplit_once(MARCA_REINICIO)
+        .map_or(log, |(_, resto)| resto);
     let c = |f: &dyn Fn(&str) -> bool| log.lines().filter(|l| f(l)).count();
     (
         c(&|l| l.contains(" presentado (")),
         c(&|l| l.contains(": capas ") && l.starts_with("nodo ")),
         c(&|l| l.contains(": listo con las capas")),
     )
+}
+
+/// Ultima linea `esperando nodos: X GB de Y GB` si despues no se repartio nada (T3.13).
+pub fn esperando_nodos(log: &str) -> Option<String> {
+    let log = log
+        .rsplit_once(MARCA_REINICIO)
+        .map_or(log, |(_, resto)| resto);
+    let lineas: Vec<&str> = log.lines().collect();
+    let i = lineas
+        .iter()
+        .rposition(|l| l.starts_with("esperando nodos: "))?;
+    let repartido = lineas[i + 1..]
+        .iter()
+        .any(|l| l.starts_with("nodo ") && l.contains(": capas "));
+    (!repartido).then(|| lineas[i].to_string())
 }
 
 /// Red creada en esta carpeta de datos (la primera con `invitacion.txt`): (nombre, codigo, carpeta).
@@ -573,5 +601,42 @@ mod tests {
         let log = "nodo A presentado (1 de ?)\nnodo B presentado (2 de ?)\ncoordinador: capas 0..=3\nnodo A: capas 4..=9\nnodo B: capas 10..=15\nnodo A: listo con las capas 4..=9 (sha256 x)\n";
         assert_eq!(contar_estado(log), (2, 2, 1));
         assert_eq!(contar_estado(""), (0, 0, 0));
+        // Un reinicio de crear continua el archivo y cuenta desde su marca.
+        let seguido = format!(
+            "{log}{MARCA_REINICIO}
+nodo B presentado (1 de ?)
+"
+        );
+        assert_eq!(contar_estado(&seguido), (1, 0, 0));
+    }
+
+    #[test]
+    fn estado_de_espera_de_nodos() {
+        let e = "esperando nodos: 3.0 GB de 8.0 GB";
+        assert_eq!(
+            esperando_nodos(&format!(
+                "{e}
+"
+            ))
+            .as_deref(),
+            Some(e)
+        );
+        assert_eq!(
+            esperando_nodos(&format!(
+                "{e}
+nodo A: capas 0..=3
+"
+            )),
+            None
+        );
+        assert_eq!(
+            esperando_nodos(&format!(
+                "{e}
+{MARCA_REINICIO}
+"
+            )),
+            None
+        );
+        assert_eq!(esperando_nodos(""), None);
     }
 }

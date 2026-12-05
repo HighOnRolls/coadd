@@ -90,9 +90,10 @@ pub struct ArgsServir {
     /// Con --automatico: arrancar el reparto apenas se presenten `n` nodos.
     #[arg(long)]
     nodos: Option<usize>,
-    /// Con --automatico: segundos que se esperan presentaciones.
-    #[arg(long, default_value_t = crate::automatico::ESPERA_NODOS_S)]
-    espera_nodos_s: u64,
+    /// Con --automatico: cortar la espera de nodos a los `n` segundos. Sin esto se espera sin
+    /// limite de tiempo, hasta que la RAM utilizable sumada alcance para el modelo.
+    #[arg(long)]
+    espera_nodos_s: Option<u64>,
     /// Con --automatico: segundos que se espera a que cada nodo baje su bloque.
     #[arg(long, default_value_t = 1800)]
     espera_bloques_s: u64,
@@ -184,7 +185,7 @@ impl ArgsServir {
             Some(crate::automatico::OpcionesCoord {
                 relay: self.relay.ok_or_else(|| falta("--relay"))?,
                 nodos: self.nodos,
-                espera_nodos: std::time::Duration::from_secs(self.espera_nodos_s),
+                espera_nodos: self.espera_nodos_s.map(std::time::Duration::from_secs),
                 espera_bloques: std::time::Duration::from_secs(self.espera_bloques_s),
                 manifiesto: self.manifiesto.ok_or_else(|| falta("--manifiesto"))?,
                 url: self.url_modelo.ok_or_else(|| falta("--url-modelo"))?,
