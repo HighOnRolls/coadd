@@ -5,6 +5,7 @@
 //! Unica puerta a llama.cpp/ggml. Unico crate del workspace con `unsafe` permitido.
 
 pub mod expertos;
+pub mod tope_ram;
 
 use std::ffi::{CStr, CString, c_void};
 use std::fs::File;

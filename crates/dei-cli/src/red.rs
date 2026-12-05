@@ -109,6 +109,9 @@ pub struct ArgsServir {
     /// antes de quedarse en el respaldo (T2.7b).
     #[arg(long, default_value_t = 5.0)]
     espera_vuelta: f64,
+    /// Tope de RAM (GB) que este equipo presta: limita la memoria del proceso (T3.5).
+    #[arg(long)]
+    tope_ram_gb: Option<f64>,
     /// Archivo con la clave de la API: sin ella, `/v1/*` da 401 (T3.1). Tambien `DEI_CLAVE_API_ARCHIVO`.
     #[arg(long, env = "DEI_CLAVE_API_ARCHIVO")]
     clave_api: Option<PathBuf>,
@@ -147,6 +150,7 @@ impl ArgsServir {
             espera_vuelta_s: self.espera_vuelta,
             clave_api: self.clave_api,
             clave_red: self.clave_red,
+            tope_ram_gb: self.tope_ram_gb,
         })
     }
 }

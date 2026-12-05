@@ -323,6 +323,7 @@ pub fn unirme(o: OpcionesUnirme<'_>) -> Result<(), String> {
         clave_red: Some(&psk),
         espera_relay_s: 20.0,
         reintentos_relay: 0,
+        tope_ram_gb: o.tope_ram_gb,
     })
 }
 

@@ -59,6 +59,8 @@ pub struct Opciones {
     pub clave: PathBuf,
     pub hilos: u32,
     pub precargar: bool,
+    /// T3.5: tope de RAM del dueno en GB (None = sin tope).
+    pub tope_ram_gb: Option<f64>,
     /// Segundos maximos para reconectar con un nodo caido antes de responder 503.
     pub reconexion_s: f64,
     /// Pensamiento encendido por defecto en plantillas con `<think>` (T1.14).
@@ -866,6 +868,9 @@ pub fn ejecutar(motor: &Motor, o: &Opciones) -> Result<(), String> {
             "--espera-vuelta {}: tiene que ser un numero de segundos entre 0 y 3600",
             o.espera_vuelta_s
         ));
+    }
+    if let Some(g) = o.tope_ram_gb {
+        dei_ggml::tope_ram::aplicar(g).map_err(|e| e.to_string())?;
     }
     if o.max_tokens_defecto == 0 {
         return Err("--max-tokens-defecto: tiene que ser al menos 1".into());
