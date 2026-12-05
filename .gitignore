@@ -8,3 +8,6 @@ trazas/
 Thumbs.db
 resultados/
 *.key
+
+# Fuentes vendoreadas de llama.cpp (src/models/ son codigo, no pesos)
+!vendor/llama-cpp-sys-2/**/models/

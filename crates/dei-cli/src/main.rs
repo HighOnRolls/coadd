@@ -186,6 +186,10 @@ enum Comando {
         /// Flash attention del contexto: auto (el de llama.cpp), on u off (T1.38b).
         #[arg(long, default_value = "auto")]
         flash_attn: PoliticaFlash,
+        /// Prefetch del mapeo del bloque: auto (no si el bloque no entra en la memoria libre menos 2 GB
+        /// o pasa el tope), si o no (T3.11).
+        #[arg(long, default_value = "auto")]
+        prefetch: dei_ggml::prefetch::ModoPrefetch,
         /// Prototipo T1.32: expertos por capa que el nodo lee del disco mientras espera el
         /// siguiente paso (los mas usados en los ultimos 16 tokens). 0 = apagado.
         #[arg(long, default_value_t = 0)]
@@ -634,6 +638,7 @@ fn ejecutar(comando: Comando, verbose: bool) -> Result<(), String> {
         Comando::Red {
             accion: red::AccionRed::Servir(args),
         } => {
+            dei_ggml::prefetch::fijar_modo(args.prefetch);
             let motor = iniciar_motor_repack(verbose, args.sin_repack, args.flash_attn)?;
             servir::ejecutar(&motor, &(*args).into_opciones()?)?;
         }
@@ -739,6 +744,7 @@ fn ejecutar(comando: Comando, verbose: bool) -> Result<(), String> {
             verificar_siempre,
             sin_repack,
             flash_attn,
+            prefetch,
             prefetch_expertos,
             latencia_artificial_ms,
             variacion_ms,
@@ -749,6 +755,7 @@ fn ejecutar(comando: Comando, verbose: bool) -> Result<(), String> {
             reintentos_relay,
             tope_ram_gb,
         } => {
+            dei_ggml::prefetch::fijar_modo(prefetch);
             let demora = nodo::Demora {
                 latencia_ms: latencia_artificial_ms,
                 variacion_ms,

@@ -20,6 +20,8 @@ expect_used = "warn"
 # Parche local minimo (with_cb_eval): ver docs/decisiones/0013-parche-llama-cpp-2.md.
 [patch.crates-io]
 llama-cpp-2 = { path = "vendor/llama-cpp-2" }
+# Parche local minimo (LLAMA_PREFETCH): ver vendor/llama-cpp-sys-2/PARCHE-DEI.md (T3.11).
+llama-cpp-sys-2 = { path = "vendor/llama-cpp-sys-2" }
 
 # Solo dei-cli optimizado: los tests Monte Carlo del simulador pasan de ~290 s a ~11 s; ver docs/reportes/T0.12.md.
 [profile.dev.package.dei-cli]

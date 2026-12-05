@@ -6,6 +6,7 @@
 //! maximo duro de working set; Linux: solo informa y avisa (sin limite duro, pendiente).
 //! En los dos, un vigia mide la memoria residente cada segundo y avisa si pasa el tope.
 
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::Duration;
 
 const GB: f64 = 1024.0 * 1024.0 * 1024.0;
@@ -76,10 +77,19 @@ pub fn comprobar_bloque(
     Ok(())
 }
 
+/// Tope aplicado al proceso (0 = ninguno); lo lee `prefetch` (T3.11).
+static TOPE_APLICADO: AtomicU64 = AtomicU64::new(0);
+
+/// Tope de RAM aplicado a este proceso, en bytes.
+pub fn tope_bytes() -> Option<u64> {
+    Some(TOPE_APLICADO.load(Ordering::Relaxed)).filter(|&t| t > 0)
+}
+
 /// Aplica el tope al proceso actual y lanza el vigia. Devuelve que mecanismos duros quedaron.
 /// Los que fallan se avisan por `stderr` y no impiden seguir (queda el vigia).
 pub fn aplicar(tope_gb: f64) -> Result<Aplicado, ErrorTope> {
     let tope = bytes_de_gb(tope_gb)?;
+    TOPE_APLICADO.store(tope, Ordering::Relaxed);
     let aplicado = plataforma::aplicar(tope);
     eprintln!(
         "tope de RAM {tope_gb} GB: limite comprometido={} maximo working set={}",
