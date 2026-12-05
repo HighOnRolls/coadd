@@ -41,7 +41,7 @@ pub enum AccionRed {
     /// Genera texto repartiendo el modelo entre este proceso (primer bloque) y los nodos del plan.
     Generar(ArgsGenerar),
     /// Igual que `generar` pero queda escuchando pedidos HTTP compatibles con la API de OpenAI (T1.6).
-    Servir(ArgsServir),
+    Servir(Box<ArgsServir>),
     /// Crea una clave de red privada (32 bytes al azar, formato pnet de libp2p) para `--clave-red` (T3.1).
     GenerarClave {
         /// Archivo donde guardarla; no pisa uno existente.
@@ -52,9 +52,48 @@ pub enum AccionRed {
 
 #[derive(clap::Args)]
 pub struct ArgsServir {
-    /// Plan TOML (el mismo de `generar`).
+    /// Plan TOML (el mismo de `generar`). Sin plan, `--automatico` reparte el modelo entre los
+    /// nodos que se presenten.
+    #[arg(
+        long,
+        required_unless_present = "automatico",
+        conflicts_with = "automatico"
+    )]
+    plan: Option<PathBuf>,
+    /// Asignacion automatica (T3.6): espera a los nodos que hicieron `dei unirme`, corre las reglas
+    /// de `planificar` y les dice que capas llevar. Pide --modelo, --manifiesto, --url-modelo y --relay.
+    #[arg(
+        long,
+        requires_all = ["modelo", "manifiesto", "url_modelo", "relay"]
+    )]
+    automatico: bool,
+    /// GGUF entero (tokenizador, tabla de embedding y tamanos de capa para el reparto).
     #[arg(long)]
-    plan: PathBuf,
+    modelo: Option<PathBuf>,
+    /// Manifiesto de la red (el de la invitacion).
+    #[arg(long)]
+    manifiesto: Option<PathBuf>,
+    /// URL del GGUF entero, la de la invitacion (el servidor tiene que aceptar `Range`).
+    #[arg(long)]
+    url_modelo: Option<String>,
+    /// Relay (multiaddr con /p2p/<id>) donde el coordinador reserva su lugar.
+    #[arg(long)]
+    relay: Option<String>,
+    /// Carpeta de datos del coordinador (bloques, equipo.json).
+    #[arg(long)]
+    carpeta: Option<PathBuf>,
+    /// Tope de RAM (GB) que este equipo presta: limita el proceso (T3.5) y entra al reparto.
+    #[arg(long)]
+    tope_ram_gb: Option<f64>,
+    /// Con --automatico: arrancar el reparto apenas se presenten `n` nodos.
+    #[arg(long)]
+    nodos: Option<usize>,
+    /// Con --automatico: segundos que se esperan presentaciones.
+    #[arg(long, default_value_t = crate::automatico::ESPERA_NODOS_S)]
+    espera_nodos_s: u64,
+    /// Con --automatico: segundos que se espera a que cada nodo baje su bloque.
+    #[arg(long, default_value_t = 1800)]
+    espera_bloques_s: u64,
     /// Direccion HTTP donde escuchar. Solo local por defecto.
     #[arg(long, default_value = "127.0.0.1:8080")]
     escuchar: std::net::SocketAddr,
@@ -109,9 +148,6 @@ pub struct ArgsServir {
     /// antes de quedarse en el respaldo (T2.7b).
     #[arg(long, default_value_t = 5.0)]
     espera_vuelta: f64,
-    /// Tope de RAM (GB) que este equipo presta: limita la memoria del proceso (T3.5).
-    #[arg(long)]
-    tope_ram_gb: Option<f64>,
     /// Archivo con la clave de la API: sin ella, `/v1/*` da 401 (T3.1). Tambien `DEI_CLAVE_API_ARCHIVO`.
     #[arg(long, env = "DEI_CLAVE_API_ARCHIVO")]
     clave_api: Option<PathBuf>,
@@ -131,8 +167,31 @@ impl ArgsServir {
             ),
             None => None,
         };
+        let tope_ram_gb = if self.automatico {
+            let carpeta = crate::invitacion::carpeta_datos(self.carpeta.as_deref())?;
+            crate::app::tope_con_log(self.tope_ram_gb, &carpeta)
+        } else {
+            self.tope_ram_gb
+        };
+        let automatico = if self.automatico {
+            let falta = |c: &str| format!("--automatico necesita {c}");
+            Some(crate::automatico::OpcionesCoord {
+                relay: self.relay.ok_or_else(|| falta("--relay"))?,
+                nodos: self.nodos,
+                espera_nodos: std::time::Duration::from_secs(self.espera_nodos_s),
+                espera_bloques: std::time::Duration::from_secs(self.espera_bloques_s),
+                manifiesto: self.manifiesto.ok_or_else(|| falta("--manifiesto"))?,
+                url: self.url_modelo.ok_or_else(|| falta("--url-modelo"))?,
+                modelo: self.modelo.ok_or_else(|| falta("--modelo"))?,
+                carpeta: crate::invitacion::carpeta_datos(self.carpeta.as_deref())?,
+                tope_ram_gb,
+            })
+        } else {
+            None
+        };
         Ok(crate::servir::Opciones {
             plan: self.plan,
+            automatico,
             escuchar: self.escuchar,
             permitir_red: self.permitir_red,
             formato: self.formato,
@@ -150,7 +209,7 @@ impl ArgsServir {
             espera_vuelta_s: self.espera_vuelta,
             clave_api: self.clave_api,
             clave_red: self.clave_red,
-            tope_ram_gb: self.tope_ram_gb,
+            tope_ram_gb,
         })
     }
 }

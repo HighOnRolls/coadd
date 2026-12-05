@@ -69,7 +69,7 @@ pub fn ancho_banda_lectura(buffer: &[u64], hilos: usize, repeticiones: usize) ->
 // ---------------------------------------------------------------- RAM
 
 /// (total, libre) en bytes. Sin dependencias nuevas: Windows pregunta a PowerShell, Linux lee /proc.
-fn ram() -> (Option<u64>, Option<u64>) {
+pub(crate) fn ram() -> (Option<u64>, Option<u64>) {
     #[cfg(windows)]
     {
         let orden = "$o=Get-CimInstance Win32_OperatingSystem; \"$($o.TotalVisibleMemorySize) $($o.FreePhysicalMemory)\"";
@@ -327,6 +327,12 @@ struct Informe {
 }
 
 pub fn medir(archivo: Option<&Path>, modelo: Option<&Path>) -> Result<(), String> {
+    println!("{}", medir_json(archivo, modelo)?);
+    Ok(())
+}
+
+/// El JSON de `dei equipo medir` como texto (lo usa tambien la asignacion automatica, T3.6).
+pub fn medir_json(archivo: Option<&Path>, modelo: Option<&Path>) -> Result<String, String> {
     let fisicos = num_cpus::get_physical();
     let (total, libre) = ram();
     // 1 GiB de u64, tocado (escrito) antes de medir para que las paginas existan.
@@ -353,11 +359,7 @@ pub fn medir(archivo: Option<&Path>, modelo: Option<&Path>) -> Result<(), String
         disco,
         techo,
     };
-    println!(
-        "{}",
-        serde_json::to_string_pretty(&informe).map_err(|e| e.to_string())?
-    );
-    Ok(())
+    serde_json::to_string_pretty(&informe).map_err(|e| e.to_string())
 }
 
 #[cfg(test)]

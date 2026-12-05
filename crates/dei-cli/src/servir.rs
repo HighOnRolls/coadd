@@ -52,7 +52,9 @@ const ESPERA_MAXIMA: Duration = Duration::from_secs(4);
 const INTENTO_MAX: Duration = Duration::from_secs(300);
 
 pub struct Opciones {
-    pub plan: PathBuf,
+    /// Plan TOML; sin el, `automatico` arma el plan al juntar a los nodos (T3.6).
+    pub plan: Option<PathBuf>,
+    pub automatico: Option<crate::automatico::OpcionesCoord>,
     pub escuchar: SocketAddr,
     pub permitir_red: bool,
     pub formato: String,
@@ -896,7 +898,21 @@ pub fn ejecutar(motor: &Motor, o: &Opciones) -> Result<(), String> {
         .as_deref()
         .map(|r| dei_red::transporte::cargar_clave_red(r).map_err(|e| e.to_string()))
         .transpose()?;
-    let plan = Arc::new(Plan::leer(&o.plan)?);
+    let rt = tokio::runtime::Runtime::new().map_err(|e| e.to_string())?;
+    let red = rt.block_on(async {
+        let clave = cargar_o_crear_clave(&o.clave).map_err(|e| e.to_string())?;
+        let red = Arc::new(
+            Red::iniciar_con(clave, false, None, o.solo_relay, clave_red)
+                .map_err(|e| e.to_string())?,
+        );
+        red.fijar_espera_caida(std::time::Duration::from_secs(o.espera_caida_s));
+        Ok::<_, String>(red)
+    })?;
+    let plan = Arc::new(match (&o.automatico, &o.plan) {
+        (Some(a), _) => rt.block_on(crate::automatico::coordinar(&red, a))?,
+        (None, Some(p)) => Plan::leer(p)?,
+        (None, None) => return Err("falta --plan (o --automatico)".into()),
+    });
     let hilos = crate::hilos_efectivos(o.hilos);
     let entero = motor
         .cargar_vocabulario(&plan.modelo)
@@ -926,14 +942,7 @@ pub fn ejecutar(motor: &Motor, o: &Opciones) -> Result<(), String> {
     }
     let modelo_id = nombre_modelo(&plan.modelo);
 
-    let rt = tokio::runtime::Runtime::new().map_err(|e| e.to_string())?;
     rt.block_on(async {
-        let clave = cargar_o_crear_clave(&o.clave).map_err(|e| e.to_string())?;
-        let red = Arc::new(
-            Red::iniciar_con(clave, false, None, o.solo_relay, clave_red)
-                .map_err(|e| e.to_string())?,
-        );
-        red.fijar_espera_caida(std::time::Duration::from_secs(o.espera_caida_s));
         let conns = conectar_nodos(&red, &plan).await?;
         let listener = tokio::net::TcpListener::bind(o.escuchar)
             .await

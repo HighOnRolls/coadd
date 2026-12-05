@@ -49,7 +49,13 @@ fn invitacion(dir: &Path, nombre: &str, relay: &str, clave: [u8; 32]) -> String 
 
 fn unirme(codigo: &str, carpeta: &Path) -> Output {
     Command::new(DEI)
-        .args(["unirme", codigo, "--carpeta", &texto_ruta(carpeta)])
+        .args([
+            "unirme",
+            codigo,
+            "--solo-reservar",
+            "--carpeta",
+            &texto_ruta(carpeta),
+        ])
         .args(["--tope-ram-gb", "8"])
         .output()
         .unwrap()

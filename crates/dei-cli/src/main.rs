@@ -4,6 +4,8 @@
 
 mod analisis;
 mod api;
+mod app;
+mod automatico;
 mod bajar;
 mod bench;
 mod bloque;
@@ -264,6 +266,18 @@ enum Comando {
         #[command(subcommand)]
         accion: AccionInvitacion,
     },
+    /// Pagina local (127.0.0.1) para ver el estado, unirse con un codigo, fijar el tope de RAM y leer el log (T3.7).
+    App {
+        /// Puerto de la pagina.
+        #[arg(long, default_value_t = 8140)]
+        puerto: u16,
+        /// Carpeta de datos (por defecto %LOCALAPPDATA%\DEI).
+        #[arg(long)]
+        carpeta: Option<PathBuf>,
+        /// No abrir el navegador (para pruebas).
+        #[arg(long)]
+        sin_navegador: bool,
+    },
     /// Se une a una red con un codigo de invitacion: guarda la configuracion y reserva un lugar en el relay (T3.4).
     Unirme {
         /// Codigo `dei1....` (de `dei invitacion crear`).
@@ -280,6 +294,9 @@ enum Comando {
         /// Asignacion manual: ultima capa del bloque.
         #[arg(long, requires = "desde")]
         hasta: Option<u32>,
+        /// Solo guarda la configuracion y reserva el lugar en el relay; no arranca el nodo (T3.4).
+        #[arg(long, conflicts_with_all = ["desde", "hasta"])]
+        solo_reservar: bool,
     },
     /// Relay v2 de libp2p para atravesar NAT (T1.10). Los limites por defecto son altos y solo para pruebas.
     Relay {
@@ -618,7 +635,7 @@ fn ejecutar(comando: Comando, verbose: bool) -> Result<(), String> {
             accion: red::AccionRed::Servir(args),
         } => {
             let motor = iniciar_motor_repack(verbose, args.sin_repack, args.flash_attn)?;
-            servir::ejecutar(&motor, &args.into_opciones()?)?;
+            servir::ejecutar(&motor, &(*args).into_opciones()?)?;
         }
         Comando::Equipo {
             accion: AccionEquipo::Medir { archivo, modelo },
@@ -688,17 +705,28 @@ fn ejecutar(comando: Comando, verbose: bool) -> Result<(), String> {
             &clave_red,
             salida.as_deref(),
         )?,
+        Comando::App {
+            puerto,
+            carpeta,
+            sin_navegador,
+        } => app::ejecutar(app::OpcionesApp {
+            puerto,
+            carpeta,
+            sin_navegador,
+        })?,
         Comando::Unirme {
             codigo,
             carpeta,
             tope_ram_gb,
             desde,
             hasta,
+            solo_reservar,
         } => invitacion::unirme(invitacion::OpcionesUnirme {
             codigo: &codigo,
             carpeta: carpeta.as_deref(),
             tope_ram_gb,
             bloque: desde.zip(hasta),
+            solo_reservar,
             verbose,
         })?,
         Comando::Nodo {
@@ -744,6 +772,7 @@ fn ejecutar(comando: Comando, verbose: bool) -> Result<(), String> {
                 espera_relay_s,
                 reintentos_relay,
                 tope_ram_gb,
+                automatico: None,
             })?
         }
         Comando::Simular {

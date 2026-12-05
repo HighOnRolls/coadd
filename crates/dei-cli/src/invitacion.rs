@@ -89,7 +89,16 @@ impl Invitacion {
         self.coordinador
             .parse::<PeerId>()
             .map_err(|e| format!("el coordinador no es un PeerId valido: {e}"))?;
-        if !self.modelo.url.starts_with("https://") {
+        // http solo hacia este mismo equipo (pruebas locales, T3.6); el resto, cifrado.
+        let local = ["http://127.0.0.1", "http://localhost", "http://[::1]"]
+            .iter()
+            .any(|p| {
+                self.modelo
+                    .url
+                    .strip_prefix(p)
+                    .is_some_and(|r| r.is_empty() || r.starts_with([':', '/']))
+            });
+        if !self.modelo.url.starts_with("https://") && !local {
             return Err("la url del modelo tiene que empezar con https://".into());
         }
         if !es_hex(&self.modelo.sha256, 64) || !es_hex(&self.manifiesto, 64) {
@@ -186,7 +195,7 @@ pub fn crear(
 }
 
 /// Carpeta de datos: la forzada, `%LOCALAPPDATA%\DEI` o `~/.local/share/dei`.
-fn carpeta_datos(forzada: Option<&Path>) -> Result<PathBuf, String> {
+pub(crate) fn carpeta_datos(forzada: Option<&Path>) -> Result<PathBuf, String> {
     if let Some(c) = forzada {
         return Ok(c.to_path_buf());
     }
@@ -214,6 +223,8 @@ pub struct OpcionesUnirme<'a> {
     pub carpeta: Option<&'a Path>,
     pub tope_ram_gb: Option<f64>,
     pub bloque: Option<(u32, u32)>,
+    /// Sin bloque manual: reservar y volver, sin esperar la asignacion automatica (T3.4).
+    pub solo_reservar: bool,
     pub verbose: bool,
 }
 
@@ -259,6 +270,8 @@ pub fn unirme(o: OpcionesUnirme<'_>) -> Result<(), String> {
     }
     let relay = parsear_relay(&inv.relay)?;
     let carpeta = carpeta_datos(o.carpeta)?;
+    // Opcion > tope.json de la pagina local (T3.7) > invitacion (sin campo todavia) (T3.5c).
+    let tope_ram_gb = crate::app::tope_con_log(o.tope_ram_gb, &carpeta);
     std::fs::create_dir_all(&carpeta)
         .map_err(|e| format!("no se pudo crear {}: {e}", carpeta.display()))?;
     let psk = carpeta.join("red.psk");
@@ -281,7 +294,7 @@ pub fn unirme(o: OpcionesUnirme<'_>) -> Result<(), String> {
         coordinador: &inv.coordinador,
         modelo: &inv.modelo,
         manifiesto: &inv.manifiesto,
-        tope_ram_gb: o.tope_ram_gb,
+        tope_ram_gb,
     };
     std::fs::write(
         carpeta.join("invitacion.json"),
@@ -294,17 +307,28 @@ pub fn unirme(o: OpcionesUnirme<'_>) -> Result<(), String> {
     println!("PeerId: {peer}");
     println!("configuracion guardada en {}", carpeta.display());
     println!("listo: esperando un bloque");
-    let Some((desde, hasta)) = o.bloque else {
-        return Ok(());
+    let automatico = match o.bloque {
+        Some((desde, hasta)) => {
+            if desde > hasta {
+                return Err("--desde tiene que ser <= --hasta".into());
+            }
+            // Asignacion manual: el nodo baja el bloque del coordinador al recibir la asignacion (T1.11).
+            eprintln!(
+                "capas {desde}..={hasta}: el bloque se baja del coordinador al recibir la asignacion"
+            );
+            None
+        }
+        None if o.solo_reservar => return Ok(()),
+        // T3.6: sin capas a mano, el coordinador asigna el bloque.
+        None => Some(crate::automatico::ConfigNodo {
+            relay: inv.relay.clone(),
+            coordinador: inv.coordinador.clone(),
+            url: inv.modelo.url.clone(),
+            manifiesto: inv.manifiesto.clone(),
+            carpeta: carpeta.clone(),
+            tope_ram_gb,
+        }),
     };
-    if desde > hasta {
-        return Err("--desde tiene que ser <= --hasta".into());
-    }
-    // shortcut: `dei bloque bajar` (T3.2) no esta en esta rama; el nodo baja el bloque del
-    // coordinador al recibir la asignacion (T1.11). Cuando exista, bajarlo aca antes de arrancar.
-    eprintln!(
-        "capas {desde}..={hasta}: el bloque se baja del coordinador al recibir la asignacion"
-    );
     crate::nodo::ejecutar(crate::nodo::OpcionesNodo {
         escuchar: None,
         relay: Some(&inv.relay),
@@ -323,7 +347,8 @@ pub fn unirme(o: OpcionesUnirme<'_>) -> Result<(), String> {
         clave_red: Some(&psk),
         espera_relay_s: 20.0,
         reintentos_relay: 0,
-        tope_ram_gb: o.tope_ram_gb,
+        tope_ram_gb,
+        automatico,
     })
 }
 
@@ -398,6 +423,19 @@ mod tests {
         v.as_object_mut().unwrap().remove("clave_red");
         let e = Invitacion::decodificar(&con_json(&v.to_string())).unwrap_err();
         assert!(e.contains("clave_red"), "{e}");
+    }
+
+    #[test]
+    fn http_solo_si_la_url_es_de_este_equipo() {
+        let con = |url: &str| {
+            let mut i = ejemplo();
+            i.modelo.url = url.into();
+            i.validar()
+        };
+        assert!(con("http://127.0.0.1:4131/m.gguf").is_ok());
+        assert!(con("http://localhost/m.gguf").is_ok());
+        assert!(con("http://127.0.0.1.evil.org/m.gguf").is_err());
+        assert!(con("http://ejemplo.org/m.gguf").is_err());
     }
 
     #[test]

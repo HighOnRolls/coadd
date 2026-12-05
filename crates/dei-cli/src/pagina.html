@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DEI</title>
+<style>
+body{font-family:system-ui,sans-serif;margin:0;padding:1rem;max-width:42rem;margin-inline:auto;background:#fafafa;color:#222}
+h1{font-size:1.4rem;margin:.2rem 0 1rem}
+section{background:#fff;border:1px solid #ddd;border-radius:.5rem;padding:.8rem 1rem;margin-bottom:1rem}
+h2{font-size:1.05rem;margin:.1rem 0 .6rem}
+dl{display:grid;grid-template-columns:max-content 1fr;gap:.25rem .8rem;margin:0}
+dt{color:#666}dd{margin:0}
+input,button{font:inherit;padding:.5rem;margin:.2rem 0}
+input[type=text]{width:100%;box-sizing:border-box}
+button{cursor:pointer}
+pre{background:#111;color:#ddd;padding:.6rem;border-radius:.4rem;max-height:18rem;overflow:auto;font-size:.8rem;white-space:pre-wrap;word-break:break-all}
+.msg{margin:.4rem 0;min-height:1.2em}.ok{color:#0a6b2d}.mal{color:#b00020}
+</style>
+</head>
+<body>
+<h1>DEI — este equipo</h1>
+
+<section>
+<h2>Estado</h2>
+<dl id="estado"><dt>Cargando…</dt><dd></dd></dl>
+</section>
+
+<section>
+<h2>Unirme</h2>
+<p>Pegá acá el código <code>dei1.…</code> que te pasaron.</p>
+<input type="text" id="codigo" placeholder="dei1.…" autocomplete="off" spellcheck="false">
+<button id="unirme">Unirme</button>
+<div class="msg" id="msg-unirme"></div>
+</section>
+
+<section>
+<h2>Tope de RAM</h2>
+<label>GB que ofrece este equipo: <input type="number" id="tope" step="0.5" min="2" style="width:6rem"></label>
+<button id="guardar-tope">Guardar</button>
+<div class="msg" id="msg-tope"></div>
+</section>
+
+<section>
+<h2>Log</h2>
+<button id="copiar">Copiar log</button>
+<button id="carpeta">Abrir carpeta</button>
+<div class="msg" id="msg-log"></div>
+<pre id="log"></pre>
+</section>
+
+<script>
+const $ = id => document.getElementById(id);
+const gb = n => n == null ? "—" : n.toFixed(1) + " GB";
+async function api(ruta, cuerpo) {
+  const r = await fetch(ruta, cuerpo === undefined ? {} :
+    {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(cuerpo)});
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || ("error " + r.status));
+  return j;
+}
+function aviso(id, texto, ok) { const m = $(id); m.textContent = texto; m.className = "msg " + (ok ? "ok" : "mal"); }
+async function estado() {
+  try {
+    const e = await api("/api/estado");
+    const filas = [
+      ["Rol", e.rol],
+      ["Relay", e.conectado ? "conectado" : "no conectado"],
+      ["Bloque", e.bloque ? `capas ${e.bloque.desde}–${e.bloque.hasta}` + (e.bloque.gb != null ? ` (${gb(e.bloque.gb)})` : "") : "ninguno"],
+      ["Último pedido", e.tok_s != null ? e.tok_s.toFixed(2) + " tok/s" : "no aplica (este equipo no coordina)"],
+      ["Memoria del nodo", `${gb(e.memoria_gb)} de un tope de ${gb(e.tope_gb)}`],
+    ];
+    $("estado").replaceChildren(...filas.flatMap(([k, v]) => {
+      const dt = document.createElement("dt"), dd = document.createElement("dd");
+      dt.textContent = k; dd.textContent = v; return [dt, dd];
+    }));
+    if (document.activeElement !== $("tope")) $("tope").value = e.tope_gb;
+  } catch (x) { aviso("msg-log", x.message, false); }
+}
+async function log() {
+  try { const j = await api("/api/log"); const p = $("log"); p.textContent = j.lineas.join("\n"); p.scrollTop = p.scrollHeight; }
+  catch (x) { aviso("msg-log", x.message, false); }
+}
+$("unirme").onclick = async () => {
+  aviso("msg-unirme", "Conectando con el relay… puede tardar hasta 30 s.", true);
+  $("unirme").disabled = true;
+  try { await api("/api/unirme", {codigo: $("codigo").value}); aviso("msg-unirme", "Listo: el equipo se unió y espera un bloque.", true); $("codigo").value = ""; }
+  catch (x) { aviso("msg-unirme", x.message, false); }
+  $("unirme").disabled = false; estado(); log();
+};
+$("guardar-tope").onclick = async () => {
+  try { const j = await api("/api/tope", {gb: parseFloat($("tope").value)}); aviso("msg-tope", j.aviso, true); estado(); }
+  catch (x) { aviso("msg-tope", x.message, false); }
+};
+$("copiar").onclick = async () => {
+  try { await navigator.clipboard.writeText($("log").textContent); aviso("msg-log", "Log copiado.", true); }
+  catch (x) { aviso("msg-log", "No se pudo copiar: seleccioná el texto a mano.", false); }
+};
+$("carpeta").onclick = async () => {
+  try { await api("/api/abrir-carpeta", {}); } catch (x) { aviso("msg-log", x.message, false); }
+};
+estado(); log(); setInterval(() => { estado(); log(); }, 3000);
+</script>
+</body>
+</html>
