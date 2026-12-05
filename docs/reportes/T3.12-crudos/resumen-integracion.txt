@@ -1,0 +1,13 @@
+﻿red "t312" en D:\dev\tmp\t312\datos\redes\t312 (claves reutilizadas)
+manifiesto vigente: se reutiliza D:\dev\tmp\t312\datos\redes\t312\manifiesto.toml
+nodo 12D3KooWNkQWHAKyCF3yTj9DYPR85GNyPgXZTSEkBP3in1Kh9XnU presentado (1 de 2)
+nodo 12D3KooWMygFfzcxUNPviUujeFscvAhDsAgn8YfoMjwFDyrMBLff presentado (2 de 2)
+regla 2: 2 de 3 equipos; RAM utilizable sumada 2.5 GB >= pesos 0.5 GB
+regla 3: 28 capas restantes en proporcion a la velocidad entre DESKTOP-3HOB43F, DESKTOP-3HOB43F
+coordinador: capas 0..=17
+nodo 12D3KooWNkQWHAKyCF3yTj9DYPR85GNyPgXZTSEkBP3in1Kh9XnU: capas 18..=27
+bloque 0..=17 ya esta en D:\dev\tmp\t312\datos\redes\t312\bloques\Qwen3-0.6B-Q8_0-0-17-sc.gguf (sha256 verificado): no se baja nada
+nodo 12D3KooWNkQWHAKyCF3yTj9DYPR85GNyPgXZTSEkBP3in1Kh9XnU: listo con las capas 18..=27 (sha256 885d5334ce83c30a0739bdab1153b39a28827d3f506c89eedbe6cf9d91726aed)
+el nodo 0 (/ip4/127.0.0.1/tcp/4170/p2p/12D3KooWMLrWbzTddu5qfQ4HdpxEFfr6bAgMXFY17eG6a6PCJtuo/p2p-circuit/p2p/12D3KooWNkQWHAKyCF3yTj9DYPR85GNyPgXZTSEkBP3in1Kh9XnU, capas 18..=27): conexion existente
+el nodo 0 (/ip4/127.0.0.1/tcp/4170/p2p/12D3KooWMLrWbzTddu5qfQ4HdpxEFfr6bAgMXFY17eG6a6PCJtuo/p2p-circuit/p2p/12D3KooWNkQWHAKyCF3yTj9DYPR85GNyPgXZTSEkBP3in1Kh9XnU, capas 18..=27): capas 18..=27 cargadas (338458816 bytes, 462 ms)
+listo para pedidos (3.3 s de calentamiento)
