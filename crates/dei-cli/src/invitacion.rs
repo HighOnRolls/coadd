@@ -89,7 +89,16 @@ impl Invitacion {
         self.coordinador
             .parse::<PeerId>()
             .map_err(|e| format!("el coordinador no es un PeerId valido: {e}"))?;
-        if !self.modelo.url.starts_with("https://") {
+        // http solo hacia este mismo equipo (pruebas locales, T3.6); el resto, cifrado.
+        let local = ["http://127.0.0.1", "http://localhost", "http://[::1]"]
+            .iter()
+            .any(|p| {
+                self.modelo
+                    .url
+                    .strip_prefix(p)
+                    .is_some_and(|r| r.is_empty() || r.starts_with([':', '/']))
+            });
+        if !self.modelo.url.starts_with("https://") && !local {
             return Err("la url del modelo tiene que empezar con https://".into());
         }
         if !es_hex(&self.modelo.sha256, 64) || !es_hex(&self.manifiesto, 64) {
@@ -411,6 +420,19 @@ mod tests {
         v.as_object_mut().unwrap().remove("clave_red");
         let e = Invitacion::decodificar(&con_json(&v.to_string())).unwrap_err();
         assert!(e.contains("clave_red"), "{e}");
+    }
+
+    #[test]
+    fn http_solo_si_la_url_es_de_este_equipo() {
+        let con = |url: &str| {
+            let mut i = ejemplo();
+            i.modelo.url = url.into();
+            i.validar()
+        };
+        assert!(con("http://127.0.0.1:4131/m.gguf").is_ok());
+        assert!(con("http://localhost/m.gguf").is_ok());
+        assert!(con("http://127.0.0.1.evil.org/m.gguf").is_err());
+        assert!(con("http://ejemplo.org/m.gguf").is_err());
     }
 
     #[test]
