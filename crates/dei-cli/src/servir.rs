@@ -340,7 +340,29 @@ struct Servidor<'m> {
 fn reintentable(mensaje: &str, ya_emitio: bool) -> bool {
     !ya_emitio
         && (mensaje.contains("circuito por relay cerrado:")
-            || mensaje.contains("caido (ConexionCerrada)"))
+            || mensaje.contains("caido (ConexionCerrada)")
+            || sesion_perdida(mensaje))
+}
+
+/// T2.20: el nodo se reconecto y ya no tiene la sesion (KV) de este pedido.
+fn sesion_perdida(mensaje: &str) -> bool {
+    mensaje.contains("respondio error sesion_desconocida")
+}
+
+/// T2.20: una sesion perdida que no se pudo reintentar sale como 503 que lo dice, no como 500.
+fn error_sesion_perdida(e: ErrorApi, con_texto: bool) -> ErrorApi {
+    if !sesion_perdida(&e.mensaje) {
+        return e;
+    }
+    let cuando = if con_texto {
+        "cuando ya habia enviado texto"
+    } else {
+        "y el reintento tambien fallo"
+    };
+    ErrorApi::nodo_caido(format!(
+        "un nodo perdio la sesion de este pedido {cuando}: reintenta el pedido ({})",
+        e.mensaje
+    ))
 }
 
 /// Nodos pendientes de recalentar. `tomar` los entrega una sola vez: dos reconexiones seguidas
@@ -607,8 +629,12 @@ impl Servidor<'_> {
                 );
                 self.conns.iter_mut().for_each(|c| *c = None);
                 self.preparar(calentando).await?;
-                self.atender(t).await
+                self.atender(t)
+                    .await
+                    .map_err(|e| error_sesion_perdida(e, self.emitido.get()))
             }
+            // T2.20: con texto ya enviado no se puede reabrir sin repetirlo: error claro, no 500.
+            Err(e) => Err(error_sesion_perdida(e, self.emitido.get())),
             r => r,
         }
     }
@@ -1161,6 +1187,21 @@ mod tests {
             false
         ));
         assert!(!reintentable("el prompt no tiene tokens", false));
+    }
+
+    #[test]
+    fn t220_sesion_desconocida_se_reintenta_solo_sin_texto() {
+        let m = "nodo 1 respondio error sesion_desconocida: no hay esa sesion";
+        assert!(reintentable(m, false));
+        assert!(!reintentable(m, true));
+        assert!(sesion_perdida(m));
+        assert!(!sesion_perdida("paso_fuera_de_orden"));
+        let e = |m: &str| ErrorApi::interno(m.to_string());
+        let claro = error_sesion_perdida(e(m), true);
+        assert_eq!(claro.estado, 503);
+        assert!(claro.mensaje.contains("ya habia enviado texto"));
+        assert_eq!(error_sesion_perdida(e(m), false).estado, 503);
+        assert_eq!(error_sesion_perdida(e("otra cosa"), true).estado, 500);
     }
 
     #[test]

@@ -1,0 +1,19 @@
+relay: 1099511627776 bytes y 86400 s por circuito, 128 reservas, 64 circuitos (16 por par) como maximo
+escuchando en /ip4/127.0.0.1/tcp/4171/p2p/12D3KooWKWrK4sH4uBghVkscmq9y5Y8PUjhLoSeoQ6Af8v2wdohv
+red: conexion directa con 12D3KooWPMseeXq69DbyoC5AYwUaZBXGMwanrR8c24VBrWXBKrJZ
+red: conexion directa con 12D3KooWGu8MBaYu2Q6jYHhuB5CsGdPXGqMa21q3FUAjFJyoMRZm
+relay: 1099511627776 bytes y 86400 s por circuito, 128 reservas, 64 circuitos (16 por par) como maximo
+escuchando en /ip4/127.0.0.1/tcp/4171/p2p/12D3KooWKWrK4sH4uBghVkscmq9y5Y8PUjhLoSeoQ6Af8v2wdohv
+red: conexion directa con 12D3KooWGu8MBaYu2Q6jYHhuB5CsGdPXGqMa21q3FUAjFJyoMRZm
+relay: circuito rechazado (NoReservation) entre 12D3KooWGu8MBaYu2Q6jYHhuB5CsGdPXGqMa21q3FUAjFJyoMRZm y 12D3KooWPMseeXq69DbyoC5AYwUaZBXGMwanrR8c24VBrWXBKrJZ
+red: conexion directa con 12D3KooWPMseeXq69DbyoC5AYwUaZBXGMwanrR8c24VBrWXBKrJZ
+relay: 1099511627776 bytes y 86400 s por circuito, 128 reservas, 64 circuitos (16 por par) como maximo
+escuchando en /ip4/127.0.0.1/tcp/4171/p2p/12D3KooWKWrK4sH4uBghVkscmq9y5Y8PUjhLoSeoQ6Af8v2wdohv
+red: conexion directa con 12D3KooWGu8MBaYu2Q6jYHhuB5CsGdPXGqMa21q3FUAjFJyoMRZm
+relay: circuito rechazado (NoReservation) entre 12D3KooWGu8MBaYu2Q6jYHhuB5CsGdPXGqMa21q3FUAjFJyoMRZm y 12D3KooWPMseeXq69DbyoC5AYwUaZBXGMwanrR8c24VBrWXBKrJZ
+red: conexion directa con 12D3KooWPMseeXq69DbyoC5AYwUaZBXGMwanrR8c24VBrWXBKrJZ
+relay: 1099511627776 bytes y 86400 s por circuito, 128 reservas, 64 circuitos (16 por par) como maximo
+escuchando en /ip4/127.0.0.1/tcp/4171/p2p/12D3KooWKWrK4sH4uBghVkscmq9y5Y8PUjhLoSeoQ6Af8v2wdohv
+red: conexion directa con 12D3KooWPMseeXq69DbyoC5AYwUaZBXGMwanrR8c24VBrWXBKrJZ
+nodo 12D3KooWPMseeXq69DbyoC5AYwUaZBXGMwanrR8c24VBrWXBKrJZ caido (ConexionCerrada) tras 514 ms sin latido
+red: conexion directa con 12D3KooWPMseeXq69DbyoC5AYwUaZBXGMwanrR8c24VBrWXBKrJZ cerrada (Connection error: I/O error: decode error: i/o error: Se ha forzado la interrupción de una conexión existente por el host remoto. (os error 10054))

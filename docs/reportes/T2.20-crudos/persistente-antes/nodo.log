@@ -1,0 +1,17 @@
+red: conexion directa con 12D3KooWLoqHoJYUwNwfeXaeXPRxCBrVSoGbW4TDn1jzhGigi3dr
+escuchando en /ip4/127.0.0.1/tcp/4171/p2p/12D3KooWLoqHoJYUwNwfeXaeXPRxCBrVSoGbW4TDn1jzhGigi3dr/p2p-circuit/p2p/12D3KooWSnPs88YeXhXLf5W6f1Yht8yKdgiojHsHN1ivm7mEyQ43
+configuracion: repack=encendido
+configuracion: flash_attn=auto
+red: conexion por relay con 12D3KooWFMQs1F3Yg1hXugqphiBnhnGHfPy4oFny49YT4pEW1b1y
+bloque verificado (recordado)
+nodo: 1 sesion(es) liberadas por inactividad
+nodo 12D3KooWFMQs1F3Yg1hXugqphiBnhnGHfPy4oFny49YT4pEW1b1y caido (ConexionCerrada) tras 515 ms sin latido
+red: circuito cerrado: Connection error: I/O error: connection is closed (par 12D3KooWFMQs1F3Yg1hXugqphiBnhnGHfPy4oFny49YT4pEW1b1y)
+red: conexion por relay con 12D3KooWFMQs1F3Yg1hXugqphiBnhnGHfPy4oFny49YT4pEW1b1y
+nodo: 1 sesion(es) liberadas por inactividad
+nodo 12D3KooWFMQs1F3Yg1hXugqphiBnhnGHfPy4oFny49YT4pEW1b1y caido (ConexionCerrada) tras 943 ms sin latido
+red: circuito cerrado: Connection error: I/O error: connection is closed (par 12D3KooWFMQs1F3Yg1hXugqphiBnhnGHfPy4oFny49YT4pEW1b1y)
+red: conexion por relay con 12D3KooWFMQs1F3Yg1hXugqphiBnhnGHfPy4oFny49YT4pEW1b1y
+nodo: 1 sesion(es) liberadas por inactividad
+nodo 12D3KooWFMQs1F3Yg1hXugqphiBnhnGHfPy4oFny49YT4pEW1b1y caido (ConexionCerrada) tras 233 ms sin latido
+red: circuito cerrado: Connection error: I/O error: connection is closed (par 12D3KooWFMQs1F3Yg1hXugqphiBnhnGHfPy4oFny49YT4pEW1b1y)

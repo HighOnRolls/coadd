@@ -1,0 +1,23 @@
+relay: 1099511627776 bytes y 86400 s por circuito, 128 reservas, 64 circuitos (16 por par) como maximo
+escuchando en /ip4/127.0.0.1/tcp/4171/p2p/12D3KooWAbMrWmGnoxNZXs8rfUBQ4H5S2gHvyQYnc9aG31pct8Eq
+red: conexion directa con 12D3KooWAhDLjsv9hL6E7sxbwSC7HsCatZyGvxPBUTD3bcERumT7
+red: conexion directa con 12D3KooWNyhWqfMqeP15WhEJZjmeraXVhbkLzgFaq3GVijccAMB1
+nodo 12D3KooWNyhWqfMqeP15WhEJZjmeraXVhbkLzgFaq3GVijccAMB1 caido (ConexionCerrada) tras 733 ms sin latido
+red: conexion directa con 12D3KooWNyhWqfMqeP15WhEJZjmeraXVhbkLzgFaq3GVijccAMB1 cerrada (Connection error: I/O error: decode error: i/o error: Se ha forzado la interrupción de una conexión existente por el host remoto. (os error 10054))
+relay: circuito cerrado: connection aborted entre 12D3KooWNyhWqfMqeP15WhEJZjmeraXVhbkLzgFaq3GVijccAMB1 y 12D3KooWAhDLjsv9hL6E7sxbwSC7HsCatZyGvxPBUTD3bcERumT7
+red: conexion directa con 12D3KooWNyhWqfMqeP15WhEJZjmeraXVhbkLzgFaq3GVijccAMB1
+nodo 12D3KooWNyhWqfMqeP15WhEJZjmeraXVhbkLzgFaq3GVijccAMB1 caido (ConexionCerrada) tras 451 ms sin latido
+red: conexion directa con 12D3KooWNyhWqfMqeP15WhEJZjmeraXVhbkLzgFaq3GVijccAMB1 cerrada (Connection error: I/O error: decode error: i/o error: Se ha forzado la interrupción de una conexión existente por el host remoto. (os error 10054))
+relay: circuito cerrado: connection aborted entre 12D3KooWNyhWqfMqeP15WhEJZjmeraXVhbkLzgFaq3GVijccAMB1 y 12D3KooWAhDLjsv9hL6E7sxbwSC7HsCatZyGvxPBUTD3bcERumT7
+red: conexion directa con 12D3KooWNyhWqfMqeP15WhEJZjmeraXVhbkLzgFaq3GVijccAMB1
+nodo 12D3KooWNyhWqfMqeP15WhEJZjmeraXVhbkLzgFaq3GVijccAMB1 caido (ConexionCerrada) tras 737 ms sin latido
+red: conexion directa con 12D3KooWNyhWqfMqeP15WhEJZjmeraXVhbkLzgFaq3GVijccAMB1 cerrada (Connection error: I/O error: decode error: i/o error: Se ha forzado la interrupción de una conexión existente por el host remoto. (os error 10054))
+relay: circuito cerrado: connection aborted entre 12D3KooWNyhWqfMqeP15WhEJZjmeraXVhbkLzgFaq3GVijccAMB1 y 12D3KooWAhDLjsv9hL6E7sxbwSC7HsCatZyGvxPBUTD3bcERumT7
+red: conexion directa con 12D3KooWNyhWqfMqeP15WhEJZjmeraXVhbkLzgFaq3GVijccAMB1
+nodo 12D3KooWNyhWqfMqeP15WhEJZjmeraXVhbkLzgFaq3GVijccAMB1 caido (ConexionCerrada) tras 442 ms sin latido
+red: conexion directa con 12D3KooWNyhWqfMqeP15WhEJZjmeraXVhbkLzgFaq3GVijccAMB1 cerrada (Connection error: I/O error: decode error: i/o error: Se ha forzado la interrupción de una conexión existente por el host remoto. (os error 10054))
+relay: circuito cerrado: connection aborted entre 12D3KooWNyhWqfMqeP15WhEJZjmeraXVhbkLzgFaq3GVijccAMB1 y 12D3KooWAhDLjsv9hL6E7sxbwSC7HsCatZyGvxPBUTD3bcERumT7
+red: conexion directa con 12D3KooWNyhWqfMqeP15WhEJZjmeraXVhbkLzgFaq3GVijccAMB1
+nodo 12D3KooWNyhWqfMqeP15WhEJZjmeraXVhbkLzgFaq3GVijccAMB1 caido (ConexionCerrada) tras 562 ms sin latido
+red: conexion directa con 12D3KooWNyhWqfMqeP15WhEJZjmeraXVhbkLzgFaq3GVijccAMB1 cerrada (Connection error: I/O error: decode error: i/o error: Se ha forzado la interrupción de una conexión existente por el host remoto. (os error 10054))
+relay: circuito cerrado: connection aborted entre 12D3KooWNyhWqfMqeP15WhEJZjmeraXVhbkLzgFaq3GVijccAMB1 y 12D3KooWAhDLjsv9hL6E7sxbwSC7HsCatZyGvxPBUTD3bcERumT7

@@ -1,0 +1,32 @@
+red: conexion directa con 12D3KooWAbMrWmGnoxNZXs8rfUBQ4H5S2gHvyQYnc9aG31pct8Eq
+escuchando en /ip4/127.0.0.1/tcp/4171/p2p/12D3KooWAbMrWmGnoxNZXs8rfUBQ4H5S2gHvyQYnc9aG31pct8Eq/p2p-circuit/p2p/12D3KooWAhDLjsv9hL6E7sxbwSC7HsCatZyGvxPBUTD3bcERumT7
+configuracion: repack=encendido
+configuracion: flash_attn=auto
+red: conexion por relay con 12D3KooWNyhWqfMqeP15WhEJZjmeraXVhbkLzgFaq3GVijccAMB1
+bloque verificado (recordado)
+nodo: 1 sesion(es) liberadas por inactividad
+nodo: 1 sesion(es) liberadas por inactividad
+nodo 12D3KooWNyhWqfMqeP15WhEJZjmeraXVhbkLzgFaq3GVijccAMB1 caido (ConexionCerrada) tras 733 ms sin latido
+red: circuito cerrado: Connection error: I/O error: connection is closed (par 12D3KooWNyhWqfMqeP15WhEJZjmeraXVhbkLzgFaq3GVijccAMB1)
+red: conexion por relay con 12D3KooWNyhWqfMqeP15WhEJZjmeraXVhbkLzgFaq3GVijccAMB1
+nodo: 1 sesion(es) liberadas por inactividad
+nodo: 1 sesion(es) liberadas por inactividad
+nodo 12D3KooWNyhWqfMqeP15WhEJZjmeraXVhbkLzgFaq3GVijccAMB1 caido (ConexionCerrada) tras 433 ms sin latido
+red: circuito cerrado: Connection error: I/O error: connection is closed (par 12D3KooWNyhWqfMqeP15WhEJZjmeraXVhbkLzgFaq3GVijccAMB1)
+red: conexion por relay con 12D3KooWNyhWqfMqeP15WhEJZjmeraXVhbkLzgFaq3GVijccAMB1
+nodo: 1 sesion(es) liberadas por inactividad
+nodo: 1 sesion(es) liberadas por inactividad
+nodo 12D3KooWNyhWqfMqeP15WhEJZjmeraXVhbkLzgFaq3GVijccAMB1 caido (ConexionCerrada) tras 736 ms sin latido
+red: circuito cerrado: Connection error: I/O error: connection is closed (par 12D3KooWNyhWqfMqeP15WhEJZjmeraXVhbkLzgFaq3GVijccAMB1)
+red: conexion por relay con 12D3KooWNyhWqfMqeP15WhEJZjmeraXVhbkLzgFaq3GVijccAMB1
+nodo: 1 sesion(es) liberadas por inactividad
+nodo: 1 sesion(es) liberadas por inactividad
+nodo 12D3KooWNyhWqfMqeP15WhEJZjmeraXVhbkLzgFaq3GVijccAMB1 caido (ConexionCerrada) tras 441 ms sin latido
+red: circuito cerrado: Connection error: I/O error: connection is closed (par 12D3KooWNyhWqfMqeP15WhEJZjmeraXVhbkLzgFaq3GVijccAMB1)
+red: conexion por relay con 12D3KooWNyhWqfMqeP15WhEJZjmeraXVhbkLzgFaq3GVijccAMB1
+nodo: 1 sesion(es) liberadas por inactividad
+nodo: 1 sesion(es) liberadas por inactividad
+nodo 12D3KooWNyhWqfMqeP15WhEJZjmeraXVhbkLzgFaq3GVijccAMB1 caido (ConexionCerrada) tras 562 ms sin latido
+red: circuito cerrado: Connection error: I/O error: connection is closed (par 12D3KooWNyhWqfMqeP15WhEJZjmeraXVhbkLzgFaq3GVijccAMB1)
+nodo 12D3KooWAbMrWmGnoxNZXs8rfUBQ4H5S2gHvyQYnc9aG31pct8Eq caido (ConexionCerrada) tras 973 ms sin latido
+red: conexion directa con 12D3KooWAbMrWmGnoxNZXs8rfUBQ4H5S2gHvyQYnc9aG31pct8Eq cerrada (Connection error: I/O error: decode error: i/o error: Se ha forzado la interrupción de una conexión existente por el host remoto. (os error 10054))

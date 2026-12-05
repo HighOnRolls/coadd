@@ -1,0 +1,1 @@
+{"error":{"message":"un nodo perdio la sesion de este pedido cuando ya habia enviado texto: reintenta el pedido (el primer nodo respondio error sesion_desconocida: no hay esa sesion)","type":"server_error"}}

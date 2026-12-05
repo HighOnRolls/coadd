@@ -1,0 +1,10 @@
+modelo = 'D:/Dev/modelos/Qwen3-0.6B-Q8_0.gguf'
+[primer_bloque]
+ruta = 'D:/dev/tmp/t220/q/q-0-13-sc.gguf'
+hasta = 13
+[[nodos]]
+multiaddr = '/ip4/127.0.0.1/tcp/4171/p2p/12D3KooWKWrK4sH4uBghVkscmq9y5Y8PUjhLoSeoQ6Af8v2wdohv/p2p-circuit/p2p/12D3KooWPMseeXq69DbyoC5AYwUaZBXGMwanrR8c24VBrWXBKrJZ'
+ruta = 'D:/dev/tmp/t220/q/q-14-27.gguf'
+desde = 14
+hasta = 27
+sha256 = '53222e0141a9912d7eedb082d730a986c9d33d403679d3e25faf66783c7f2b90'
