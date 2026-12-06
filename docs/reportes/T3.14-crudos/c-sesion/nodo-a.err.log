@@ -1,0 +1,14 @@
+red: conexion directa con 12D3KooWNHf3PXTd3gix4HpXV24LqrYCnhUWtrn3d8FbjBfNN9zw
+red: conexion directa con 12D3KooWNHf3PXTd3gix4HpXV24LqrYCnhUWtrn3d8FbjBfNN9zw
+escuchando en /ip4/127.0.0.1/tcp/4175/p2p/12D3KooWNHf3PXTd3gix4HpXV24LqrYCnhUWtrn3d8FbjBfNN9zw/p2p-circuit/p2p/12D3KooWNLtKXUzxj8wa8wec8pzFkDnfsvKTm3DzWTHScN8Yc4xw
+asignacion automatica: error de transporte: Failed to negotiate transport protocol(s): [(/ip4/127.0.0.1/tcp/4175/p2p/12D3KooWNHf3PXTd3gix4HpXV24LqrYCnhUWtrn3d8FbjBfNN9zw/p2p-circuit/p2p/12D3KooWNB84sTRZUYPJpSEp4Aa8rMGs5aRgdq5NC9ZoqNwzShve: : Failed to connect to destination.: Failed to connect to destination.: Relay has no reservation for destination.)] (la clave de red no coincide o falta, o el nodo no responde); reintento en 3 s
+configuracion: repack=encendido
+configuracion: flash_attn=auto
+red: conexion por relay con 12D3KooWNB84sTRZUYPJpSEp4Aa8rMGs5aRgdq5NC9ZoqNwzShve
+dcutr: sin conexion directa con 12D3KooWNB84sTRZUYPJpSEp4Aa8rMGs5aRgdq5NC9ZoqNwzShve (Failed to hole-punch connection: Inbound stream error: Protocol error); sigue por relay
+presentado al coordinador; esperando la asignacion
+el coordinador me dejo de reserva: la red no necesita tu equipo por ahora
+nodo 12D3KooWNHf3PXTd3gix4HpXV24LqrYCnhUWtrn3d8FbjBfNN9zw caido (ConexionCerrada) tras 995 ms sin latido
+red: conexion directa con 12D3KooWNHf3PXTd3gix4HpXV24LqrYCnhUWtrn3d8FbjBfNN9zw cerrada (Connection error: I/O error: decode error: i/o error: Se ha forzado la interrupción de una conexión existente por el host remoto. (os error 10054))
+nodo 12D3KooWNB84sTRZUYPJpSEp4Aa8rMGs5aRgdq5NC9ZoqNwzShve caido (ConexionCerrada) tras 995 ms sin latido
+red: circuito cerrado: Connection error: I/O error: connection is closed (par 12D3KooWNB84sTRZUYPJpSEp4Aa8rMGs5aRgdq5NC9ZoqNwzShve)

@@ -1,0 +1,367 @@
+red: conexion directa con 12D3KooWSFNq5WjwnmYsNPxnhu1LmKdKhmSiLARSPoZbr8oTCrq3
+escuchando en /ip4/127.0.0.1/tcp/4171/p2p/12D3KooWSFNq5WjwnmYsNPxnhu1LmKdKhmSiLARSPoZbr8oTCrq3/p2p-circuit/p2p/12D3KooWLrHmATRwXJQjLi5vFXXYdSSMKjyt5irzYzdJdGtaPX6A
+configuracion: repack=encendido
+configuracion: flash_attn=auto
+red: conexion por relay con 12D3KooWQKppvbUq3Pd9RDdVwDSN6wzhWGNbf4zYHQbsqPhnNo76
+bloque verificado (leido entero, 1.4 s)
+lote de expertos desactivado: fallo al ejecutar el bloque: D:/dev/tmp/t314/m-10-18.gguf no tiene tensores de expertos
+calculo paso 0 155.8189
+red: conexion por relay con 12D3KooWE2C9TveXmFsinTKXaDk3eHUxwMjfWqL6mj4SrggNUWQr
+calculo paso 1 18.2875
+calculo paso 2 22.8635
+calculo paso 3 22.8171
+calculo paso 4 17.9027
+calculo paso 5 17.7887
+calculo paso 6 18.0543
+calculo paso 7 18.3970
+calculo paso 8 17.9794
+calculo paso 9 17.9659
+calculo paso 10 19.4580
+calculo paso 11 18.1446
+calculo paso 12 18.3499
+calculo paso 13 18.1984
+calculo paso 14 18.1928
+calculo paso 15 18.0598
+calculo paso 0 147.3898
+calculo paso 1 18.1482
+calculo paso 2 17.8932
+calculo paso 3 17.9669
+calculo paso 4 17.8413
+calculo paso 5 18.0244
+calculo paso 6 18.0028
+calculo paso 7 18.0648
+calculo paso 8 18.4037
+calculo paso 9 17.9688
+calculo paso 10 18.4398
+calculo paso 11 17.8200
+calculo paso 12 17.9253
+calculo paso 13 18.0490
+calculo paso 14 18.4948
+calculo paso 15 18.0695
+red: conexion directa con 12D3KooWSFNq5WjwnmYsNPxnhu1LmKdKhmSiLARSPoZbr8oTCrq3
+escuchando en /ip4/127.0.0.1/tcp/4171/p2p/12D3KooWSFNq5WjwnmYsNPxnhu1LmKdKhmSiLARSPoZbr8oTCrq3/p2p-circuit/p2p/12D3KooWLrHmATRwXJQjLi5vFXXYdSSMKjyt5irzYzdJdGtaPX6A
+configuracion: repack=encendido
+configuracion: flash_attn=auto
+red: conexion por relay con 12D3KooWQKppvbUq3Pd9RDdVwDSN6wzhWGNbf4zYHQbsqPhnNo76
+bloque verificado (recordado)
+lote de expertos desactivado: fallo al ejecutar el bloque: D:/dev/tmp/t314/m-10-18.gguf no tiene tensores de expertos
+calculo paso 0 144.0977
+red: conexion por relay con 12D3KooWE2C9TveXmFsinTKXaDk3eHUxwMjfWqL6mj4SrggNUWQr
+calculo paso 1 17.9891
+calculo paso 2 17.9723
+calculo paso 3 17.9287
+calculo paso 4 17.8664
+calculo paso 5 18.0061
+calculo paso 6 17.8806
+calculo paso 7 17.9135
+calculo paso 8 17.9010
+calculo paso 9 18.0533
+calculo paso 10 18.0768
+calculo paso 11 18.3533
+calculo paso 12 18.0937
+calculo paso 13 18.5610
+calculo paso 14 18.6909
+calculo paso 15 18.9755
+calculo paso 0 161.2292
+calculo paso 1 18.9361
+calculo paso 2 19.0898
+calculo paso 3 19.0538
+calculo paso 4 18.2371
+calculo paso 5 18.0333
+calculo paso 6 17.9341
+calculo paso 7 17.7842
+calculo paso 8 18.1948
+calculo paso 9 18.0650
+calculo paso 10 19.5761
+calculo paso 11 17.9458
+calculo paso 12 18.2134
+calculo paso 13 18.4309
+calculo paso 14 18.0167
+calculo paso 15 19.8479
+red: conexion directa con 12D3KooWSFNq5WjwnmYsNPxnhu1LmKdKhmSiLARSPoZbr8oTCrq3
+escuchando en /ip4/127.0.0.1/tcp/4171/p2p/12D3KooWSFNq5WjwnmYsNPxnhu1LmKdKhmSiLARSPoZbr8oTCrq3/p2p-circuit/p2p/12D3KooWLrHmATRwXJQjLi5vFXXYdSSMKjyt5irzYzdJdGtaPX6A
+configuracion: repack=encendido
+configuracion: flash_attn=auto
+red: conexion por relay con 12D3KooWQKppvbUq3Pd9RDdVwDSN6wzhWGNbf4zYHQbsqPhnNo76
+bloque verificado (recordado)
+lote de expertos desactivado: fallo al ejecutar el bloque: D:/dev/tmp/t314/m-10-18.gguf no tiene tensores de expertos
+calculo paso 0 143.8577
+red: conexion por relay con 12D3KooWE2C9TveXmFsinTKXaDk3eHUxwMjfWqL6mj4SrggNUWQr
+calculo paso 1 18.1032
+calculo paso 2 17.8425
+calculo paso 3 18.3818
+calculo paso 4 17.7975
+calculo paso 5 18.1028
+calculo paso 6 18.0186
+calculo paso 7 18.1565
+calculo paso 8 18.0570
+calculo paso 9 18.4019
+calculo paso 10 17.9223
+calculo paso 11 18.1421
+calculo paso 12 17.9707
+calculo paso 13 17.9438
+calculo paso 14 17.9909
+calculo paso 15 18.1190
+calculo paso 0 146.7624
+calculo paso 1 18.5011
+calculo paso 2 18.2312
+calculo paso 3 18.6281
+calculo paso 4 18.2908
+calculo paso 5 18.1071
+calculo paso 6 17.9457
+calculo paso 7 18.8336
+calculo paso 8 18.0150
+calculo paso 9 18.6755
+calculo paso 10 17.9596
+calculo paso 11 18.0268
+calculo paso 12 17.9799
+calculo paso 13 18.1102
+calculo paso 14 18.2093
+calculo paso 15 18.1340
+red: conexion directa con 12D3KooWSFNq5WjwnmYsNPxnhu1LmKdKhmSiLARSPoZbr8oTCrq3
+escuchando en /ip4/127.0.0.1/tcp/4171/p2p/12D3KooWSFNq5WjwnmYsNPxnhu1LmKdKhmSiLARSPoZbr8oTCrq3/p2p-circuit/p2p/12D3KooWLrHmATRwXJQjLi5vFXXYdSSMKjyt5irzYzdJdGtaPX6A
+configuracion: repack=encendido
+configuracion: flash_attn=auto
+red: conexion por relay con 12D3KooWQKppvbUq3Pd9RDdVwDSN6wzhWGNbf4zYHQbsqPhnNo76
+bloque verificado (recordado)
+lote de expertos desactivado: fallo al ejecutar el bloque: D:/dev/tmp/t314/m-10-18.gguf no tiene tensores de expertos
+calculo paso 0 146.8155
+red: conexion por relay con 12D3KooWE2C9TveXmFsinTKXaDk3eHUxwMjfWqL6mj4SrggNUWQr
+calculo paso 1 18.1346
+calculo paso 2 18.7446
+calculo paso 3 18.3352
+calculo paso 4 17.8306
+calculo paso 5 18.3517
+calculo paso 6 18.1446
+calculo paso 7 17.9423
+calculo paso 8 19.3462
+calculo paso 9 18.0786
+calculo paso 10 18.1229
+calculo paso 11 17.9160
+calculo paso 12 18.0186
+calculo paso 13 18.0097
+calculo paso 14 18.1016
+calculo paso 15 17.9592
+calculo paso 0 147.2628
+calculo paso 1 18.3077
+calculo paso 2 18.3522
+calculo paso 3 17.8583
+calculo paso 4 18.6952
+calculo paso 5 17.9312
+calculo paso 6 17.8809
+calculo paso 7 17.8723
+calculo paso 8 17.8844
+calculo paso 9 17.9362
+calculo paso 10 17.9162
+calculo paso 11 18.0396
+calculo paso 12 17.8085
+calculo paso 13 18.0328
+calculo paso 14 18.0243
+calculo paso 15 18.1445
+calculo paso 16 18.3145
+calculo paso 17 18.0785
+calculo paso 18 18.4905
+calculo paso 19 17.8978
+calculo paso 20 17.9498
+calculo paso 21 18.0987
+calculo paso 22 18.0043
+calculo paso 23 18.0115
+calculo paso 24 18.3109
+calculo paso 25 18.1276
+calculo paso 26 17.9832
+calculo paso 27 18.2115
+calculo paso 28 18.0603
+calculo paso 29 18.3932
+calculo paso 30 18.0245
+calculo paso 31 18.0709
+calculo paso 32 18.1171
+calculo paso 33 18.0948
+calculo paso 34 18.1414
+calculo paso 35 18.0076
+calculo paso 36 19.1839
+calculo paso 37 18.1897
+calculo paso 38 25.7184
+calculo paso 39 19.2954
+calculo paso 40 18.0654
+calculo paso 41 18.1521
+calculo paso 42 18.2680
+calculo paso 43 18.3889
+calculo paso 44 18.5663
+calculo paso 45 18.2366
+calculo paso 46 18.0669
+calculo paso 47 18.4644
+red: conexion directa con 12D3KooWSFNq5WjwnmYsNPxnhu1LmKdKhmSiLARSPoZbr8oTCrq3
+escuchando en /ip4/127.0.0.1/tcp/4171/p2p/12D3KooWSFNq5WjwnmYsNPxnhu1LmKdKhmSiLARSPoZbr8oTCrq3/p2p-circuit/p2p/12D3KooWLrHmATRwXJQjLi5vFXXYdSSMKjyt5irzYzdJdGtaPX6A
+configuracion: repack=encendido
+configuracion: flash_attn=auto
+red: conexion por relay con 12D3KooWQKppvbUq3Pd9RDdVwDSN6wzhWGNbf4zYHQbsqPhnNo76
+bloque verificado (recordado)
+lote de expertos desactivado: fallo al ejecutar el bloque: D:/dev/tmp/t314/m-10-18.gguf no tiene tensores de expertos
+calculo paso 0 145.4650
+red: conexion por relay con 12D3KooWE2C9TveXmFsinTKXaDk3eHUxwMjfWqL6mj4SrggNUWQr
+calculo paso 1 18.5022
+calculo paso 2 17.9217
+calculo paso 3 17.9127
+calculo paso 4 17.7990
+calculo paso 5 19.1347
+calculo paso 6 18.3560
+calculo paso 7 17.9995
+calculo paso 8 18.2245
+calculo paso 9 18.1617
+calculo paso 10 18.0142
+calculo paso 11 17.9723
+calculo paso 12 18.0417
+calculo paso 13 18.0259
+calculo paso 14 18.0254
+calculo paso 15 18.0788
+calculo paso 0 145.7503
+calculo paso 1 18.1259
+calculo paso 2 17.8820
+calculo paso 3 18.4700
+calculo paso 4 18.0168
+calculo paso 5 17.9765
+calculo paso 6 18.2350
+calculo paso 7 17.8802
+calculo paso 8 18.0593
+calculo paso 9 18.9131
+calculo paso 10 18.0443
+calculo paso 11 18.0179
+calculo paso 12 18.0241
+calculo paso 13 17.8581
+calculo paso 14 17.9800
+calculo paso 15 18.2455
+calculo paso 16 18.0204
+calculo paso 17 18.2376
+calculo paso 18 18.5404
+calculo paso 19 23.0788
+calculo paso 20 18.0666
+calculo paso 21 17.9964
+calculo paso 22 17.9964
+calculo paso 23 18.0388
+calculo paso 24 18.7807
+calculo paso 25 18.5617
+calculo paso 26 17.9710
+calculo paso 27 18.2398
+calculo paso 28 18.0878
+calculo paso 29 18.7016
+calculo paso 30 18.1254
+calculo paso 31 18.2288
+calculo paso 32 18.0857
+calculo paso 33 18.0677
+calculo paso 34 18.1773
+calculo paso 35 18.0423
+calculo paso 36 18.1295
+calculo paso 37 18.4021
+calculo paso 38 18.2178
+calculo paso 39 18.5271
+calculo paso 40 18.1958
+calculo paso 41 18.2364
+calculo paso 42 18.2368
+calculo paso 43 18.1072
+calculo paso 44 18.5419
+calculo paso 45 18.2159
+calculo paso 46 18.4251
+calculo paso 47 18.3833
+red: conexion directa con 12D3KooWSFNq5WjwnmYsNPxnhu1LmKdKhmSiLARSPoZbr8oTCrq3
+escuchando en /ip4/127.0.0.1/tcp/4171/p2p/12D3KooWSFNq5WjwnmYsNPxnhu1LmKdKhmSiLARSPoZbr8oTCrq3/p2p-circuit/p2p/12D3KooWLrHmATRwXJQjLi5vFXXYdSSMKjyt5irzYzdJdGtaPX6A
+configuracion: repack=encendido
+configuracion: flash_attn=auto
+red: conexion por relay con 12D3KooWQKppvbUq3Pd9RDdVwDSN6wzhWGNbf4zYHQbsqPhnNo76
+bloque verificado (recordado)
+lote de expertos desactivado: fallo al ejecutar el bloque: D:/dev/tmp/t314/m-10-18.gguf no tiene tensores de expertos
+calculo paso 0 144.3562
+red: conexion por relay con 12D3KooWE2C9TveXmFsinTKXaDk3eHUxwMjfWqL6mj4SrggNUWQr
+calculo paso 1 18.0149
+calculo paso 2 18.8823
+calculo paso 3 18.2186
+calculo paso 4 18.0648
+calculo paso 5 18.0612
+calculo paso 6 18.3327
+calculo paso 7 17.9501
+calculo paso 8 18.2146
+calculo paso 9 17.9442
+calculo paso 10 18.0044
+calculo paso 11 19.0273
+calculo paso 12 17.8192
+calculo paso 13 18.0490
+calculo paso 14 17.9928
+calculo paso 15 18.0603
+calculo paso 0 145.4953
+calculo paso 1 22.6923
+calculo paso 2 18.0276
+calculo paso 3 17.8437
+calculo paso 4 18.2717
+calculo paso 5 18.1999
+calculo paso 6 18.6733
+calculo paso 7 17.9655
+calculo paso 8 18.2190
+calculo paso 9 18.9794
+calculo paso 10 17.9577
+calculo paso 11 18.2396
+calculo paso 12 17.9457
+calculo paso 13 17.9822
+calculo paso 14 18.0397
+calculo paso 15 17.8939
+calculo paso 16 18.2524
+calculo paso 17 17.8812
+calculo paso 18 18.5604
+calculo paso 19 18.1136
+calculo paso 20 18.0659
+calculo paso 21 18.0892
+calculo paso 22 18.0528
+calculo paso 23 18.0850
+calculo paso 24 17.8900
+calculo paso 25 18.2928
+calculo paso 26 18.8725
+calculo paso 27 18.2978
+calculo paso 28 18.0666
+calculo paso 29 18.0470
+calculo paso 30 18.1343
+calculo paso 31 18.0630
+calculo paso 32 18.0963
+calculo paso 33 17.9611
+calculo paso 34 18.1065
+calculo paso 35 18.1922
+calculo paso 36 18.3037
+calculo paso 37 18.2657
+calculo paso 38 18.6246
+calculo paso 39 18.1309
+calculo paso 40 18.3295
+calculo paso 41 18.1842
+calculo paso 42 18.1640
+calculo paso 43 18.0596
+calculo paso 44 18.1099
+calculo paso 45 18.9821
+calculo paso 46 18.4239
+calculo paso 47 18.6372
+red: conexion directa con 12D3KooWSFNq5WjwnmYsNPxnhu1LmKdKhmSiLARSPoZbr8oTCrq3
+escuchando en /ip4/127.0.0.1/tcp/4171/p2p/12D3KooWSFNq5WjwnmYsNPxnhu1LmKdKhmSiLARSPoZbr8oTCrq3/p2p-circuit/p2p/12D3KooWLrHmATRwXJQjLi5vFXXYdSSMKjyt5irzYzdJdGtaPX6A
+configuracion: repack=encendido
+configuracion: flash_attn=auto
+red: conexion por relay con 12D3KooWQKppvbUq3Pd9RDdVwDSN6wzhWGNbf4zYHQbsqPhnNo76
+bloque verificado (recordado)
+lote de expertos desactivado: fallo al ejecutar el bloque: D:/dev/tmp/t314/m-10-18.gguf no tiene tensores de expertos
+calculo paso 0 142.9432
+red: conexion por relay con 12D3KooWE2C9TveXmFsinTKXaDk3eHUxwMjfWqL6mj4SrggNUWQr
+calculo paso 1 18.0691
+calculo paso 2 18.6232
+calculo paso 3 18.0938
+calculo paso 4 24.9905
+calculo paso 5 17.9301
+calculo paso 6 17.8871
+calculo paso 7 18.2218
+calculo paso 8 18.2457
+calculo paso 9 18.0672
+calculo paso 10 17.9627
+calculo paso 11 18.0524
+calculo paso 12 17.8231
+calculo paso 13 18.0148
+calculo paso 14 18.0430
+calculo paso 15 18.0308
+nodo 12D3KooWSFNq5WjwnmYsNPxnhu1LmKdKhmSiLARSPoZbr8oTCrq3 caido (ConexionCerrada) tras 933 ms sin latido
+red: conexion directa con 12D3KooWSFNq5WjwnmYsNPxnhu1LmKdKhmSiLARSPoZbr8oTCrq3 cerrada (Connection error: I/O error: decode error: i/o error: Se ha forzado la interrupción de una conexión existente por el host remoto. (os error 10054))
+nodo 12D3KooWE2C9TveXmFsinTKXaDk3eHUxwMjfWqL6mj4SrggNUWQr caido (ConexionCerrada) tras 907 ms sin latido
+red: circuito cerrado: Connection error: I/O error: connection is closed (par 12D3KooWE2C9TveXmFsinTKXaDk3eHUxwMjfWqL6mj4SrggNUWQr)
+nodo 12D3KooWQKppvbUq3Pd9RDdVwDSN6wzhWGNbf4zYHQbsqPhnNo76 caido (ConexionCerrada) tras 607 ms sin latido
+red: circuito cerrado: Connection error: I/O error: connection is closed (par 12D3KooWQKppvbUq3Pd9RDdVwDSN6wzhWGNbf4zYHQbsqPhnNo76)
+nodo: conexion terminada con error: error de transporte: circuito por relay cerrado: Connection error: I/O error: connection is closed

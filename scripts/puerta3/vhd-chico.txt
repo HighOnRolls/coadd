@@ -1,0 +1,8 @@
+rem T3.14: disco virtual chico (100 MB) para probar el aviso de "No alcanza el disco". Lo usa: diskpart /s <este archivo>
+rem Requiere administrador. Para sacarlo: diskpart /s quitar-vhd-chico.txt (despues se puede borrar el .vhd).
+create vdisk file="D:\dev\dei-resultados\kit-puerta3\chico.vhd" maximum=100 type=expandable
+select vdisk file="D:\dev\dei-resultados\kit-puerta3\chico.vhd"
+attach vdisk
+create partition primary
+format fs=ntfs quick label=DEI-CHICO
+assign letter=R

@@ -1,0 +1,80 @@
+[
+ {
+  "prueba": "C3",
+  "paso": "espera con un nodo que no alcanza",
+  "pasa": false,
+  "detalle": "no aparecio 'esperando nodos: X GB de Y GB' en estado-red.log"
+ },
+ {
+  "prueba": "C3",
+  "paso": "no arranca solo con ese nodo",
+  "pasa": true,
+  "detalle": "sigue esperando tras 8 s"
+ },
+ {
+  "prueba": "C3",
+  "paso": "app b se une",
+  "pasa": false,
+  "detalle": "HTTP 502 {\"error\":\"relay inalcanzable (/ip4/127.0.0.1/tcp/4175/p2p/12D3KooWJKDiVbBehLs9jwWVqrXESN4EXhJzAFhfmuAdokmkfsNu): error d"
+ },
+ {
+  "prueba": "C3",
+  "paso": "arranca solo al sumarse el segundo",
+  "pasa": false,
+  "detalle": "no llego a 'listo para pedidos' en 240 s"
+ },
+ {
+  "prueba": "C1",
+  "paso": "app c se une",
+  "pasa": false,
+  "detalle": "HTTP 502 {\"error\":\"relay inalcanzable (/ip4/127.0.0.1/tcp/4175/p2p/12D3KooWJKDiVbBehLs9jwWVqrXESN4EXhJzAFhfmuAdokmkfsNu): error d"
+ },
+ {
+  "prueba": "C1",
+  "paso": "API de la app c: en_reserva",
+  "pasa": false,
+  "detalle": "en_reserva=None"
+ },
+ {
+  "prueba": "C1",
+  "paso": "la pagina de c muestra 'En reserva'",
+  "pasa": true,
+  "detalle": "En reserva: la red no necesita tu equipo por ahora.\" : \"\", true);     $(\"anfitrion\").hidden = !e.anfitrion;     if (e.an"
+ },
+ {
+  "prueba": "C1",
+  "paso": "el anfitrion registra la reserva",
+  "pasa": false,
+  "detalle": "linea 'de reserva' en el log del anfitrion"
+ },
+ {
+  "prueba": "C",
+  "paso": "pedido con la red armada",
+  "pasa": false,
+  "detalle": "HTTP 0"
+ },
+ {
+  "prueba": "C2",
+  "paso": "la app b tiene un nodo hijo",
+  "pasa": false,
+  "detalle": "app PID 14532, hijos []"
+ },
+ {
+  "prueba": "C2",
+  "paso": "POST /api/salir",
+  "pasa": true,
+  "detalle": "HTTP 200 {\"ok\":true}"
+ },
+ {
+  "prueba": "C2",
+  "paso": "terminan la app y su nodo hijo",
+  "pasa": true,
+  "detalle": "app viva=False, hijos vivos=[]"
+ },
+ {
+  "prueba": "C2",
+  "paso": "el anfitrion lo registra como nodo caido",
+  "pasa": false,
+  "detalle": "sin linea 'caido' nueva en el log del anfitrion"
+ }
+]

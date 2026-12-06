@@ -1,0 +1,18 @@
+red "dei" en D:\dev\tmp\t314c\host\redes\dei (claves nuevas)
+generando el manifiesto por tensor (lee el GGUF entero una vez)...
+manifiesto por tensor: 0.6 de 0.6 GB (6 s)
+la URL sirve el mismo archivo (tamano y sha256 de la cabecera)
+configuracion: repack=encendido
+configuracion: flash_attn=auto
+relay escuchando en el puerto 4175
+AVISO: el codigo da acceso a la red; no publicarlo ni mandarlo por canales abiertos.
+tope de RAM: 0.3 GB (opcion)
+tope de RAM 0.3 GB: limite comprometido=true maximo working set=true
+red: conexion directa con 12D3KooWKNnEWsQBzJ2wkF2V2Sojg2veh3ANCbY1hzbHj7Xh5hpt
+nodo 12D3KooWKNnEWsQBzJ2wkF2V2Sojg2veh3ANCbY1hzbHj7Xh5hpt caido (ConexionCerrada) tras 0 ms sin latido
+red: conexion directa con 12D3KooWKNnEWsQBzJ2wkF2V2Sojg2veh3ANCbY1hzbHj7Xh5hpt cerrada (Connection error: I/O error: connection is closed)
+red: conexion directa con 12D3KooWKNnEWsQBzJ2wkF2V2Sojg2veh3ANCbY1hzbHj7Xh5hpt
+relay: circuito rechazado (NoReservation) entre 12D3KooWKNnEWsQBzJ2wkF2V2Sojg2veh3ANCbY1hzbHj7Xh5hpt y 12D3KooWJAt1BXGWVWoDViofRivR2JyiyUoWCGgiyfKhPAagGRPs
+midiendo el equipo (una sola vez)...
+memory allocation of 1073741824 bytes failed
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
