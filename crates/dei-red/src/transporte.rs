@@ -392,8 +392,10 @@ impl Red {
                             let causa = cause.map_or_else(|| "sin error".into(), |e| e.to_string());
                             eprintln!("red: {} (par {peer_id})", describir_cierre(&causa));
                             // T3.15: el cierre de una conexion vieja con otra ya abierta no es un corte.
-                            if num_established == 0 {
-                                if let Ok(mut c) = cortados_tarea.lock() { c.insert(peer_id, causa); }
+                            if num_established == 0
+                                && let Ok(mut c) = cortados_tarea.lock()
+                            {
+                                c.insert(peer_id, causa);
                             }
                         }
                         // T1.37 (A9): deja en el log por que se cae una conexion directa antes del primer stream.
