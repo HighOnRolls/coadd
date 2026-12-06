@@ -37,7 +37,7 @@ label{display:block}
 <h2>¿Qué es esto?</h2>
 <p>DEI junta varias computadoras comunes para correr un modelo de inteligencia artificial que no entra en ninguna sola.</p>
 <p>Tu PC guarda y calcula un pedacito del modelo mientras esta app está abierta.</p>
-<p>Lo que ganás: pronto vas a poder usar el modelo desde acá mismo.</p>
+<p>Lo que ganás: además de aportar, podés usar el modelo desde esta misma página, en "Usar el modelo".</p>
 <p class="msg" id="aporte">Todavía no estás aportando.</p>
 </section>
 
@@ -51,6 +51,16 @@ label{display:block}
 </ol>
 <div class="caja reserva" id="caja-reserva" hidden></div>
 <div class="caja error" id="caja-error" hidden></div>
+</section>
+
+<section id="usar" hidden>
+<h2>Usar el modelo</h2>
+<p class="msg">Lo que escribís lo procesan las computadoras de esta red.</p>
+<div id="chat"></div>
+<textarea id="chat-texto" rows="3" placeholder="Escribí tu pregunta…"></textarea>
+<button id="chat-enviar">Enviar</button>
+<div class="msg" id="msg-chat"></div>
+<p class="msg">Otros programas de esta PC que hablan con OpenAI pueden usar <code id="chat-url"></code> (la conversación de acá se pierde al cerrar la página).</p>
 </section>
 
 <section id="encuesta" hidden>
@@ -195,6 +205,7 @@ async function estado() {
       const dt = document.createElement("dt"), dd = document.createElement("dd");
       dt.textContent = k; dd.textContent = v; return [dt, dd];
     }));
+    $("usar").hidden = !e.unido;
     $("anfitrion").hidden = !e.anfitrion;
     if (e.anfitrion) {
       $("a-red").textContent = e.anfitrion.red; $("a-codigo").value = e.anfitrion.invitacion;
@@ -233,6 +244,43 @@ $("unirme").onclick = async () => {
   catch (x) { falloLocal = x.message; aviso("msg-unirme", frase(x.message), false); }
   $("unirme").disabled = false; estado(); log();
 };
+// Historial solo en memoria: se pierde al cerrar la página.
+const historial = [];
+$("chat-url").textContent = location.origin + "/v1/chat/completions";
+function burbuja(quien, texto) {
+  const p = document.createElement("p");
+  const b = document.createElement("b"); b.textContent = quien + ": ";
+  const t = document.createElement("span"); t.textContent = texto;
+  p.append(b, t); $("chat").append(p); return t;
+}
+async function enviarChat() {
+  const texto = $("chat-texto").value.trim();
+  if (!texto) return;
+  $("chat-enviar").disabled = true; aviso("msg-chat", "Esperando la respuesta de la red…", true);
+  burbuja("Vos", texto); $("chat-texto").value = "";
+  const mensajes = [...historial, {role: "user", content: texto}];
+  const salida = burbuja("DEI", ""); let respuesta = "";
+  try {
+    const r = await fetch("/v1/chat/completions", {method: "POST", headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({messages: mensajes, stream: true})});
+    if (!r.ok) { const j = await r.json().catch(() => ({})); throw new Error(j.error?.message || ("error " + r.status)); }
+    const lector = r.body.getReader(), deco = new TextDecoder(); let resto = "";
+    for (;;) {
+      const {value, done} = await lector.read(); if (done) break;
+      resto += deco.decode(value, {stream: true});
+      const partes = resto.split("\n\n"); resto = partes.pop();
+      for (const p of partes) {
+        const d = p.replace(/^data: /, ""); if (d === "[DONE]") continue;
+        const j = JSON.parse(d); if (j.error) throw new Error(j.error.message);
+        respuesta += j.choices?.[0]?.delta?.content || ""; salida.textContent = respuesta;
+      }
+    }
+    historial.push({role: "user", content: texto}, {role: "assistant", content: respuesta});
+    aviso("msg-chat", "", true);
+  } catch (x) { salida.textContent = respuesta; aviso("msg-chat", x.message, false); }
+  $("chat-enviar").disabled = false;
+}
+$("chat-enviar").onclick = enviarChat;
 $("guardar-tope").onclick = async () => {
   try { const j = await api("/api/tope", {gb: parseFloat($("tope").value)}); aviso("msg-tope", j.aviso, true); estado(); }
   catch (x) { aviso("msg-tope", x.message, false); }

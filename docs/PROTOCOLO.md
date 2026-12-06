@@ -95,6 +95,18 @@ Mensajes **nuevos**; los existentes no cambian y la versión mayor sigue en 0 (u
 - **`trozo_bloque`** (coordinador → nodo): `{sha256, desde, total, datos}`. `total` es el tamaño del bloque; `datos` puede ser más corto que `max` y queda vacío si `desde >= total`. Si el `sha256` pedido no es el de la asignación, el coordinador responde `error` `hash_distinto`.
 - El nodo va pidiendo trozos hasta completar `total`, escribe en `<id>.parcial`, verifica el sha256 del archivo completo y recién entonces lo renombra y lo carga (`bloque_listo`). Si el stream se corta, el `.parcial` queda y la próxima asignación **reanuda** desde su tamaño. Si el sha256 final no coincide, borra el `.parcial` y responde `hash_distinto`.
 
+### 5.7 Pedido de usuario (T3.17, protocolo 0.1)
+Un miembro de la red usa el modelo. **Versión menor 0.1:** es un protocolo de stream **aparte**, `/dei/pedido-usuario/1`; `/dei/pipeline/0` y la `v` (0) no cambian, y un coordinador que no lo registra simplemente no lo acepta (el miembro recibe "protocolo no soportado"). Mismo cuadro y CBOR de la sección 1.
+- **Quién llama a quién:** el miembro abre el stream hacia el coordinador (circuito por relay, datos de la invitación) y manda un solo mensaje; el coordinador contesta por el mismo stream y lo cierra. Un stream por pedido.
+- **Quién puede:** la red ya es privada (pnet, "Red privada"): quien llega al coordinador tiene la clave. No hay otra autenticación en esta versión. El PeerId del miembro es el de su stream; `dei app` usa una identidad propia (`identidad-usuario.key`), distinta de la del nodo de cálculo.
+- **`pedido_chat`** (miembro → coordinador): `{cuerpo}`, el JSON de `POST /v1/chat/completions` como texto (`messages`, `max_tokens?`, `temperature?`, `top_p?`, `seed?`, `stop?`, `stream?`, `chat_template_kwargs?`; el coordinador ignora lo que no conoce y siempre contesta en trozos).
+- **`trozo_chat`** (coordinador → miembro, cero o más): `{texto}` en UTF-8 completo.
+- **`fin_chat`** (coordinador → miembro, último si todo salió bien): `{razon ("stop" o "length"), n_prompt, n_generados, prompt_ms, generacion_ms, tok_s}`.
+- **`error`** (en lugar de `fin_chat`, antes o en medio de los trozos): `{codigo, detalle}` con `detalle` apto para mostrar. Códigos de este protocolo: `pedido_invalido` (400: JSON mal, `max_tokens` sobre el tope, prompt sobre el tope), `pedido_en_curso` (429: ese miembro ya tiene un pedido), `no_disponible` (503: la red está calentando o un nodo cayó), `interno`.
+- **Cola:** los pedidos de los miembros y los de la API local del anfitrión entran a **una sola cola FIFO**; el coordinador atiende uno a la vez. Cada miembro puede tener **un** pedido (en cola o en curso): el segundo recibe `pedido_en_curso` ("ya tenés un pedido en curso…") sin esperar, y se libera cuando el primero termina o su stream se cierra.
+- **Topes del anfitrión** (`dei red crear --max-tokens` por defecto 1024, `--max-prompt` por defecto 8192; en `dei red servir` `--tope-tokens` y `--tope-prompt`): un `max_tokens` mayor se **rechaza** (no se recorta) con el tope en el mensaje; sin `max_tokens` vale el menor entre el valor por defecto del servidor y el tope. El largo del prompt se mide en tokens con la plantilla de chat aplicada.
+- **Privacidad:** lo que el miembro escribe pasa en claro por el coordinador y por los nodos de cálculo (activaciones). Este protocolo **no** lo protege; la privacidad entre nodos sigue pendiente.
+
 ## 6. Orden y errores
 - Un stream por par de nodos vecinos y por sesión; dentro del stream, los mensajes llegan en orden.
 - Un nodo que recibe un `paso` que no es el siguiente responde `paso_fuera_de_orden` y no calcula.

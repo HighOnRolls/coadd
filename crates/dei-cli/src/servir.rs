@@ -69,6 +69,8 @@ pub struct Opciones {
     pub pensar: bool,
     /// Tokens de respuesta si el pedido no trae `max_tokens`.
     pub max_tokens_defecto: u32,
+    /// T3.17: topes de los pedidos que mandan los otros miembros.
+    pub topes: crate::api::Topes,
     /// Mensaje de sistema que se antepone si el pedido no trae uno.
     pub sistema: Option<String>,
     /// T1.26: tokens de calentamiento al arrancar y tras reiniciarse un nodo (0 = apagado).
@@ -442,6 +444,7 @@ impl Servidor<'_> {
             pedido,
             id: "calentamiento".into(),
             eventos: tx,
+            topes: None,
         };
         let r = self.atender(&trabajo).await;
         let mut n = 0;
@@ -665,11 +668,22 @@ impl Servidor<'_> {
                 ),
             });
         }
+        if let Some(tp) = t.topes
+            && n_prompt > tp.max_prompt
+        {
+            return Err(ErrorApi::pedido_invalido(format!(
+                "el pedido tiene {n_prompt} tokens y esta red acepta hasta {} por pedido",
+                tp.max_prompt
+            )));
+        }
         // Se recorta a lo que entra en el contexto; si se llega al tope, finish_reason = length.
-        let max_tokens = p
+        let mut max_tokens = p
             .max_tokens
             .unwrap_or(self.max_tokens_defecto)
             .min(self.contexto_max - n_prompt);
+        if let Some(tp) = t.topes {
+            max_tokens = max_tokens.min(tp.max_tokens);
+        }
 
         let sesion = id_de_sesion();
         let semilla = p
@@ -903,6 +917,9 @@ pub fn ejecutar(motor: &Motor, o: &Opciones) -> Result<(), String> {
     if o.max_tokens_defecto == 0 {
         return Err("--max-tokens-defecto: tiene que ser al menos 1".into());
     }
+    if o.topes.max_tokens == 0 || o.topes.max_prompt == 0 {
+        return Err("--tope-tokens y --tope-prompt: tienen que ser al menos 1".into());
+    }
     if !o.escuchar.ip().is_loopback() {
         if !o.permitir_red {
             return Err(format!(
@@ -976,6 +993,8 @@ pub fn ejecutar(motor: &Motor, o: &Opciones) -> Result<(), String> {
         let (tx, mut rx) = mpsc::channel::<Trabajo>(1);
         // Si hay calentamiento, `/health` y los pedidos lo saben desde antes de aceptar la primera conexion.
         let calentando = Arc::new(AtomicBool::new(o.calentar > 0));
+        // T3.17: los pedidos de los miembros entran a la misma cola que los de la API local.
+        crate::usuario::servir(&red, tx.clone(), calentando.clone(), o.topes)?;
         let (red_salud, plan_salud) = (red.clone(), plan.clone());
         let publico = !o.escuchar.ip().is_loopback();
         let estado = Estado {

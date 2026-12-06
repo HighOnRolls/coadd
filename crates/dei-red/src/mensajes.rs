@@ -46,6 +46,33 @@ pub enum Mensaje {
     Token(Token),
     Latido(Latido),
     Error(ErrorMsg),
+    // T3.17: protocolo `/dei/pedido-usuario/1` (PROTOCOLO.md seccion 5.7).
+    PedidoChat(PedidoChat),
+    TrozoChat(TrozoChat),
+    FinChat(FinChat),
+}
+
+/// Miembro -> coordinador: el JSON de `POST /v1/chat/completions`, tal cual.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct PedidoChat {
+    pub cuerpo: String,
+}
+
+/// Coordinador -> miembro: un trozo de texto de la respuesta.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct TrozoChat {
+    pub texto: String,
+}
+
+/// Coordinador -> miembro: la respuesta termino.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct FinChat {
+    pub razon: String,
+    pub n_prompt: u32,
+    pub n_generados: u32,
+    pub prompt_ms: f64,
+    pub generacion_ms: f64,
+    pub tok_s: f64,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -379,6 +406,20 @@ mod tests {
             Mensaje::Error(ErrorMsg {
                 codigo: "version".into(),
                 detalle: "x".into(),
+            }),
+            Mensaje::PedidoChat(PedidoChat {
+                cuerpo: r#"{"messages":[]}"#.into(),
+            }),
+            Mensaje::TrozoChat(TrozoChat {
+                texto: "hola".into(),
+            }),
+            Mensaje::FinChat(FinChat {
+                razon: "stop".into(),
+                n_prompt: 10,
+                n_generados: 5,
+                prompt_ms: 12.5,
+                generacion_ms: 100.0,
+                tok_s: 40.0,
             }),
         ] {
             ida_y_vuelta(m);

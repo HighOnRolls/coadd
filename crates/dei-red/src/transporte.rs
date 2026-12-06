@@ -35,6 +35,8 @@ use crate::latido::{ESPERA_CAIDA_POR_DEFECTO, INTERVALO, Salud};
 use crate::mensajes::{Mensaje, Sobre, VERSION_MAYOR};
 
 pub const PROTOCOLO: StreamProtocol = StreamProtocol::new("/dei/pipeline/0");
+/// T3.17: pedidos de chat de un miembro al coordinador (PROTOCOLO.md seccion 5.7).
+pub const PROTOCOLO_USUARIO: StreamProtocol = StreamProtocol::new("/dei/pedido-usuario/1");
 
 #[derive(NetworkBehaviour)]
 struct Comportamiento {
@@ -555,10 +557,23 @@ impl Red {
 
     /// Abre un stream `/dei/pipeline/0` hacia un par ya conectado.
     pub async fn abrir(&self, peer: PeerId) -> Result<Conexion, ErrorRed> {
+        self.abrir_con(peer, PROTOCOLO).await
+    }
+
+    /// Abre un stream `/dei/pedido-usuario/1` (T3.17).
+    pub async fn abrir_usuario(&self, peer: PeerId) -> Result<Conexion, ErrorRed> {
+        self.abrir_con(peer, PROTOCOLO_USUARIO).await
+    }
+
+    async fn abrir_con(
+        &self,
+        peer: PeerId,
+        protocolo: StreamProtocol,
+    ) -> Result<Conexion, ErrorRed> {
         let s = self
             .control
             .clone()
-            .open_stream(peer, PROTOCOLO)
+            .open_stream(peer, protocolo)
             .await
             .map_err(|e| ErrorRed::Transporte(e.to_string()))?;
         Ok(Conexion::nueva(
@@ -572,10 +587,22 @@ impl Red {
 
     /// Streams entrantes de `/dei/pipeline/0`. Solo se puede pedir una vez por nodo.
     pub fn aceptar(&self) -> Result<mpsc::Receiver<(PeerId, Conexion)>, ErrorRed> {
+        self.aceptar_con(PROTOCOLO)
+    }
+
+    /// Streams entrantes de `/dei/pedido-usuario/1` (T3.17). Solo se puede pedir una vez.
+    pub fn aceptar_usuario(&self) -> Result<mpsc::Receiver<(PeerId, Conexion)>, ErrorRed> {
+        self.aceptar_con(PROTOCOLO_USUARIO)
+    }
+
+    fn aceptar_con(
+        &self,
+        protocolo: StreamProtocol,
+    ) -> Result<mpsc::Receiver<(PeerId, Conexion)>, ErrorRed> {
         let mut entrantes = self
             .control
             .clone()
-            .accept(PROTOCOLO)
+            .accept(protocolo)
             .map_err(|e| ErrorRed::Transporte(e.to_string()))?;
         let (tx, rx) = mpsc::channel(16);
         let limite = self.limite;

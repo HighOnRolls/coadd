@@ -98,6 +98,8 @@ pub struct Interno {
     reconectado_solo: AtomicBool,
     /// Por que no se pudo lanzar el nodo (si fallo el lanzamiento mismo).
     error_lanzar: Mutex<Option<String>>,
+    /// T3.17: conexion con el coordinador para usar el modelo (API local `/v1/*` y la pagina).
+    cliente: Arc<crate::usuario::Cliente>,
 }
 
 type Estado = Arc<Interno>;
@@ -778,6 +780,20 @@ async fn solo_propio(State(e): State<Estado>, req: Request, next: Next) -> Respo
     next.run(req).await
 }
 
+/// T3.17: la API compatible con OpenAI de este equipo; reenvia al coordinador de la red.
+fn api_modelo(e: &Interno) -> Router {
+    // El coordinador es quien serializa los pedidos y avisa "ya tenés un pedido en curso": el
+    // semaforo local no limita (shortcut: 64 pedidos simultaneos de esta PC, mas no se esperan).
+    let estado = crate::api::Estado {
+        trabajos: crate::usuario::reenviador(e.cliente.clone()),
+        libre: Arc::new(tokio::sync::Semaphore::new(64)),
+        calentando: Arc::new(AtomicBool::new(false)),
+        modelo: "dei".into(),
+        salud: Arc::new(|| Box::pin(async { Vec::new() })),
+    };
+    crate::api::rutas(estado)
+}
+
 pub fn router(estado: Estado) -> Router {
     Router::new()
         .route("/", get(pagina))
@@ -791,11 +807,9 @@ pub fn router(estado: Estado) -> Router {
         .route("/api/acceso-directo", post(api_acceso_directo))
         .route("/api/encuesta", post(api_encuesta))
         .route("/api/inicio", get(api_inicio_leer).post(api_inicio_fijar))
-        .layer(axum::middleware::from_fn_with_state(
-            estado.clone(),
-            solo_propio,
-        ))
-        .with_state(estado)
+        .with_state(estado.clone())
+        .merge(api_modelo(&estado))
+        .layer(axum::middleware::from_fn_with_state(estado, solo_propio))
 }
 
 // ---------------------------------------------------------------- arranque
@@ -858,6 +872,7 @@ pub fn ejecutar(o: OpcionesApp) -> Result<(), String> {
         };
         let ofrecer_acceso = cfg!(windows) && !hay_acceso();
         let estado = Arc::new(Interno {
+            cliente: Arc::new(crate::usuario::Cliente::nuevo(carpeta.clone())),
             carpeta,
             puerto: o.puerto,
             exe,
@@ -922,6 +937,7 @@ mod tests {
         let l = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
         let puerto = l.local_addr().unwrap().port();
         let e = Arc::new(Interno {
+            cliente: Arc::new(crate::usuario::Cliente::nuevo(carpeta.to_path_buf())),
             carpeta: carpeta.to_path_buf(),
             puerto,
             exe: PathBuf::from("no-existe"),

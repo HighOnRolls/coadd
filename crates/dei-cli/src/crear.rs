@@ -60,6 +60,12 @@ pub struct ArgsCrear {
     /// Puerto de la API (solo en 127.0.0.1).
     #[arg(long, default_value_t = 8080)]
     puerto_api: u16,
+    /// Tope de `max_tokens` por pedido de los otros miembros (T3.17); uno mayor se rechaza.
+    #[arg(long, default_value_t = crate::api::TOPE_TOKENS_POR_DEFECTO)]
+    max_tokens: u32,
+    /// Largo maximo del prompt, en tokens, de un pedido de otro miembro (T3.17).
+    #[arg(long, default_value_t = crate::api::TOPE_PROMPT_POR_DEFECTO)]
+    max_prompt: u32,
 }
 
 /// Lo que se sabe del GGUF cuando se genero el manifiesto.
@@ -266,6 +272,8 @@ pub struct Preparada {
     pub puerto_api: u16,
     pub nodos: Option<usize>,
     pub tope_ram_gb: Option<f64>,
+    pub max_tokens: u32,
+    pub max_prompt: u32,
 }
 
 /// Pasos 1 a 3 de la spec: carpeta y claves, manifiesto y verificacion de la URL.
@@ -321,6 +329,8 @@ pub fn preparar(a: &ArgsCrear) -> Result<Preparada, String> {
         puerto_api: a.puerto_api,
         nodos: a.nodos,
         tope_ram_gb: a.tope_ram_gb,
+        max_tokens: a.max_tokens,
+        max_prompt: a.max_prompt,
     })
 }
 
@@ -419,6 +429,10 @@ pub fn correr(motor: &Motor, p: &Preparada) -> Result<(), String> {
         p.claves.psk.display().to_string(),
         "--escuchar".into(),
         format!("127.0.0.1:{}", p.puerto_api),
+        "--tope-tokens".into(),
+        p.max_tokens.to_string(),
+        "--tope-prompt".into(),
+        p.max_prompt.to_string(),
     ];
     if let Some(n) = p.nodos {
         v.extend(["--nodos".into(), n.to_string()]);
