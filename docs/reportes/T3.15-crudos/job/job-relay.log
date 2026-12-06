@@ -1,0 +1,8 @@
+relay: 1099511627776 bytes y 86400 s por circuito, 128 reservas, 64 circuitos (16 por par) como maximo
+escuchando en /ip4/127.0.0.1/tcp/4182/p2p/12D3KooWE9NT4PNPQDP7jA8W47hHgdciAjUjkUF4KbPbFFiVGTDm
+red: conexion directa con 12D3KooWQwoeu4hL99o8BtEDVGssH4hnNfQNDku9cyrXNEu37WPd
+nodo 12D3KooWQwoeu4hL99o8BtEDVGssH4hnNfQNDku9cyrXNEu37WPd caido (ConexionCerrada) tras 2 ms sin latido
+red: conexion directa con 12D3KooWQwoeu4hL99o8BtEDVGssH4hnNfQNDku9cyrXNEu37WPd cerrada (Connection error: I/O error: connection is closed)
+red: conexion directa con 12D3KooWQwoeu4hL99o8BtEDVGssH4hnNfQNDku9cyrXNEu37WPd
+nodo 12D3KooWQwoeu4hL99o8BtEDVGssH4hnNfQNDku9cyrXNEu37WPd caido (ConexionCerrada) tras 449 ms sin latido
+red: conexion directa con 12D3KooWQwoeu4hL99o8BtEDVGssH4hnNfQNDku9cyrXNEu37WPd cerrada (Connection error: I/O error: decode error: i/o error: Se ha forzado la interrupción de una conexión existente por el host remoto. (os error 10054))

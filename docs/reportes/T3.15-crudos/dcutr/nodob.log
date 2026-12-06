@@ -1,0 +1,37 @@
+red: conexion directa con 12D3KooWF8LZv7tLAH5t5RZLr8pfVSLJxcfuVNDBZGzdpud4TYUd
+DIAG identify de 12D3KooWF8LZv7tLAH5t5RZLr8pfVSLJxcfuVNDBZGzdpud4TYUd: dcutr=false protocolos=["/libp2p/autonat/2/dial-request", "/ipfs/ping/1.0.0", "/ipfs/id/1.0.0", "/libp2p/circuit/relay/0.2.0/stop", "/ipfs/id/push/1.0.0", "/libp2p/circuit/relay/0.2.0/hop", "/libp2p/autonat/2/dial-back"] escucha=[/ip4/127.0.0.1/tcp/4180] observada=/ip4/127.0.0.1/tcp/59027 externas_antes=[]
+escuchando en /ip4/127.0.0.1/tcp/4180/p2p/12D3KooWF8LZv7tLAH5t5RZLr8pfVSLJxcfuVNDBZGzdpud4TYUd/p2p-circuit/p2p/12D3KooWPrMahRGoBfSQUjKTijxLC7vGfBGwjr2YSv6y5wQVWPAN
+configuracion: repack=encendido
+configuracion: flash_attn=auto
+red: conexion por relay con 12D3KooWCtbdNn2NdZeYbCb3Skf96Zh194L3ZpVugRN39t9rwz7d
+DIAG identify de 12D3KooWCtbdNn2NdZeYbCb3Skf96Zh194L3ZpVugRN39t9rwz7d: dcutr=true protocolos=["/ipfs/id/1.0.0", "/ipfs/id/push/1.0.0", "/libp2p/dcutr", "/ipfs/ping/1.0.0"] escucha=[/p2p/12D3KooWCtbdNn2NdZeYbCb3Skf96Zh194L3ZpVugRN39t9rwz7d, /ip4/127.0.0.1/tcp/59064] observada=/ip4/127.0.0.1/tcp/4180/p2p/12D3KooWF8LZv7tLAH5t5RZLr8pfVSLJxcfuVNDBZGzdpud4TYUd/p2p-circuit externas_antes=[/ip4/127.0.0.1/tcp/59027, /ip4/127.0.0.1/tcp/4180/p2p/12D3KooWF8LZv7tLAH5t5RZLr8pfVSLJxcfuVNDBZGzdpud4TYUd/p2p-circuit/p2p/12D3KooWPrMahRGoBfSQUjKTijxLC7vGfBGwjr2YSv6y5wQVWPAN]
+dcutr: sin conexion directa con 12D3KooWCtbdNn2NdZeYbCb3Skf96Zh194L3ZpVugRN39t9rwz7d (Failed to hole-punch connection: Outbound stream error: IO error); sigue por relay
+bloque verificado (recordado)
+lote de expertos desactivado: fallo al ejecutar el bloque: D:/dev/tmp/t315/s-19-27.gguf no tiene tensores de expertos
+red: conexion por relay con 12D3KooWHvB2obZnJK4T7g4zX3fEWHBhFG9DzqpSQcNmvcUkCMEi
+DIAG identify de 12D3KooWHvB2obZnJK4T7g4zX3fEWHBhFG9DzqpSQcNmvcUkCMEi: dcutr=true protocolos=["/dei/pipeline/0", "/libp2p/dcutr", "/ipfs/id/1.0.0", "/ipfs/id/push/1.0.0", "/ipfs/ping/1.0.0"] escucha=[/ip4/127.0.0.1/tcp/4180/p2p/12D3KooWF8LZv7tLAH5t5RZLr8pfVSLJxcfuVNDBZGzdpud4TYUd/p2p-circuit, /ip4/127.0.0.1/tcp/59026, /ip4/127.0.0.1/tcp/4180/p2p/12D3KooWF8LZv7tLAH5t5RZLr8pfVSLJxcfuVNDBZGzdpud4TYUd/p2p-circuit/p2p/12D3KooWHvB2obZnJK4T7g4zX3fEWHBhFG9DzqpSQcNmvcUkCMEi] observada=/ip4/127.0.0.1/tcp/4180/p2p/12D3KooWF8LZv7tLAH5t5RZLr8pfVSLJxcfuVNDBZGzdpud4TYUd/p2p-circuit externas_antes=[/ip4/127.0.0.1/tcp/59027, /ip4/127.0.0.1/tcp/4180/p2p/12D3KooWF8LZv7tLAH5t5RZLr8pfVSLJxcfuVNDBZGzdpud4TYUd/p2p-circuit/p2p/12D3KooWPrMahRGoBfSQUjKTijxLC7vGfBGwjr2YSv6y5wQVWPAN, /ip4/127.0.0.1/tcp/4180/p2p/12D3KooWF8LZv7tLAH5t5RZLr8pfVSLJxcfuVNDBZGzdpud4TYUd/p2p-circuit]
+dcutr: sin conexion directa con 12D3KooWHvB2obZnJK4T7g4zX3fEWHBhFG9DzqpSQcNmvcUkCMEi (Failed to hole-punch connection: Outbound stream error: IO error); sigue por relay
+calculo paso 0 74.6608
+calculo paso 1 18.2211
+calculo paso 2 18.2412
+calculo paso 3 18.2578
+calculo paso 4 18.5542
+calculo paso 5 18.2537
+calculo paso 6 18.2888
+calculo paso 7 18.1905
+calculo paso 8 18.9529
+calculo paso 9 18.2288
+calculo paso 10 18.2365
+calculo paso 11 18.6439
+calculo paso 12 18.7924
+calculo paso 13 18.1560
+calculo paso 14 18.2909
+calculo paso 15 18.2210
+nodo 12D3KooWF8LZv7tLAH5t5RZLr8pfVSLJxcfuVNDBZGzdpud4TYUd caido (ConexionCerrada) tras 912 ms sin latido
+red: conexion directa con 12D3KooWF8LZv7tLAH5t5RZLr8pfVSLJxcfuVNDBZGzdpud4TYUd cerrada (Connection error: I/O error: decode error: i/o error: Se ha forzado la interrupción de una conexión existente por el host remoto. (os error 10054))
+nodo 12D3KooWCtbdNn2NdZeYbCb3Skf96Zh194L3ZpVugRN39t9rwz7d caido (ConexionCerrada) tras 818 ms sin latido
+red: circuito cerrado: Connection error: I/O error: connection is closed (par 12D3KooWCtbdNn2NdZeYbCb3Skf96Zh194L3ZpVugRN39t9rwz7d)
+nodo 12D3KooWHvB2obZnJK4T7g4zX3fEWHBhFG9DzqpSQcNmvcUkCMEi caido (ConexionCerrada) tras 817 ms sin latido
+red: circuito cerrado: Connection error: I/O error: connection is closed (par 12D3KooWHvB2obZnJK4T7g4zX3fEWHBhFG9DzqpSQcNmvcUkCMEi)
+nodo: conexion terminada con error: nodo 12D3KooWCtbdNn2NdZeYbCb3Skf96Zh194L3ZpVugRN39t9rwz7d caido (ConexionCerrada) tras 818 ms sin latido
+nodo: conexion terminada con error: error de transporte: circuito por relay cerrado: Connection error: I/O error: connection is closed

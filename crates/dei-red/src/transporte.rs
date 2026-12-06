@@ -20,7 +20,7 @@ use libp2p::futures::future::Either;
 use libp2p::futures::{AsyncWriteExt, StreamExt};
 use libp2p::pnet::{PnetConfig, PreSharedKey};
 use libp2p::swarm::behaviour::toggle::Toggle;
-use libp2p::swarm::dial_opts::DialOpts;
+use libp2p::swarm::dial_opts::{DialOpts, PeerCondition};
 use libp2p::swarm::{ConnectionId, DialError, NetworkBehaviour, SwarmEvent};
 use libp2p::{
     Multiaddr, PeerId, Stream, StreamProtocol, autonat, dcutr, identify, identity, mdns, multiaddr,
@@ -132,7 +132,8 @@ fn mensaje_corte(causa: &str) -> String {
 
 enum Orden {
     Escuchar(Multiaddr, oneshot::Sender<Result<Multiaddr, String>>),
-    Marcar(Multiaddr, oneshot::Sender<Result<PeerId, String>>),
+    /// El `bool` pide rehacer la conexion: cierra la vieja y marca aunque libp2p la crea viva (T3.15).
+    Marcar(Multiaddr, bool, oneshot::Sender<Result<PeerId, String>>),
     /// T2.16: cierra las conexiones con el par (p. ej. una conexion muerta a medias con el relay).
     Desconectar(PeerId),
 }
@@ -320,7 +321,7 @@ impl Red {
                             Err(e) => { let _ = resp.send(Err(e.to_string())); }
                         },
                         Some(Orden::Desconectar(peer)) => { let _ = swarm.disconnect_peer_id(peer); }
-                        Some(Orden::Marcar(dir, resp)) => {
+                        Some(Orden::Marcar(dir, rehacer, resp)) => {
                             if solo_relay && !dir.iter().any(|p| matches!(p, multiaddr::Protocol::P2pCircuit)) {
                                 let _ = resp.send(Err(format!("--solo-relay: {dir} no es una direccion /p2p-circuit")));
                                 continue;
@@ -328,13 +329,18 @@ impl Red {
                             // Con /p2p-circuit el primer salto es el relay: se marca al par final.
                             let opts = match dir.iter().last() {
                                 Some(multiaddr::Protocol::P2p(p)) => {
-                                    DialOpts::peer_id(p).addresses(vec![dir]).build()
+                                    // T3.15: sin `Always`, la conexion vieja que libp2p aun no cerro (o un dial en
+                                    // curso) rechaza el dial con `PeerCondition::Disconnected/NotDialing`.
+                                    let o = DialOpts::peer_id(p).addresses(vec![dir]);
+                                    if rehacer { o.condition(PeerCondition::Always).build() } else { o.build() }
                                 }
                                 _ => DialOpts::unknown_peer_id().address(dir).build(),
                             };
                             let id = opts.connection_id();
                             // T2.5b: si el par ya esta conectado (la conexion sigue sana) no se rehace.
-                            if let Some(p) = opts.get_peer_id().filter(|p| swarm.is_connected(p)) {
+                            if rehacer {
+                                if let Some(p) = opts.get_peer_id() { let _ = swarm.disconnect_peer_id(p); }
+                            } else if let Some(p) = opts.get_peer_id().filter(|p| swarm.is_connected(p)) {
                                 let _ = resp.send(Ok(p));
                                 continue;
                             }
@@ -385,7 +391,12 @@ impl Red {
                             // Desde aca no se distingue limite de bytes de limite de tiempo: el relay solo corta el circuito.
                             let causa = cause.map_or_else(|| "sin error".into(), |e| e.to_string());
                             eprintln!("red: {} (par {peer_id})", describir_cierre(&causa));
-                            if let Ok(mut c) = cortados_tarea.lock() { c.insert(peer_id, causa); }
+                            // T3.15: el cierre de una conexion vieja con otra ya abierta no es un corte.
+                            if num_established == 0
+                                && let Ok(mut c) = cortados_tarea.lock()
+                            {
+                                c.insert(peer_id, causa);
+                            }
                         }
                         // T1.37 (A9): deja en el log por que se cae una conexion directa antes del primer stream.
                         SwarmEvent::ConnectionClosed { peer_id, cause, num_established, .. } => {
@@ -518,8 +529,18 @@ impl Red {
 
     /// Se conecta a `dir` y devuelve el PeerId del otro nodo.
     pub async fn conectar(&self, dir: Multiaddr) -> Result<PeerId, ErrorRed> {
+        self.marcar(dir, false).await
+    }
+
+    /// T3.15: como `conectar`, pero cierra la conexion vieja con el par y marca con `PeerCondition::Always`
+    /// (para reintentar cuando libp2p todavia no dio por cerrada la conexion del nodo que murio).
+    pub async fn reconectar(&self, dir: Multiaddr) -> Result<PeerId, ErrorRed> {
+        self.marcar(dir, true).await
+    }
+
+    async fn marcar(&self, dir: Multiaddr, rehacer: bool) -> Result<PeerId, ErrorRed> {
         let (tx, rx) = oneshot::channel();
-        self.mandar(Orden::Marcar(dir, tx)).await?;
+        self.mandar(Orden::Marcar(dir, rehacer, tx)).await?;
         rx.await
             .map_err(|_| ErrorRed::Transporte("el swarm termino".into()))?
             .map_err(ErrorRed::Transporte)
@@ -774,6 +795,33 @@ mod tests {
         assert_eq!(peer, a.peer_id);
         tokio::time::sleep(Duration::from_secs(3)).await;
         b.abrir(peer).await.unwrap();
+    }
+
+    /// T3.15: con la conexion vieja todavia abierta, `reconectar` la cierra y marca de nuevo con `Always`
+    /// (sin esto libp2p rechaza el dial por `PeerCondition`); el stream abre sobre la conexion nueva.
+    #[tokio::test]
+    async fn reconectar_con_la_conexion_vieja_abierta_no_lo_rechaza_la_condicion() {
+        let dir = tempfile::tempdir().unwrap();
+        let a = Red::iniciar(cargar_o_crear_clave(&dir.path().join("a")).unwrap(), false).unwrap();
+        let b = Red::iniciar(cargar_o_crear_clave(&dir.path().join("b")).unwrap(), false).unwrap();
+        let dir_a = a
+            .escuchar("/ip4/127.0.0.1/tcp/0".parse().unwrap())
+            .await
+            .unwrap()
+            .with(multiaddr::Protocol::P2p(a.peer_id));
+        let _entrantes = a.aceptar().unwrap();
+        b.conectar(dir_a.clone()).await.unwrap();
+        for _ in 0..3 {
+            let peer = tokio::time::timeout(Duration::from_secs(5), b.reconectar(dir_a.clone()))
+                .await
+                .expect("reconectar colgada")
+                .unwrap();
+            assert_eq!(peer, a.peer_id);
+            tokio::time::timeout(Duration::from_secs(5), b.abrir(peer))
+                .await
+                .expect("abrir colgada")
+                .unwrap();
+        }
     }
 
     fn red_con(dir: &Path, nombre: &str, psk: Option<[u8; 32]>, relay: bool) -> Red {

@@ -205,7 +205,11 @@ pub(crate) async fn conectar_en(
             .iter()
             .any(|p| matches!(p, dei_red::multiaddr::Protocol::P2pCircuit));
         let t0 = std::time::Instant::now();
-        let real = red.conectar(dir).await.map_err(|e| format!("{de}: {e}"))?;
+        // T3.15: tras un intento con conexion vieja (nodo reiniciado) se rehace la conexion en vez de marcar encima.
+        let real = red
+            .reconectar(dir)
+            .await
+            .map_err(|e| format!("{de}: {e}"))?;
         if real != peer {
             return Err(format!(
                 "{de}: contesto otra identidad ({real}) que la del plan ({peer})"

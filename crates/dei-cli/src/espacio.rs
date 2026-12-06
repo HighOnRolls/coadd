@@ -71,21 +71,7 @@ pub fn espacio_libre(carpeta: &Path) -> Option<u64> {
     }
     #[cfg(windows)]
     {
-        use std::os::windows::process::CommandExt;
-        let ruta = std::fs::canonicalize(ruta).ok()?;
-        // La ruta canonica es `<prefijo>C:\...`: la letra de unidad es la que precede al primer `:`.
-        let texto = ruta.to_string_lossy().into_owned();
-        let unidad = texto[..texto.find(':')?]
-            .chars()
-            .last()
-            .filter(char::is_ascii_alphabetic)?;
-        let orden = format!("(Get-PSDrive -Name {unidad}).Free");
-        let salida = std::process::Command::new("powershell")
-            .args(["-NoProfile", "-Command", &orden])
-            .creation_flags(0x0800_0000)
-            .output()
-            .ok()?;
-        String::from_utf8(salida.stdout).ok()?.trim().parse().ok()
+        dei_ggml::sistema_windows::espacio_libre(ruta)
     }
     #[cfg(not(windows))]
     {

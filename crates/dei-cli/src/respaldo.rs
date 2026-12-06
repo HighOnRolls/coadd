@@ -27,6 +27,11 @@ use crate::plan::{Plan, Respaldo, respaldo_para};
 /// Cuanto se espera, tras un error de red, a que el latido marque a algun nodo como caido.
 const ESPERA_DETECCION: Duration = Duration::from_secs(2);
 
+/// T3.15: plazo total para que un nodo caido vuelva (proceso nuevo) cuando no hay respaldo, y primera
+/// espera entre intentos (se duplica: 0,5 / 1 / 2 / 4 s).
+const PLAZO_VUELTA: Duration = Duration::from_secs(15);
+const ESPERA_VUELTA_INICIAL: Duration = Duration::from_millis(500);
+
 pub const ENCABEZADO_CSV: &str = "hora_unix_ms,nodo,causa,ms_deteccion,ms_recarga,ms_reproceso,ms_primer_token,respaldo,ms_vuelta";
 
 /// Indice del nodo del plan principal con ese PeerId.
@@ -312,6 +317,78 @@ impl<'m> Recuperador<'m> {
         Ok((conns, sesion, t_recarga.elapsed().as_secs_f64() * 1000.0))
     }
 
+    /// T3.15: sin respaldo, espera (hasta `PLAZO_VUELTA`) a que los nodos caidos vuelvan, abre sesiones
+    /// nuevas en todos y reprocesa `entrada` (prompt + tokens ya generados): el nodo reiniciado perdio su KV
+    /// y los tokens ya emitidos al cliente no se repiten. Devuelve el token que sigue.
+    async fn reconstruir_principal(
+        &mut self,
+        coord: &mut Coordinador<'m>,
+        resto: &mut Vec<Conexion>,
+        caida: &Caida,
+        entrada: &[i32],
+    ) -> Result<u32, String> {
+        let t0 = Instant::now();
+        eprintln!(
+            "nodo(s) caido(s) ({}, {} ms sin latido) y sin respaldo: se espera su vuelta y se reconstruye la sesion",
+            caida.causa, caida.ms_deteccion
+        );
+        resto.clear();
+        reemplazar(&mut coord.bloque, || {
+            self.principal
+                .abrir_bloque(self.motor, self.plan.contexto_max, self.hilos, false)
+                .map_err(|e| e.to_string())
+        })?;
+        let limite = t0 + PLAZO_VUELTA;
+        let mut conns = Vec::new();
+        for i in 0..self.plan.nodos.len() {
+            let mut espera = ESPERA_VUELTA_INICIAL;
+            loop {
+                let intento = tokio::time::timeout(
+                    limite
+                        .saturating_duration_since(Instant::now())
+                        .max(Duration::from_secs(1)),
+                    conectar_en(self.red, &self.plan.nodos, self.plan.contexto_max, i, true),
+                )
+                .await
+                .unwrap_or_else(|_| Err("sin respuesta en el plazo".into()));
+                match intento {
+                    Ok((c, _)) => {
+                        conns.push(c);
+                        break;
+                    }
+                    Err(e) if Instant::now() >= limite => {
+                        return Err(format!(
+                            "{} no volvio en {} s: {e}",
+                            nombre_de(&self.plan.nodos, i, false),
+                            PLAZO_VUELTA.as_secs()
+                        ));
+                    }
+                    Err(e) => {
+                        eprintln!("reconstruccion: {e}; reintento en {espera:?}");
+                        tokio::time::sleep(
+                            espera.min(limite.saturating_duration_since(Instant::now())),
+                        )
+                        .await;
+                        espera *= 2;
+                    }
+                }
+            }
+        }
+        let sesion = id_de_sesion();
+        abrir_sesiones(&mut conns, &sesion, self.muestreo.clone()).await?;
+        coord.conn = conns.remove(0);
+        coord.sesion = sesion;
+        coord.paso = 0;
+        *resto = conns;
+        let token = prefill_plano(coord, entrada).await?;
+        eprintln!(
+            "reconstruccion: sesion rehecha con {} tokens en {:.1} s",
+            entrada.len(),
+            t0.elapsed().as_secs_f64()
+        );
+        Ok(token)
+    }
+
     async fn recuperar(
         &mut self,
         coord: &mut Coordinador<'m>,
@@ -324,7 +401,16 @@ impl<'m> Recuperador<'m> {
             let Some(caida) = self.detectar().await else {
                 return Err(error);
             };
-            let r = elegir(self.plan, &caida.peers).map_err(|e| format!("{e}; error: {error}"))?;
+            let r = match elegir(self.plan, &caida.peers) {
+                Ok(r) => r,
+                // T3.15: sin respaldos se espera a que el nodo vuelva y se reconstruye su sesion.
+                Err(_) if self.plan.respaldos.is_empty() => {
+                    return self
+                        .reconstruir_principal(coord, resto, &caida, entrada)
+                        .await;
+                }
+                Err(e) => return Err(format!("{e}; error: {error}")),
+            };
             if self.usado.as_deref() == Some(r.nombre.as_str()) {
                 return Err(error);
             }

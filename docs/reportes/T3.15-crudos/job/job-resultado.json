@@ -1,0 +1,14 @@
+{
+ "unirme_http": 200,
+ "hijos_de_dei_app": [
+  7152
+ ],
+ "procesos_hijos_vistos": [
+  "conhost.exe",
+  "dei.exe"
+ ],
+ "segundos_hasta_morir_cada_hijo": {
+  "7152": 0.35
+ },
+ "ok": true
+}

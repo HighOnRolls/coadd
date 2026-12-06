@@ -1,0 +1,23 @@
+configuracion: repack=encendido
+configuracion: flash_attn=auto
+red: conexion directa con 12D3KooWF8LZv7tLAH5t5RZLr8pfVSLJxcfuVNDBZGzdpud4TYUd
+DIAG identify de 12D3KooWF8LZv7tLAH5t5RZLr8pfVSLJxcfuVNDBZGzdpud4TYUd: dcutr=false protocolos=["/libp2p/circuit/relay/0.2.0/stop", "/ipfs/id/push/1.0.0", "/libp2p/autonat/2/dial-back", "/libp2p/circuit/relay/0.2.0/hop", "/ipfs/ping/1.0.0", "/ipfs/id/1.0.0", "/libp2p/autonat/2/dial-request"] escucha=[/ip4/127.0.0.1/tcp/4180] observada=/ip4/127.0.0.1/tcp/59064 externas_antes=[]
+red: conexion por relay con 12D3KooWHvB2obZnJK4T7g4zX3fEWHBhFG9DzqpSQcNmvcUkCMEi
+DIAG identify de 12D3KooWHvB2obZnJK4T7g4zX3fEWHBhFG9DzqpSQcNmvcUkCMEi: dcutr=false protocolos=["/ipfs/id/push/1.0.0", "/dei/pipeline/0", "/libp2p/autonat/2/dial-back", "/ipfs/ping/1.0.0", "/ipfs/id/1.0.0", "/libp2p/autonat/2/dial-request"] escucha=[/ip4/127.0.0.1/tcp/59026, /ip4/127.0.0.1/tcp/4180/p2p/12D3KooWF8LZv7tLAH5t5RZLr8pfVSLJxcfuVNDBZGzdpud4TYUd/p2p-circuit/p2p/12D3KooWHvB2obZnJK4T7g4zX3fEWHBhFG9DzqpSQcNmvcUkCMEi] observada=/p2p/12D3KooWCtbdNn2NdZeYbCb3Skf96Zh194L3ZpVugRN39t9rwz7d externas_antes=[/ip4/127.0.0.1/tcp/59064]
+dcutr: sin conexion directa con 12D3KooWHvB2obZnJK4T7g4zX3fEWHBhFG9DzqpSQcNmvcUkCMEi (Failed to hole-punch connection: Inbound stream error: Protocol error); sigue por relay
+el nodo 0 (/ip4/127.0.0.1/tcp/4180/p2p/12D3KooWF8LZv7tLAH5t5RZLr8pfVSLJxcfuVNDBZGzdpud4TYUd/p2p-circuit/p2p/12D3KooWHvB2obZnJK4T7g4zX3fEWHBhFG9DzqpSQcNmvcUkCMEi, capas 10..=18): conectado por relay (DCUtR fallo); circuito en 36 ms
+el nodo 0 (/ip4/127.0.0.1/tcp/4180/p2p/12D3KooWF8LZv7tLAH5t5RZLr8pfVSLJxcfuVNDBZGzdpud4TYUd/p2p-circuit/p2p/12D3KooWHvB2obZnJK4T7g4zX3fEWHBhFG9DzqpSQcNmvcUkCMEi, capas 10..=18): capas 10..=18 cargadas (321737280 bytes, 446 ms)
+red: conexion por relay con 12D3KooWPrMahRGoBfSQUjKTijxLC7vGfBGwjr2YSv6y5wQVWPAN
+DIAG identify de 12D3KooWPrMahRGoBfSQUjKTijxLC7vGfBGwjr2YSv6y5wQVWPAN: dcutr=false protocolos=["/libp2p/autonat/2/dial-request", "/ipfs/id/1.0.0", "/dei/pipeline/0", "/libp2p/autonat/2/dial-back", "/ipfs/id/push/1.0.0", "/ipfs/ping/1.0.0"] escucha=[/ip4/127.0.0.1/tcp/59027, /ip4/127.0.0.1/tcp/4180/p2p/12D3KooWF8LZv7tLAH5t5RZLr8pfVSLJxcfuVNDBZGzdpud4TYUd/p2p-circuit/p2p/12D3KooWPrMahRGoBfSQUjKTijxLC7vGfBGwjr2YSv6y5wQVWPAN] observada=/p2p/12D3KooWCtbdNn2NdZeYbCb3Skf96Zh194L3ZpVugRN39t9rwz7d externas_antes=[/ip4/127.0.0.1/tcp/59064, /p2p/12D3KooWCtbdNn2NdZeYbCb3Skf96Zh194L3ZpVugRN39t9rwz7d]
+dcutr: sin conexion directa con 12D3KooWPrMahRGoBfSQUjKTijxLC7vGfBGwjr2YSv6y5wQVWPAN (Failed to hole-punch connection: Inbound stream error: Protocol error); sigue por relay
+el nodo 1 (/ip4/127.0.0.1/tcp/4180/p2p/12D3KooWF8LZv7tLAH5t5RZLr8pfVSLJxcfuVNDBZGzdpud4TYUd/p2p-circuit/p2p/12D3KooWPrMahRGoBfSQUjKTijxLC7vGfBGwjr2YSv6y5wQVWPAN, capas 19..=27): conectado por relay (DCUtR fallo); circuito en 18 ms
+el nodo 1 (/ip4/127.0.0.1/tcp/4180/p2p/12D3KooWF8LZv7tLAH5t5RZLr8pfVSLJxcfuVNDBZGzdpud4TYUd/p2p-circuit/p2p/12D3KooWPrMahRGoBfSQUjKTijxLC7vGfBGwjr2YSv6y5wQVWPAN, capas 19..=27): capas 19..=27 cargadas (321737280 bytes, 436 ms)
+sirviendo Qwen3-0.6B-Q8_0 en http://127.0.0.1:4181/v1 (un pedido a la vez; Ctrl+C para terminar)
+listo para pedidos (0.0 s de calentamiento)
+pedido chatcmpl-5d123310cca99b1b atendido
+nodo 12D3KooWF8LZv7tLAH5t5RZLr8pfVSLJxcfuVNDBZGzdpud4TYUd caido (ConexionCerrada) tras 352 ms sin latido
+red: conexion directa con 12D3KooWF8LZv7tLAH5t5RZLr8pfVSLJxcfuVNDBZGzdpud4TYUd cerrada (Connection error: I/O error: decode error: i/o error: Se ha forzado la interrupción de una conexión existente por el host remoto. (os error 10054))
+nodo 12D3KooWHvB2obZnJK4T7g4zX3fEWHBhFG9DzqpSQcNmvcUkCMEi caido (ConexionCerrada) tras 352 ms sin latido
+red: circuito cerrado: Connection error: I/O error: connection is closed (par 12D3KooWHvB2obZnJK4T7g4zX3fEWHBhFG9DzqpSQcNmvcUkCMEi)
+nodo 12D3KooWPrMahRGoBfSQUjKTijxLC7vGfBGwjr2YSv6y5wQVWPAN caido (ConexionCerrada) tras 819 ms sin latido
+red: circuito cerrado: Connection error: I/O error: connection is closed (par 12D3KooWPrMahRGoBfSQUjKTijxLC7vGfBGwjr2YSv6y5wQVWPAN)

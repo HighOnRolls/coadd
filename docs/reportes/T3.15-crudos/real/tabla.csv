@@ -1,0 +1,14 @@
+caso,rep,resultado,http,segundos
+base,0,completo,200,1.3
+entre-antes,1,completo,200,1.1
+entre-despues,1,completo,200,1.7
+entre-antes,2,completo,200,1.1
+entre-despues,2,completo,200,1.7
+entre-antes,3,completo,200,1.1
+entre-despues,3,completo,200,1.7
+mitad,1,completo,200,18.3
+mitad-siguiente,1,completo,200,1.6
+mitad,2,completo,200,17.6
+mitad-siguiente,2,completo,200,1.1
+mitad,3,completo,200,17.1
+mitad-siguiente,3,completo,200,1.1
