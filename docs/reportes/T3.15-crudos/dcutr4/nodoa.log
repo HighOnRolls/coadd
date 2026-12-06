@@ -1,0 +1,42 @@
+red: conexion directa con 12D3KooWF8LZv7tLAH5t5RZLr8pfVSLJxcfuVNDBZGzdpud4TYUd
+DIAG identify de 12D3KooWF8LZv7tLAH5t5RZLr8pfVSLJxcfuVNDBZGzdpud4TYUd: dcutr=false protocolos=["/ipfs/id/push/1.0.0", "/libp2p/circuit/relay/0.2.0/stop", "/libp2p/autonat/2/dial-back", "/ipfs/id/1.0.0", "/libp2p/circuit/relay/0.2.0/hop", "/ipfs/ping/1.0.0", "/libp2p/autonat/2/dial-request"] escucha=[/ip4/127.0.0.1/tcp/4180] observada=/ip4/127.0.0.1/tcp/59618 externas_antes=[]
+DIAG candidata externa: /ip4/127.0.0.1/tcp/59618
+DIAG externa confirmada: /ip4/127.0.0.1/tcp/4180/p2p/12D3KooWF8LZv7tLAH5t5RZLr8pfVSLJxcfuVNDBZGzdpud4TYUd/p2p-circuit/p2p/12D3KooWHvB2obZnJK4T7g4zX3fEWHBhFG9DzqpSQcNmvcUkCMEi
+escuchando en /ip4/127.0.0.1/tcp/4180/p2p/12D3KooWF8LZv7tLAH5t5RZLr8pfVSLJxcfuVNDBZGzdpud4TYUd/p2p-circuit/p2p/12D3KooWHvB2obZnJK4T7g4zX3fEWHBhFG9DzqpSQcNmvcUkCMEi
+configuracion: repack=encendido
+configuracion: flash_attn=auto
+red: conexion por relay con 12D3KooWCtbdNn2NdZeYbCb3Skf96Zh194L3ZpVugRN39t9rwz7d
+DIAG identify de 12D3KooWCtbdNn2NdZeYbCb3Skf96Zh194L3ZpVugRN39t9rwz7d: dcutr=true protocolos=["/ipfs/id/push/1.0.0", "/ipfs/ping/1.0.0", "/libp2p/dcutr", "/ipfs/id/1.0.0"] escucha=[/ip4/127.0.0.1/tcp/59622, /ip4/192.168.1.85/tcp/59622] observada=/ip4/127.0.0.1/tcp/4180/p2p/12D3KooWF8LZv7tLAH5t5RZLr8pfVSLJxcfuVNDBZGzdpud4TYUd/p2p-circuit externas_antes=[/ip4/127.0.0.1/tcp/4180/p2p/12D3KooWF8LZv7tLAH5t5RZLr8pfVSLJxcfuVNDBZGzdpud4TYUd/p2p-circuit/p2p/12D3KooWHvB2obZnJK4T7g4zX3fEWHBhFG9DzqpSQcNmvcUkCMEi]
+DIAG candidata externa: /ip4/127.0.0.1/tcp/4180/p2p/12D3KooWF8LZv7tLAH5t5RZLr8pfVSLJxcfuVNDBZGzdpud4TYUd/p2p-circuit
+autonat: /ip4/127.0.0.1/tcp/4180/p2p/12D3KooWF8LZv7tLAH5t5RZLr8pfVSLJxcfuVNDBZGzdpud4TYUd/p2p-circuit Err(NoConnection)
+red: conexion directa con 12D3KooWCtbdNn2NdZeYbCb3Skf96Zh194L3ZpVugRN39t9rwz7d
+DIAG identify de 12D3KooWCtbdNn2NdZeYbCb3Skf96Zh194L3ZpVugRN39t9rwz7d: dcutr=false protocolos=["/ipfs/id/push/1.0.0", "/libp2p/autonat/2/dial-request", "/ipfs/id/1.0.0", "/libp2p/circuit/relay/0.2.0/stop", "/ipfs/ping/1.0.0", "/libp2p/autonat/2/dial-back"] escucha=[/ip4/127.0.0.1/tcp/59622, /ip4/192.168.1.85/tcp/59622] observada=/ip4/127.0.0.1/tcp/59631 externas_antes=[/ip4/127.0.0.1/tcp/4180/p2p/12D3KooWF8LZv7tLAH5t5RZLr8pfVSLJxcfuVNDBZGzdpud4TYUd/p2p-circuit/p2p/12D3KooWHvB2obZnJK4T7g4zX3fEWHBhFG9DzqpSQcNmvcUkCMEi]
+bloque verificado (recordado)
+autonat: /ip4/127.0.0.1/tcp/59618 Err(NoConnection)
+lote de expertos desactivado: fallo al ejecutar el bloque: D:/dev/tmp/t315/m-10-18.gguf no tiene tensores de expertos
+dcutr: sin conexion directa con 12D3KooWCtbdNn2NdZeYbCb3Skf96Zh194L3ZpVugRN39t9rwz7d (Failed to hole-punch connection: Giving up after 3 dial attempts); sigue por relay
+calculo paso 0 144.1086
+red: conexion por relay con 12D3KooWPrMahRGoBfSQUjKTijxLC7vGfBGwjr2YSv6y5wQVWPAN
+DIAG identify de 12D3KooWPrMahRGoBfSQUjKTijxLC7vGfBGwjr2YSv6y5wQVWPAN: dcutr=false protocolos=["/libp2p/autonat/2/dial-request", "/ipfs/ping/1.0.0", "/dei/pipeline/0", "/libp2p/autonat/2/dial-back", "/ipfs/id/1.0.0", "/ipfs/id/push/1.0.0"] escucha=[/ip4/127.0.0.1/tcp/4180/p2p/12D3KooWF8LZv7tLAH5t5RZLr8pfVSLJxcfuVNDBZGzdpud4TYUd/p2p-circuit/p2p/12D3KooWPrMahRGoBfSQUjKTijxLC7vGfBGwjr2YSv6y5wQVWPAN] observada=/p2p/12D3KooWHvB2obZnJK4T7g4zX3fEWHBhFG9DzqpSQcNmvcUkCMEi externas_antes=[/ip4/127.0.0.1/tcp/4180/p2p/12D3KooWF8LZv7tLAH5t5RZLr8pfVSLJxcfuVNDBZGzdpud4TYUd/p2p-circuit/p2p/12D3KooWHvB2obZnJK4T7g4zX3fEWHBhFG9DzqpSQcNmvcUkCMEi]
+DIAG candidata externa: /p2p/12D3KooWHvB2obZnJK4T7g4zX3fEWHBhFG9DzqpSQcNmvcUkCMEi
+calculo paso 1 18.3827
+calculo paso 2 18.6020
+calculo paso 3 18.2625
+calculo paso 4 18.3444
+calculo paso 5 18.2431
+calculo paso 6 18.4332
+calculo paso 7 18.3280
+calculo paso 8 18.3614
+calculo paso 9 18.2175
+calculo paso 10 18.7821
+calculo paso 11 18.3287
+calculo paso 12 18.2602
+calculo paso 13 18.3032
+calculo paso 14 18.2855
+calculo paso 15 18.2086
+autonat: /p2p/12D3KooWHvB2obZnJK4T7g4zX3fEWHBhFG9DzqpSQcNmvcUkCMEi Err(NoConnection)
+nodo 12D3KooWF8LZv7tLAH5t5RZLr8pfVSLJxcfuVNDBZGzdpud4TYUd caido (ConexionCerrada) tras 18 ms sin latido
+red: conexion directa con 12D3KooWF8LZv7tLAH5t5RZLr8pfVSLJxcfuVNDBZGzdpud4TYUd cerrada (Connection error: I/O error: decode error: i/o error: Se ha forzado la interrupción de una conexión existente por el host remoto. (os error 10054))
+nodo 12D3KooWPrMahRGoBfSQUjKTijxLC7vGfBGwjr2YSv6y5wQVWPAN caido (ConexionCerrada) tras 862 ms sin latido
+red: circuito cerrado: Connection error: I/O error: connection is closed (par 12D3KooWPrMahRGoBfSQUjKTijxLC7vGfBGwjr2YSv6y5wQVWPAN)
+red: circuito cerrado: Connection error: I/O error: connection is closed (par 12D3KooWCtbdNn2NdZeYbCb3Skf96Zh194L3ZpVugRN39t9rwz7d)

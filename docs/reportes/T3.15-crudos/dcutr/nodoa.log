@@ -1,0 +1,36 @@
+red: conexion directa con 12D3KooWF8LZv7tLAH5t5RZLr8pfVSLJxcfuVNDBZGzdpud4TYUd
+DIAG identify de 12D3KooWF8LZv7tLAH5t5RZLr8pfVSLJxcfuVNDBZGzdpud4TYUd: dcutr=false protocolos=["/ipfs/id/push/1.0.0", "/libp2p/autonat/2/dial-request", "/ipfs/ping/1.0.0", "/ipfs/id/1.0.0", "/libp2p/circuit/relay/0.2.0/stop", "/libp2p/circuit/relay/0.2.0/hop", "/libp2p/autonat/2/dial-back"] escucha=[/ip4/127.0.0.1/tcp/4180] observada=/ip4/127.0.0.1/tcp/59026 externas_antes=[]
+escuchando en /ip4/127.0.0.1/tcp/4180/p2p/12D3KooWF8LZv7tLAH5t5RZLr8pfVSLJxcfuVNDBZGzdpud4TYUd/p2p-circuit/p2p/12D3KooWHvB2obZnJK4T7g4zX3fEWHBhFG9DzqpSQcNmvcUkCMEi
+configuracion: repack=encendido
+configuracion: flash_attn=auto
+red: conexion por relay con 12D3KooWCtbdNn2NdZeYbCb3Skf96Zh194L3ZpVugRN39t9rwz7d
+DIAG identify de 12D3KooWCtbdNn2NdZeYbCb3Skf96Zh194L3ZpVugRN39t9rwz7d: dcutr=true protocolos=["/libp2p/dcutr", "/ipfs/ping/1.0.0", "/ipfs/id/push/1.0.0", "/ipfs/id/1.0.0"] escucha=[/ip4/127.0.0.1/tcp/59064] observada=/ip4/127.0.0.1/tcp/4180/p2p/12D3KooWF8LZv7tLAH5t5RZLr8pfVSLJxcfuVNDBZGzdpud4TYUd/p2p-circuit externas_antes=[/ip4/127.0.0.1/tcp/59026, /ip4/127.0.0.1/tcp/4180/p2p/12D3KooWF8LZv7tLAH5t5RZLr8pfVSLJxcfuVNDBZGzdpud4TYUd/p2p-circuit/p2p/12D3KooWHvB2obZnJK4T7g4zX3fEWHBhFG9DzqpSQcNmvcUkCMEi]
+dcutr: sin conexion directa con 12D3KooWCtbdNn2NdZeYbCb3Skf96Zh194L3ZpVugRN39t9rwz7d (Failed to hole-punch connection: Outbound stream error: IO error); sigue por relay
+bloque verificado (recordado)
+lote de expertos desactivado: fallo al ejecutar el bloque: D:/dev/tmp/t315/m-10-18.gguf no tiene tensores de expertos
+calculo paso 0 143.4961
+red: conexion por relay con 12D3KooWPrMahRGoBfSQUjKTijxLC7vGfBGwjr2YSv6y5wQVWPAN
+DIAG identify de 12D3KooWPrMahRGoBfSQUjKTijxLC7vGfBGwjr2YSv6y5wQVWPAN: dcutr=false protocolos=["/libp2p/autonat/2/dial-back", "/ipfs/id/1.0.0", "/dei/pipeline/0", "/libp2p/autonat/2/dial-request", "/ipfs/ping/1.0.0", "/ipfs/id/push/1.0.0"] escucha=[/ip4/127.0.0.1/tcp/4180/p2p/12D3KooWF8LZv7tLAH5t5RZLr8pfVSLJxcfuVNDBZGzdpud4TYUd/p2p-circuit/p2p/12D3KooWPrMahRGoBfSQUjKTijxLC7vGfBGwjr2YSv6y5wQVWPAN, /ip4/127.0.0.1/tcp/4180/p2p/12D3KooWF8LZv7tLAH5t5RZLr8pfVSLJxcfuVNDBZGzdpud4TYUd/p2p-circuit, /ip4/127.0.0.1/tcp/59027] observada=/p2p/12D3KooWHvB2obZnJK4T7g4zX3fEWHBhFG9DzqpSQcNmvcUkCMEi externas_antes=[/ip4/127.0.0.1/tcp/59026, /ip4/127.0.0.1/tcp/4180/p2p/12D3KooWF8LZv7tLAH5t5RZLr8pfVSLJxcfuVNDBZGzdpud4TYUd/p2p-circuit/p2p/12D3KooWHvB2obZnJK4T7g4zX3fEWHBhFG9DzqpSQcNmvcUkCMEi, /ip4/127.0.0.1/tcp/4180/p2p/12D3KooWF8LZv7tLAH5t5RZLr8pfVSLJxcfuVNDBZGzdpud4TYUd/p2p-circuit]
+dcutr: sin conexion directa con 12D3KooWPrMahRGoBfSQUjKTijxLC7vGfBGwjr2YSv6y5wQVWPAN (Failed to hole-punch connection: Inbound stream error: Protocol error); sigue por relay
+calculo paso 1 18.3097
+calculo paso 2 18.1792
+calculo paso 3 18.1549
+calculo paso 4 18.0776
+calculo paso 5 19.1794
+calculo paso 6 18.1834
+calculo paso 7 18.1314
+calculo paso 8 18.5504
+calculo paso 9 18.3871
+calculo paso 10 18.1181
+calculo paso 11 18.2356
+calculo paso 12 18.2106
+calculo paso 13 18.5257
+calculo paso 14 18.2026
+calculo paso 15 18.1781
+nodo 12D3KooWPrMahRGoBfSQUjKTijxLC7vGfBGwjr2YSv6y5wQVWPAN caido (ConexionCerrada) tras 817 ms sin latido
+red: circuito cerrado: Connection error: I/O error: connection is closed (par 12D3KooWPrMahRGoBfSQUjKTijxLC7vGfBGwjr2YSv6y5wQVWPAN)
+nodo 12D3KooWF8LZv7tLAH5t5RZLr8pfVSLJxcfuVNDBZGzdpud4TYUd caido (ConexionCerrada) tras 136 ms sin latido
+red: conexion directa con 12D3KooWF8LZv7tLAH5t5RZLr8pfVSLJxcfuVNDBZGzdpud4TYUd cerrada (Connection error: I/O error: decode error: i/o error: Se ha forzado la interrupción de una conexión existente por el host remoto. (os error 10054))
+nodo 12D3KooWCtbdNn2NdZeYbCb3Skf96Zh194L3ZpVugRN39t9rwz7d caido (ConexionCerrada) tras 321 ms sin latido
+red: circuito cerrado: Connection error: I/O error: connection is closed (par 12D3KooWCtbdNn2NdZeYbCb3Skf96Zh194L3ZpVugRN39t9rwz7d)
+nodo: conexion terminada con error: error de transporte: circuito por relay cerrado: Connection error: I/O error: connection is closed

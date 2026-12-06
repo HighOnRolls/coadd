@@ -1,0 +1,42 @@
+red: conexion directa con 12D3KooWF8LZv7tLAH5t5RZLr8pfVSLJxcfuVNDBZGzdpud4TYUd
+DIAG identify de 12D3KooWF8LZv7tLAH5t5RZLr8pfVSLJxcfuVNDBZGzdpud4TYUd: dcutr=false protocolos=["/libp2p/autonat/2/dial-request", "/libp2p/circuit/relay/0.2.0/hop", "/libp2p/circuit/relay/0.2.0/stop", "/ipfs/id/1.0.0", "/ipfs/ping/1.0.0", "/libp2p/autonat/2/dial-back", "/ipfs/id/push/1.0.0"] escucha=[/ip4/127.0.0.1/tcp/4180] observada=/ip4/127.0.0.1/tcp/59500 externas_antes=[]
+DIAG candidata externa: /ip4/127.0.0.1/tcp/59500
+DIAG externa confirmada: /ip4/127.0.0.1/tcp/4180/p2p/12D3KooWF8LZv7tLAH5t5RZLr8pfVSLJxcfuVNDBZGzdpud4TYUd/p2p-circuit/p2p/12D3KooWHvB2obZnJK4T7g4zX3fEWHBhFG9DzqpSQcNmvcUkCMEi
+escuchando en /ip4/127.0.0.1/tcp/4180/p2p/12D3KooWF8LZv7tLAH5t5RZLr8pfVSLJxcfuVNDBZGzdpud4TYUd/p2p-circuit/p2p/12D3KooWHvB2obZnJK4T7g4zX3fEWHBhFG9DzqpSQcNmvcUkCMEi
+configuracion: repack=encendido
+configuracion: flash_attn=auto
+red: conexion por relay con 12D3KooWCtbdNn2NdZeYbCb3Skf96Zh194L3ZpVugRN39t9rwz7d
+DIAG identify de 12D3KooWCtbdNn2NdZeYbCb3Skf96Zh194L3ZpVugRN39t9rwz7d: dcutr=true protocolos=["/ipfs/id/1.0.0", "/ipfs/id/push/1.0.0", "/libp2p/dcutr", "/ipfs/ping/1.0.0"] escucha=[] observada=/ip4/127.0.0.1/tcp/4180/p2p/12D3KooWF8LZv7tLAH5t5RZLr8pfVSLJxcfuVNDBZGzdpud4TYUd/p2p-circuit externas_antes=[/ip4/127.0.0.1/tcp/4180/p2p/12D3KooWF8LZv7tLAH5t5RZLr8pfVSLJxcfuVNDBZGzdpud4TYUd/p2p-circuit/p2p/12D3KooWHvB2obZnJK4T7g4zX3fEWHBhFG9DzqpSQcNmvcUkCMEi]
+DIAG candidata externa: /ip4/127.0.0.1/tcp/4180/p2p/12D3KooWF8LZv7tLAH5t5RZLr8pfVSLJxcfuVNDBZGzdpud4TYUd/p2p-circuit
+autonat: /ip4/127.0.0.1/tcp/4180/p2p/12D3KooWF8LZv7tLAH5t5RZLr8pfVSLJxcfuVNDBZGzdpud4TYUd/p2p-circuit Err(NoConnection)
+bloque verificado (recordado)
+lote de expertos desactivado: fallo al ejecutar el bloque: D:/dev/tmp/t315/m-10-18.gguf no tiene tensores de expertos
+autonat: /ip4/127.0.0.1/tcp/59500 Err(NoConnection)
+dcutr: sin conexion directa con 12D3KooWCtbdNn2NdZeYbCb3Skf96Zh194L3ZpVugRN39t9rwz7d (Failed to hole-punch connection: Giving up after 3 dial attempts); sigue por relay
+calculo paso 0 147.8263
+red: conexion por relay con 12D3KooWPrMahRGoBfSQUjKTijxLC7vGfBGwjr2YSv6y5wQVWPAN
+DIAG identify de 12D3KooWPrMahRGoBfSQUjKTijxLC7vGfBGwjr2YSv6y5wQVWPAN: dcutr=false protocolos=["/libp2p/autonat/2/dial-back", "/ipfs/id/1.0.0", "/ipfs/id/push/1.0.0", "/dei/pipeline/0", "/ipfs/ping/1.0.0", "/libp2p/autonat/2/dial-request"] escucha=[/ip4/127.0.0.1/tcp/4180/p2p/12D3KooWF8LZv7tLAH5t5RZLr8pfVSLJxcfuVNDBZGzdpud4TYUd/p2p-circuit/p2p/12D3KooWPrMahRGoBfSQUjKTijxLC7vGfBGwjr2YSv6y5wQVWPAN] observada=/p2p/12D3KooWHvB2obZnJK4T7g4zX3fEWHBhFG9DzqpSQcNmvcUkCMEi externas_antes=[/ip4/127.0.0.1/tcp/4180/p2p/12D3KooWF8LZv7tLAH5t5RZLr8pfVSLJxcfuVNDBZGzdpud4TYUd/p2p-circuit/p2p/12D3KooWHvB2obZnJK4T7g4zX3fEWHBhFG9DzqpSQcNmvcUkCMEi]
+DIAG candidata externa: /p2p/12D3KooWHvB2obZnJK4T7g4zX3fEWHBhFG9DzqpSQcNmvcUkCMEi
+calculo paso 1 19.2163
+calculo paso 2 19.0082
+calculo paso 3 19.2417
+calculo paso 4 19.1009
+calculo paso 5 18.8987
+calculo paso 6 19.0825
+calculo paso 7 18.5583
+calculo paso 8 18.5654
+calculo paso 9 18.3126
+calculo paso 10 18.3426
+calculo paso 11 19.0100
+calculo paso 12 18.6828
+calculo paso 13 18.5059
+calculo paso 14 18.3368
+calculo paso 15 18.2335
+autonat: /p2p/12D3KooWHvB2obZnJK4T7g4zX3fEWHBhFG9DzqpSQcNmvcUkCMEi Err(NoConnection)
+nodo 12D3KooWF8LZv7tLAH5t5RZLr8pfVSLJxcfuVNDBZGzdpud4TYUd caido (ConexionCerrada) tras 444 ms sin latido
+red: conexion directa con 12D3KooWF8LZv7tLAH5t5RZLr8pfVSLJxcfuVNDBZGzdpud4TYUd cerrada (Connection error: I/O error: decode error: i/o error: Se ha forzado la interrupción de una conexión existente por el host remoto. (os error 10054))
+nodo 12D3KooWPrMahRGoBfSQUjKTijxLC7vGfBGwjr2YSv6y5wQVWPAN caido (ConexionCerrada) tras 846 ms sin latido
+red: circuito cerrado: Connection error: I/O error: connection is closed (par 12D3KooWPrMahRGoBfSQUjKTijxLC7vGfBGwjr2YSv6y5wQVWPAN)
+nodo 12D3KooWCtbdNn2NdZeYbCb3Skf96Zh194L3ZpVugRN39t9rwz7d caido (ConexionCerrada) tras 196 ms sin latido
+red: circuito cerrado: Connection error: I/O error: connection is closed (par 12D3KooWCtbdNn2NdZeYbCb3Skf96Zh194L3ZpVugRN39t9rwz7d)
+nodo: conexion terminada con error: error de transporte: circuito por relay cerrado: Connection error: I/O error: connection is closed

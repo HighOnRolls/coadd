@@ -1,0 +1,33 @@
+diff --git a/crates/dei-cli/src/servir.rs b/crates/dei-cli/src/servir.rs
+index 5c510ff..089d115 100644
+--- a/crates/dei-cli/src/servir.rs
++++ b/crates/dei-cli/src/servir.rs
+@@ -932,6 +932,11 @@ pub fn ejecutar(motor: &Motor, o: &Opciones) -> Result<(), String> {
+                 .map_err(|e| e.to_string())?,
+         );
+         red.fijar_espera_caida(std::time::Duration::from_secs(o.espera_caida_s));
++        // T3.15: sin un puerto TCP propio no hay reuso de puerto y DCUtR solo ofrece el puerto efimero con
++        // que se marco al relay, que nadie puede marcar. Con --solo-relay no hace falta.
++        if !o.solo_relay {
++            let _ = red.escuchar("/ip4/0.0.0.0/tcp/0".parse().map_err(|e| format!("{e}"))?).await;
++        }
+         Ok::<_, String>(red)
+     })?;
+     let plan = Arc::new(match (&o.automatico, &o.plan) {
+diff --git a/crates/dei-red/src/transporte.rs b/crates/dei-red/src/transporte.rs
+index 3472b1f..6d39d7a 100644
+--- a/crates/dei-red/src/transporte.rs
++++ b/crates/dei-red/src/transporte.rs
+@@ -446,8 +446,11 @@ impl Red {
+                         }
+                         SwarmEvent::Behaviour(ComportamientoEvent::Identify(identify::Event::Received { info, .. })) => {
+                             // La direccion que el otro ve de nosotros es candidata para DCUtR.
+-                            swarm.add_external_address(info.observed_addr);
++                            eprintln!("DIAG identify de {}: dcutr={} protocolos={:?} escucha={:?} observada={} externas_antes={:?}", info.public_key.to_peer_id(), info.protocols.iter().any(|p| p.as_ref() == "/libp2p/dcutr"), info.protocols.iter().map(|p| p.to_string()).collect::<Vec<_>>(), info.listen_addrs, info.observed_addr, swarm.external_addresses().collect::<Vec<_>>());
++
+                         }
++                        SwarmEvent::NewExternalAddrCandidate { address } => { eprintln!("DIAG candidata externa: {address}"); }
++                        SwarmEvent::ExternalAddrConfirmed { address } => { eprintln!("DIAG externa confirmada: {address}"); }
+                         SwarmEvent::Behaviour(ComportamientoEvent::Mdns(mdns::Event::Discovered(l))) => {
+                             for (peer, dir) in l {
+                                 let opts = DialOpts::peer_id(peer).addresses(vec![dir]).build();

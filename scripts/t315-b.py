@@ -26,6 +26,8 @@ PUERTO_RELAY = 4180
 PUERTO_API = 4181
 DESPRENDIDO = 0x00000008 | 0x00000200  # DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP
 
+# T315_DCUTR=1: diagnostico de DCUtR (punto 3): sin --solo-relay y solo el pedido base.
+SOLO = [] if os.environ.get("T315_DCUTR") else ["--solo-relay"]
 pids = {}
 
 
@@ -108,7 +110,7 @@ def preparar(crudos):
 
 
 def lanzar_nodo(exe, relay, crudos, nombre, extra, log):
-    args = ["nodo", "--relay", relay, "--clave", os.path.join(TRABAJO, nombre + ".key"), "--solo-relay", "--espera-relay-s", "5", "--hilos", "2"] + extra
+    args = ["nodo", "--relay", relay, "--clave", os.path.join(TRABAJO, nombre + ".key"), *SOLO, "--espera-relay-s", "5", "--hilos", "2"] + extra
     previo = len(leer(crudos, log))
     lanzar(exe, log, args, crudos)
     return esperar(crudos, log, r"p2p-circuit/p2p/(\w+)", 90, previo).group(1)
@@ -156,7 +158,7 @@ def real(crudos, n):
         with open(plan, "w", encoding="utf-8") as f:
             f.write(f"modelo = '{MODELO}'\n[primer_bloque]\nruta = '{bp}'\nhasta = 9\n" + nodo("nodoa", ba, 10, 18, sha_a) + nodo("nodob", bb, 19, 27, sha_b))
         lanzar(exe, "servir", ["red", "servir", "--plan", plan, "--escuchar", f"127.0.0.1:{PUERTO_API}", "--clave",
-                               os.path.join(TRABAJO, "coord.key"), "--solo-relay", "--espera-caida", "20", "--calentar", "0"], crudos)
+                               os.path.join(TRABAJO, "coord.key"), *SOLO, "--espera-caida", "20", "--calentar", "0"], crudos)
         esperar(crudos, "servir", "listo para pedidos", 180)
         filas = ["caso,rep,resultado,http,segundos"]
 
@@ -167,6 +169,9 @@ def real(crudos, n):
 
         codigo, cuerpo, seg = pedir(16)
         anotar("base", 0, codigo, cuerpo, seg)
+        if os.environ.get("T315_DCUTR"):
+            time.sleep(10)
+            return
         for i in range(1, n + 1):  # reinicio entre dos pedidos
             codigo, cuerpo, seg = pedir(16)
             anotar("entre-antes", i, codigo, cuerpo, seg)
