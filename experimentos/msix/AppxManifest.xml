@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- T4.0: paquete minimo para probar DEI como MSIX (solo contenedor; sin Tauri). -->
+<Package
+  xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
+  xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
+  xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
+  IgnorableNamespaces="uap rescap">
+  <Identity Name="DEI.PruebaT40" Publisher="CN=DEI Prueba T4.0" Version="0.0.40.0" ProcessorArchitecture="x64" />
+  <Properties>
+    <DisplayName>DEI prueba T4.0</DisplayName>
+    <PublisherDisplayName>DEI</PublisherDisplayName>
+    <Logo>Assets\logo50.png</Logo>
+  </Properties>
+  <Dependencies>
+    <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.17763.0" MaxVersionTested="10.0.19045.0" />
+  </Dependencies>
+  <Resources>
+    <Resource Language="es-ar" />
+  </Resources>
+  <Applications>
+    <Application Id="DeiApp" Executable="dei-app.exe" EntryPoint="Windows.FullTrustApplication">
+      <uap:VisualElements DisplayName="DEI prueba T4.0" Description="Prueba de contenedor MSIX"
+        BackgroundColor="#1f2937" Square150x150Logo="Assets\logo150.png" Square44x44Logo="Assets\logo44.png" />
+    </Application>
+  </Applications>
+  <Capabilities>
+    <rescap:Capability Name="runFullTrust" />
+    <Capability Name="internetClient" />
+    <Capability Name="internetClientServer" />
+    <Capability Name="privateNetworkClientServer" />
+  </Capabilities>
+</Package>

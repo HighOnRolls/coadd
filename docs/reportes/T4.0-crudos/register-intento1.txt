@@ -1,0 +1,17 @@
+﻿Add-AppxPackage : Error de implementación con HRESULT: 0x80073CFF, Para instalar esta aplicación, es necesaria una 
+licencia de desarrollador para Windows o un sistema habilitado para la instalación de prueba.
+
+Deployment of package DEI.PruebaT40_0.0.40.0_x64__rvcztyn1rzf9c with package origin Unsigned failed because no valid 
+license or sideloading policy could be applied. A developer license (http://go.microsoft.com/fwlink/?LinkId=233074) or 
+enterprise sideloading configuration (http://go.microsoft.com/fwlink/?LinkId=231020) may be required.
+
+NOTA: Para obtener información adicional, consulta [ActivityId] 0ac25eaa-8582-0002-4736-0d0b8285dd01 en el registro de 
+eventos o usa la línea de comandos Get-AppPackageLog-ActivityId 0ac25eaa-8582-0002-4736-0d0b8285dd01
+
+En línea: 1 Carácter: 593
++ ... 40\paquete; Add-AppxPackage -Register .\AppxManifest.xml 2>&1 | Out-S ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (D:\dev\tmp\msix...ppxManifest.xml:String) [Add-AppxPackage], Exception
+    + FullyQualifiedErrorId : DeploymentError,Microsoft.Windows.Appx.PackageManager.Commands.AddAppxPackageCommand
+ 
+
