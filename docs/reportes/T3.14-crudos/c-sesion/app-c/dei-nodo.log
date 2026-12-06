@@ -1,0 +1,19 @@
+tope de RAM: 10.226992742399998 GB (opcion)
+red: conexion directa con 12D3KooWNHf3PXTd3gix4HpXV24LqrYCnhUWtrn3d8FbjBfNN9zw
+red: dei
+PeerId: 12D3KooWAeNAKhreeVH4oU9Yv4dXYn3fraoqoVHMigRYMQWnXoXd
+configuracion guardada en D:\dev\tmp\t314c\app-c
+listo: esperando un bloque
+tope de RAM 10.226992742399998 GB: limite comprometido=true maximo working set=true
+red: conexion directa con 12D3KooWNHf3PXTd3gix4HpXV24LqrYCnhUWtrn3d8FbjBfNN9zw
+escuchando en /ip4/127.0.0.1/tcp/4175/p2p/12D3KooWNHf3PXTd3gix4HpXV24LqrYCnhUWtrn3d8FbjBfNN9zw/p2p-circuit/p2p/12D3KooWAeNAKhreeVH4oU9Yv4dXYn3fraoqoVHMigRYMQWnXoXd
+red: conexion por relay con 12D3KooWNB84sTRZUYPJpSEp4Aa8rMGs5aRgdq5NC9ZoqNwzShve
+dcutr: sin conexion directa con 12D3KooWNB84sTRZUYPJpSEp4Aa8rMGs5aRgdq5NC9ZoqNwzShve (Failed to hole-punch connection: Inbound stream error: Protocol error); sigue por relay
+configuracion: repack=encendido
+configuracion: flash_attn=auto
+presentado al coordinador; esperando la asignacion
+el coordinador me dejo de reserva: la red no necesita tu equipo por ahora
+nodo 12D3KooWNHf3PXTd3gix4HpXV24LqrYCnhUWtrn3d8FbjBfNN9zw caido (ConexionCerrada) tras 811 ms sin latido
+red: conexion directa con 12D3KooWNHf3PXTd3gix4HpXV24LqrYCnhUWtrn3d8FbjBfNN9zw cerrada (Connection error: I/O error: decode error: i/o error: Se ha forzado la interrupción de una conexión existente por el host remoto. (os error 10054))
+nodo 12D3KooWNB84sTRZUYPJpSEp4Aa8rMGs5aRgdq5NC9ZoqNwzShve caido (ConexionCerrada) tras 811 ms sin latido
+red: circuito cerrado: Connection error: I/O error: connection is closed (par 12D3KooWNB84sTRZUYPJpSEp4Aa8rMGs5aRgdq5NC9ZoqNwzShve)

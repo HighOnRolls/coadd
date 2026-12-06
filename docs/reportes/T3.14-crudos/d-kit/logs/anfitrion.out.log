@@ -1,0 +1,6 @@
+
+Invitacion (tambien en D:\dev\dei-resultados\kit-puerta3\datos-anfitrion\redes\dei\invitacion.txt):
+dei1.REDACTADO.f81be586
+Direccion publica del relay: /ip4/192.168.1.85/tcp/4175/p2p/12D3KooWRiLBZbeDZw2LT1hmBG2AQi1zRYnzfg2uHU2UEWNqm93q
+API local: http://127.0.0.1:4177
+D:\dev\dei-resultados\kit-puerta3\datos-anfitrion\redes\dei\bloques\Qwen3-0.6B-Q8_0-0-13-sc.gguf: bloque 0..=13 verificado por tensor; sha256 3632a7cba634e09667c99420e05ec381c759782fe809c52db2cd408143fdf6b2; bajados 249.8 MB en 19 pedidos y 36.9 s (bloque 236.8 MB, modelo entero 639.4 MB)

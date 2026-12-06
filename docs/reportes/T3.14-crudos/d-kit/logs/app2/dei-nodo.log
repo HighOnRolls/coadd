@@ -1,0 +1,16 @@
+tope de RAM: 10.226992742399998 GB (opcion)
+red: conexion directa con 12D3KooWRiLBZbeDZw2LT1hmBG2AQi1zRYnzfg2uHU2UEWNqm93q
+red: dei
+PeerId: 12D3KooWKL1c1QBFHDp7nVAmuEsvaPCGuFCtQNhabmdzUjwUA9pn
+configuracion guardada en D:\dev\tmp\t314d-app2
+listo: esperando un bloque
+tope de RAM 10.226992742399998 GB: limite comprometido=true maximo working set=true
+red: conexion directa con 12D3KooWRiLBZbeDZw2LT1hmBG2AQi1zRYnzfg2uHU2UEWNqm93q
+escuchando en /ip4/192.168.1.85/tcp/4175/p2p/12D3KooWRiLBZbeDZw2LT1hmBG2AQi1zRYnzfg2uHU2UEWNqm93q/p2p-circuit/p2p/12D3KooWKL1c1QBFHDp7nVAmuEsvaPCGuFCtQNhabmdzUjwUA9pn
+red: conexion por relay con 12D3KooWCE1AELh78YYJcjcJWR8NfAaMR11JjanbEgQqvQbdeAFN
+configuracion: repack=encendido
+configuracion: flash_attn=auto
+dcutr: sin conexion directa con 12D3KooWCE1AELh78YYJcjcJWR8NfAaMR11JjanbEgQqvQbdeAFN (Failed to hole-punch connection: Inbound stream error: Protocol error); sigue por relay
+midiendo el equipo (una sola vez)...
+presentado al coordinador; esperando la asignacion
+el coordinador me dejo de reserva: la red no necesita tu equipo por ahora

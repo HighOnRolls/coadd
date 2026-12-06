@@ -1,13 +1,14 @@
-# T3.14: arranca el anfitrion de la prueba de la puerta 3 (relay + coordinador + servidor del modelo).
+# T3.14: arranca el anfitrion de la prueba de la puerta 3 (relay + coordinador).
 # Uso: powershell -NoProfile -ExecutionPolicy Bypass -File arrancar-anfitrion.ps1
 # Escribe invitacion.txt (codigo dei1...) y pids.txt en la carpeta del kit. Para parar: parar.ps1.
 # Solo ASCII: Windows PowerShell 5.1 lee los .ps1 sin BOM como ANSI.
 param(
     [string]$Modelo = 'D:\dev\modelos\Qwen3-0.6B-Q8_0.gguf',
     [int]$PuertoRelay = 4175,
-    [int]$PuertoModelo = 4176,
+    # La invitacion exige https:// (http solo hacia 127.0.0.1, invitacion.rs): el modelo se baja de Hugging Face.
+    [string]$UrlModelo = 'https://huggingface.co/Qwen/Qwen3-0.6B-GGUF/resolve/main/Qwen3-0.6B-Q8_0.gguf',
     [int]$PuertoApi = 4177,
-    [double]$TopeGb = 0.2
+    [double]$RamAnfitrionGb = 0.3
 )
 $ErrorActionPreference = 'Stop'
 $kit = $PSScriptRoot
@@ -36,15 +37,22 @@ New-Item -ItemType Directory -Force $datos | Out-Null
 $invitacion = Join-Path $kit 'invitacion.txt'
 Remove-Item $invitacion -ErrorAction SilentlyContinue
 
-$python = (Get-Command python).Source
-$srv = Start-Process $python -ArgumentList @('-I', (Join-Path $kit 'servidor-rango-lan.py'), $Modelo, $ip, $PuertoModelo) -PassThru -WindowStyle Hidden -RedirectStandardError (Join-Path $logs 'modelo.err.log') -RedirectStandardOutput (Join-Path $logs 'modelo.out.log')
-$pidsTexto = @("$($srv.Id) python")
-$pidsTexto | Set-Content (Join-Path $kit 'pids.txt') -Encoding ascii
+# Qwen3-0.6B pesa 0.47 GB: con la RAM real del anfitrion entra solo y la red no necesita a nadie. Para que haga falta
+# un nodo, el anfitrion declara poca RAM libre en su equipo.json (sin RAM total, el planificador usa la libre).
+# No se usa --tope-ram-gb: el runtime pide ~0.64 GiB privados y con un tope menor ni el bloque carga (T3.14).
+$carpetaRed = Join-Path $datos 'redes\dei'
+New-Item -ItemType Directory -Force $carpetaRed | Out-Null
+$equipo = (& $dei.FullName equipo medir) -join "`n" | ConvertFrom-Json
+$equipo.ram_total_bytes = $null
+$equipo.ram_libre_bytes = [int64]($RamAnfitrionGb * 1e9)
+$equipo | ConvertTo-Json -Depth 4 | Set-Content (Join-Path $carpetaRed 'equipo.json') -Encoding ascii
+
+$pidsTexto = @()
 
 $crear = Start-Process $dei.FullName -ArgumentList @(
-    'red', 'crear', '--modelo', $Modelo, '--url-modelo', "http://${ip}:$PuertoModelo/modelo.gguf",
+    'red', 'crear', '--modelo', $Modelo, '--url-modelo', $UrlModelo,
     '--relay-publico', "${ip}:$PuertoRelay", '--puerto-relay', $PuertoRelay, '--carpeta', $datos,
-    '--tope-ram-gb', $TopeGb, '--puerto-api', $PuertoApi) -PassThru -WindowStyle Hidden `
+    '--puerto-api', $PuertoApi) -PassThru -WindowStyle Hidden `
     -RedirectStandardOutput (Join-Path $logs 'anfitrion.out.log') -RedirectStandardError (Join-Path $logs 'anfitrion.err.log')
 $pidsTexto += "$($crear.Id) dei"
 $pidsTexto | Set-Content (Join-Path $kit 'pids.txt') -Encoding ascii

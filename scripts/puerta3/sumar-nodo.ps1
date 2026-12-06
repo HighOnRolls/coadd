@@ -1,9 +1,9 @@
 # T3.14: suma un nodo extra en esta PC (dei unirme con la invitacion del kit), para ver "En reserva"
 # en otro equipo cuando el modelo ya esta repartido. Anota su PID en pids.txt (lo para parar.ps1).
-# Uso: powershell -NoProfile -ExecutionPolicy Bypass -File sumar-nodo.ps1 [-Numero 1] [-TopeGb 0.2]
+# Uso: powershell -NoProfile -ExecutionPolicy Bypass -File sumar-nodo.ps1 [-Numero 1] [-RamGb 0.25]
 param(
     [int]$Numero = 1,
-    [double]$TopeGb = 0.2
+    [double]$RamGb = 0.25
 )
 $ErrorActionPreference = 'Stop'
 $kit = $PSScriptRoot
@@ -14,8 +14,14 @@ if (-not $dei) { throw 'Falta app-anfitrion\dei.exe: corre arrancar-anfitrion.ps
 $logs = Join-Path $kit 'logs'
 New-Item -ItemType Directory -Force $logs | Out-Null
 $carpeta = Join-Path $kit "datos-nodo-$Numero"
+# Poca RAM libre declarada (ver arrancar-anfitrion.ps1): este nodo queda de reserva si el modelo ya esta repartido.
+New-Item -ItemType Directory -Force $carpeta | Out-Null
+$equipo = (& $dei.FullName equipo medir) -join "`n" | ConvertFrom-Json
+$equipo.ram_total_bytes = $null
+$equipo.ram_libre_bytes = [int64]($RamGb * 1e9)
+$equipo | ConvertTo-Json -Depth 4 | Set-Content (Join-Path $carpeta 'equipo.json') -Encoding ascii
 $codigo = (Get-Content $invitacion -Raw).Trim()
-$p = Start-Process $dei.FullName -ArgumentList @('unirme', $codigo, '--carpeta', $carpeta, '--tope-ram-gb', $TopeGb) -PassThru -WindowStyle Hidden `
+$p = Start-Process $dei.FullName -ArgumentList @('unirme', $codigo, '--carpeta', $carpeta) -PassThru -WindowStyle Hidden `
     -RedirectStandardOutput (Join-Path $logs "nodo-$Numero.out.log") -RedirectStandardError (Join-Path $logs "nodo-$Numero.err.log")
 Add-Content (Join-Path $kit 'pids.txt') "$($p.Id) dei" -Encoding ascii
 Write-Host "nodo $Numero lanzado (PID $($p.Id)); log en logs\nodo-$Numero.err.log"

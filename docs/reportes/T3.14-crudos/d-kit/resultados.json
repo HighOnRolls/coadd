@@ -1,0 +1,62 @@
+[
+ {
+  "paso": "arrancar-anfitrion.ps1 termina bien",
+  "pasa": true,
+  "detalle": "exit 0, IP 192.168.1.85"
+ },
+ {
+  "paso": "la invitacion apunta a la IP de la LAN y no a 127.0.0.1",
+  "pasa": true,
+  "detalle": "relay /ip4/192.168.1.85/tcp/4175, modelo https://huggingface.co/Qwen/Qwen3-0.6B-GGUF/resolve/main/Qwen3-0.6B-Q8_0.gguf"
+ },
+ {
+  "paso": "pids.txt tiene el dei del anfitrion",
+  "pasa": true,
+  "detalle": "['6148 dei', '']"
+ },
+ {
+  "paso": "aviso de disco con espacio suficiente",
+  "pasa": true,
+  "detalle": "{\"alcanza\":true,\"aviso\":null,\"libre_gb\":155.538239488,\"necesario_gb\":0.319723344,\"origen\":\"estimado\"}"
+ },
+ {
+  "paso": "app 1 se une por la IP de la LAN",
+  "pasa": true,
+  "detalle": "HTTP 200 {\"ok\":true}"
+ },
+ {
+  "paso": "fila Bloque con capas",
+  "pasa": true,
+  "detalle": "{'desde': 14, 'gb': None, 'hasta': 27}"
+ },
+ {
+  "paso": "el anfitrion llega a 'listo para pedidos'",
+  "pasa": true,
+  "detalle": ""
+ },
+ {
+  "paso": "pedido por la red del kit",
+  "pasa": true,
+  "detalle": "HTTP 200"
+ },
+ {
+  "paso": "app 2 se une",
+  "pasa": true,
+  "detalle": "HTTP 200"
+ },
+ {
+  "paso": "app 2 en reserva",
+  "pasa": true,
+  "detalle": "en_reserva=True"
+ },
+ {
+  "paso": "Salir termina la app 1 y su nodo",
+  "pasa": true,
+  "detalle": "HTTP 200, hijos [11304]"
+ },
+ {
+  "paso": "el anfitrion registra un nodo caido",
+  "pasa": true,
+  "detalle": "nodo 12D3KooWFwyWPsyciR2VmaHJ5ek35nbRf5yh69m34eqmm4R1g6Fr caido (ConexionCerrada) tras 0 ms sin latido"
+ }
+]

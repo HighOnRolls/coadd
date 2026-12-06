@@ -1,0 +1,5 @@
+IP de la LAN: 192.168.1.85
+Invitacion en D:\dev\dei-resultados\kit-puerta3\invitacion.txt
+dei1.REDACTADO.f81be586
+API del anfitrion: http://127.0.0.1:4177  (estado: D:\dev\dei-resultados\kit-puerta3\datos-anfitrion\redes\dei\estado-red.log)
+AVISO: no hay regla de firewall de entrada "DEI prueba puerta 3": otros equipos (y el Sandbox) no van a poder entrar. Ver LEEME.md.
