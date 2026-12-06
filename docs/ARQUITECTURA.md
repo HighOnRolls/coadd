@@ -209,6 +209,11 @@ Página local servida por el propio binario: `dei app [--puerto 8140] [--carpeta
 | `/api/abrir-carpeta` | POST | Abre la carpeta de datos en el explorador. |
 | `/api/espacio` | POST `{codigo}` | (T3.13, `espacio.rs`) Disco del bloque en el peor caso (mayor bloque del manifiesto o, sin manifiesto, modelo / 2 nodos; acotado por el tope de RAM; descontando lo ya bajado) y libre en la carpeta de datos: `{necesario_gb, origen, libre_gb, alcanza, aviso}`. `/api/unirme` responde 507 con ese aviso antes de lanzar nada. `/api/estado` suma `bajada {bajados_gb, total_gb}` (de `progreso.txt`), `en_reserva` y `anfitrion.esperando`. |
 | `/api/salir` | POST | (T3.13) Termina el nodo hijo y, 300 ms después, la app. |
+| `/api/estado` (T3.16) | GET | Suma `paso` (0 inactivo, 1 conectando, 2 bajando, 3 preparando, 4 listo; sale de marcas del `dei-nodo.log` del lanzamiento actual), `asignado`, `fallo` (último motivo sin sangria del log si el nodo murió, o el error al lanzarlo), `reconectado_solo`, `aporte_s` (segundos desde que el bloque está en su lugar; solo esta sesión) y `encuesta_pendiente`. |
+| `/api/encuesta` | POST `{que_es, que_hace, que_haria}` o `{omitir: true}` | (T3.16) Crea `<carpeta>/encuesta.json` con la fecha UTC (`create_new`: la segunda vez da 409). No se manda a ningún lado. |
+| `/api/inicio` | GET / POST `{activo}` | (T3.16) "Iniciar con Windows": agrega o quita el valor `DEI` en `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` (con `reg.exe` sin ventana) con `"dei-app.exe" --carpeta C --puerto P --sin-navegador`. |
+
+**Reconexión sola (T3.16):** al arrancar, `ejecutar` llama a `reconectar`: si la carpeta tiene `invitacion.json` y `red.psk`, arma el código `dei1.` con ellos (`invitacion_guardada`) y lanza `dei unirme` igual que `/api/unirme`, sin esperar el "listo"; la página muestra "Volviendo a conectarte a la red…".
 
 Errores: `{"error": "mensaje"}`.
 
