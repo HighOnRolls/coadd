@@ -1,0 +1,46 @@
+relay: 1099511627776 bytes y 86400 s por circuito, 128 reservas, 64 circuitos (16 por par) como maximo
+escuchando en /ip4/127.0.0.1/tcp/4180/p2p/12D3KooWF8LZv7tLAH5t5RZLr8pfVSLJxcfuVNDBZGzdpud4TYUd
+red: conexion directa con 12D3KooWHvB2obZnJK4T7g4zX3fEWHBhFG9DzqpSQcNmvcUkCMEi
+red: conexion directa con 12D3KooWPrMahRGoBfSQUjKTijxLC7vGfBGwjr2YSv6y5wQVWPAN
+red: conexion directa con 12D3KooWCtbdNn2NdZeYbCb3Skf96Zh194L3ZpVugRN39t9rwz7d
+nodo 12D3KooWHvB2obZnJK4T7g4zX3fEWHBhFG9DzqpSQcNmvcUkCMEi caido (ConexionCerrada) tras 310 ms sin latido
+red: conexion directa con 12D3KooWHvB2obZnJK4T7g4zX3fEWHBhFG9DzqpSQcNmvcUkCMEi cerrada (Connection error: I/O error: decode error: i/o error: Se ha forzado la interrupción de una conexión existente por el host remoto. (os error 10054))
+relay: circuito cerrado: connection aborted entre 12D3KooWCtbdNn2NdZeYbCb3Skf96Zh194L3ZpVugRN39t9rwz7d y 12D3KooWHvB2obZnJK4T7g4zX3fEWHBhFG9DzqpSQcNmvcUkCMEi
+relay: circuito cerrado: connection aborted entre 12D3KooWHvB2obZnJK4T7g4zX3fEWHBhFG9DzqpSQcNmvcUkCMEi y 12D3KooWPrMahRGoBfSQUjKTijxLC7vGfBGwjr2YSv6y5wQVWPAN
+relay: circuito cerrado entre 12D3KooWCtbdNn2NdZeYbCb3Skf96Zh194L3ZpVugRN39t9rwz7d y 12D3KooWHvB2obZnJK4T7g4zX3fEWHBhFG9DzqpSQcNmvcUkCMEi
+red: conexion directa con 12D3KooWHvB2obZnJK4T7g4zX3fEWHBhFG9DzqpSQcNmvcUkCMEi
+nodo 12D3KooWHvB2obZnJK4T7g4zX3fEWHBhFG9DzqpSQcNmvcUkCMEi caido (ConexionCerrada) tras 98 ms sin latido
+red: conexion directa con 12D3KooWHvB2obZnJK4T7g4zX3fEWHBhFG9DzqpSQcNmvcUkCMEi cerrada (Connection error: I/O error: decode error: i/o error: Se ha forzado la interrupción de una conexión existente por el host remoto. (os error 10054))
+relay: circuito cerrado: connection aborted entre 12D3KooWCtbdNn2NdZeYbCb3Skf96Zh194L3ZpVugRN39t9rwz7d y 12D3KooWHvB2obZnJK4T7g4zX3fEWHBhFG9DzqpSQcNmvcUkCMEi
+relay: circuito cerrado: connection aborted entre 12D3KooWHvB2obZnJK4T7g4zX3fEWHBhFG9DzqpSQcNmvcUkCMEi y 12D3KooWPrMahRGoBfSQUjKTijxLC7vGfBGwjr2YSv6y5wQVWPAN
+relay: circuito cerrado entre 12D3KooWCtbdNn2NdZeYbCb3Skf96Zh194L3ZpVugRN39t9rwz7d y 12D3KooWHvB2obZnJK4T7g4zX3fEWHBhFG9DzqpSQcNmvcUkCMEi
+red: conexion directa con 12D3KooWHvB2obZnJK4T7g4zX3fEWHBhFG9DzqpSQcNmvcUkCMEi
+nodo 12D3KooWHvB2obZnJK4T7g4zX3fEWHBhFG9DzqpSQcNmvcUkCMEi caido (ConexionCerrada) tras 75 ms sin latido
+red: conexion directa con 12D3KooWHvB2obZnJK4T7g4zX3fEWHBhFG9DzqpSQcNmvcUkCMEi cerrada (Connection error: I/O error: decode error: i/o error: Se ha forzado la interrupción de una conexión existente por el host remoto. (os error 10054))
+relay: circuito cerrado: connection aborted entre 12D3KooWHvB2obZnJK4T7g4zX3fEWHBhFG9DzqpSQcNmvcUkCMEi y 12D3KooWPrMahRGoBfSQUjKTijxLC7vGfBGwjr2YSv6y5wQVWPAN
+relay: circuito cerrado: connection aborted entre 12D3KooWCtbdNn2NdZeYbCb3Skf96Zh194L3ZpVugRN39t9rwz7d y 12D3KooWHvB2obZnJK4T7g4zX3fEWHBhFG9DzqpSQcNmvcUkCMEi
+relay: circuito cerrado entre 12D3KooWCtbdNn2NdZeYbCb3Skf96Zh194L3ZpVugRN39t9rwz7d y 12D3KooWHvB2obZnJK4T7g4zX3fEWHBhFG9DzqpSQcNmvcUkCMEi
+red: conexion directa con 12D3KooWHvB2obZnJK4T7g4zX3fEWHBhFG9DzqpSQcNmvcUkCMEi
+nodo 12D3KooWHvB2obZnJK4T7g4zX3fEWHBhFG9DzqpSQcNmvcUkCMEi caido (ConexionCerrada) tras 12 ms sin latido
+red: conexion directa con 12D3KooWHvB2obZnJK4T7g4zX3fEWHBhFG9DzqpSQcNmvcUkCMEi cerrada (Connection error: I/O error: decode error: i/o error: Se ha forzado la interrupción de una conexión existente por el host remoto. (os error 10054))
+relay: circuito cerrado: connection aborted entre 12D3KooWHvB2obZnJK4T7g4zX3fEWHBhFG9DzqpSQcNmvcUkCMEi y 12D3KooWPrMahRGoBfSQUjKTijxLC7vGfBGwjr2YSv6y5wQVWPAN
+relay: circuito cerrado: connection aborted entre 12D3KooWCtbdNn2NdZeYbCb3Skf96Zh194L3ZpVugRN39t9rwz7d y 12D3KooWHvB2obZnJK4T7g4zX3fEWHBhFG9DzqpSQcNmvcUkCMEi
+relay: circuito cerrado entre 12D3KooWCtbdNn2NdZeYbCb3Skf96Zh194L3ZpVugRN39t9rwz7d y 12D3KooWHvB2obZnJK4T7g4zX3fEWHBhFG9DzqpSQcNmvcUkCMEi
+relay: circuito rechazado (NoReservation) entre 12D3KooWCtbdNn2NdZeYbCb3Skf96Zh194L3ZpVugRN39t9rwz7d y 12D3KooWHvB2obZnJK4T7g4zX3fEWHBhFG9DzqpSQcNmvcUkCMEi
+relay: circuito rechazado (NoReservation) entre 12D3KooWCtbdNn2NdZeYbCb3Skf96Zh194L3ZpVugRN39t9rwz7d y 12D3KooWHvB2obZnJK4T7g4zX3fEWHBhFG9DzqpSQcNmvcUkCMEi
+red: conexion directa con 12D3KooWHvB2obZnJK4T7g4zX3fEWHBhFG9DzqpSQcNmvcUkCMEi
+nodo 12D3KooWHvB2obZnJK4T7g4zX3fEWHBhFG9DzqpSQcNmvcUkCMEi caido (ConexionCerrada) tras 587 ms sin latido
+red: conexion directa con 12D3KooWHvB2obZnJK4T7g4zX3fEWHBhFG9DzqpSQcNmvcUkCMEi cerrada (Connection error: I/O error: decode error: i/o error: Se ha forzado la interrupción de una conexión existente por el host remoto. (os error 10054))
+relay: circuito cerrado: connection aborted entre 12D3KooWHvB2obZnJK4T7g4zX3fEWHBhFG9DzqpSQcNmvcUkCMEi y 12D3KooWPrMahRGoBfSQUjKTijxLC7vGfBGwjr2YSv6y5wQVWPAN
+relay: circuito cerrado: connection aborted entre 12D3KooWCtbdNn2NdZeYbCb3Skf96Zh194L3ZpVugRN39t9rwz7d y 12D3KooWHvB2obZnJK4T7g4zX3fEWHBhFG9DzqpSQcNmvcUkCMEi
+relay: circuito cerrado entre 12D3KooWCtbdNn2NdZeYbCb3Skf96Zh194L3ZpVugRN39t9rwz7d y 12D3KooWHvB2obZnJK4T7g4zX3fEWHBhFG9DzqpSQcNmvcUkCMEi
+relay: circuito rechazado (NoReservation) entre 12D3KooWCtbdNn2NdZeYbCb3Skf96Zh194L3ZpVugRN39t9rwz7d y 12D3KooWHvB2obZnJK4T7g4zX3fEWHBhFG9DzqpSQcNmvcUkCMEi
+relay: circuito rechazado (NoReservation) entre 12D3KooWCtbdNn2NdZeYbCb3Skf96Zh194L3ZpVugRN39t9rwz7d y 12D3KooWHvB2obZnJK4T7g4zX3fEWHBhFG9DzqpSQcNmvcUkCMEi
+red: conexion directa con 12D3KooWHvB2obZnJK4T7g4zX3fEWHBhFG9DzqpSQcNmvcUkCMEi
+nodo 12D3KooWHvB2obZnJK4T7g4zX3fEWHBhFG9DzqpSQcNmvcUkCMEi caido (ConexionCerrada) tras 477 ms sin latido
+red: conexion directa con 12D3KooWHvB2obZnJK4T7g4zX3fEWHBhFG9DzqpSQcNmvcUkCMEi cerrada (Connection error: I/O error: decode error: i/o error: Se ha forzado la interrupción de una conexión existente por el host remoto. (os error 10054))
+relay: circuito cerrado: connection aborted entre 12D3KooWHvB2obZnJK4T7g4zX3fEWHBhFG9DzqpSQcNmvcUkCMEi y 12D3KooWPrMahRGoBfSQUjKTijxLC7vGfBGwjr2YSv6y5wQVWPAN
+relay: circuito cerrado: connection aborted entre 12D3KooWCtbdNn2NdZeYbCb3Skf96Zh194L3ZpVugRN39t9rwz7d y 12D3KooWHvB2obZnJK4T7g4zX3fEWHBhFG9DzqpSQcNmvcUkCMEi
+relay: circuito cerrado entre 12D3KooWCtbdNn2NdZeYbCb3Skf96Zh194L3ZpVugRN39t9rwz7d y 12D3KooWHvB2obZnJK4T7g4zX3fEWHBhFG9DzqpSQcNmvcUkCMEi
+relay: circuito rechazado (NoReservation) entre 12D3KooWCtbdNn2NdZeYbCb3Skf96Zh194L3ZpVugRN39t9rwz7d y 12D3KooWHvB2obZnJK4T7g4zX3fEWHBhFG9DzqpSQcNmvcUkCMEi
+red: conexion directa con 12D3KooWHvB2obZnJK4T7g4zX3fEWHBhFG9DzqpSQcNmvcUkCMEi
