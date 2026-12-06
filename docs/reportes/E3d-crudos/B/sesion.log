@@ -1,0 +1,11 @@
+2026-12-06T16:00:47 inicio pedidos=5 tokens=128; dei PC 9695C426D5BA23327A8FE5B03C1F238428820EE4CC2E9C0161309C9E1A43BDB5; remota 9695C426D5BA23327A8FE5B03C1F238428820EE4CC2E9C0161309C9E1A43BDB5
+2026-12-06T16:00:47 ssh del muestreador PID=9240
+2026-12-06T16:00:56 filas del muestreador tras 8 s: 8
+2026-12-06T16:06:59 p1 tps=1.0565877816398577 cpuPC media=15.9 max=56.9 cargo/rustc=1
+2026-12-06T16:10:22 p2 tps=2.267634736481668 cpuPC media=13.8 max=42.2 cargo/rustc=0
+2026-12-06T16:13:29 p3 tps=2.2167421369909106 cpuPC media=11.8 max=38.3 cargo/rustc=1
+2026-12-06T16:16:40 p4 tps=2.1442567069281138 cpuPC media=12.9 max=48.7 cargo/rustc=1
+2026-12-06T16:20:15 p5 tps=2.046474554077383 cpuPC media=13.5 max=55.9 cargo/rustc=1
+2026-12-06T16:20:24 remota: 0
+2026-12-06T16:20:35 muestreador tras matar su ssh: filas 1172 -> 1177 (iguales = ya no corre)
+2026-12-06T16:20:37 fin; procesos dei en la PC: 0
