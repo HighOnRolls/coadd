@@ -30,7 +30,8 @@ const DEI: &str = env!("CARGO_BIN_EXE_dei");
 const PUERTO_RELAY: u16 = 4130;
 const PUERTO_HTTP: u16 = 4131;
 const PUERTO_API: u16 = 4132;
-const TOPE_GB: &str = "0.2";
+/// RAM libre declarada de cada equipo: Qwen3-0.6B (0,47 GB) no entra en uno solo.
+const RAM_LIBRE_BYTES: u64 = 200_000_000;
 
 /// Servidor HTTP minimo con `Range` (solo GET; el unico que usa `dei bloque bajar`).
 fn servidor_rango(archivo: PathBuf, pedidos: Arc<Mutex<u32>>) {
@@ -177,8 +178,6 @@ fn corrida(e: &Escenario) -> (Vec<String>, Vec<String>, Vec<Vec<String>>) {
             &t(&e.base.join("red.psk")),
             "--carpeta",
             &t(&coord_datos),
-            "--tope-ram-gb",
-            TOPE_GB,
             "--nodos",
             "2",
             "--espera-nodos-s",
@@ -202,11 +201,11 @@ fn corrida(e: &Escenario) -> (Vec<String>, Vec<String>, Vec<Vec<String>>) {
                 &e.codigo,
                 "--carpeta",
                 &t(&e.base.join(format!("nodo-{n}"))),
-                "--tope-ram-gb",
-                TOPE_GB,
             ],
             if n == "a" { "nodo-a" } else { "nodo-b" },
         );
+        // Orden de llegada fijo: el reparto depende de el, y la segunda corrida debe pedir los mismos bloques.
+        esperar_linea(&log, "presentado al coordinador", 60, "nodo");
         nodos.push(p);
         logs.push(log);
     }
@@ -257,9 +256,14 @@ fn dos_nodos_reciben_asignacion_y_el_coordinador_responde() {
     });
     let relay = dir_relay.to_string();
 
-    // Reparto que van a dar las reglas con tres equipos iguales y 0,2 GB cada uno.
+    // Reparto que van a dar las reglas con tres equipos iguales y 0,2 GB libres cada uno.
     let equipo = base.join("equipo.json");
-    std::fs::write(&equipo, salida(&["equipo", "medir"])).unwrap();
+    // Poca RAM libre y sin RAM total (el planificador usa la libre); el tope real no sirve con un
+    // modelo tan chico: el runtime pide BASE_PRIVADA_BYTES (640 MiB) y con menos ni carga (T3.14).
+    let mut datos: Value = serde_json::from_str(&salida(&["equipo", "medir"])).unwrap();
+    datos["ram_total_bytes"] = Value::Null;
+    datos["ram_libre_bytes"] = json!(RAM_LIBRE_BYTES);
+    std::fs::write(&equipo, datos.to_string()).unwrap();
     for d in ["coord", "nodo-a", "nodo-b"] {
         std::fs::create_dir_all(base.join(d)).unwrap();
         std::fs::copy(&equipo, base.join(d).join("equipo.json")).unwrap();
@@ -275,12 +279,6 @@ fn dos_nodos_reciben_asignacion_y_el_coordinador_responde() {
         &e,
         "--equipo",
         &e,
-        "--tope-ram-gb",
-        TOPE_GB,
-        "--tope-ram-gb",
-        TOPE_GB,
-        "--tope-ram-gb",
-        TOPE_GB,
     ]);
     let rangos: Vec<String> = plan
         .lines()

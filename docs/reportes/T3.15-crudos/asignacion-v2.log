@@ -1,0 +1,357 @@
+warning: use of deprecated method `cc::Tool::env`: use `get_envs` instead
+   --> vendor\llama-cpp-sys-2\build.rs:669:14
+    |
+669 |             .env()
+    |              ^^^
+    |
+    = note: `#[warn(deprecated)]` on by default
+
+warning: `llama-cpp-sys-2` (build script) generated 1 warning
+warning: unused imports: `CStr` and `CString`
+  --> vendor\llama-cpp-2\src\lib.rs:17:24
+   |
+17 | use std::ffi::{c_char, CStr, CString, NulError};
+   |                        ^^^^  ^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused import: `crate::context::params::LlamaContextParams`
+ --> vendor\llama-cpp-2\src\model\params.rs:3:5
+  |
+3 | use crate::context::params::LlamaContextParams;
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `SamplerAcceptError`
+  --> vendor\llama-cpp-2\src\sampling.rs:16:27
+   |
+16 | use crate::{GrammarError, SamplerAcceptError};
+   |                           ^^^^^^^^^^^^^^^^^^
+
+warning: variant `Mtmd` is never constructed
+  --> vendor\llama-cpp-2\src\log.rs:75:5
+   |
+71 | pub(super) enum Module {
+   |                 ------ variant in this enum
+...
+75 |     Mtmd,
+   |     ^^^^
+   |
+   = note: `Module` has a derived impl for the trait `Clone`, but this is intentionally ignored during dead code analysis
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: associated function `sanitize_trigger_words` is never used
+   --> vendor\llama-cpp-2\src\sampling.rs:523:8
+    |
+ 53 | impl LlamaSampler {
+    | ----------------- associated function in this implementation
+...
+523 |     fn sanitize_trigger_words(
+    |        ^^^^^^^^^^^^^^^^^^^^^^
+
+warning: `llama-cpp-2` (lib) generated 5 warnings (run `cargo fix --lib -p llama-cpp-2` to apply 3 suggestions)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.15s
+     Running tests\asignacion_automatica.rs (D:\dev\cargo-target-f3\debug\build\dei-cli/ecdf7585c49f2363\out\asignacion_automatica-ecdf7585c49f2363.exe)
+
+running 1 test
+[coord] configuracion: repack=encendido
+[coord] configuracion: flash_attn=auto
+[coord] red: conexion directa con 12D3KooWQg87cuJK4tKsbfi47ZExMuLTWoyXEj6kjF45cj6894qp
+red: conexion directa con 12D3KooWRzBVdfv3EARacoWMREyXzwwDskAHBHDfLkFn18i9JrKd
+[coord] coordinador escuchando en /ip4/127.0.0.1/tcp/4130/p2p/12D3KooWQg87cuJK4tKsbfi47ZExMuLTWoyXEj6kjF45cj6894qp/p2p-circuit/p2p/12D3KooWRzBVdfv3EARacoWMREyXzwwDskAHBHDfLkFn18i9JrKd
+[coord] esperando nodos (120 s o 2 nodos)
+[coord] esperando nodos: 0.2 GB de 0.5 GB
+[nodo-a] red: conexion directa con 12D3KooWQg87cuJK4tKsbfi47ZExMuLTWoyXEj6kjF45cj6894qp
+red: conexion directa con 12D3KooWAgboVD3SwrxxkZkR5arrSHEsD2PqeBAdVj3PoV3qGeZA
+nodo 12D3KooWAgboVD3SwrxxkZkR5arrSHEsD2PqeBAdVj3PoV3qGeZA caido (ConexionCerrada) tras 2 ms sin latido
+red: conexion directa con 12D3KooWAgboVD3SwrxxkZkR5arrSHEsD2PqeBAdVj3PoV3qGeZA cerrada (Connection error: I/O error: connection is closed)
+[nodo-a] red: conexion directa con 12D3KooWQg87cuJK4tKsbfi47ZExMuLTWoyXEj6kjF45cj6894qp
+red: conexion directa con 12D3KooWAgboVD3SwrxxkZkR5arrSHEsD2PqeBAdVj3PoV3qGeZA
+[nodo-a] escuchando en /ip4/127.0.0.1/tcp/4130/p2p/12D3KooWQg87cuJK4tKsbfi47ZExMuLTWoyXEj6kjF45cj6894qp/p2p-circuit/p2p/12D3KooWAgboVD3SwrxxkZkR5arrSHEsD2PqeBAdVj3PoV3qGeZA
+[nodo-a] configuracion: repack=encendido
+[nodo-a] configuracion: flash_attn=auto
+[nodo-a] red: conexion por relay con 12D3KooWRzBVdfv3EARacoWMREyXzwwDskAHBHDfLkFn18i9JrKd
+[coord] red: conexion por relay con 12D3KooWAgboVD3SwrxxkZkR5arrSHEsD2PqeBAdVj3PoV3qGeZA
+[nodo-a] dcutr: sin conexion directa con 12D3KooWRzBVdfv3EARacoWMREyXzwwDskAHBHDfLkFn18i9JrKd (Failed to hole-punch connection: Inbound stream error: Protocol error); sigue por relay
+[coord] dcutr: sin conexion directa con 12D3KooWAgboVD3SwrxxkZkR5arrSHEsD2PqeBAdVj3PoV3qGeZA (Failed to hole-punch connection: Outbound stream error: IO error); sigue por relay
+[nodo-a] presentado al coordinador; esperando la asignacion
+[coord] nodo 12D3KooWAgboVD3SwrxxkZkR5arrSHEsD2PqeBAdVj3PoV3qGeZA presentado (1 de 2)
+[coord] esperando nodos: 0.4 GB de 0.5 GB
+[nodo-b] red: conexion directa con 12D3KooWQg87cuJK4tKsbfi47ZExMuLTWoyXEj6kjF45cj6894qp
+red: conexion directa con 12D3KooWCUGktGrj1FexPAd2dRpydfndqyjg5gAr1k4UpW1Ni9TA
+nodo 12D3KooWCUGktGrj1FexPAd2dRpydfndqyjg5gAr1k4UpW1Ni9TA caido (ConexionCerrada) tras 1 ms sin latido
+red: conexion directa con 12D3KooWCUGktGrj1FexPAd2dRpydfndqyjg5gAr1k4UpW1Ni9TA cerrada (Connection error: I/O error: connection is closed)
+[nodo-b] red: conexion directa con 12D3KooWQg87cuJK4tKsbfi47ZExMuLTWoyXEj6kjF45cj6894qp
+red: conexion directa con 12D3KooWCUGktGrj1FexPAd2dRpydfndqyjg5gAr1k4UpW1Ni9TA
+[nodo-b] escuchando en /ip4/127.0.0.1/tcp/4130/p2p/12D3KooWQg87cuJK4tKsbfi47ZExMuLTWoyXEj6kjF45cj6894qp/p2p-circuit/p2p/12D3KooWCUGktGrj1FexPAd2dRpydfndqyjg5gAr1k4UpW1Ni9TA
+[nodo-b] configuracion: repack=encendido
+[nodo-b] configuracion: flash_attn=auto
+[nodo-b] red: conexion por relay con 12D3KooWRzBVdfv3EARacoWMREyXzwwDskAHBHDfLkFn18i9JrKd
+[coord] red: conexion por relay con 12D3KooWCUGktGrj1FexPAd2dRpydfndqyjg5gAr1k4UpW1Ni9TA
+[nodo-b] dcutr: sin conexion directa con 12D3KooWRzBVdfv3EARacoWMREyXzwwDskAHBHDfLkFn18i9JrKd (Failed to hole-punch connection: Inbound stream error: Protocol error); sigue por relay
+[coord] dcutr: sin conexion directa con 12D3KooWCUGktGrj1FexPAd2dRpydfndqyjg5gAr1k4UpW1Ni9TA (Failed to hole-punch connection: Outbound stream error: IO error); sigue por relay
+[nodo-b] presentado al coordinador; esperando la asignacion
+[coord] nodo 12D3KooWCUGktGrj1FexPAd2dRpydfndqyjg5gAr1k4UpW1Ni9TA presentado (2 de 2)
+[coord] nodo 12D3KooWAgboVD3SwrxxkZkR5arrSHEsD2PqeBAdVj3PoV3qGeZA: DESKTOP-3HOB43F · RAM utilizable 0.20 GB · ya tiene []
+[coord] nodo 12D3KooWCUGktGrj1FexPAd2dRpydfndqyjg5gAr1k4UpW1Ni9TA: DESKTOP-3HOB43F · RAM utilizable 0.20 GB · ya tiene []
+[coord] regla 2: 3 de 3 equipos; RAM utilizable sumada 0.6 GB >= pesos 0.5 GB
+[coord] regla 3: 28 capas restantes en proporcion a la velocidad entre DESKTOP-3HOB43F, DESKTOP-3HOB43F, DESKTOP-3HOB43F
+[coord] coordinador: capas 0..=9
+[coord] nodo 12D3KooWAgboVD3SwrxxkZkR5arrSHEsD2PqeBAdVj3PoV3qGeZA: capas 10..=18
+[coord] nodo 12D3KooWCUGktGrj1FexPAd2dRpydfndqyjg5gAr1k4UpW1Ni9TA: capas 19..=27
+[nodo-a] asignacion: capas 10..=18 (sin cabeza)
+[coord] bajando el bloque 0..=9 de http://127.0.0.1:4131/modelo.gguf
+[nodo-b] asignacion: capas 19..=27
+[nodo-a] bajando el bloque 10..=18 de http://127.0.0.1:4131/modelo.gguf
+[nodo-b] bajando el bloque 19..=27 de http://127.0.0.1:4131/modelo.gguf
+[nodo-a] bloque 10..=18 listo: 166221888 bytes bajados en 14 pedidos (sha256 787fef8d8046cd8534b76a7511add9ac1f701db14d0713696c30ba2ff8fefe2a)
+[nodo-a] listo: bloque 10..=18 en su lugar; sirviendo
+[coord] bloque 0..=9 listo: 182942784 bytes bajados en 15 pedidos (sha256 bdad0498640ae42e3196a17dc0521766b8a13e7fd4c48210ec5296ab400b87cb)
+[coord] nodo 12D3KooWAgboVD3SwrxxkZkR5arrSHEsD2PqeBAdVj3PoV3qGeZA: listo con las capas 10..=18 (sha256 787fef8d8046cd8534b76a7511add9ac1f701db14d0713696c30ba2ff8fefe2a)
+[nodo-b] bloque 19..=27 listo: 331527168 bytes bajados en 23 pedidos (sha256 d3056a6d2f65fc4c1100a38f9d2b1a7f635ebabdafbeecc1d7d0689f87f11b42)
+[nodo-b] listo: bloque 19..=27 en su lugar; sirviendo
+[coord] nodo 12D3KooWCUGktGrj1FexPAd2dRpydfndqyjg5gAr1k4UpW1Ni9TA: listo con las capas 19..=27 (sha256 d3056a6d2f65fc4c1100a38f9d2b1a7f635ebabdafbeecc1d7d0689f87f11b42)
+[coord] el nodo 0 (/ip4/127.0.0.1/tcp/4130/p2p/12D3KooWQg87cuJK4tKsbfi47ZExMuLTWoyXEj6kjF45cj6894qp/p2p-circuit/p2p/12D3KooWAgboVD3SwrxxkZkR5arrSHEsD2PqeBAdVj3PoV3qGeZA, capas 10..=18): conexion existente
+[coord] el nodo 0 (/ip4/127.0.0.1/tcp/4130/p2p/12D3KooWQg87cuJK4tKsbfi47ZExMuLTWoyXEj6kjF45cj6894qp/p2p-circuit/p2p/12D3KooWAgboVD3SwrxxkZkR5arrSHEsD2PqeBAdVj3PoV3qGeZA, capas 10..=18): capas 10..=18 cargadas (153236000 bytes, 172 ms)
+[coord] el nodo 1 (/ip4/127.0.0.1/tcp/4130/p2p/12D3KooWQg87cuJK4tKsbfi47ZExMuLTWoyXEj6kjF45cj6894qp/p2p-circuit/p2p/12D3KooWCUGktGrj1FexPAd2dRpydfndqyjg5gAr1k4UpW1Ni9TA, capas 19..=27): conexion existente
+[nodo-a] lote de expertos desactivado: fallo al ejecutar el bloque: D:/dev/tmp/dei-t36-4888/nodo-a\bloques\Qwen3-0.6B-Q8_0-10-18-sc.gguf no tiene tensores de expertos
+[coord] el nodo 1 (/ip4/127.0.0.1/tcp/4130/p2p/12D3KooWQg87cuJK4tKsbfi47ZExMuLTWoyXEj6kjF45cj6894qp/p2p-circuit/p2p/12D3KooWCUGktGrj1FexPAd2dRpydfndqyjg5gAr1k4UpW1Ni9TA, capas 19..=27): capas 19..=27 cargadas (321737280 bytes, 529 ms)
+[coord] sirviendo Qwen3-0.6B-Q8_0 en http://127.0.0.1:4132/v1 (un pedido a la vez; Ctrl+C para terminar)
+[coord] listo para pedidos (0.0 s de calentamiento)
+[nodo-b] lote de expertos desactivado: fallo al ejecutar el bloque: D:/dev/tmp/dei-t36-4888/nodo-b\bloques\Qwen3-0.6B-Q8_0-19-27.gguf no tiene tensores de expertos
+[nodo-a] calculo paso 0 51.6863
+[nodo-a] red: conexion por relay con 12D3KooWCUGktGrj1FexPAd2dRpydfndqyjg5gAr1k4UpW1Ni9TA
+[nodo-b] red: conexion por relay con 12D3KooWAgboVD3SwrxxkZkR5arrSHEsD2PqeBAdVj3PoV3qGeZA
+[nodo-a] dcutr: sin conexion directa con 12D3KooWCUGktGrj1FexPAd2dRpydfndqyjg5gAr1k4UpW1Ni9TA (Failed to hole-punch connection: Inbound stream error: Protocol error); sigue por relay
+[nodo-b] dcutr: sin conexion directa con 12D3KooWAgboVD3SwrxxkZkR5arrSHEsD2PqeBAdVj3PoV3qGeZA (Failed to hole-punch connection: Outbound stream error: IO error); sigue por relay
+[nodo-b] calculo paso 0 55.9537
+[nodo-a] calculo paso 1 8.9581
+[nodo-b] calculo paso 1 16.7879
+[coord] pedido chatcmpl-a18cc42d723c2b2b atendido
+[nodo-a] calculo paso 0 44.1047
+[nodo-b] calculo paso 0 49.6112
+[nodo-a] calculo paso 1 8.9916
+[nodo-b] calculo paso 1 16.9807
+[nodo-a] calculo paso 2 8.9843
+[nodo-b] calculo paso 2 16.4825
+[nodo-a] calculo paso 3 8.4821
+[nodo-b] calculo paso 3 16.5019
+[nodo-a] calculo paso 4 8.5763
+[nodo-b] calculo paso 4 16.2254
+[nodo-a] calculo paso 5 8.8040
+[nodo-b] calculo paso 5 17.1754
+[nodo-a] calculo paso 6 9.0338
+[nodo-b] calculo paso 6 16.4484
+[nodo-a] calculo paso 7 8.5368
+[nodo-b] calculo paso 7 16.7355
+[nodo-a] calculo paso 8 8.5352
+[nodo-b] calculo paso 8 16.2460
+[nodo-a] calculo paso 9 8.8548
+[nodo-b] calculo paso 9 16.6242
+[nodo-a] calculo paso 10 8.5647
+[nodo-b] calculo paso 10 16.2670
+[nodo-a] calculo paso 11 8.8593
+[nodo-b] calculo paso 11 16.5184
+[coord] pedido chatcmpl-88cbc94f57be8b35 atendido
+[nodo-a] calculo paso 0 40.3291
+[nodo-b] calculo paso 0 45.7941
+[nodo-a] calculo paso 1 8.9269
+[nodo-b] calculo paso 1 16.7520
+[nodo-a] calculo paso 2 8.5191
+[nodo-b] calculo paso 2 16.4124
+[nodo-a] calculo paso 3 8.5160
+[nodo-b] calculo paso 3 16.5428
+[nodo-a] calculo paso 4 8.5063
+[nodo-b] calculo paso 4 16.3133
+[nodo-a] calculo paso 5 8.7319
+[nodo-b] calculo paso 5 16.5596
+[nodo-a] calculo paso 6 8.7558
+[nodo-b] calculo paso 6 16.5235
+[nodo-a] calculo paso 7 8.5153
+[nodo-b] calculo paso 7 16.6500
+[nodo-a] calculo paso 8 8.5314
+[nodo-b] calculo paso 8 16.2398
+[nodo-a] calculo paso 9 8.7373
+[nodo-b] calculo paso 9 16.4356
+[nodo-a] calculo paso 10 8.8035
+[nodo-b] calculo paso 10 16.4731
+[nodo-a] calculo paso 11 8.5963
+[nodo-b] calculo paso 11 17.4859
+[nodo-a] calculo paso 12 8.5356
+[nodo-b] calculo paso 12 16.2991
+[nodo-a] calculo paso 13 8.7630
+[nodo-b] calculo paso 13 16.4817
+[nodo-a] calculo paso 14 8.7549
+[nodo-b] calculo paso 14 16.6014
+[nodo-a] calculo paso 15 8.5454
+[nodo-b] calculo paso 15 16.6646
+[nodo-a] calculo paso 16 8.7583
+[nodo-b] calculo paso 16 16.5612
+nodo 12D3KooWAgboVD3SwrxxkZkR5arrSHEsD2PqeBAdVj3PoV3qGeZA caido (ConexionCerrada) tras 239 ms sin latido
+[coord] nodo 12D3KooWAgboVD3SwrxxkZkR5arrSHEsD2PqeBAdVj3PoV3qGeZA caido (ConexionCerrada) tras 45 ms sin latido
+[coord] red: circuito cerrado: Connection error: I/O error: connection is closed (par 12D3KooWAgboVD3SwrxxkZkR5arrSHEsD2PqeBAdVj3PoV3qGeZA)
+[nodo-b] nodo 12D3KooWAgboVD3SwrxxkZkR5arrSHEsD2PqeBAdVj3PoV3qGeZA caido (ConexionCerrada) tras 864 ms sin latido
+[nodo-b] red: circuito cerrado: Connection error: I/O error: connection is closed (par 12D3KooWAgboVD3SwrxxkZkR5arrSHEsD2PqeBAdVj3PoV3qGeZA)
+[nodo-b] nodo: conexion terminada con error: error de transporte: circuito por relay cerrado: Connection error: I/O error: connection is closed
+red: conexion directa con 12D3KooWAgboVD3SwrxxkZkR5arrSHEsD2PqeBAdVj3PoV3qGeZA cerrada (Connection error: I/O error: decode error: i/o error: Se ha forzado la interrupción de una conexión existente por el host remoto. (os error 10054))
+relay: circuito cerrado: connection aborted entre 12D3KooWAgboVD3SwrxxkZkR5arrSHEsD2PqeBAdVj3PoV3qGeZA y 12D3KooWRzBVdfv3EARacoWMREyXzwwDskAHBHDfLkFn18i9JrKd
+relay: circuito cerrado: connection aborted entre 12D3KooWAgboVD3SwrxxkZkR5arrSHEsD2PqeBAdVj3PoV3qGeZA y 12D3KooWCUGktGrj1FexPAd2dRpydfndqyjg5gAr1k4UpW1Ni9TA
+[coord] pedido chatcmpl-56b717bd40e23c6a atendido
+nodo 12D3KooWCUGktGrj1FexPAd2dRpydfndqyjg5gAr1k4UpW1Ni9TA caido (ConexionCerrada) tras 958 ms sin latido
+red: conexion directa con 12D3KooWCUGktGrj1FexPAd2dRpydfndqyjg5gAr1k4UpW1Ni9TA cerrada (Connection error: I/O error: decode error: i/o error: Se ha forzado la interrupción de una conexión existente por el host remoto. (os error 10054))
+relay: circuito cerrado: connection aborted entre 12D3KooWCUGktGrj1FexPAd2dRpydfndqyjg5gAr1k4UpW1Ni9TA y 12D3KooWRzBVdfv3EARacoWMREyXzwwDskAHBHDfLkFn18i9JrKd
+[coord] nodo 12D3KooWCUGktGrj1FexPAd2dRpydfndqyjg5gAr1k4UpW1Ni9TA caido (ConexionCerrada) tras 883 ms sin latido
+[coord] red: circuito cerrado: Connection error: I/O error: connection is closed (par 12D3KooWCUGktGrj1FexPAd2dRpydfndqyjg5gAr1k4UpW1Ni9TA)
+nodo 12D3KooWRzBVdfv3EARacoWMREyXzwwDskAHBHDfLkFn18i9JrKd caido (ConexionCerrada) tras 292 ms sin latido
+red: conexion directa con 12D3KooWRzBVdfv3EARacoWMREyXzwwDskAHBHDfLkFn18i9JrKd cerrada (Connection error: I/O error: decode error: i/o error: Se ha forzado la interrupción de una conexión existente por el host remoto. (os error 10054))
+respuestas 1: ["2", "La capital de Francia es **París**.", "El mar es un lugar donde la vida y la naturaleza se encuentran."]
+[coord] configuracion: repack=encendido
+[coord] configuracion: flash_attn=auto
+[coord] red: conexion directa con 12D3KooWQg87cuJK4tKsbfi47ZExMuLTWoyXEj6kjF45cj6894qp
+red: conexion directa con 12D3KooWRzBVdfv3EARacoWMREyXzwwDskAHBHDfLkFn18i9JrKd
+[coord] coordinador escuchando en /ip4/127.0.0.1/tcp/4130/p2p/12D3KooWQg87cuJK4tKsbfi47ZExMuLTWoyXEj6kjF45cj6894qp/p2p-circuit/p2p/12D3KooWRzBVdfv3EARacoWMREyXzwwDskAHBHDfLkFn18i9JrKd
+[coord] esperando nodos (120 s o 2 nodos)
+[coord] esperando nodos: 0.2 GB de 0.5 GB
+[nodo-a] red: conexion directa con 12D3KooWQg87cuJK4tKsbfi47ZExMuLTWoyXEj6kjF45cj6894qp
+red: conexion directa con 12D3KooWAgboVD3SwrxxkZkR5arrSHEsD2PqeBAdVj3PoV3qGeZA
+nodo 12D3KooWAgboVD3SwrxxkZkR5arrSHEsD2PqeBAdVj3PoV3qGeZA caido (ConexionCerrada) tras 1 ms sin latido
+red: conexion directa con 12D3KooWAgboVD3SwrxxkZkR5arrSHEsD2PqeBAdVj3PoV3qGeZA cerrada (Connection error: I/O error: connection is closed)
+[nodo-a] red: conexion directa con 12D3KooWQg87cuJK4tKsbfi47ZExMuLTWoyXEj6kjF45cj6894qp
+red: conexion directa con 12D3KooWAgboVD3SwrxxkZkR5arrSHEsD2PqeBAdVj3PoV3qGeZA
+[nodo-a] escuchando en /ip4/127.0.0.1/tcp/4130/p2p/12D3KooWQg87cuJK4tKsbfi47ZExMuLTWoyXEj6kjF45cj6894qp/p2p-circuit/p2p/12D3KooWAgboVD3SwrxxkZkR5arrSHEsD2PqeBAdVj3PoV3qGeZA
+[nodo-a] configuracion: repack=encendido
+[nodo-a] configuracion: flash_attn=auto
+[nodo-a] red: conexion por relay con 12D3KooWRzBVdfv3EARacoWMREyXzwwDskAHBHDfLkFn18i9JrKd
+[coord] red: conexion por relay con 12D3KooWAgboVD3SwrxxkZkR5arrSHEsD2PqeBAdVj3PoV3qGeZA
+[nodo-a] dcutr: sin conexion directa con 12D3KooWRzBVdfv3EARacoWMREyXzwwDskAHBHDfLkFn18i9JrKd (Failed to hole-punch connection: Inbound stream error: Protocol error); sigue por relay
+[coord] dcutr: sin conexion directa con 12D3KooWAgboVD3SwrxxkZkR5arrSHEsD2PqeBAdVj3PoV3qGeZA (Failed to hole-punch connection: Outbound stream error: IO error); sigue por relay
+[nodo-a] presentado al coordinador; esperando la asignacion
+[coord] nodo 12D3KooWAgboVD3SwrxxkZkR5arrSHEsD2PqeBAdVj3PoV3qGeZA presentado (1 de 2)
+[coord] esperando nodos: 0.4 GB de 0.5 GB
+[nodo-b] red: conexion directa con 12D3KooWQg87cuJK4tKsbfi47ZExMuLTWoyXEj6kjF45cj6894qp
+red: conexion directa con 12D3KooWCUGktGrj1FexPAd2dRpydfndqyjg5gAr1k4UpW1Ni9TA
+nodo 12D3KooWCUGktGrj1FexPAd2dRpydfndqyjg5gAr1k4UpW1Ni9TA caido (ConexionCerrada) tras 1 ms sin latido
+red: conexion directa con 12D3KooWCUGktGrj1FexPAd2dRpydfndqyjg5gAr1k4UpW1Ni9TA cerrada (Connection error: I/O error: connection is closed)
+[nodo-b] red: conexion directa con 12D3KooWQg87cuJK4tKsbfi47ZExMuLTWoyXEj6kjF45cj6894qp
+red: conexion directa con 12D3KooWCUGktGrj1FexPAd2dRpydfndqyjg5gAr1k4UpW1Ni9TA
+[nodo-b] escuchando en /ip4/127.0.0.1/tcp/4130/p2p/12D3KooWQg87cuJK4tKsbfi47ZExMuLTWoyXEj6kjF45cj6894qp/p2p-circuit/p2p/12D3KooWCUGktGrj1FexPAd2dRpydfndqyjg5gAr1k4UpW1Ni9TA
+[nodo-b] configuracion: repack=encendido
+[nodo-b] configuracion: flash_attn=auto
+[nodo-b] red: conexion por relay con 12D3KooWRzBVdfv3EARacoWMREyXzwwDskAHBHDfLkFn18i9JrKd
+[coord] red: conexion por relay con 12D3KooWCUGktGrj1FexPAd2dRpydfndqyjg5gAr1k4UpW1Ni9TA
+[nodo-b] dcutr: sin conexion directa con 12D3KooWRzBVdfv3EARacoWMREyXzwwDskAHBHDfLkFn18i9JrKd (Failed to hole-punch connection: Inbound stream error: Protocol error); sigue por relay
+[coord] dcutr: sin conexion directa con 12D3KooWCUGktGrj1FexPAd2dRpydfndqyjg5gAr1k4UpW1Ni9TA (Failed to hole-punch connection: Outbound stream error: IO error); sigue por relay
+[nodo-b] presentado al coordinador; esperando la asignacion
+[coord] nodo 12D3KooWCUGktGrj1FexPAd2dRpydfndqyjg5gAr1k4UpW1Ni9TA presentado (2 de 2)
+[coord] nodo 12D3KooWAgboVD3SwrxxkZkR5arrSHEsD2PqeBAdVj3PoV3qGeZA: DESKTOP-3HOB43F · RAM utilizable 0.20 GB · ya tiene []
+[coord] nodo 12D3KooWCUGktGrj1FexPAd2dRpydfndqyjg5gAr1k4UpW1Ni9TA: DESKTOP-3HOB43F · RAM utilizable 0.20 GB · ya tiene []
+[coord] regla 2: 3 de 3 equipos; RAM utilizable sumada 0.6 GB >= pesos 0.5 GB
+[coord] regla 3: 28 capas restantes en proporcion a la velocidad entre DESKTOP-3HOB43F, DESKTOP-3HOB43F, DESKTOP-3HOB43F
+[coord] coordinador: capas 0..=9
+[coord] nodo 12D3KooWAgboVD3SwrxxkZkR5arrSHEsD2PqeBAdVj3PoV3qGeZA: capas 10..=18
+[coord] nodo 12D3KooWCUGktGrj1FexPAd2dRpydfndqyjg5gAr1k4UpW1Ni9TA: capas 19..=27
+[nodo-a] asignacion: capas 10..=18 (sin cabeza)
+[nodo-b] asignacion: capas 19..=27
+[coord] bloque 0..=9 ya esta en D:/dev/tmp/dei-t36-4888/coord\bloques\Qwen3-0.6B-Q8_0-0-9-sc.gguf (sha256 verificado): no se baja nada
+[nodo-a] bloque 10..=18 ya esta en D:/dev/tmp/dei-t36-4888/nodo-a\bloques\Qwen3-0.6B-Q8_0-10-18-sc.gguf (sha256 verificado): no se baja nada
+[nodo-a] listo: bloque 10..=18 en su lugar; sirviendo
+[nodo-b] bloque 19..=27 ya esta en D:/dev/tmp/dei-t36-4888/nodo-b\bloques\Qwen3-0.6B-Q8_0-19-27.gguf (sha256 verificado): no se baja nada
+[nodo-b] listo: bloque 19..=27 en su lugar; sirviendo
+[coord] nodo 12D3KooWAgboVD3SwrxxkZkR5arrSHEsD2PqeBAdVj3PoV3qGeZA: listo con las capas 10..=18 (sha256 787fef8d8046cd8534b76a7511add9ac1f701db14d0713696c30ba2ff8fefe2a)
+[coord] nodo 12D3KooWCUGktGrj1FexPAd2dRpydfndqyjg5gAr1k4UpW1Ni9TA: listo con las capas 19..=27 (sha256 d3056a6d2f65fc4c1100a38f9d2b1a7f635ebabdafbeecc1d7d0689f87f11b42)
+[coord] el nodo 0 (/ip4/127.0.0.1/tcp/4130/p2p/12D3KooWQg87cuJK4tKsbfi47ZExMuLTWoyXEj6kjF45cj6894qp/p2p-circuit/p2p/12D3KooWAgboVD3SwrxxkZkR5arrSHEsD2PqeBAdVj3PoV3qGeZA, capas 10..=18): conexion existente
+[coord] el nodo 0 (/ip4/127.0.0.1/tcp/4130/p2p/12D3KooWQg87cuJK4tKsbfi47ZExMuLTWoyXEj6kjF45cj6894qp/p2p-circuit/p2p/12D3KooWAgboVD3SwrxxkZkR5arrSHEsD2PqeBAdVj3PoV3qGeZA, capas 10..=18): capas 10..=18 cargadas (153236000 bytes, 170 ms)
+[coord] el nodo 1 (/ip4/127.0.0.1/tcp/4130/p2p/12D3KooWQg87cuJK4tKsbfi47ZExMuLTWoyXEj6kjF45cj6894qp/p2p-circuit/p2p/12D3KooWCUGktGrj1FexPAd2dRpydfndqyjg5gAr1k4UpW1Ni9TA, capas 19..=27): conexion existente
+[nodo-a] lote de expertos desactivado: fallo al ejecutar el bloque: D:/dev/tmp/dei-t36-4888/nodo-a\bloques\Qwen3-0.6B-Q8_0-10-18-sc.gguf no tiene tensores de expertos
+[coord] el nodo 1 (/ip4/127.0.0.1/tcp/4130/p2p/12D3KooWQg87cuJK4tKsbfi47ZExMuLTWoyXEj6kjF45cj6894qp/p2p-circuit/p2p/12D3KooWCUGktGrj1FexPAd2dRpydfndqyjg5gAr1k4UpW1Ni9TA, capas 19..=27): capas 19..=27 cargadas (321737280 bytes, 431 ms)
+[coord] sirviendo Qwen3-0.6B-Q8_0 en http://127.0.0.1:4132/v1 (un pedido a la vez; Ctrl+C para terminar)
+[coord] listo para pedidos (0.0 s de calentamiento)
+[nodo-b] lote de expertos desactivado: fallo al ejecutar el bloque: D:/dev/tmp/dei-t36-4888/nodo-b\bloques\Qwen3-0.6B-Q8_0-19-27.gguf no tiene tensores de expertos
+[nodo-a] calculo paso 0 52.5748
+[nodo-a] red: conexion por relay con 12D3KooWCUGktGrj1FexPAd2dRpydfndqyjg5gAr1k4UpW1Ni9TA
+[nodo-b] red: conexion por relay con 12D3KooWAgboVD3SwrxxkZkR5arrSHEsD2PqeBAdVj3PoV3qGeZA
+[nodo-a] dcutr: sin conexion directa con 12D3KooWCUGktGrj1FexPAd2dRpydfndqyjg5gAr1k4UpW1Ni9TA (Failed to hole-punch connection: Inbound stream error: Protocol error); sigue por relay
+[nodo-b] dcutr: sin conexion directa con 12D3KooWAgboVD3SwrxxkZkR5arrSHEsD2PqeBAdVj3PoV3qGeZA (Failed to hole-punch connection: Outbound stream error: IO error); sigue por relay
+[nodo-b] calculo paso 0 55.4724
+[nodo-a] calculo paso 1 9.7551
+[nodo-b] calculo paso 1 16.8036
+[coord] pedido chatcmpl-897bf21760340377 atendido
+[nodo-a] calculo paso 0 44.3718
+[nodo-b] calculo paso 0 51.3777
+[nodo-a] calculo paso 1 9.4256
+[nodo-b] calculo paso 1 16.7006
+[nodo-a] calculo paso 2 8.9785
+[nodo-b] calculo paso 2 16.4558
+[nodo-a] calculo paso 3 9.1727
+[nodo-b] calculo paso 3 16.2716
+[nodo-a] calculo paso 4 8.9577
+[nodo-b] calculo paso 4 16.3447
+[nodo-a] calculo paso 5 8.9473
+[nodo-b] calculo paso 5 16.1067
+[nodo-a] calculo paso 6 9.1426
+[nodo-b] calculo paso 6 16.4349
+[nodo-a] calculo paso 7 8.9587
+[nodo-b] calculo paso 7 16.3404
+[nodo-a] calculo paso 8 8.9535
+[nodo-b] calculo paso 8 16.3394
+[nodo-a] calculo paso 9 9.0537
+[nodo-b] calculo paso 9 16.1175
+[nodo-a] calculo paso 10 9.1765
+[nodo-b] calculo paso 10 16.3045
+[nodo-a] calculo paso 11 8.9576
+[nodo-b] calculo paso 11 16.5366
+[coord] pedido chatcmpl-23b967d1eaf2cdde atendido
+[nodo-a] calculo paso 0 40.0487
+[nodo-b] calculo paso 0 46.5815
+[nodo-a] calculo paso 1 10.3420
+[nodo-b] calculo paso 1 17.1478
+[nodo-a] calculo paso 2 9.0023
+[nodo-b] calculo paso 2 16.3174
+[nodo-a] calculo paso 3 9.2893
+[nodo-b] calculo paso 3 16.6570
+[nodo-a] calculo paso 4 9.5049
+[nodo-b] calculo paso 4 16.3154
+[nodo-a] calculo paso 5 8.9703
+[nodo-b] calculo paso 5 17.4118
+[nodo-a] calculo paso 6 9.0479
+[nodo-b] calculo paso 6 16.2574
+[nodo-a] calculo paso 7 9.2015
+[nodo-b] calculo paso 7 16.3112
+[nodo-a] calculo paso 8 9.2456
+[nodo-b] calculo paso 8 16.8050
+[nodo-a] calculo paso 9 8.9953
+[nodo-b] calculo paso 9 16.3381
+[nodo-a] calculo paso 10 8.9629
+[nodo-b] calculo paso 10 16.1066
+[nodo-a] calculo paso 11 9.1383
+[nodo-b] calculo paso 11 16.4308
+[nodo-a] calculo paso 12 9.1889
+[nodo-b] calculo paso 12 16.4580
+[nodo-a] calculo paso 13 9.1989
+[nodo-b] calculo paso 13 16.3558
+[nodo-a] calculo paso 14 8.9567
+[nodo-b] calculo paso 14 16.3512
+[nodo-a] calculo paso 15 9.0652
+[nodo-b] calculo paso 15 16.5624
+[nodo-a] calculo paso 16 9.1646
+[nodo-b] calculo paso 16 16.3212
+nodo 12D3KooWAgboVD3SwrxxkZkR5arrSHEsD2PqeBAdVj3PoV3qGeZA caido (ConexionCerrada) tras 735 ms sin latido
+red: conexion directa con 12D3KooWAgboVD3SwrxxkZkR5arrSHEsD2PqeBAdVj3PoV3qGeZA cerrada (Connection error: I/O error: decode error: i/o error: Se ha forzado la interrupción de una conexión existente por el host remoto. (os error 10054))
+relay: circuito cerrado: connection aborted entre 12D3KooWAgboVD3SwrxxkZkR5arrSHEsD2PqeBAdVj3PoV3qGeZA y 12D3KooWCUGktGrj1FexPAd2dRpydfndqyjg5gAr1k4UpW1Ni9TA
+relay: circuito cerrado: connection aborted entre 12D3KooWAgboVD3SwrxxkZkR5arrSHEsD2PqeBAdVj3PoV3qGeZA y 12D3KooWRzBVdfv3EARacoWMREyXzwwDskAHBHDfLkFn18i9JrKd
+[nodo-b] nodo 12D3KooWAgboVD3SwrxxkZkR5arrSHEsD2PqeBAdVj3PoV3qGeZA caido (ConexionCerrada) tras 896 ms sin latido
+[coord] nodo 12D3KooWAgboVD3SwrxxkZkR5arrSHEsD2PqeBAdVj3PoV3qGeZA caido (ConexionCerrada) tras 695 ms sin latido
+[coord] red: circuito cerrado: Connection error: I/O error: connection is closed (par 12D3KooWAgboVD3SwrxxkZkR5arrSHEsD2PqeBAdVj3PoV3qGeZA)
+[nodo-b] red: circuito cerrado: Connection error: I/O error: connection is closed (par 12D3KooWAgboVD3SwrxxkZkR5arrSHEsD2PqeBAdVj3PoV3qGeZA)
+[coord] pedido chatcmpl-ebfa58e39194aa5c atendido
+nodo 12D3KooWCUGktGrj1FexPAd2dRpydfndqyjg5gAr1k4UpW1Ni9TA caido (ConexionCerrada) tras 538 ms sin latido
+red: conexion directa con 12D3KooWCUGktGrj1FexPAd2dRpydfndqyjg5gAr1k4UpW1Ni9TA cerrada (Connection error: I/O error: decode error: i/o error: Se ha forzado la interrupción de una conexión existente por el host remoto. (os error 10054))
+relay: circuito cerrado: connection aborted entre 12D3KooWCUGktGrj1FexPAd2dRpydfndqyjg5gAr1k4UpW1Ni9TA y 12D3KooWRzBVdfv3EARacoWMREyXzwwDskAHBHDfLkFn18i9JrKd
+[coord] nodo 12D3KooWCUGktGrj1FexPAd2dRpydfndqyjg5gAr1k4UpW1Ni9TA caido (ConexionCerrada) tras 538 ms sin latido
+[coord] red: circuito cerrado: Connection error: I/O error: connection is closed (par 12D3KooWCUGktGrj1FexPAd2dRpydfndqyjg5gAr1k4UpW1Ni9TA)
+nodo 12D3KooWRzBVdfv3EARacoWMREyXzwwDskAHBHDfLkFn18i9JrKd caido (ConexionCerrada) tras 918 ms sin latido
+red: conexion directa con 12D3KooWRzBVdfv3EARacoWMREyXzwwDskAHBHDfLkFn18i9JrKd cerrada (Connection error: I/O error: decode error: i/o error: Se ha forzado la interrupción de una conexión existente por el host remoto. (os error 10054))
+respuestas 2: ["2", "La capital de Francia es **París**.", "El mar es un lugar donde la vida y la naturaleza se encuentran."]
+test dos_nodos_reciben_asignacion_y_el_coordinador_responde ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 37.19s
+
