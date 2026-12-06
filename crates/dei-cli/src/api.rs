@@ -309,7 +309,21 @@ pub struct Trabajo {
     pub pedido: Pedido,
     pub id: String,
     pub eventos: mpsc::UnboundedSender<Evento>,
+    /// T3.17: topes de un pedido que viene de otro miembro (`None` = la API local del anfitrion).
+    pub topes: Option<Topes>,
 }
+
+/// Topes que el anfitrion fija para los pedidos de los miembros (`dei red crear`).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Topes {
+    /// `max_tokens` maximo por pedido.
+    pub max_tokens: u32,
+    /// Largo maximo del prompt, en tokens (ya con la plantilla de chat).
+    pub max_prompt: u32,
+}
+
+pub const TOPE_TOKENS_POR_DEFECTO: u32 = 1024;
+pub const TOPE_PROMPT_POR_DEFECTO: u32 = 8192;
 
 /// Estado de un nodo segun el ping (`GET /health`).
 #[derive(Debug, Clone, PartialEq)]
@@ -341,19 +355,23 @@ fn ahora() -> u64 {
         .map_or(0, |d| d.as_secs())
 }
 
-pub fn router(estado: Estado) -> Router {
+/// Las rutas sin el 404 final: `dei app` las suma a su propio router (T3.17).
+pub fn rutas(estado: Estado) -> Router {
     Router::new()
         .route("/v1/models", get(modelos))
         .route("/health", get(salud))
         .route("/v1/chat/completions", post(chat))
-        .fallback(|| async {
-            ErrorApi {
-                estado: 404,
-                tipo: "invalid_request_error",
-                mensaje: "ruta desconocida: DEI atiende /v1/models y /v1/chat/completions".into(),
-            }
-        })
         .with_state(estado)
+}
+
+pub fn router(estado: Estado) -> Router {
+    rutas(estado).fallback(|| async {
+        ErrorApi {
+            estado: 404,
+            tipo: "invalid_request_error",
+            mensaje: "ruta desconocida: DEI atiende /v1/models y /v1/chat/completions".into(),
+        }
+    })
 }
 
 /// Igualdad sin cortar en el primer byte distinto (T3.1); el largo si se filtra, no es el secreto.
@@ -446,6 +464,7 @@ async fn chat(State(e): State<Estado>, cuerpo: Bytes) -> Result<Response, ErrorA
             pedido,
             id: id.clone(),
             eventos: tx,
+            topes: None,
         })
         .await
         .map_err(|_| ErrorApi::interno("el trabajador de DEI ya no esta"))?;

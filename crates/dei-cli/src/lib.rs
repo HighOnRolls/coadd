@@ -39,6 +39,7 @@ pub mod servir;
 pub mod simulador;
 pub mod transferencia;
 pub mod trazar;
+pub mod usuario;
 
 pub const PROMPT_POR_DEFECTO: &str = "The three most important ideas in distributed computing are";
 

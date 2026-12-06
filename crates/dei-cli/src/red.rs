@@ -135,6 +135,12 @@ pub struct ArgsServir {
     /// Tokens de respuesta si el pedido no trae `max_tokens`.
     #[arg(long, default_value_t = crate::api::MAX_TOKENS_POR_DEFECTO)]
     max_tokens_defecto: u32,
+    /// Tope de `max_tokens` por pedido de otro miembro (T3.17); uno mayor se rechaza.
+    #[arg(long, default_value_t = crate::api::TOPE_TOKENS_POR_DEFECTO)]
+    tope_tokens: u32,
+    /// Tope del largo del prompt, en tokens, de un pedido de otro miembro (T3.17).
+    #[arg(long, default_value_t = crate::api::TOPE_PROMPT_POR_DEFECTO)]
+    tope_prompt: u32,
     /// Archivo de texto con un mensaje de sistema fijo, que se antepone si el pedido no trae uno.
     #[arg(long)]
     sistema: Option<PathBuf>,
@@ -208,6 +214,10 @@ impl ArgsServir {
             reconexion_s: self.reconexion_s,
             pensar: self.pensar,
             max_tokens_defecto: self.max_tokens_defecto,
+            topes: crate::api::Topes {
+                max_tokens: self.tope_tokens,
+                max_prompt: self.tope_prompt,
+            },
             sistema,
             calentar: self.calentar,
             solo_relay: self.solo_relay,

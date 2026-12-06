@@ -17,7 +17,7 @@ DEI reparte un modelo de lenguaje grande entre varias computadoras comunes. Cada
 1. Descomprimí `DEI-0.0.0-windows.zip` (clic derecho → **Extraer todo**) en una carpeta que conserves, por ejemplo Documentos.
 2. Abrí esa carpeta y hacé doble clic en `dei-app.exe`. No aparece ninguna ventana negra: se abre una página en tu navegador, en la dirección `127.0.0.1:8140`. Si no se abre sola, escribí esa dirección a mano.
 3. Si aparece "Windows protegió su PC", tocá **Más información** → **Ejecutar de todas formas**. *(Hipótesis: el aviso es el estándar de Windows para programas sin firma. No verificado en una PC limpia.)*
-4. Arriba de todo, **¿Qué es esto?** explica en tres frases qué es DEI, qué hace tu PC y qué ganás. Debajo, **Progreso** muestra cuatro pasos (○ pendiente, … en curso, ✔ hecho):
+4. Arriba de todo, **¿Qué es esto?** explica en tres frases qué es DEI, qué hace tu PC y qué ganás (poder usar el modelo desde la misma página). Debajo, **Progreso** muestra cuatro pasos (○ pendiente, … en curso, ✔ hecho):
    1. "Conectando con la red"
    2. "Bajando tu parte del modelo (X de Y GB)"
    3. "Preparando tu parte"
@@ -32,9 +32,10 @@ DEI reparte un modelo de lenguaje grande entre varias computadoras comunes. Cada
 9. Opcional: en **Acceso directo**, tocá **Crear acceso directo** para tener "DEI" en el Escritorio y en el menú Inicio.
 10. Opcional: en **Iniciar con Windows**, tildá la casilla "Abrir DEI al encender la PC". Está apagada por defecto. Al encender la PC, DEI arranca sin abrir la página y se vuelve a unir solo; para verla, usá el acceso "DEI". Destildala para quitarlo.
 
-Lo técnico (estado, log, memoria del nodo) está en **Detalles técnicos**, cerrado por defecto: ahí también están **Copiar log** y **Abrir carpeta**.
+11. **Usar el modelo (T3.17):** cuando ya te uniste, aparece la sección **Usar el modelo**. Escribí una pregunta, tocá **Enviar** y la respuesta va apareciendo de a poco. La conversación se guarda solo en la página: se pierde al cerrarla. Debajo dice "Lo que escribís lo procesan las computadoras de esta red." (así es hoy: todavía no hay privacidad entre las computadoras de la red). Si mandás otra pregunta mientras la anterior no terminó, la red responde "ya tenés un pedido en curso". Funciona aunque tu PC esté "en reserva", mientras la red esté sirviendo. Tiene un tope de respuesta (por defecto 1024 tokens, lo fija el anfitrión).
+12. Opcional, otros programas de tu PC: la app también habla como OpenAI en `http://127.0.0.1:8140/v1` (el puerto de la página). Prueba: `curl http://127.0.0.1:8140/v1/chat/completions -H "Content-Type: application/json" -d "{\"messages\":[{\"role\":\"user\",\"content\":\"Hola\"}],\"max_tokens\":64}"` (cmd de Windows; en PowerShell usá `curl.exe`).
 
-Esta guía no cubre usar DEI como API: eso no es para quien hace la prueba.
+Lo técnico (estado, log, memoria del nodo) está en **Detalles técnicos**, cerrado por defecto: ahí también están **Copiar log** y **Abrir carpeta**.
 
 ## Cómo salir
 En la página, sección **Salir**, tocá **Salir**. Pregunta "¿Seguro? Dejás de aportar a la red"; si aceptás, para el nodo, cierra DEI y la página dice "Listo: DEI se cerró. Ya podés cerrar esta pestaña." Si no responde: Ctrl+Shift+Esc → pestaña **Detalles** → terminar `dei-app.exe` y `dei.exe`.
