@@ -7,23 +7,61 @@
 <style>
 body{font-family:system-ui,sans-serif;margin:0;padding:1rem;max-width:42rem;margin-inline:auto;background:#fafafa;color:#222}
 h1{font-size:1.4rem;margin:.2rem 0 1rem}
-section{background:#fff;border:1px solid #ddd;border-radius:.5rem;padding:.8rem 1rem;margin-bottom:1rem}
+section,details{background:#fff;border:1px solid #ddd;border-radius:.5rem;padding:.8rem 1rem;margin-bottom:1rem}
 h2{font-size:1.05rem;margin:.1rem 0 .6rem}
+summary{cursor:pointer;font-weight:600}
 dl{display:grid;grid-template-columns:max-content 1fr;gap:.25rem .8rem;margin:0}
 dt{color:#666}dd{margin:0}
-input,button{font:inherit;padding:.5rem;margin:.2rem 0}
-input[type=text]{width:100%;box-sizing:border-box}
+input,button,textarea{font:inherit;padding:.5rem;margin:.2rem 0}
+input[type=text],textarea{width:100%;box-sizing:border-box}
+input[type=checkbox]{padding:0;margin:0 .4rem 0 0}
 button{cursor:pointer}
 pre{background:#111;color:#ddd;padding:.6rem;border-radius:.4rem;max-height:18rem;overflow:auto;font-size:.8rem;white-space:pre-wrap;word-break:break-all}
 .msg{margin:.4rem 0;min-height:1.2em}.ok{color:#0a6b2d}.mal{color:#b00020}
+ol{list-style:none;padding:0;margin:0}
+ol li{display:flex;gap:.6rem;padding:.35rem 0;color:#888}
+ol li .marca{width:1.4rem;text-align:center}
+ol li.curso{color:#222;font-weight:600}
+ol li.hecho{color:#0a6b2d}
+ol li.fallo{color:#b00020;font-weight:600}
+.caja{border-radius:.4rem;padding:.6rem .8rem;margin-top:.6rem}
+.caja.reserva{background:#eef4ff;border:1px solid #b6ccf5}
+.caja.error{background:#fdeaea;border:1px solid #f0b4b4}
+label{display:block}
 </style>
 </head>
 <body>
 <h1>DEI — este equipo</h1>
 
+<section id="que-es">
+<h2>¿Qué es esto?</h2>
+<p>DEI junta varias computadoras comunes para correr un modelo de inteligencia artificial que no entra en ninguna sola.</p>
+<p>Tu PC guarda y calcula un pedacito del modelo mientras esta app está abierta.</p>
+<p>Lo que ganás: pronto vas a poder usar el modelo desde acá mismo.</p>
+<p class="msg" id="aporte">Todavía no estás aportando.</p>
+</section>
+
 <section>
-<h2>Estado</h2>
-<dl id="estado"><dt>Cargando…</dt><dd></dd></dl>
+<h2>Progreso</h2>
+<ol id="pasos">
+<li id="paso1"><span class="marca"></span><span class="texto"></span></li>
+<li id="paso2"><span class="marca"></span><span class="texto"></span></li>
+<li id="paso3"><span class="marca"></span><span class="texto"></span></li>
+<li id="paso4"><span class="marca"></span><span class="texto"></span></li>
+</ol>
+<div class="caja reserva" id="caja-reserva" hidden></div>
+<div class="caja error" id="caja-error" hidden></div>
+</section>
+
+<section id="encuesta" hidden>
+<h2>Tres preguntas (30 segundos)</h2>
+<p>Ya estás aportando. Contanos con tus palabras, o salteá. Se guarda solo en esta PC (<code>encuesta.json</code>): no se manda a ningún lado.</p>
+<label>¿Qué es este programa, en tus palabras?<textarea id="q-que-es" rows="2"></textarea></label>
+<label>¿Qué está haciendo tu computadora ahora?<textarea id="q-que-hace" rows="2"></textarea></label>
+<label>¿Qué tendrías que hacer mañana para seguir aportando?<textarea id="q-que-haria" rows="2"></textarea></label>
+<button id="encuesta-guardar">Guardar</button>
+<button id="encuesta-saltear">Saltear</button>
+<div class="msg" id="msg-encuesta"></div>
 </section>
 
 <section id="anfitrion" hidden>
@@ -44,12 +82,17 @@ pre{background:#111;color:#ddd;padding:.6rem;border-radius:.4rem;max-height:18re
 
 <section>
 <h2>Unirme</h2>
-<p>Pegá acá el código <code>dei1.…</code> que te pasaron.</p>
+<p>La primera vez, pegá acá el código <code>dei1.…</code> que te pasaron. Las próximas veces DEI se vuelve a unir solo al abrirse.</p>
 <input type="text" id="codigo" placeholder="dei1.…" autocomplete="off" spellcheck="false">
 <button id="unirme">Unirme</button>
 <div class="msg" id="msg-espacio"></div>
 <div class="msg" id="msg-unirme"></div>
-<div class="msg" id="msg-reserva"></div>
+</section>
+
+<section id="inicio" hidden>
+<h2>Iniciar con Windows</h2>
+<label><input type="checkbox" id="inicio-casilla">Abrir DEI al encender la PC (sin abrir esta página; para verla, usá el acceso "DEI")</label>
+<div class="msg" id="msg-inicio"></div>
 </section>
 
 <section>
@@ -66,13 +109,16 @@ pre{background:#111;color:#ddd;padding:.6rem;border-radius:.4rem;max-height:18re
 <div class="msg" id="msg-salir"></div>
 </section>
 
-<section>
-<h2>Log</h2>
+<details id="detalles">
+<summary>Detalles técnicos</summary>
+<h2 style="margin-top:.8rem">Estado</h2>
+<dl id="estado"><dt>Cargando…</dt><dd></dd></dl>
+<h2 style="margin-top:.8rem">Log</h2>
 <button id="copiar">Copiar log</button>
 <button id="carpeta">Abrir carpeta</button>
 <div class="msg" id="msg-log"></div>
 <pre id="log"></pre>
-</section>
+</details>
 
 <script>
 const $ = id => document.getElementById(id);
@@ -85,9 +131,58 @@ async function api(ruta, cuerpo) {
   return j;
 }
 function aviso(id, texto, ok) { const m = $(id); m.textContent = texto; m.className = "msg " + (ok ? "ok" : "mal"); }
+function duracion(s) {
+  if (s < 60) return s + " s";
+  if (s < 3600) return Math.floor(s / 60) + " min";
+  return Math.floor(s / 3600) + " h " + Math.floor(s % 3600 / 60) + " min";
+}
+// Frase llana de qué pasó y qué hacer, a partir del mensaje técnico.
+function frase(m) {
+  if (/relay|sin respuesta|inalcanzable|timeout|conectar/i.test(m))
+    return "No se pudo conectar con la red: revisá internet y que el anfitrión esté prendido.";
+  if (/clave/i.test(m)) return "La invitación ya no sirve: pedile una nueva a quien te invitó.";
+  if (/No alcanza el disco/.test(m)) return m;
+  return "Algo falló (" + m + "). Probá de nuevo; si sigue, abrí Detalles técnicos y copiá el log para mandarlo.";
+}
+let falloLocal = null;     // error de "Unirme" en esta página
+let encuestaCerrada = false;
+function pinta(n, clase, marca, texto) {
+  const li = $("paso" + n); li.className = clase;
+  li.children[0].textContent = marca; li.children[1].textContent = texto;
+}
+function pasos(e) {
+  const fallo = falloLocal || e.fallo;
+  const txt = [
+    e.reconectado_solo ? "Volviendo a conectarte a la red…" : "Conectando con la red",
+    e.bajada ? `Bajando tu parte del modelo (${e.bajada.bajados_gb.toFixed(1)} de ${e.bajada.total_gb != null ? gb(e.bajada.total_gb) : "un total que todavía no se sabe"})`
+      : e.asignado ? "Bajando tu parte del modelo" : "Bajando tu parte del modelo (esperando que la red te asigne una)",
+    "Preparando tu parte",
+    e.bloque ? `Listo: tu PC está aportando a la red (capas ${e.bloque.desde}–${e.bloque.hasta})` : "Listo: tu PC está aportando a la red",
+  ];
+  let paso = e.paso;
+  if (e.en_reserva) paso = 1; // conectado, sin parte asignada: pasos 2–4 no corren
+  for (let i = 1; i <= 4; i++) {
+    const clase = i < paso || (i === 4 && paso === 4) ? "hecho" : i === paso ? "curso" : "";
+    const marca = clase === "hecho" ? "✔" : clase === "curso" ? "…" : "○";
+    pinta(i, clase, marca, i === 1 && !e.reconectado_solo && paso === 0 ? "Conectando con la red" : txt[i - 1]);
+  }
+  if (e.en_reserva) pinta(1, "hecho", "✔", "Conectado con la red");
+  $("caja-reserva").hidden = !e.en_reserva;
+  if (e.en_reserva) $("caja-reserva").textContent = "En reserva: la red no necesita tu equipo por ahora. Tu PC queda conectada y entra si hace falta.";
+  $("caja-error").hidden = !(fallo && paso < 4);
+  if (fallo && paso < 4) {
+    $("caja-error").textContent = frase(fallo);
+    pinta(1, "fallo", "✖", txt[0]);
+  }
+  $("aporte").textContent = e.aporte_s != null
+    ? `Aportando hace ${duracion(e.aporte_s)}, con las capas ${e.bloque ? e.bloque.desde + "–" + e.bloque.hasta : "—"}. Pedidos atendidos: todavía no se miden acá.`
+    : "Todavía no estás aportando.";
+}
 async function estado() {
   try {
     const e = await api("/api/estado");
+    pasos(e);
+    $("encuesta").hidden = !(e.encuesta_pendiente && !encuestaCerrada);
     const filas = [
       ["Rol", e.rol],
       ["Relay", e.conectado ? "conectado" : "no conectado"],
@@ -100,7 +195,6 @@ async function estado() {
       const dt = document.createElement("dt"), dd = document.createElement("dd");
       dt.textContent = k; dd.textContent = v; return [dt, dd];
     }));
-    aviso("msg-reserva", e.en_reserva ? "En reserva: la red no necesita tu equipo por ahora." : "", true);
     $("anfitrion").hidden = !e.anfitrion;
     if (e.anfitrion) {
       $("a-red").textContent = e.anfitrion.red; $("a-codigo").value = e.anfitrion.invitacion;
@@ -132,10 +226,11 @@ $("salir").onclick = async () => {
   catch (x) { aviso("msg-salir", x.message, false); }
 };
 $("unirme").onclick = async () => {
-  aviso("msg-unirme", "Conectando con el relay… puede tardar hasta 30 s.", true);
+  aviso("msg-unirme", "Conectando con la red… puede tardar hasta 30 s.", true);
+  falloLocal = null;
   $("unirme").disabled = true;
-  try { await api("/api/unirme", {codigo: $("codigo").value}); aviso("msg-unirme", "Listo: el equipo se unió y espera un bloque.", true); $("codigo").value = ""; }
-  catch (x) { aviso("msg-unirme", x.message, false); }
+  try { await api("/api/unirme", {codigo: $("codigo").value}); aviso("msg-unirme", "Conectado: ahora la red te asigna tu parte.", true); $("codigo").value = ""; }
+  catch (x) { falloLocal = x.message; aviso("msg-unirme", frase(x.message), false); }
   $("unirme").disabled = false; estado(); log();
 };
 $("guardar-tope").onclick = async () => {
@@ -157,6 +252,18 @@ $("copiar").onclick = async () => {
 $("carpeta").onclick = async () => {
   try { await api("/api/abrir-carpeta", {}); } catch (x) { aviso("msg-log", x.message, false); }
 };
+async function encuesta(cuerpo) {
+  try { await api("/api/encuesta", cuerpo); encuestaCerrada = true; $("encuesta").hidden = true; }
+  catch (x) { aviso("msg-encuesta", x.message, false); }
+}
+$("encuesta-guardar").onclick = () => encuesta({que_es: $("q-que-es").value, que_hace: $("q-que-hace").value, que_haria: $("q-que-haria").value});
+$("encuesta-saltear").onclick = () => encuesta({omitir: true});
+$("inicio-casilla").onchange = async () => {
+  const c = $("inicio-casilla");
+  try { const j = await api("/api/inicio", {activo: c.checked}); c.checked = j.activo; aviso("msg-inicio", j.activo ? "Listo: DEI se abre al encender la PC." : "Listo: DEI ya no se abre solo.", true); }
+  catch (x) { c.checked = !c.checked; aviso("msg-inicio", x.message, false); }
+};
+api("/api/inicio").then(j => { $("inicio").hidden = !j.disponible; $("inicio-casilla").checked = j.activo; }).catch(() => {});
 estado(); log(); setInterval(() => { estado(); log(); }, 3000);
 </script>
 </body>

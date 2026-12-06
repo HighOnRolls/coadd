@@ -13,7 +13,7 @@ use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
-use std::time::Duration;
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use axum::Json;
 use axum::Router;
@@ -44,6 +44,8 @@ const MINIMO_TOPE_GB: f64 = 2.0;
 const ESPERA_UNIRME: Duration = Duration::from_secs(30);
 const MARCA_CONECTADO: &str = "listo: esperando un bloque";
 /// Linea que deja `automatico::una_vuelta` cuando el coordinador no necesita a este equipo (T3.13).
+const CLAVE_INICIO: &str = r"Software\Microsoft\Windows\CurrentVersion\Run";
+const ARCHIVO_ENCUESTA: &str = "encuesta.json";
 const MARCA_RESERVA: &str = "el coordinador me dejo de reserva";
 
 pub struct OpcionesApp {
@@ -88,6 +90,14 @@ pub struct Interno {
     hijo: Mutex<Option<Child>>,
     /// `/api/salir` lo despierta: `ejecutar` deja de servir y termina.
     salir: tokio::sync::Notify,
+    /// Clave de HKCU donde va "Iniciar con Windows" (las pruebas usan una propia).
+    clave_inicio: String,
+    /// Desde cuando el nodo tiene su bloque en su lugar (contador de aporte).
+    desde_listo: Mutex<Option<Instant>>,
+    /// El nodo lo lanzo la app sola al abrir (T3.16: `invitacion.json` ya estaba).
+    reconectado_solo: AtomicBool,
+    /// Por que no se pudo lanzar el nodo (si fallo el lanzamiento mismo).
+    error_lanzar: Mutex<Option<String>>,
 }
 
 type Estado = Arc<Interno>;
@@ -207,6 +217,88 @@ fn pid_vivo(e: &Interno) -> Option<u32> {
     }
 }
 
+/// Paso del progreso en palabras llanas (T3.16): 1 conectando, 2 bajando, 3 preparando, 4 listo.
+/// El log es el de este lanzamiento (`lanzar_nodo` lo trunca), asi que las marcas son actuales.
+fn paso_del_log(log: &str, conectado: bool) -> u8 {
+    if bloque_del_log(log).is_some() {
+        4
+    } else if log.contains("bytes bajados en") || log.contains("no se baja nada") {
+        3
+    } else if conectado {
+        2
+    } else {
+        1
+    }
+}
+
+/// Ultima linea sin sangria del log: el motivo con que murio el nodo.
+fn motivo_del_log(texto: &str) -> String {
+    texto
+        .lines()
+        .rev()
+        .find(|l| !l.trim().is_empty() && !l.starts_with(' '))
+        .unwrap_or("el nodo termino sin decir por que")
+        .chars()
+        .take(300)
+        .collect()
+}
+
+/// Codigo `dei1.` armado con lo que `dei unirme` dejo en la carpeta (`invitacion.json` + `red.psk`).
+/// `Ok(None)` si nunca se unio; `Err` si los archivos estan rotos.
+fn invitacion_guardada(carpeta: &Path) -> Result<Option<String>, String> {
+    let Ok(t) = std::fs::read_to_string(carpeta.join("invitacion.json")) else {
+        return Ok(None);
+    };
+    let mut j: Value =
+        serde_json::from_str(&t).map_err(|e| format!("invitacion.json roto: {e}"))?;
+    let psk = std::fs::read_to_string(carpeta.join("red.psk"))
+        .map_err(|e| format!("falta red.psk: {e}"))?;
+    let clave = psk
+        .lines()
+        .rfind(|l| !l.trim().is_empty())
+        .unwrap_or("")
+        .trim()
+        .to_string();
+    j["v"] = json!(1);
+    j["clave_red"] = json!(clave);
+    let inv: Invitacion =
+        serde_json::from_value(j).map_err(|e| format!("invitacion.json incompleto: {e}"))?;
+    inv.codificar().map(Some)
+}
+
+/// Lanza `dei unirme` como hijo y deja su salida en `dei-nodo.log` (se trunca en cada lanzamiento).
+fn lanzar_nodo(e: &Interno, codigo: &str) -> Result<Child, String> {
+    std::fs::create_dir_all(&e.carpeta).map_err(|x| x.to_string())?;
+    let log = std::fs::File::create(e.carpeta.join(ARCHIVO_LOG)).map_err(|x| x.to_string())?;
+    let tope = leer_tope(&e.carpeta).unwrap_or_else(|| tope_por_defecto(e.ram_total_gb));
+    let mut c = Command::new(&e.exe);
+    c.args(["unirme", codigo.trim(), "--carpeta"])
+        .arg(&e.carpeta)
+        .args(["--tope-ram-gb", &tope.to_string()])
+        .stdin(Stdio::null())
+        .stdout(log.try_clone().map_err(|x| x.to_string())?)
+        .stderr(log);
+    #[cfg(windows)]
+    std::os::windows::process::CommandExt::creation_flags(&mut c, SIN_VENTANA);
+    c.spawn()
+        .map_err(|x| format!("no se pudo lanzar el nodo: {x}"))
+}
+
+/// T3.16: si la carpeta ya tiene `invitacion.json`, vuelve a unirse sin esperar nada de nadie.
+/// `Ok(true)` si lanzo el nodo; no espera a que conecte (la pagina muestra el progreso).
+fn reconectar(e: &Interno) -> Result<bool, String> {
+    if pid_vivo(e).is_some() {
+        return Ok(false);
+    }
+    let Some(codigo) = invitacion_guardada(&e.carpeta)? else {
+        return Ok(false);
+    };
+    let h = lanzar_nodo(e, &codigo)?;
+    *bloqueo(&e.hijo) = Some(h);
+    e.reconectado_solo.store(true, Ordering::Relaxed);
+    Ok(true)
+}
+
 // ---------------------------------------------------------------- API
 
 async fn pagina() -> Html<&'static str> {
@@ -246,12 +338,39 @@ fn estado_json(e: &Interno) -> Value {
         json!({ "bajados_gb": bajados as f64 / 1e9,
                 "total_gb": bloque.as_ref().and_then(|b| b["gb"].as_f64()) })
     });
+    // T3.16: progreso en 4 pasos, motivo de una caida y contador de aporte.
+    let paso = if pid.is_some() {
+        paso_del_log(&log, conectado)
+    } else {
+        0
+    };
+    let aporte_s = {
+        let mut d = bloqueo(&e.desde_listo);
+        if paso == 4 {
+            Some(d.get_or_insert_with(Instant::now).elapsed().as_secs())
+        } else {
+            *d = None;
+            None
+        }
+    };
+    let unido = e.carpeta.join("invitacion.json").is_file();
+    let fallo = bloqueo(&e.error_lanzar).clone().or_else(|| {
+        let t = cola(&e.carpeta.join(ARCHIVO_LOG), COLA_LOG);
+        (pid.is_none() && unido && !t.trim().is_empty()).then(|| motivo_del_log(&t))
+    });
+    let encuesta_pendiente = paso == 4 && !e.carpeta.join(ARCHIVO_ENCUESTA).exists();
     json!({
+        "paso": paso,
+        "asignado": log.contains("asignacion: capas"),
+        "fallo": fallo,
+        "reconectado_solo": e.reconectado_solo.load(Ordering::Relaxed),
+        "aporte_s": aporte_s,
+        "encuesta_pendiente": encuesta_pendiente,
         "bajada": bajada,
         "en_reserva": pid.is_some() && log.contains(MARCA_RESERVA),
         "anfitrion": anfitrion,
         "rol": if pid.is_some() { "nodo" } else { "usuario" },
-        "unido": e.carpeta.join("invitacion.json").is_file(),
+        "unido": unido,
         "conectado": conectado,
         "bloque": bloque,
         // Esta app no coordina: no hay "ultimo pedido" que medir.
@@ -350,23 +469,8 @@ async fn api_unirme(State(e): State<Estado>, Json(p): Json<PedidoUnirme>) -> Res
         }
     }
     let ruta_log = e.carpeta.join(ARCHIVO_LOG);
-    let lanzar = || -> Result<Child, String> {
-        std::fs::create_dir_all(&e.carpeta).map_err(|x| x.to_string())?;
-        let log = std::fs::File::create(&ruta_log).map_err(|x| x.to_string())?;
-        let tope = leer_tope(&e.carpeta).unwrap_or_else(|| tope_por_defecto(e.ram_total_gb));
-        let mut c = Command::new(&e.exe);
-        c.args(["unirme", p.codigo.trim(), "--carpeta"])
-            .arg(&e.carpeta)
-            .args(["--tope-ram-gb", &tope.to_string()])
-            .stdin(Stdio::null())
-            .stdout(log.try_clone().map_err(|x| x.to_string())?)
-            .stderr(log);
-        #[cfg(windows)]
-        std::os::windows::process::CommandExt::creation_flags(&mut c, SIN_VENTANA);
-        c.spawn()
-            .map_err(|x| format!("no se pudo lanzar el nodo: {x}"))
-    };
-    match lanzar() {
+    *bloqueo(&e.error_lanzar) = None;
+    match lanzar_nodo(&e, &p.codigo) {
         Ok(h) => *bloqueo(&e.hijo) = Some(h),
         Err(m) => return error(StatusCode::INTERNAL_SERVER_ERROR, m),
     }
@@ -377,15 +481,7 @@ async fn api_unirme(State(e): State<Estado>, Json(p): Json<PedidoUnirme>) -> Res
         let texto = cola(&ruta_log, COLA_LOG);
         if pid_vivo(&e).is_none() {
             // El error de main puede seguir en lineas con sangria (" - ..."): vale la ultima sin sangria.
-            let motivo: String = texto
-                .lines()
-                .rev()
-                .find(|l| !l.trim().is_empty() && !l.starts_with(' '))
-                .unwrap_or("el nodo termino sin decir por que")
-                .chars()
-                .take(300)
-                .collect();
-            return error(StatusCode::BAD_GATEWAY, motivo);
+            return error(StatusCode::BAD_GATEWAY, motivo_del_log(&texto));
         }
         if texto.contains(MARCA_CONECTADO) {
             return Json(json!({ "ok": true })).into_response();
@@ -539,6 +635,128 @@ async fn api_acceso_directo(State(e): State<Estado>) -> Response {
     }
 }
 
+// ---------------------------------------------------------------- encuesta e inicio con Windows
+
+#[derive(Deserialize)]
+struct PedidoEncuesta {
+    #[serde(default)]
+    omitir: bool,
+    #[serde(default)]
+    que_es: String,
+    #[serde(default)]
+    que_hace: String,
+    #[serde(default)]
+    que_haria: String,
+}
+
+/// Guarda `<carpeta>/encuesta.json` una sola vez (`create_new`: la segunda vez falla). No se manda a ningun lado.
+async fn api_encuesta(State(e): State<Estado>, Json(p): Json<PedidoEncuesta>) -> Response {
+    use std::io::Write;
+    let segundos = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map_or(0, |d| d.as_secs());
+    let cuerpo = json!({
+        "fecha": crate::bench::fecha_iso(segundos),
+        "omitida": p.omitir,
+        "preguntas": [
+            { "pregunta": "¿Qué es este programa, en tus palabras?", "respuesta": p.que_es },
+            { "pregunta": "¿Qué está haciendo tu computadora ahora?", "respuesta": p.que_hace },
+            { "pregunta": "¿Qué tendrías que hacer mañana para seguir aportando?", "respuesta": p.que_haria },
+        ],
+    });
+    let _ = std::fs::create_dir_all(&e.carpeta);
+    match std::fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(e.carpeta.join(ARCHIVO_ENCUESTA))
+    {
+        Ok(mut f) => match f.write_all(cuerpo.to_string().as_bytes()) {
+            Ok(()) => Json(json!({ "ok": true })).into_response(),
+            Err(x) => error(StatusCode::INTERNAL_SERVER_ERROR, x.to_string()),
+        },
+        Err(x) if x.kind() == std::io::ErrorKind::AlreadyExists => error(
+            StatusCode::CONFLICT,
+            "la encuesta ya se respondió o se salteó",
+        ),
+        Err(x) => error(StatusCode::INTERNAL_SERVER_ERROR, x.to_string()),
+    }
+}
+
+/// `reg.exe` sin ventana. shortcut: lanza un proceso por llamada; pasar a la API de registro si molesta.
+fn reg(args: &[&str]) -> Result<std::process::Output, String> {
+    if !cfg!(windows) {
+        return Err("Iniciar con Windows solo existe en Windows".into());
+    }
+    let mut c = Command::new("reg");
+    c.args(args).stdin(Stdio::null());
+    #[cfg(windows)]
+    std::os::windows::process::CommandExt::creation_flags(&mut c, SIN_VENTANA);
+    c.output()
+        .map_err(|x| format!("no se pudo correr reg: {x}"))
+}
+
+fn inicio_activo(clave: &str) -> bool {
+    reg(&["query", &format!(r"HKCU\{clave}"), "/v", NOMBRE_ACCESO])
+        .is_ok_and(|o| o.status.success())
+}
+
+/// Agrega o quita `dei-app.exe` del inicio. Arranca con `--sin-navegador`: al prender la PC no se
+/// abre una pagina sola; el nodo se vuelve a unir solo y el acceso "DEI" abre la pagina cuando se quiera.
+fn fijar_inicio(e: &Interno, activo: bool) -> Result<(), String> {
+    let k = format!(r"HKCU\{}", e.clave_inicio);
+    let o = if activo {
+        let orden = format!(
+            "\"{}\" --carpeta \"{}\" --puerto {} --sin-navegador",
+            e.exe_app.display(),
+            e.carpeta.display(),
+            e.puerto
+        );
+        reg(&[
+            "add",
+            &k,
+            "/v",
+            NOMBRE_ACCESO,
+            "/t",
+            "REG_SZ",
+            "/d",
+            &orden,
+            "/f",
+        ])?
+    } else if inicio_activo(&e.clave_inicio) {
+        reg(&["delete", &k, "/v", NOMBRE_ACCESO, "/f"])?
+    } else {
+        return Ok(());
+    };
+    if o.status.success() {
+        Ok(())
+    } else {
+        Err(format!(
+            "no se pudo cambiar el inicio con Windows: {}",
+            String::from_utf8_lossy(&o.stderr).trim()
+        ))
+    }
+}
+
+async fn api_inicio_leer(State(e): State<Estado>) -> Response {
+    let activo = tokio::task::spawn_blocking(move || inicio_activo(&e.clave_inicio))
+        .await
+        .unwrap_or(false);
+    Json(json!({ "activo": activo, "disponible": cfg!(windows) })).into_response()
+}
+
+#[derive(Deserialize)]
+struct PedidoInicio {
+    activo: bool,
+}
+
+async fn api_inicio_fijar(State(e): State<Estado>, Json(p): Json<PedidoInicio>) -> Response {
+    match tokio::task::spawn_blocking(move || fijar_inicio(&e, p.activo)).await {
+        Ok(Ok(())) => Json(json!({ "activo": p.activo })).into_response(),
+        Ok(Err(m)) => error(StatusCode::INTERNAL_SERVER_ERROR, m),
+        Err(x) => error(StatusCode::INTERNAL_SERVER_ERROR, x.to_string()),
+    }
+}
+
 /// `Host` y `Origin` (si viene) son los de esta misma pagina.
 fn es_propio(h: &axum::http::HeaderMap, puerto: u16) -> bool {
     let hosts = [format!("127.0.0.1:{puerto}"), format!("localhost:{puerto}")];
@@ -571,6 +789,8 @@ pub fn router(estado: Estado) -> Router {
         .route("/api/log", get(api_log))
         .route("/api/abrir-carpeta", post(api_abrir_carpeta))
         .route("/api/acceso-directo", post(api_acceso_directo))
+        .route("/api/encuesta", post(api_encuesta))
+        .route("/api/inicio", get(api_inicio_leer).post(api_inicio_fijar))
         .layer(axum::middleware::from_fn_with_state(
             estado.clone(),
             solo_propio,
@@ -646,7 +866,25 @@ pub fn ejecutar(o: OpcionesApp) -> Result<(), String> {
             ram_total_gb,
             hijo: Mutex::new(None),
             salir: tokio::sync::Notify::new(),
+            clave_inicio: CLAVE_INICIO.into(),
+            desde_listo: Mutex::new(None),
+            reconectado_solo: AtomicBool::new(false),
+            error_lanzar: Mutex::new(None),
         });
+        match reconectar(&estado) {
+            Ok(true) => avisar(
+                &estado.carpeta,
+                "invitacion.json encontrada: me vuelvo a unir a la red",
+            ),
+            Ok(false) => {}
+            Err(m) => {
+                avisar(
+                    &estado.carpeta,
+                    &format!("no pude volver a unirme solo: {m}"),
+                );
+                *bloqueo(&estado.error_lanzar) = Some(m);
+            }
+        }
         let url = format!("http://127.0.0.1:{}/", o.puerto);
         avisar(
             &estado.carpeta,
@@ -692,6 +930,10 @@ mod tests {
             ram_total_gb: ram,
             hijo: Mutex::new(None),
             salir: tokio::sync::Notify::new(),
+            clave_inicio: format!(r"Software\DEI-prueba-{}-{puerto}", std::process::id()),
+            desde_listo: Mutex::new(None),
+            reconectado_solo: AtomicBool::new(false),
+            error_lanzar: Mutex::new(None),
         });
         let r = router(e.clone());
         tokio::spawn(async move { axum::serve(l, r).await });
@@ -1018,6 +1260,116 @@ nodo A: capas 4..=9
                 .unwrap()
                 .contains("ya hay una instancia")
         );
+    }
+
+    #[test]
+    fn pasos_del_progreso() {
+        assert_eq!(paso_del_log("", false), 1);
+        assert_eq!(paso_del_log("listo: esperando un bloque\n", true), 2);
+        let bajando =
+            "listo: esperando un bloque\nasignacion: capas 4..=9\nbajando el bloque 4..=9 de u\n";
+        assert_eq!(paso_del_log(bajando, true), 2);
+        let bajado =
+            format!("{bajando}bloque 4..=9 listo: 10 bytes bajados en 1 pedidos (sha256 x)\n");
+        assert_eq!(paso_del_log(&bajado, true), 3);
+        let listo = format!("{bajado}listo: bloque 4..=9 en su lugar; sirviendo\n");
+        assert_eq!(paso_del_log(&listo, true), 4);
+        assert_eq!(
+            motivo_del_log("a\nrelay inalcanzable\n - x\n"),
+            "relay inalcanzable"
+        );
+    }
+
+    /// Carpeta como la deja `dei unirme`: `invitacion.json` + `red.psk`.
+    fn carpeta_unida(d: &Path) -> String {
+        let codigo = codigo_de_modelo(2_000);
+        let inv = Invitacion::decodificar(&codigo).unwrap();
+        std::fs::write(
+            d.join("invitacion.json"),
+            json!({ "red": inv.red, "relay": inv.relay, "coordinador": inv.coordinador,
+                    "modelo": inv.modelo, "manifiesto": inv.manifiesto, "tope_ram_gb": null })
+            .to_string(),
+        )
+        .unwrap();
+        dei_red::transporte::guardar_clave_red(&d.join("red.psk"), [0xcc; 32]).unwrap();
+        codigo
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn reconexion_sola_con_invitacion_guardada() {
+        let d = tempfile::tempdir().unwrap();
+        let (_, _, e) = levantar_con_estado(d.path(), None).await;
+        // Sin invitacion.json no hace nada.
+        assert_eq!(reconectar(&e), Ok(false));
+        assert!(!e.reconectado_solo.load(Ordering::Relaxed));
+        // Con invitacion.json arma el mismo codigo y trata de lanzar el nodo (el exe de la prueba no existe).
+        let codigo = carpeta_unida(d.path());
+        assert_eq!(invitacion_guardada(d.path()).unwrap(), Some(codigo));
+        let err = reconectar(&e).unwrap_err();
+        assert!(err.contains("no se pudo lanzar el nodo"), "{err}");
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn encuesta_se_guarda_una_sola_vez() {
+        let d = tempfile::tempdir().unwrap();
+        let (base, _) = levantar(d.path(), None).await;
+        let u = format!("{base}/api/encuesta");
+        let (c, t) = pedir(
+            u.clone(),
+            Some(json!({"que_es": "algo", "que_hace": "x", "que_haria": "y"})),
+            None,
+        )
+        .await;
+        assert_eq!(c, 200, "{t}");
+        let g: Value = serde_json::from_str(
+            &std::fs::read_to_string(d.path().join(ARCHIVO_ENCUESTA)).unwrap(),
+        )
+        .unwrap();
+        assert_eq!(g["preguntas"][0]["respuesta"], "algo");
+        assert!(g["fecha"].as_str().unwrap().ends_with('Z'));
+        let antes = std::fs::read_to_string(d.path().join(ARCHIVO_ENCUESTA)).unwrap();
+        let (c, _) = pedir(u, Some(json!({"que_es": "otra"})), None).await;
+        assert_eq!(c, 409);
+        assert_eq!(
+            std::fs::read_to_string(d.path().join(ARCHIVO_ENCUESTA)).unwrap(),
+            antes
+        );
+    }
+
+    /// Usa una clave de prueba bajo HKCU\Software, nunca la de Run.
+    #[cfg(windows)]
+    #[tokio::test(flavor = "multi_thread")]
+    async fn inicio_con_windows_agrega_y_quita() {
+        let d = tempfile::tempdir().unwrap();
+        let (base, _, e) = levantar_con_estado(d.path(), None).await;
+        assert_ne!(e.clave_inicio, CLAVE_INICIO);
+        let u = format!("{base}/api/inicio");
+        let activo = |t: &str| {
+            serde_json::from_str::<Value>(t).unwrap()["activo"]
+                .as_bool()
+                .unwrap()
+        };
+        assert!(!activo(&pedir(u.clone(), None, None).await.1));
+        let (c, t) = pedir(u.clone(), Some(json!({"activo": true})), None).await;
+        assert_eq!(c, 200, "{t}");
+        assert!(activo(&pedir(u.clone(), None, None).await.1));
+        let o = reg(&[
+            "query",
+            &format!(r"HKCU\{}", e.clave_inicio),
+            "/v",
+            NOMBRE_ACCESO,
+        ])
+        .unwrap();
+        let v = String::from_utf8_lossy(&o.stdout).into_owned();
+        assert!(
+            v.contains("--sin-navegador") && v.contains("--carpeta"),
+            "{v}"
+        );
+        let (c, _) = pedir(u.clone(), Some(json!({"activo": false})), None).await;
+        assert_eq!(c, 200);
+        assert!(!activo(&pedir(u.clone(), None, None).await.1));
+        // Limpia la clave de prueba.
+        let _ = reg(&["delete", &format!(r"HKCU\{}", e.clave_inicio), "/f"]);
     }
 
     #[cfg(windows)]
