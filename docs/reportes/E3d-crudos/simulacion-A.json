@@ -1,0 +1,103 @@
+{
+ "cap_unidades": 380,
+ "tronco": 964996266.6666666,
+ "t_fijo": 0.044236224133922364,
+ "politicas": {
+  "(1) LRU de paginas (64 KiB)": {
+   "aciertos": 0.5740616020114943,
+   "bytes_token": 660563968.0,
+   "tps_bw_e3c": 0.8030441021706253,
+   "tps_bw_grande": 3.601643092134843,
+   "ganancia_vs_1_e3c": 0.0,
+   "ganancia_vs_1_grande": 0.0
+  },
+  "(2) LRU de expertos enteros": {
+   "aciertos": 0.5765984195402298,
+   "bytes_token": 649255500.0,
+   "tps_bw_e3c": 0.816525983188552,
+   "tps_bw_grande": 3.6542344543286545,
+   "ganancia_vs_1_e3c": 0.01678846900373876,
+   "ganancia_vs_1_grande": 0.01460204713472546
+  },
+  "(3a) LFU envejecido, vida media 16 tokens": {
+   "aciertos": 0.5308234554597702,
+   "bytes_token": 719448075.0,
+   "tps_bw_e3c": 0.7394679612418963,
+   "tps_bw_grande": 3.350553404688207,
+   "ganancia_vs_1_e3c": -0.07916892827789024,
+   "ganancia_vs_1_grande": -0.06971531632186367
+  },
+  "(3b) LFU envejecido, vida media 64 tokens": {
+   "aciertos": 0.39425062859195403,
+   "bytes_token": 928872562.5,
+   "tps_bw_e3c": 0.5770022720341502,
+   "tps_bw_grande": 2.6848539067529336,
+   "ganancia_vs_1_e3c": -0.28148121569598084,
+   "ganancia_vs_1_grande": -0.2545474834483087
+  },
+  "(3c) LFU envejecido, vida media 256 tokens": {
+   "aciertos": 0.36987024066091956,
+   "bytes_token": 966258112.5,
+   "tps_bw_e3c": 0.5552257650380822,
+   "tps_bw_grande": 2.5928890433239387,
+   "ganancia_vs_1_e3c": -0.3085986640866809,
+   "ganancia_vs_1_grande": -0.2800816246934046
+  },
+  "(4) tronco fijo + 50 % mas usados del pedido + 50 % LRU": {
+   "aciertos": 0.5698747306034483,
+   "bytes_token": 659565787.5,
+   "tps_bw_e3c": 0.8042161857950714,
+   "tps_bw_grande": 3.6062242583601027,
+   "ganancia_vs_1_e3c": 0.0014595507535364316,
+   "ganancia_vs_1_grande": 0.0012719656301491966
+  },
+  "nulo: conjunto fijo al azar": {
+   "aciertos": 0.0970837823275862,
+   "bytes_token": 1384556287.5,
+   "tps_bw_e3c": 0.3903792909563507,
+   "tps_bw_grande": 1.8744889842493868,
+   "ganancia_vs_1_e3c": -0.5138756515350067,
+   "ganancia_vs_1_grande": -0.4795461581568595
+  },
+  "sin cache": {
+   "aciertos": 0.0,
+   "bytes_token": 1533427200,
+   "tps_bw_e3c": 0.3530717284374628,
+   "tps_bw_grande": 1.7062421244429578,
+   "ganancia_vs_1_e3c": -0.560333327294091,
+   "ganancia_vs_1_grande": -0.5262600760833308
+  }
+ },
+ "barrido_bytes_token": {
+  "6": {
+   "lru": 649255500.0,
+   "lfu16": 719448075.0,
+   "fijar": 659565787.5
+  },
+  "10": {
+   "lru": 405939600.0,
+   "lfu16": 388761525.0,
+   "fijar": 415716300.0
+  },
+  "14": {
+   "lru": 240871725.0,
+   "lfu16": 246655125.0,
+   "fijar": 260493975.0
+  },
+  "18": {
+   "lru": 162761400.0,
+   "lfu16": 160678687.5,
+   "fijar": 162847462.5
+  },
+  "22": {
+   "lru": 117922837.5,
+   "lfu16": 114824587.5,
+   "fijar": 118903950.0
+  },
+  "30": {
+   "lru": 58694625.0,
+   "lfu16": 58178250.0,
+   "fijar": 81243000.0
+  }
+ }
+}

@@ -1,0 +1,11 @@
+2026-12-06T16:33:38 [A] PC mesh-llm pid 10148: serve --gguf D:\dev\modelos\Qwen3-30B-A3B-Q6_K.gguf --mesh-name e3d-privada --disable-iroh-relays --bind-ip 192.168.1.85 --bind-port 4190 --ctx-size 2048 --parallel 1 --port 8170 --console 8171 --log-format json --split --llama-flavor cpu
+2026-12-06T16:33:48 [A] MELINA join lanzado
+2026-12-06T16:37:50 [A] fin de espera tras 4 min
+2026-12-06T16:37:53 [A] PIDs remotos (powershell mesh-llm): 8080 14980
+2026-12-06T16:37:57 [A] tras matar por PID, vivos: 0
+2026-12-06T16:40:37 [L] instancia 1 pid 13264: serve --gguf D:\dev\modelos\Qwen3-30B-A3B-Q6_K.gguf --mesh-name e3d-local --disable-iroh-relays --bind-ip 127.0.0.1 --bind-port 4190 --ctx-size 2048 --parallel 1 --port 8170 --console 8171 --log-format json --split --llama-flavor cpu
+2026-12-06T16:40:47 [L] instancia 2 pid 2556
+2026-12-06T16:43:49 [L] vivos: 0 0
+2026-12-06T16:44:05 [L] instancia 1 pid 5992: serve --gguf D:\dev\modelos\Qwen3-30B-A3B-Q6_K.gguf --mesh-name e3d-local --disable-iroh-relays --bind-ip 127.0.0.1 --bind-port 4190 --ctx-size 2048 --parallel 1 --port 8170 --console 8171 --log-format json --split --llama-flavor cpu
+2026-12-06T16:44:15 [L] instancia 2 pid 13900
+2026-12-06T16:48:17 [L] vivos: 0 0

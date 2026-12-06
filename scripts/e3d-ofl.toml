@@ -1,0 +1,3 @@
+[gpu]
+host_ram_offload = true
+parallel = 1

@@ -1,0 +1,1 @@
+2026-12-06T16:40:59.007113Z ERROR mesh_llm_host_runtime::mesh::node_identity: join rejected: the invite token names this node's own id (f09e2efce7) — another process on this machine is almost certainly serving with the same node key. Give this node its own key with MESH_LLM_NODE_KEY_PATH, or set MESH_LLM_EPHEMERAL_KEY for a throwaway identity
