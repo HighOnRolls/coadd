@@ -1,0 +1,87 @@
+configuracion: repack=encendido
+configuracion: flash_attn=auto
+red: conexion directa con 12D3KooWSFNq5WjwnmYsNPxnhu1LmKdKhmSiLARSPoZbr8oTCrq3
+red: conexion por relay con 12D3KooWLrHmATRwXJQjLi5vFXXYdSSMKjyt5irzYzdJdGtaPX6A
+el nodo 0 (/ip4/127.0.0.1/tcp/4171/p2p/12D3KooWSFNq5WjwnmYsNPxnhu1LmKdKhmSiLARSPoZbr8oTCrq3/p2p-circuit/p2p/12D3KooWLrHmATRwXJQjLi5vFXXYdSSMKjyt5irzYzdJdGtaPX6A, capas 10..=18): conectado por relay (--solo-relay); circuito en 34 ms
+el nodo 0 (/ip4/127.0.0.1/tcp/4171/p2p/12D3KooWSFNq5WjwnmYsNPxnhu1LmKdKhmSiLARSPoZbr8oTCrq3/p2p-circuit/p2p/12D3KooWLrHmATRwXJQjLi5vFXXYdSSMKjyt5irzYzdJdGtaPX6A, capas 10..=18): capas 10..=18 cargadas (321737280 bytes, 423 ms)
+red: conexion por relay con 12D3KooWE2C9TveXmFsinTKXaDk3eHUxwMjfWqL6mj4SrggNUWQr
+el nodo 1 (/ip4/127.0.0.1/tcp/4171/p2p/12D3KooWSFNq5WjwnmYsNPxnhu1LmKdKhmSiLARSPoZbr8oTCrq3/p2p-circuit/p2p/12D3KooWE2C9TveXmFsinTKXaDk3eHUxwMjfWqL6mj4SrggNUWQr, capas 19..=27): conectado por relay (--solo-relay); circuito en 17 ms
+el nodo 1 (/ip4/127.0.0.1/tcp/4171/p2p/12D3KooWSFNq5WjwnmYsNPxnhu1LmKdKhmSiLARSPoZbr8oTCrq3/p2p-circuit/p2p/12D3KooWE2C9TveXmFsinTKXaDk3eHUxwMjfWqL6mj4SrggNUWQr, capas 19..=27): capas 19..=27 cargadas (321737280 bytes, 427 ms)
+sirviendo Qwen3-0.6B-Q8_0 en http://127.0.0.1:4172/v1 (un pedido a la vez; Ctrl+C para terminar)
+listo para pedidos (0.0 s de calentamiento)
+pedido chatcmpl-64b3e6480ebaee63 atendido
+pedido chatcmpl-363b973049defc82 atendido
+nodo 12D3KooWLrHmATRwXJQjLi5vFXXYdSSMKjyt5irzYzdJdGtaPX6A caido (ConexionCerrada) tras 138 ms sin latido
+red: circuito cerrado: Connection error: I/O error: connection is closed (par 12D3KooWLrHmATRwXJQjLi5vFXXYdSSMKjyt5irzYzdJdGtaPX6A)
+red: conexion por relay con 12D3KooWLrHmATRwXJQjLi5vFXXYdSSMKjyt5irzYzdJdGtaPX6A
+pedido chatcmpl-44b1757ad9ff4f63: nodo 12D3KooWLrHmATRwXJQjLi5vFXXYdSSMKjyt5irzYzdJdGtaPX6A caido (ConexionCerrada) tras 138 ms sin latido; se trata como caida y se reintenta
+el nodo 0 (/ip4/127.0.0.1/tcp/4171/p2p/12D3KooWSFNq5WjwnmYsNPxnhu1LmKdKhmSiLARSPoZbr8oTCrq3/p2p-circuit/p2p/12D3KooWLrHmATRwXJQjLi5vFXXYdSSMKjyt5irzYzdJdGtaPX6A, capas 10..=18): conexion existente
+el nodo 0 (/ip4/127.0.0.1/tcp/4171/p2p/12D3KooWSFNq5WjwnmYsNPxnhu1LmKdKhmSiLARSPoZbr8oTCrq3/p2p-circuit/p2p/12D3KooWLrHmATRwXJQjLi5vFXXYdSSMKjyt5irzYzdJdGtaPX6A, capas 10..=18): capas 10..=18 cargadas (321737280 bytes, 427 ms)
+el nodo 0 (/ip4/127.0.0.1/tcp/4171/p2p/12D3KooWSFNq5WjwnmYsNPxnhu1LmKdKhmSiLARSPoZbr8oTCrq3/p2p-circuit/p2p/12D3KooWLrHmATRwXJQjLi5vFXXYdSSMKjyt5irzYzdJdGtaPX6A, capas 10..=18) reconectado en 0.4 s
+el nodo 1 (/ip4/127.0.0.1/tcp/4171/p2p/12D3KooWSFNq5WjwnmYsNPxnhu1LmKdKhmSiLARSPoZbr8oTCrq3/p2p-circuit/p2p/12D3KooWE2C9TveXmFsinTKXaDk3eHUxwMjfWqL6mj4SrggNUWQr, capas 19..=27): conexion existente
+el nodo 1 (/ip4/127.0.0.1/tcp/4171/p2p/12D3KooWSFNq5WjwnmYsNPxnhu1LmKdKhmSiLARSPoZbr8oTCrq3/p2p-circuit/p2p/12D3KooWE2C9TveXmFsinTKXaDk3eHUxwMjfWqL6mj4SrggNUWQr, capas 19..=27): capas 19..=27 cargadas (321737280 bytes, 0 ms)
+el nodo 1 (/ip4/127.0.0.1/tcp/4171/p2p/12D3KooWSFNq5WjwnmYsNPxnhu1LmKdKhmSiLARSPoZbr8oTCrq3/p2p-circuit/p2p/12D3KooWE2C9TveXmFsinTKXaDk3eHUxwMjfWqL6mj4SrggNUWQr, capas 19..=27) reconectado en 0.0 s
+pedido chatcmpl-44b1757ad9ff4f63 atendido
+pedido chatcmpl-f2c535e331f96250 atendido
+nodo 12D3KooWLrHmATRwXJQjLi5vFXXYdSSMKjyt5irzYzdJdGtaPX6A caido (ConexionCerrada) tras 653 ms sin latido
+red: circuito cerrado: Connection error: I/O error: connection is closed (par 12D3KooWLrHmATRwXJQjLi5vFXXYdSSMKjyt5irzYzdJdGtaPX6A)
+red: conexion por relay con 12D3KooWLrHmATRwXJQjLi5vFXXYdSSMKjyt5irzYzdJdGtaPX6A
+pedido chatcmpl-deef465c047b49a0: nodo 12D3KooWLrHmATRwXJQjLi5vFXXYdSSMKjyt5irzYzdJdGtaPX6A caido (ConexionCerrada) tras 653 ms sin latido; se trata como caida y se reintenta
+el nodo 0 (/ip4/127.0.0.1/tcp/4171/p2p/12D3KooWSFNq5WjwnmYsNPxnhu1LmKdKhmSiLARSPoZbr8oTCrq3/p2p-circuit/p2p/12D3KooWLrHmATRwXJQjLi5vFXXYdSSMKjyt5irzYzdJdGtaPX6A, capas 10..=18): conexion existente
+el nodo 0 (/ip4/127.0.0.1/tcp/4171/p2p/12D3KooWSFNq5WjwnmYsNPxnhu1LmKdKhmSiLARSPoZbr8oTCrq3/p2p-circuit/p2p/12D3KooWLrHmATRwXJQjLi5vFXXYdSSMKjyt5irzYzdJdGtaPX6A, capas 10..=18): capas 10..=18 cargadas (321737280 bytes, 430 ms)
+el nodo 0 (/ip4/127.0.0.1/tcp/4171/p2p/12D3KooWSFNq5WjwnmYsNPxnhu1LmKdKhmSiLARSPoZbr8oTCrq3/p2p-circuit/p2p/12D3KooWLrHmATRwXJQjLi5vFXXYdSSMKjyt5irzYzdJdGtaPX6A, capas 10..=18) reconectado en 0.4 s
+el nodo 1 (/ip4/127.0.0.1/tcp/4171/p2p/12D3KooWSFNq5WjwnmYsNPxnhu1LmKdKhmSiLARSPoZbr8oTCrq3/p2p-circuit/p2p/12D3KooWE2C9TveXmFsinTKXaDk3eHUxwMjfWqL6mj4SrggNUWQr, capas 19..=27): conexion existente
+el nodo 1 (/ip4/127.0.0.1/tcp/4171/p2p/12D3KooWSFNq5WjwnmYsNPxnhu1LmKdKhmSiLARSPoZbr8oTCrq3/p2p-circuit/p2p/12D3KooWE2C9TveXmFsinTKXaDk3eHUxwMjfWqL6mj4SrggNUWQr, capas 19..=27): capas 19..=27 cargadas (321737280 bytes, 0 ms)
+el nodo 1 (/ip4/127.0.0.1/tcp/4171/p2p/12D3KooWSFNq5WjwnmYsNPxnhu1LmKdKhmSiLARSPoZbr8oTCrq3/p2p-circuit/p2p/12D3KooWE2C9TveXmFsinTKXaDk3eHUxwMjfWqL6mj4SrggNUWQr, capas 19..=27) reconectado en 0.0 s
+pedido chatcmpl-deef465c047b49a0 atendido
+pedido chatcmpl-3ec7ad574e6b36e0 atendido
+nodo 12D3KooWLrHmATRwXJQjLi5vFXXYdSSMKjyt5irzYzdJdGtaPX6A caido (ConexionCerrada) tras 669 ms sin latido
+red: circuito cerrado: Connection error: I/O error: connection is closed (par 12D3KooWLrHmATRwXJQjLi5vFXXYdSSMKjyt5irzYzdJdGtaPX6A)
+red: conexion por relay con 12D3KooWLrHmATRwXJQjLi5vFXXYdSSMKjyt5irzYzdJdGtaPX6A
+pedido chatcmpl-98e9f430ee2dd3fe: error de transporte: circuito por relay cerrado: Connection error: I/O error: connection is closed; se trata como caida y se reintenta
+el nodo 0 (/ip4/127.0.0.1/tcp/4171/p2p/12D3KooWSFNq5WjwnmYsNPxnhu1LmKdKhmSiLARSPoZbr8oTCrq3/p2p-circuit/p2p/12D3KooWLrHmATRwXJQjLi5vFXXYdSSMKjyt5irzYzdJdGtaPX6A, capas 10..=18): conexion existente
+el nodo 0 (/ip4/127.0.0.1/tcp/4171/p2p/12D3KooWSFNq5WjwnmYsNPxnhu1LmKdKhmSiLARSPoZbr8oTCrq3/p2p-circuit/p2p/12D3KooWLrHmATRwXJQjLi5vFXXYdSSMKjyt5irzYzdJdGtaPX6A, capas 10..=18): capas 10..=18 cargadas (321737280 bytes, 423 ms)
+el nodo 0 (/ip4/127.0.0.1/tcp/4171/p2p/12D3KooWSFNq5WjwnmYsNPxnhu1LmKdKhmSiLARSPoZbr8oTCrq3/p2p-circuit/p2p/12D3KooWLrHmATRwXJQjLi5vFXXYdSSMKjyt5irzYzdJdGtaPX6A, capas 10..=18) reconectado en 0.4 s
+el nodo 1 (/ip4/127.0.0.1/tcp/4171/p2p/12D3KooWSFNq5WjwnmYsNPxnhu1LmKdKhmSiLARSPoZbr8oTCrq3/p2p-circuit/p2p/12D3KooWE2C9TveXmFsinTKXaDk3eHUxwMjfWqL6mj4SrggNUWQr, capas 19..=27): conexion existente
+el nodo 1 (/ip4/127.0.0.1/tcp/4171/p2p/12D3KooWSFNq5WjwnmYsNPxnhu1LmKdKhmSiLARSPoZbr8oTCrq3/p2p-circuit/p2p/12D3KooWE2C9TveXmFsinTKXaDk3eHUxwMjfWqL6mj4SrggNUWQr, capas 19..=27): capas 19..=27 cargadas (321737280 bytes, 0 ms)
+el nodo 1 (/ip4/127.0.0.1/tcp/4171/p2p/12D3KooWSFNq5WjwnmYsNPxnhu1LmKdKhmSiLARSPoZbr8oTCrq3/p2p-circuit/p2p/12D3KooWE2C9TveXmFsinTKXaDk3eHUxwMjfWqL6mj4SrggNUWQr, capas 19..=27) reconectado en 0.0 s
+pedido chatcmpl-98e9f430ee2dd3fe atendido
+nodo 12D3KooWLrHmATRwXJQjLi5vFXXYdSSMKjyt5irzYzdJdGtaPX6A caido (ConexionCerrada) tras 586 ms sin latido
+red: circuito cerrado: Connection error: I/O error: connection is closed (par 12D3KooWLrHmATRwXJQjLi5vFXXYdSSMKjyt5irzYzdJdGtaPX6A)
+pedido chatcmpl-e73bbbb60eca414d con error: el nodo 0 (/ip4/127.0.0.1/tcp/4171/p2p/12D3KooWSFNq5WjwnmYsNPxnhu1LmKdKhmSiLARSPoZbr8oTCrq3/p2p-circuit/p2p/12D3KooWLrHmATRwXJQjLi5vFXXYdSSMKjyt5irzYzdJdGtaPX6A, capas 10..=18) no responde: error de transporte: Dial error: dial condition was configured to only happen when both disconnected (`PeerCondition::Disconnected`) and there is currently no ongoing dialing attempt (`PeerCondition::NotDialing`), but node is already connected or dial is in progress, thus cancelling new dial. (error original: sin respaldo para los nodos vivos: [nodo 1] (caidos: 1); error: el primer nodo: error de transporte: circuito por relay cerrado: Connection error: I/O error: connection is closed)
+red: conexion por relay con 12D3KooWLrHmATRwXJQjLi5vFXXYdSSMKjyt5irzYzdJdGtaPX6A
+el nodo 0 (/ip4/127.0.0.1/tcp/4171/p2p/12D3KooWSFNq5WjwnmYsNPxnhu1LmKdKhmSiLARSPoZbr8oTCrq3/p2p-circuit/p2p/12D3KooWLrHmATRwXJQjLi5vFXXYdSSMKjyt5irzYzdJdGtaPX6A, capas 10..=18): conexion existente
+el nodo 0 (/ip4/127.0.0.1/tcp/4171/p2p/12D3KooWSFNq5WjwnmYsNPxnhu1LmKdKhmSiLARSPoZbr8oTCrq3/p2p-circuit/p2p/12D3KooWLrHmATRwXJQjLi5vFXXYdSSMKjyt5irzYzdJdGtaPX6A, capas 10..=18): capas 10..=18 cargadas (321737280 bytes, 430 ms)
+el nodo 0 (/ip4/127.0.0.1/tcp/4171/p2p/12D3KooWSFNq5WjwnmYsNPxnhu1LmKdKhmSiLARSPoZbr8oTCrq3/p2p-circuit/p2p/12D3KooWLrHmATRwXJQjLi5vFXXYdSSMKjyt5irzYzdJdGtaPX6A, capas 10..=18) reconectado en 0.4 s
+el nodo 1 (/ip4/127.0.0.1/tcp/4171/p2p/12D3KooWSFNq5WjwnmYsNPxnhu1LmKdKhmSiLARSPoZbr8oTCrq3/p2p-circuit/p2p/12D3KooWE2C9TveXmFsinTKXaDk3eHUxwMjfWqL6mj4SrggNUWQr, capas 19..=27): conexion existente
+el nodo 1 (/ip4/127.0.0.1/tcp/4171/p2p/12D3KooWSFNq5WjwnmYsNPxnhu1LmKdKhmSiLARSPoZbr8oTCrq3/p2p-circuit/p2p/12D3KooWE2C9TveXmFsinTKXaDk3eHUxwMjfWqL6mj4SrggNUWQr, capas 19..=27): capas 19..=27 cargadas (321737280 bytes, 0 ms)
+el nodo 1 (/ip4/127.0.0.1/tcp/4171/p2p/12D3KooWSFNq5WjwnmYsNPxnhu1LmKdKhmSiLARSPoZbr8oTCrq3/p2p-circuit/p2p/12D3KooWE2C9TveXmFsinTKXaDk3eHUxwMjfWqL6mj4SrggNUWQr, capas 19..=27) reconectado en 0.0 s
+pedido chatcmpl-3323077ffa69ba10 atendido
+nodo 12D3KooWLrHmATRwXJQjLi5vFXXYdSSMKjyt5irzYzdJdGtaPX6A caido (ConexionCerrada) tras 589 ms sin latido
+red: circuito cerrado: Connection error: I/O error: connection is closed (par 12D3KooWLrHmATRwXJQjLi5vFXXYdSSMKjyt5irzYzdJdGtaPX6A)
+pedido chatcmpl-c376cb92d4aa3fb4 con error: el nodo 0 (/ip4/127.0.0.1/tcp/4171/p2p/12D3KooWSFNq5WjwnmYsNPxnhu1LmKdKhmSiLARSPoZbr8oTCrq3/p2p-circuit/p2p/12D3KooWLrHmATRwXJQjLi5vFXXYdSSMKjyt5irzYzdJdGtaPX6A, capas 10..=18) no responde: error de transporte: Dial error: dial condition was configured to only happen when both disconnected (`PeerCondition::Disconnected`) and there is currently no ongoing dialing attempt (`PeerCondition::NotDialing`), but node is already connected or dial is in progress, thus cancelling new dial. (error original: sin respaldo para los nodos vivos: [nodo 1] (caidos: 1); error: el primer nodo: error de transporte: circuito por relay cerrado: Connection error: I/O error: connection is closed)
+red: conexion por relay con 12D3KooWLrHmATRwXJQjLi5vFXXYdSSMKjyt5irzYzdJdGtaPX6A
+el nodo 0 (/ip4/127.0.0.1/tcp/4171/p2p/12D3KooWSFNq5WjwnmYsNPxnhu1LmKdKhmSiLARSPoZbr8oTCrq3/p2p-circuit/p2p/12D3KooWLrHmATRwXJQjLi5vFXXYdSSMKjyt5irzYzdJdGtaPX6A, capas 10..=18): conexion existente
+el nodo 0 (/ip4/127.0.0.1/tcp/4171/p2p/12D3KooWSFNq5WjwnmYsNPxnhu1LmKdKhmSiLARSPoZbr8oTCrq3/p2p-circuit/p2p/12D3KooWLrHmATRwXJQjLi5vFXXYdSSMKjyt5irzYzdJdGtaPX6A, capas 10..=18): capas 10..=18 cargadas (321737280 bytes, 429 ms)
+el nodo 0 (/ip4/127.0.0.1/tcp/4171/p2p/12D3KooWSFNq5WjwnmYsNPxnhu1LmKdKhmSiLARSPoZbr8oTCrq3/p2p-circuit/p2p/12D3KooWLrHmATRwXJQjLi5vFXXYdSSMKjyt5irzYzdJdGtaPX6A, capas 10..=18) reconectado en 0.4 s
+el nodo 1 (/ip4/127.0.0.1/tcp/4171/p2p/12D3KooWSFNq5WjwnmYsNPxnhu1LmKdKhmSiLARSPoZbr8oTCrq3/p2p-circuit/p2p/12D3KooWE2C9TveXmFsinTKXaDk3eHUxwMjfWqL6mj4SrggNUWQr, capas 19..=27): conexion existente
+el nodo 1 (/ip4/127.0.0.1/tcp/4171/p2p/12D3KooWSFNq5WjwnmYsNPxnhu1LmKdKhmSiLARSPoZbr8oTCrq3/p2p-circuit/p2p/12D3KooWE2C9TveXmFsinTKXaDk3eHUxwMjfWqL6mj4SrggNUWQr, capas 19..=27): capas 19..=27 cargadas (321737280 bytes, 0 ms)
+el nodo 1 (/ip4/127.0.0.1/tcp/4171/p2p/12D3KooWSFNq5WjwnmYsNPxnhu1LmKdKhmSiLARSPoZbr8oTCrq3/p2p-circuit/p2p/12D3KooWE2C9TveXmFsinTKXaDk3eHUxwMjfWqL6mj4SrggNUWQr, capas 19..=27) reconectado en 0.0 s
+pedido chatcmpl-0692485519b75f8f atendido
+nodo 12D3KooWLrHmATRwXJQjLi5vFXXYdSSMKjyt5irzYzdJdGtaPX6A caido (ConexionCerrada) tras 577 ms sin latido
+red: circuito cerrado: Connection error: I/O error: connection is closed (par 12D3KooWLrHmATRwXJQjLi5vFXXYdSSMKjyt5irzYzdJdGtaPX6A)
+pedido chatcmpl-6a7397a0605b6a14 con error: el nodo 0 (/ip4/127.0.0.1/tcp/4171/p2p/12D3KooWSFNq5WjwnmYsNPxnhu1LmKdKhmSiLARSPoZbr8oTCrq3/p2p-circuit/p2p/12D3KooWLrHmATRwXJQjLi5vFXXYdSSMKjyt5irzYzdJdGtaPX6A, capas 10..=18) no responde: error de transporte: Dial error: dial condition was configured to only happen when both disconnected (`PeerCondition::Disconnected`) and there is currently no ongoing dialing attempt (`PeerCondition::NotDialing`), but node is already connected or dial is in progress, thus cancelling new dial. (error original: sin respaldo para los nodos vivos: [nodo 1] (caidos: 1); error: el primer nodo: error de transporte: circuito por relay cerrado: Connection error: I/O error: connection is closed)
+red: conexion por relay con 12D3KooWLrHmATRwXJQjLi5vFXXYdSSMKjyt5irzYzdJdGtaPX6A
+el nodo 0 (/ip4/127.0.0.1/tcp/4171/p2p/12D3KooWSFNq5WjwnmYsNPxnhu1LmKdKhmSiLARSPoZbr8oTCrq3/p2p-circuit/p2p/12D3KooWLrHmATRwXJQjLi5vFXXYdSSMKjyt5irzYzdJdGtaPX6A, capas 10..=18): conexion existente
+el nodo 0 (/ip4/127.0.0.1/tcp/4171/p2p/12D3KooWSFNq5WjwnmYsNPxnhu1LmKdKhmSiLARSPoZbr8oTCrq3/p2p-circuit/p2p/12D3KooWLrHmATRwXJQjLi5vFXXYdSSMKjyt5irzYzdJdGtaPX6A, capas 10..=18): capas 10..=18 cargadas (321737280 bytes, 437 ms)
+el nodo 0 (/ip4/127.0.0.1/tcp/4171/p2p/12D3KooWSFNq5WjwnmYsNPxnhu1LmKdKhmSiLARSPoZbr8oTCrq3/p2p-circuit/p2p/12D3KooWLrHmATRwXJQjLi5vFXXYdSSMKjyt5irzYzdJdGtaPX6A, capas 10..=18) reconectado en 0.4 s
+el nodo 1 (/ip4/127.0.0.1/tcp/4171/p2p/12D3KooWSFNq5WjwnmYsNPxnhu1LmKdKhmSiLARSPoZbr8oTCrq3/p2p-circuit/p2p/12D3KooWE2C9TveXmFsinTKXaDk3eHUxwMjfWqL6mj4SrggNUWQr, capas 19..=27): conexion existente
+el nodo 1 (/ip4/127.0.0.1/tcp/4171/p2p/12D3KooWSFNq5WjwnmYsNPxnhu1LmKdKhmSiLARSPoZbr8oTCrq3/p2p-circuit/p2p/12D3KooWE2C9TveXmFsinTKXaDk3eHUxwMjfWqL6mj4SrggNUWQr, capas 19..=27): capas 19..=27 cargadas (321737280 bytes, 0 ms)
+el nodo 1 (/ip4/127.0.0.1/tcp/4171/p2p/12D3KooWSFNq5WjwnmYsNPxnhu1LmKdKhmSiLARSPoZbr8oTCrq3/p2p-circuit/p2p/12D3KooWE2C9TveXmFsinTKXaDk3eHUxwMjfWqL6mj4SrggNUWQr, capas 19..=27) reconectado en 0.0 s
+pedido chatcmpl-690b53251a25c6cb atendido
+nodo 12D3KooWSFNq5WjwnmYsNPxnhu1LmKdKhmSiLARSPoZbr8oTCrq3 caido (ConexionCerrada) tras 999 ms sin latido
+red: conexion directa con 12D3KooWSFNq5WjwnmYsNPxnhu1LmKdKhmSiLARSPoZbr8oTCrq3 cerrada (Connection error: I/O error: decode error: i/o error: Se ha forzado la interrupción de una conexión existente por el host remoto. (os error 10054))
+nodo 12D3KooWLrHmATRwXJQjLi5vFXXYdSSMKjyt5irzYzdJdGtaPX6A caido (ConexionCerrada) tras 596 ms sin latido
+red: circuito cerrado: Connection error: I/O error: connection is closed (par 12D3KooWLrHmATRwXJQjLi5vFXXYdSSMKjyt5irzYzdJdGtaPX6A)
+nodo 12D3KooWE2C9TveXmFsinTKXaDk3eHUxwMjfWqL6mj4SrggNUWQr caido (ConexionCerrada) tras 537 ms sin latido
+red: circuito cerrado: Connection error: I/O error: connection is closed (par 12D3KooWE2C9TveXmFsinTKXaDk3eHUxwMjfWqL6mj4SrggNUWQr)

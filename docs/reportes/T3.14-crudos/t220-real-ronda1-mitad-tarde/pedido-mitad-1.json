@@ -1,0 +1,2 @@
+HTTP 200
+{"choices":[{"finish_reason":"length","index":0,"message":{"content":"El cuental del uno al veinte es una forma de contar en el sistema decimal, donde cada número se representa como un conjunto de dígitos. Por ejemplo:\n\n- **1** = 1  \n- **2** =","role":"assistant"}}],"created":1796551497,"id":"chatcmpl-56cb5c7d97e0ed8b","model":"Qwen3-0.6B-Q8_0","object":"chat.completion","timings":{"generacion_ms":2334.9382,"prompt_ms":271.1191,"tok_s":20.129012408122836},"usage":{"completion_tokens":48,"prompt_tokens":20,"total_tokens":68}}

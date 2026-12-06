@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="es"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DEI</title>
+<style>
+body{font-family:system-ui,sans-serif;margin:0;padding:1rem;max-width:42rem;margin-inline:auto;background:#fafafa;color:#222}
+h1{font-size:1.4rem;margin:.2rem 0 1rem}
+section{background:#fff;border:1px solid #ddd;border-radius:.5rem;padding:.8rem 1rem;margin-bottom:1rem}
+h2{font-size:1.05rem;margin:.1rem 0 .6rem}
+dl{display:grid;grid-template-columns:max-content 1fr;gap:.25rem .8rem;margin:0}
+dt{color:#666}dd{margin:0}
+input,button{font:inherit;padding:.5rem;margin:.2rem 0}
+input[type=text]{width:100%;box-sizing:border-box}
+button{cursor:pointer}
+pre{background:#111;color:#ddd;padding:.6rem;border-radius:.4rem;max-height:18rem;overflow:auto;font-size:.8rem;white-space:pre-wrap;word-break:break-all}
+.msg{margin:.4rem 0;min-height:1.2em}.ok{color:#0a6b2d}.mal{color:#b00020}
+</style>
+</head>
+<body>
+<h1>DEI â€” este equipo</h1>
+
+<section>
+<h2>Estado</h2>
+<dl id="estado"><dt>Rol</dt><dd>nodo</dd><dt>Relay</dt><dd>conectado</dd><dt>Bloque</dt><dd>ninguno</dd><dt>Ãšltimo pedido</dt><dd>no aplica (este equipo no coordina)</dd><dt>Descarga</dt><dd>ninguna en curso</dd><dt>Memoria del nodo</dt><dd>0.0 GB de un tope de 10.2 GB</dd></dl>
+</section>
+
+<section id="anfitrion" hidden="">
+<h2>AnfitriÃ³n</h2>
+<p>Red <b id="a-red"></b>. PasÃ¡ esta invitaciÃ³n a quien quieras sumar (da acceso a la red: no la publiques).</p>
+<input type="text" id="a-codigo" readonly="">
+<button id="a-copiar">Copiar invitaciÃ³n</button>
+<div class="msg" id="msg-anfitrion"></div>
+<p id="a-nodos"></p>
+</section>
+
+<section id="acceso">
+<h2>Acceso directo</h2>
+<p>Â¿QuerÃ©s un acceso directo "DEI" en el Escritorio y en el menÃº Inicio?</p>
+<button id="crear-acceso">Crear acceso directo</button>
+<div class="msg" id="msg-acceso"></div>
+</section>
+
+<section>
+<h2>Unirme</h2>
+<p>PegÃ¡ acÃ¡ el cÃ³digo <code>dei1.â€¦</code> que te pasaron.</p>
+<input type="text" id="codigo" placeholder="dei1.â€¦" autocomplete="off" spellcheck="false">
+<button id="unirme">Unirme</button>
+<div class="msg" id="msg-espacio"></div>
+<div class="msg" id="msg-unirme"></div>
+<div class="msg ok" id="msg-reserva">En reserva: la red no necesita tu equipo por ahora.</div>
+</section>
+
+<section>
+<h2>Tope de RAM</h2>
+<label>GB que ofrece este equipo: <input type="number" id="tope" step="0.5" min="2" style="width:6rem"></label>
+<button id="guardar-tope">Guardar</button>
+<div class="msg" id="msg-tope"></div>
+</section>
+
+<section>
+<h2>Salir</h2>
+<p>DejÃ¡s de aportar a la red y se cierra esta pÃ¡gina.</p>
+<button id="salir">Salir</button>
+<div class="msg" id="msg-salir"></div>
+</section>
+
+<section>
+<h2>Log</h2>
+<button id="copiar">Copiar log</button>
+<button id="carpeta">Abrir carpeta</button>
+<div class="msg" id="msg-log"></div>
+<pre id="log">tope de RAM: 10.226992742399998 GB (opcion)
+red: conexion directa con 12D3KooWNHf3PXTd3gix4HpXV24LqrYCnhUWtrn3d8FbjBfNN9zw
+red: dei
+PeerId: 12D3KooWAeNAKhreeVH4oU9Yv4dXYn3fraoqoVHMigRYMQWnXoXd
+configuracion guardada en D:\dev\tmp\t314c\app-c
+listo: esperando un bloque
+tope de RAM 10.226992742399998 GB: limite comprometido=true maximo working set=true
+red: conexion directa con 12D3KooWNHf3PXTd3gix4HpXV24LqrYCnhUWtrn3d8FbjBfNN9zw
+escuchando en /ip4/127.0.0.1/tcp/4175/p2p/12D3KooWNHf3PXTd3gix4HpXV24LqrYCnhUWtrn3d8FbjBfNN9zw/p2p-circuit/p2p/12D3KooWAeNAKhreeVH4oU9Yv4dXYn3fraoqoVHMigRYMQWnXoXd
+red: conexion por relay con 12D3KooWNB84sTRZUYPJpSEp4Aa8rMGs5aRgdq5NC9ZoqNwzShve
+dcutr: sin conexion directa con 12D3KooWNB84sTRZUYPJpSEp4Aa8rMGs5aRgdq5NC9ZoqNwzShve (Failed to hole-punch connection: Inbound stream error: Protocol error); sigue por relay
+configuracion: repack=encendido
+configuracion: flash_attn=auto
+presentado al coordinador; esperando la asignacion
+el coordinador me dejo de reserva: la red no necesita tu equipo por ahora</pre>
+</section>
+
+<script>
+const $ = id => document.getElementById(id);
+const gb = n => n == null ? "â€”" : n.toFixed(1) + " GB";
+async function api(ruta, cuerpo) {
+  const r = await fetch(ruta, cuerpo === undefined ? {} :
+    {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(cuerpo)});
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || ("error " + r.status));
+  return j;
+}
+function aviso(id, texto, ok) { const m = $(id); m.textContent = texto; m.className = "msg " + (ok ? "ok" : "mal"); }
+async function estado() {
+  try {
+    const e = await api("/api/estado");
+    const filas = [
+      ["Rol", e.rol],
+      ["Relay", e.conectado ? "conectado" : "no conectado"],
+      ["Bloque", e.bloque ? `capas ${e.bloque.desde}â€“${e.bloque.hasta}` + (e.bloque.gb != null ? ` (${gb(e.bloque.gb)})` : "") : "ninguno"],
+      ["Ãšltimo pedido", e.tok_s != null ? e.tok_s.toFixed(2) + " tok/s" : "no aplica (este equipo no coordina)"],
+      ["Descarga", e.bajada ? `${e.bajada.bajados_gb.toFixed(1)} GB bajados de ${e.bajada.total_gb != null ? gb(e.bajada.total_gb) : "un total que todavÃ­a no se sabe"}` : "ninguna en curso"],
+      ["Memoria del nodo", `${gb(e.memoria_gb)} de un tope de ${gb(e.tope_gb)}`],
+    ];
+    $("estado").replaceChildren(...filas.flatMap(([k, v]) => {
+      const dt = document.createElement("dt"), dd = document.createElement("dd");
+      dt.textContent = k; dd.textContent = v; return [dt, dd];
+    }));
+    aviso("msg-reserva", e.en_reserva ? "En reserva: la red no necesita tu equipo por ahora." : "", true);
+    $("anfitrion").hidden = !e.anfitrion;
+    if (e.anfitrion) {
+      $("a-red").textContent = e.anfitrion.red; $("a-codigo").value = e.anfitrion.invitacion;
+      $("a-nodos").textContent = `Nodos: ${e.anfitrion.presentados} presentados, ${e.anfitrion.asignados} asignados, ${e.anfitrion.listos} listos.` + (e.anfitrion.esperando ? " Estado: " + e.anfitrion.esperando + "." : "");
+    }
+    $("acceso").hidden = !e.ofrecer_acceso;
+    if (document.activeElement !== $("tope")) $("tope").value = e.tope_gb;
+  } catch (x) { aviso("msg-log", x.message, false); }
+}
+async function log() {
+  try { const j = await api("/api/log"); const p = $("log"); p.textContent = j.lineas.join("\n"); p.scrollTop = p.scrollHeight; }
+  catch (x) { aviso("msg-log", x.message, false); }
+}
+let espacioPedido = "";
+async function espacio() {
+  const c = $("codigo").value.trim();
+  if (c === espacioPedido) return;
+  espacioPedido = c;
+  if (!c) { aviso("msg-espacio", "", true); return; }
+  try {
+    const j = await api("/api/espacio", {codigo: c});
+    aviso("msg-espacio", j.aviso || `Disco: el bloque puede ocupar hasta ${gb(j.necesario_gb)} (${j.origen}) y hay ${gb(j.libre_gb)} libres.`, j.alcanza);
+  } catch (x) { aviso("msg-espacio", x.message, false); }
+}
+$("codigo").oninput = espacio;
+$("salir").onclick = async () => {
+  if (!confirm("Â¿Seguro? DejÃ¡s de aportar a la red")) return;
+  try { await api("/api/salir", {}); aviso("msg-salir", "Listo: DEI se cerrÃ³. Ya podÃ©s cerrar esta pestaÃ±a.", true); $("salir").disabled = true; }
+  catch (x) { aviso("msg-salir", x.message, false); }
+};
+$("unirme").onclick = async () => {
+  aviso("msg-unirme", "Conectando con el relayâ€¦ puede tardar hasta 30 s.", true);
+  $("unirme").disabled = true;
+  try { await api("/api/unirme", {codigo: $("codigo").value}); aviso("msg-unirme", "Listo: el equipo se uniÃ³ y espera un bloque.", true); $("codigo").value = ""; }
+  catch (x) { aviso("msg-unirme", x.message, false); }
+  $("unirme").disabled = false; estado(); log();
+};
+$("guardar-tope").onclick = async () => {
+  try { const j = await api("/api/tope", {gb: parseFloat($("tope").value)}); aviso("msg-tope", j.aviso, true); estado(); }
+  catch (x) { aviso("msg-tope", x.message, false); }
+};
+$("crear-acceso").onclick = async () => {
+  try { await api("/api/acceso-directo", {}); aviso("msg-acceso", "Listo: creÃ© el acceso directo DEI.", true); setTimeout(estado, 2500); }
+  catch (x) { aviso("msg-acceso", x.message, false); }
+};
+$("a-copiar").onclick = async () => {
+  try { await navigator.clipboard.writeText($("a-codigo").value); aviso("msg-anfitrion", "InvitaciÃ³n copiada.", true); }
+  catch (x) { $("a-codigo").select(); aviso("msg-anfitrion", "No se pudo copiar: estÃ¡ seleccionada, copiala a mano.", false); }
+};
+$("copiar").onclick = async () => {
+  try { await navigator.clipboard.writeText($("log").textContent); aviso("msg-log", "Log copiado.", true); }
+  catch (x) { aviso("msg-log", "No se pudo copiar: seleccionÃ¡ el texto a mano.", false); }
+};
+$("carpeta").onclick = async () => {
+  try { await api("/api/abrir-carpeta", {}); } catch (x) { aviso("msg-log", x.message, false); }
+};
+estado(); log(); setInterval(() => { estado(); log(); }, 3000);
+</script>
+
+
+</body></html>

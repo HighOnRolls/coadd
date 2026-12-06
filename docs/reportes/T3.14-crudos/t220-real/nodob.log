@@ -1,0 +1,248 @@
+red: conexion directa con 12D3KooWSFNq5WjwnmYsNPxnhu1LmKdKhmSiLARSPoZbr8oTCrq3
+escuchando en /ip4/127.0.0.1/tcp/4171/p2p/12D3KooWSFNq5WjwnmYsNPxnhu1LmKdKhmSiLARSPoZbr8oTCrq3/p2p-circuit/p2p/12D3KooWE2C9TveXmFsinTKXaDk3eHUxwMjfWqL6mj4SrggNUWQr
+configuracion: repack=encendido
+configuracion: flash_attn=auto
+red: conexion por relay con 12D3KooWQKppvbUq3Pd9RDdVwDSN6wzhWGNbf4zYHQbsqPhnNo76
+bloque verificado (recordado)
+lote de expertos desactivado: fallo al ejecutar el bloque: D:/dev/tmp/t314/s-19-27.gguf no tiene tensores de expertos
+red: conexion por relay con 12D3KooWLrHmATRwXJQjLi5vFXXYdSSMKjyt5irzYzdJdGtaPX6A
+calculo paso 0 73.0209
+calculo paso 1 17.9908
+calculo paso 2 17.7309
+calculo paso 3 18.0434
+calculo paso 4 17.8692
+calculo paso 5 18.0664
+calculo paso 6 24.1933
+calculo paso 7 17.7667
+calculo paso 8 17.8187
+calculo paso 9 17.9013
+calculo paso 10 17.9117
+calculo paso 11 17.9477
+calculo paso 12 17.8252
+calculo paso 13 17.9779
+calculo paso 14 17.8314
+calculo paso 15 18.4399
+calculo paso 0 73.2516
+calculo paso 1 18.1632
+calculo paso 2 17.8517
+calculo paso 3 18.4019
+calculo paso 4 18.2478
+calculo paso 5 18.0433
+calculo paso 6 17.9122
+calculo paso 7 17.8261
+calculo paso 8 17.8145
+calculo paso 9 17.6945
+calculo paso 10 17.8606
+calculo paso 11 17.8018
+calculo paso 12 17.8527
+calculo paso 13 17.8062
+calculo paso 14 18.6717
+calculo paso 15 17.8936
+nodo 12D3KooWLrHmATRwXJQjLi5vFXXYdSSMKjyt5irzYzdJdGtaPX6A caido (ConexionCerrada) tras 974 ms sin latido
+red: circuito cerrado: Connection error: I/O error: connection is closed (par 12D3KooWLrHmATRwXJQjLi5vFXXYdSSMKjyt5irzYzdJdGtaPX6A)
+nodo: conexion terminada con error: error de transporte: circuito por relay cerrado: Connection error: I/O error: connection is closed
+red: conexion por relay con 12D3KooWLrHmATRwXJQjLi5vFXXYdSSMKjyt5irzYzdJdGtaPX6A
+calculo paso 0 73.9638
+calculo paso 1 18.1893
+calculo paso 2 17.7949
+calculo paso 3 18.0602
+calculo paso 4 17.8024
+calculo paso 5 19.5086
+calculo paso 6 17.7782
+calculo paso 7 17.9810
+calculo paso 8 17.9334
+calculo paso 9 17.8859
+calculo paso 10 17.8433
+calculo paso 11 17.7045
+calculo paso 12 17.9018
+calculo paso 13 17.8765
+calculo paso 14 18.0140
+calculo paso 15 18.3655
+calculo paso 0 73.5603
+calculo paso 1 18.0459
+calculo paso 2 17.8671
+calculo paso 3 17.8425
+calculo paso 4 18.0538
+calculo paso 5 19.7926
+calculo paso 6 22.0236
+calculo paso 7 17.8864
+calculo paso 8 17.9882
+calculo paso 9 17.8889
+calculo paso 10 18.3546
+calculo paso 11 17.9962
+calculo paso 12 17.8783
+calculo paso 13 17.8515
+calculo paso 14 17.9262
+calculo paso 15 17.9685
+nodo 12D3KooWLrHmATRwXJQjLi5vFXXYdSSMKjyt5irzYzdJdGtaPX6A caido (ConexionCerrada) tras 944 ms sin latido
+red: circuito cerrado: Connection error: I/O error: connection is closed (par 12D3KooWLrHmATRwXJQjLi5vFXXYdSSMKjyt5irzYzdJdGtaPX6A)
+nodo: conexion terminada con error: error de transporte: circuito por relay cerrado: Connection error: I/O error: connection is closed
+red: conexion por relay con 12D3KooWLrHmATRwXJQjLi5vFXXYdSSMKjyt5irzYzdJdGtaPX6A
+calculo paso 0 72.5368
+calculo paso 1 18.1451
+calculo paso 2 17.8659
+calculo paso 3 17.7947
+calculo paso 4 17.6887
+calculo paso 5 18.1176
+calculo paso 6 17.8710
+calculo paso 7 17.8252
+calculo paso 8 18.0849
+calculo paso 9 17.8518
+calculo paso 10 17.9187
+calculo paso 11 17.8307
+calculo paso 12 17.9618
+calculo paso 13 17.8480
+calculo paso 14 17.8707
+calculo paso 15 17.7805
+calculo paso 0 75.4435
+calculo paso 1 17.8936
+calculo paso 2 17.8141
+calculo paso 3 18.9330
+calculo paso 4 17.8977
+calculo paso 5 17.8134
+calculo paso 6 17.7913
+calculo paso 7 17.7752
+calculo paso 8 17.8786
+calculo paso 9 19.1176
+calculo paso 10 18.4932
+calculo paso 11 18.4537
+calculo paso 12 18.4934
+calculo paso 13 18.5111
+calculo paso 14 18.5017
+calculo paso 15 18.4988
+nodo 12D3KooWLrHmATRwXJQjLi5vFXXYdSSMKjyt5irzYzdJdGtaPX6A caido (ConexionCerrada) tras 961 ms sin latido
+red: circuito cerrado: Connection error: I/O error: connection is closed (par 12D3KooWLrHmATRwXJQjLi5vFXXYdSSMKjyt5irzYzdJdGtaPX6A)
+nodo: conexion terminada con error: error de transporte: circuito por relay cerrado: Connection error: I/O error: connection is closed
+red: conexion por relay con 12D3KooWLrHmATRwXJQjLi5vFXXYdSSMKjyt5irzYzdJdGtaPX6A
+calculo paso 0 72.8484
+calculo paso 1 18.1392
+calculo paso 2 17.8332
+calculo paso 3 18.3218
+calculo paso 4 17.9282
+calculo paso 5 18.5672
+calculo paso 6 17.7093
+calculo paso 7 17.8695
+calculo paso 8 18.1037
+calculo paso 9 17.9729
+calculo paso 10 17.8913
+calculo paso 11 17.9222
+calculo paso 12 17.8650
+calculo paso 13 17.9912
+calculo paso 14 17.9078
+calculo paso 15 17.9292
+calculo paso 0 72.5563
+calculo paso 1 18.0771
+calculo paso 2 18.1401
+calculo paso 3 17.8083
+calculo paso 4 18.6009
+calculo paso 5 17.7527
+calculo paso 6 17.9586
+calculo paso 7 17.7049
+calculo paso 8 17.8830
+calculo paso 9 17.8415
+calculo paso 10 18.0259
+calculo paso 11 17.8346
+calculo paso 12 17.9782
+calculo paso 13 17.9279
+calculo paso 14 18.0317
+calculo paso 15 21.4568
+nodo 12D3KooWLrHmATRwXJQjLi5vFXXYdSSMKjyt5irzYzdJdGtaPX6A caido (ConexionCerrada) tras 888 ms sin latido
+red: circuito cerrado: Connection error: I/O error: connection is closed (par 12D3KooWLrHmATRwXJQjLi5vFXXYdSSMKjyt5irzYzdJdGtaPX6A)
+nodo: conexion terminada con error: error de transporte: circuito por relay cerrado: Connection error: I/O error: connection is closed
+red: conexion por relay con 12D3KooWLrHmATRwXJQjLi5vFXXYdSSMKjyt5irzYzdJdGtaPX6A
+calculo paso 0 72.9212
+calculo paso 1 18.0434
+calculo paso 2 18.4808
+calculo paso 3 19.9291
+calculo paso 4 19.5670
+calculo paso 5 18.0513
+calculo paso 6 18.3583
+calculo paso 7 17.8706
+calculo paso 8 17.9317
+calculo paso 9 17.8772
+calculo paso 10 18.9074
+calculo paso 11 17.9791
+calculo paso 12 17.9116
+calculo paso 13 17.9675
+calculo paso 14 17.8479
+calculo paso 15 17.9789
+calculo paso 0 72.7570
+calculo paso 1 18.3798
+calculo paso 2 17.8130
+calculo paso 3 17.9022
+calculo paso 4 18.5899
+calculo paso 5 18.0769
+calculo paso 6 17.8705
+calculo paso 7 17.9365
+calculo paso 8 17.7904
+calculo paso 9 18.2733
+calculo paso 10 17.8350
+calculo paso 11 18.1197
+calculo paso 12 17.8373
+calculo paso 13 17.9452
+calculo paso 14 17.8368
+calculo paso 15 21.3604
+nodo 12D3KooWLrHmATRwXJQjLi5vFXXYdSSMKjyt5irzYzdJdGtaPX6A caido (ConexionCerrada) tras 891 ms sin latido
+red: circuito cerrado: Connection error: I/O error: connection is closed (par 12D3KooWLrHmATRwXJQjLi5vFXXYdSSMKjyt5irzYzdJdGtaPX6A)
+nodo: conexion terminada con error: error de transporte: circuito por relay cerrado: Connection error: I/O error: connection is closed
+red: conexion por relay con 12D3KooWLrHmATRwXJQjLi5vFXXYdSSMKjyt5irzYzdJdGtaPX6A
+calculo paso 0 72.8317
+calculo paso 1 17.9614
+calculo paso 2 17.7854
+calculo paso 3 17.7686
+calculo paso 4 17.9372
+calculo paso 5 18.2852
+calculo paso 6 17.8015
+calculo paso 7 17.9254
+calculo paso 8 17.8722
+calculo paso 9 17.7767
+calculo paso 10 17.7179
+calculo paso 11 17.8792
+calculo paso 12 18.0779
+calculo paso 13 17.8410
+calculo paso 14 17.8904
+calculo paso 15 17.8863
+calculo paso 0 73.8917
+calculo paso 1 17.9077
+calculo paso 2 17.7868
+calculo paso 3 17.8817
+calculo paso 4 18.1829
+calculo paso 5 17.9790
+calculo paso 6 17.7705
+calculo paso 7 17.8021
+calculo paso 8 17.8781
+calculo paso 9 17.8270
+calculo paso 10 17.8807
+calculo paso 11 17.9554
+calculo paso 12 18.3987
+calculo paso 13 17.8364
+calculo paso 14 17.8538
+calculo paso 15 21.5531
+nodo 12D3KooWLrHmATRwXJQjLi5vFXXYdSSMKjyt5irzYzdJdGtaPX6A caido (ConexionCerrada) tras 878 ms sin latido
+red: circuito cerrado: Connection error: I/O error: connection is closed (par 12D3KooWLrHmATRwXJQjLi5vFXXYdSSMKjyt5irzYzdJdGtaPX6A)
+nodo: conexion terminada con error: error de transporte: circuito por relay cerrado: Connection error: I/O error: connection is closed
+red: conexion por relay con 12D3KooWLrHmATRwXJQjLi5vFXXYdSSMKjyt5irzYzdJdGtaPX6A
+calculo paso 0 73.4287
+calculo paso 1 17.9939
+calculo paso 2 17.8599
+calculo paso 3 18.0104
+calculo paso 4 17.8685
+calculo paso 5 18.4431
+calculo paso 6 18.6225
+calculo paso 7 17.7830
+calculo paso 8 17.8460
+calculo paso 9 17.8565
+calculo paso 10 18.0257
+calculo paso 11 17.8895
+calculo paso 12 18.0080
+calculo paso 13 17.7416
+calculo paso 14 17.9063
+calculo paso 15 18.0158
+nodo 12D3KooWSFNq5WjwnmYsNPxnhu1LmKdKhmSiLARSPoZbr8oTCrq3 caido (ConexionCerrada) tras 859 ms sin latido
+red: conexion directa con 12D3KooWSFNq5WjwnmYsNPxnhu1LmKdKhmSiLARSPoZbr8oTCrq3 cerrada (Connection error: I/O error: decode error: i/o error: Se ha forzado la interrupción de una conexión existente por el host remoto. (os error 10054))
+nodo 12D3KooWLrHmATRwXJQjLi5vFXXYdSSMKjyt5irzYzdJdGtaPX6A caido (ConexionCerrada) tras 901 ms sin latido
+red: circuito cerrado: Connection error: I/O error: connection is closed (par 12D3KooWLrHmATRwXJQjLi5vFXXYdSSMKjyt5irzYzdJdGtaPX6A)
+nodo 12D3KooWQKppvbUq3Pd9RDdVwDSN6wzhWGNbf4zYHQbsqPhnNo76 caido (ConexionCerrada) tras 537 ms sin latido
+red: circuito cerrado: Connection error: I/O error: connection is closed (par 12D3KooWQKppvbUq3Pd9RDdVwDSN6wzhWGNbf4zYHQbsqPhnNo76)
+nodo: conexion terminada con error: error de transporte: circuito por relay cerrado: Connection error: I/O error: connection is closed
+nodo: conexion terminada con error: nodo 12D3KooWLrHmATRwXJQjLi5vFXXYdSSMKjyt5irzYzdJdGtaPX6A caido (ConexionCerrada) tras 901 ms sin latido

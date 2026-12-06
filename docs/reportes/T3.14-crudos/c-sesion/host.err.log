@@ -1,0 +1,57 @@
+red "dei" en D:\dev\tmp\t314c\host\redes\dei (claves nuevas)
+generando el manifiesto por tensor (lee el GGUF entero una vez)...
+manifiesto por tensor: 0.6 de 0.6 GB (6 s)
+la URL sirve el mismo archivo (tamano y sha256 de la cabecera)
+configuracion: repack=encendido
+configuracion: flash_attn=auto
+relay escuchando en el puerto 4175
+AVISO: el codigo da acceso a la red; no publicarlo ni mandarlo por canales abiertos.
+red: conexion directa con 12D3KooWNLtKXUzxj8wa8wec8pzFkDnfsvKTm3DzWTHScN8Yc4xw
+nodo 12D3KooWNLtKXUzxj8wa8wec8pzFkDnfsvKTm3DzWTHScN8Yc4xw caido (ConexionCerrada) tras 0 ms sin latido
+red: conexion directa con 12D3KooWNLtKXUzxj8wa8wec8pzFkDnfsvKTm3DzWTHScN8Yc4xw cerrada (Connection error: I/O error: connection is closed)
+red: conexion directa con 12D3KooWNLtKXUzxj8wa8wec8pzFkDnfsvKTm3DzWTHScN8Yc4xw
+relay: circuito rechazado (NoReservation) entre 12D3KooWNLtKXUzxj8wa8wec8pzFkDnfsvKTm3DzWTHScN8Yc4xw y 12D3KooWNB84sTRZUYPJpSEp4Aa8rMGs5aRgdq5NC9ZoqNwzShve
+red: conexion directa con 12D3KooWNHf3PXTd3gix4HpXV24LqrYCnhUWtrn3d8FbjBfNN9zw
+red: conexion directa con 12D3KooWNB84sTRZUYPJpSEp4Aa8rMGs5aRgdq5NC9ZoqNwzShve
+coordinador escuchando en /ip4/127.0.0.1/tcp/4175/p2p/12D3KooWNHf3PXTd3gix4HpXV24LqrYCnhUWtrn3d8FbjBfNN9zw/p2p-circuit/p2p/12D3KooWNB84sTRZUYPJpSEp4Aa8rMGs5aRgdq5NC9ZoqNwzShve
+esperando nodos (sin limite de tiempo)
+esperando nodos: 0.3 GB de 0.5 GB
+red: conexion por relay con 12D3KooWNLtKXUzxj8wa8wec8pzFkDnfsvKTm3DzWTHScN8Yc4xw
+dcutr: sin conexion directa con 12D3KooWNLtKXUzxj8wa8wec8pzFkDnfsvKTm3DzWTHScN8Yc4xw (Failed to hole-punch connection: Outbound stream error: IO error); sigue por relay
+nodo 12D3KooWNLtKXUzxj8wa8wec8pzFkDnfsvKTm3DzWTHScN8Yc4xw presentado (1 de ?)
+esperando nodos: 0.4 GB de 0.5 GB
+red: conexion directa con 12D3KooWBgEFT1k1mHPr3BGpEEKQXmosX6UnPrAZVmNrGrtU6kU3
+nodo 12D3KooWBgEFT1k1mHPr3BGpEEKQXmosX6UnPrAZVmNrGrtU6kU3 caido (ConexionCerrada) tras 0 ms sin latido
+red: conexion directa con 12D3KooWBgEFT1k1mHPr3BGpEEKQXmosX6UnPrAZVmNrGrtU6kU3 cerrada (Connection error: I/O error: connection is closed)
+red: conexion directa con 12D3KooWBgEFT1k1mHPr3BGpEEKQXmosX6UnPrAZVmNrGrtU6kU3
+red: conexion por relay con 12D3KooWBgEFT1k1mHPr3BGpEEKQXmosX6UnPrAZVmNrGrtU6kU3
+dcutr: sin conexion directa con 12D3KooWBgEFT1k1mHPr3BGpEEKQXmosX6UnPrAZVmNrGrtU6kU3 (Failed to hole-punch connection: Outbound stream error: IO error); sigue por relay
+nodo 12D3KooWBgEFT1k1mHPr3BGpEEKQXmosX6UnPrAZVmNrGrtU6kU3 presentado (2 de ?)
+nodo 12D3KooWNLtKXUzxj8wa8wec8pzFkDnfsvKTm3DzWTHScN8Yc4xw: DESKTOP-3HOB43F · RAM utilizable 0.10 GB · ya tiene []
+nodo 12D3KooWBgEFT1k1mHPr3BGpEEKQXmosX6UnPrAZVmNrGrtU6kU3: DESKTOP-3HOB43F · RAM utilizable 0.25 GB · ya tiene []
+regla 2: 2 de 3 equipos; RAM utilizable sumada 0.6 GB >= pesos 0.5 GB
+regla 3: 28 capas restantes en proporcion a la velocidad entre DESKTOP-3HOB43F, DESKTOP-3HOB43F
+coordinador: capas 0..=13
+nodo 12D3KooWBgEFT1k1mHPr3BGpEEKQXmosX6UnPrAZVmNrGrtU6kU3: capas 14..=27
+nodo 12D3KooWNLtKXUzxj8wa8wec8pzFkDnfsvKTm3DzWTHScN8Yc4xw: de reserva (el modelo ya esta repartido)
+bajando el bloque 0..=13 de http://127.0.0.1:4176/modelo.gguf
+bloque 0..=13 listo: 249826368 bytes bajados en 19 pedidos (sha256 3632a7cba634e09667c99420e05ec381c759782fe809c52db2cd408143fdf6b2)
+nodo 12D3KooWBgEFT1k1mHPr3BGpEEKQXmosX6UnPrAZVmNrGrtU6kU3: listo con las capas 14..=27 (sha256 53222e0141a9912d7eedb082d730a986c9d33d403679d3e25faf66783c7f2b90)
+el nodo 0 (/ip4/127.0.0.1/tcp/4175/p2p/12D3KooWNHf3PXTd3gix4HpXV24LqrYCnhUWtrn3d8FbjBfNN9zw/p2p-circuit/p2p/12D3KooWBgEFT1k1mHPr3BGpEEKQXmosX6UnPrAZVmNrGrtU6kU3, capas 14..=27): conexion existente
+el nodo 0 (/ip4/127.0.0.1/tcp/4175/p2p/12D3KooWNHf3PXTd3gix4HpXV24LqrYCnhUWtrn3d8FbjBfNN9zw/p2p-circuit/p2p/12D3KooWBgEFT1k1mHPr3BGpEEKQXmosX6UnPrAZVmNrGrtU6kU3, capas 14..=27): capas 14..=27 cargadas (405344992 bytes, 493 ms)
+sirviendo Qwen3-0.6B-Q8_0 en http://127.0.0.1:4177/v1 (un pedido a la vez; Ctrl+C para terminar)
+calentamiento: 64 tokens en 2.5 s
+listo para pedidos (2.5 s de calentamiento)
+red: conexion directa con 12D3KooWAeNAKhreeVH4oU9Yv4dXYn3fraoqoVHMigRYMQWnXoXd
+nodo 12D3KooWAeNAKhreeVH4oU9Yv4dXYn3fraoqoVHMigRYMQWnXoXd caido (ConexionCerrada) tras 0 ms sin latido
+red: conexion directa con 12D3KooWAeNAKhreeVH4oU9Yv4dXYn3fraoqoVHMigRYMQWnXoXd cerrada (Connection error: I/O error: connection is closed)
+red: conexion directa con 12D3KooWAeNAKhreeVH4oU9Yv4dXYn3fraoqoVHMigRYMQWnXoXd
+red: conexion por relay con 12D3KooWAeNAKhreeVH4oU9Yv4dXYn3fraoqoVHMigRYMQWnXoXd
+dcutr: sin conexion directa con 12D3KooWAeNAKhreeVH4oU9Yv4dXYn3fraoqoVHMigRYMQWnXoXd (Failed to hole-punch connection: Outbound stream error: IO error); sigue por relay
+nodo 12D3KooWAeNAKhreeVH4oU9Yv4dXYn3fraoqoVHMigRYMQWnXoXd llego tarde: queda de reserva (sin replanificar en caliente)
+pedido chatcmpl-f26730026d3e9216 atendido
+nodo 12D3KooWBgEFT1k1mHPr3BGpEEKQXmosX6UnPrAZVmNrGrtU6kU3 caido (ConexionCerrada) tras 21 ms sin latido
+nodo 12D3KooWBgEFT1k1mHPr3BGpEEKQXmosX6UnPrAZVmNrGrtU6kU3 caido (ConexionCerrada) tras 21 ms sin latido
+red: circuito cerrado: Connection error: I/O error: connection is closed (par 12D3KooWBgEFT1k1mHPr3BGpEEKQXmosX6UnPrAZVmNrGrtU6kU3)
+red: conexion directa con 12D3KooWBgEFT1k1mHPr3BGpEEKQXmosX6UnPrAZVmNrGrtU6kU3 cerrada (Connection error: I/O error: decode error: i/o error: Se ha forzado la interrupción de una conexión existente por el host remoto. (os error 10054))
+relay: circuito cerrado: connection aborted entre 12D3KooWBgEFT1k1mHPr3BGpEEKQXmosX6UnPrAZVmNrGrtU6kU3 y 12D3KooWNB84sTRZUYPJpSEp4Aa8rMGs5aRgdq5NC9ZoqNwzShve

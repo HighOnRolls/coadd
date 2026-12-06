@@ -1,0 +1,80 @@
+[
+ {
+  "prueba": "C3",
+  "paso": "espera con un nodo que no alcanza",
+  "pasa": true,
+  "detalle": "esperando nodos: 0.3 GB de 0.5 GB"
+ },
+ {
+  "prueba": "C3",
+  "paso": "no arranca solo con ese nodo",
+  "pasa": true,
+  "detalle": "sigue esperando tras 8 s"
+ },
+ {
+  "prueba": "C3",
+  "paso": "app b se une",
+  "pasa": true,
+  "detalle": "HTTP 200 {\"ok\":true}"
+ },
+ {
+  "prueba": "C3",
+  "paso": "arranca solo al sumarse el segundo",
+  "pasa": true,
+  "detalle": "el anfitrion llego a 'listo para pedidos'"
+ },
+ {
+  "prueba": "C1",
+  "paso": "app c se une",
+  "pasa": true,
+  "detalle": "HTTP 200 {\"ok\":true}"
+ },
+ {
+  "prueba": "C1",
+  "paso": "API de la app c: en_reserva",
+  "pasa": true,
+  "detalle": "en_reserva=True"
+ },
+ {
+  "prueba": "C1",
+  "paso": "la pagina de c muestra 'En reserva'",
+  "pasa": true,
+  "detalle": "texto renderizado de #msg-reserva: 'En reserva: la red no necesita tu equipo por ahora.'"
+ },
+ {
+  "prueba": "C1",
+  "paso": "el anfitrion registra la reserva",
+  "pasa": true,
+  "detalle": "linea 'de reserva' en el log del anfitrion"
+ },
+ {
+  "prueba": "C",
+  "paso": "pedido con la red armada",
+  "pasa": true,
+  "detalle": "HTTP 200"
+ },
+ {
+  "prueba": "C2",
+  "paso": "la app b tiene un nodo hijo",
+  "pasa": true,
+  "detalle": "app PID 3444, hijos [13332]"
+ },
+ {
+  "prueba": "C2",
+  "paso": "POST /api/salir",
+  "pasa": true,
+  "detalle": "HTTP 200 {\"ok\":true}"
+ },
+ {
+  "prueba": "C2",
+  "paso": "terminan la app y su nodo hijo",
+  "pasa": true,
+  "detalle": "app viva=False, hijos vivos=[]"
+ },
+ {
+  "prueba": "C2",
+  "paso": "el anfitrion lo registra como nodo caido",
+  "pasa": true,
+  "detalle": "nodo 12D3KooWBgEFT1k1mHPr3BGpEEKQXmosX6UnPrAZVmNrGrtU6kU3 caido (ConexionCerrada) tras 21 ms sin latido"
+ }
+]

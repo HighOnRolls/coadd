@@ -1,0 +1,101 @@
+tope de RAM: 10.226992742399998 GB (opcion)
+red: conexion directa con 12D3KooWRiLBZbeDZw2LT1hmBG2AQi1zRYnzfg2uHU2UEWNqm93q
+red: dei
+PeerId: 12D3KooWFwyWPsyciR2VmaHJ5ek35nbRf5yh69m34eqmm4R1g6Fr
+configuracion guardada en D:\dev\tmp\t314d-app1
+listo: esperando un bloque
+tope de RAM 10.226992742399998 GB: limite comprometido=true maximo working set=true
+red: conexion directa con 12D3KooWRiLBZbeDZw2LT1hmBG2AQi1zRYnzfg2uHU2UEWNqm93q
+escuchando en /ip4/192.168.1.85/tcp/4175/p2p/12D3KooWRiLBZbeDZw2LT1hmBG2AQi1zRYnzfg2uHU2UEWNqm93q/p2p-circuit/p2p/12D3KooWFwyWPsyciR2VmaHJ5ek35nbRf5yh69m34eqmm4R1g6Fr
+red: conexion por relay con 12D3KooWCE1AELh78YYJcjcJWR8NfAaMR11JjanbEgQqvQbdeAFN
+configuracion: repack=encendido
+configuracion: flash_attn=auto
+dcutr: sin conexion directa con 12D3KooWCE1AELh78YYJcjcJWR8NfAaMR11JjanbEgQqvQbdeAFN (Failed to hole-punch connection: Inbound stream error: Protocol error); sigue por relay
+midiendo el equipo (una sola vez)...
+presentado al coordinador; esperando la asignacion
+asignacion: capas 14..=27
+bajando el bloque 14..=27 de https://huggingface.co/Qwen/Qwen3-0.6B-GGUF/resolve/main/Qwen3-0.6B-Q8_0.gguf
+D:\dev\tmp\t314d-app1\bloques\Qwen3-0.6B-Q8_0-14-27.gguf: bloque 14..=27 verificado por tensor; sha256 53222e0141a9912d7eedb082d730a986c9d33d403679d3e25faf66783c7f2b90; bajados 415.1 MB en 28 pedidos y 42.4 s (bloque 405.3 MB, modelo entero 639.4 MB)
+bloque 14..=27 listo: 415131648 bytes bajados en 28 pedidos (sha256 53222e0141a9912d7eedb082d730a986c9d33d403679d3e25faf66783c7f2b90)
+listo: bloque 14..=27 en su lugar; sirviendo
+lote de expertos desactivado: fallo al ejecutar el bloque: D:\dev\tmp\t314d-app1\bloques\Qwen3-0.6B-Q8_0-14-27.gguf no tiene tensores de expertos
+calculo paso 0 87.4397
+calculo paso 1 21.7801
+calculo paso 2 21.1306
+calculo paso 3 21.1501
+calculo paso 4 22.2748
+calculo paso 5 21.1853
+calculo paso 6 21.1351
+calculo paso 7 21.2239
+calculo paso 8 21.2101
+calculo paso 9 21.7315
+calculo paso 10 21.2889
+calculo paso 11 21.2043
+calculo paso 12 21.5688
+calculo paso 13 21.3939
+calculo paso 14 21.1608
+calculo paso 15 21.2865
+calculo paso 16 21.7777
+calculo paso 17 29.2394
+calculo paso 18 21.2324
+calculo paso 19 21.7006
+calculo paso 20 21.2797
+calculo paso 21 21.4318
+calculo paso 22 21.2132
+calculo paso 23 21.2761
+calculo paso 24 21.2683
+calculo paso 25 22.5353
+calculo paso 26 21.2711
+calculo paso 27 21.3580
+calculo paso 28 21.2935
+calculo paso 29 22.1512
+calculo paso 30 22.7643
+calculo paso 31 21.2968
+calculo paso 32 21.9894
+calculo paso 33 21.4518
+calculo paso 34 21.7222
+calculo paso 35 21.3383
+calculo paso 36 21.3038
+calculo paso 37 21.3280
+calculo paso 38 21.3175
+calculo paso 39 21.3071
+calculo paso 40 21.4372
+calculo paso 41 21.3442
+calculo paso 42 21.3564
+calculo paso 43 21.5311
+calculo paso 44 21.3801
+calculo paso 45 21.6214
+calculo paso 46 21.6634
+calculo paso 47 21.6050
+calculo paso 48 21.6936
+calculo paso 49 21.6268
+calculo paso 50 22.9923
+calculo paso 51 21.6309
+calculo paso 52 21.7277
+calculo paso 53 21.4391
+calculo paso 54 21.4212
+calculo paso 55 21.5016
+calculo paso 56 21.5409
+calculo paso 57 21.6385
+calculo paso 58 21.4260
+calculo paso 59 21.5801
+calculo paso 60 21.4673
+calculo paso 61 21.4527
+calculo paso 62 21.9904
+calculo paso 63 21.5543
+calculo paso 0 53.5804
+calculo paso 1 21.6189
+calculo paso 2 21.6714
+calculo paso 3 21.4643
+calculo paso 4 21.6834
+calculo paso 5 21.6411
+calculo paso 6 21.4962
+calculo paso 7 21.1288
+calculo paso 8 21.1161
+calculo paso 9 21.4099
+calculo paso 10 21.2108
+calculo paso 11 21.0618
+calculo paso 12 21.1813
+calculo paso 13 21.0825
+calculo paso 14 21.1415
+calculo paso 15 21.2910

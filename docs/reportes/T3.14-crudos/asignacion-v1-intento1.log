@@ -1,0 +1,134 @@
+warning: use of deprecated method `cc::Tool::env`: use `get_envs` instead
+   --> vendor\llama-cpp-sys-2\build.rs:669:14
+    |
+669 |             .env()
+    |              ^^^
+    |
+    = note: `#[warn(deprecated)]` on by default
+
+warning: `llama-cpp-sys-2` (build script) generated 1 warning
+warning: unused imports: `CStr` and `CString`
+  --> vendor\llama-cpp-2\src\lib.rs:17:24
+   |
+17 | use std::ffi::{c_char, CStr, CString, NulError};
+   |                        ^^^^  ^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused import: `crate::context::params::LlamaContextParams`
+ --> vendor\llama-cpp-2\src\model\params.rs:3:5
+  |
+3 | use crate::context::params::LlamaContextParams;
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `SamplerAcceptError`
+  --> vendor\llama-cpp-2\src\sampling.rs:16:27
+   |
+16 | use crate::{GrammarError, SamplerAcceptError};
+   |                           ^^^^^^^^^^^^^^^^^^
+
+warning: variant `Mtmd` is never constructed
+  --> vendor\llama-cpp-2\src\log.rs:75:5
+   |
+71 | pub(super) enum Module {
+   |                 ------ variant in this enum
+...
+75 |     Mtmd,
+   |     ^^^^
+   |
+   = note: `Module` has a derived impl for the trait `Clone`, but this is intentionally ignored during dead code analysis
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: associated function `sanitize_trigger_words` is never used
+   --> vendor\llama-cpp-2\src\sampling.rs:523:8
+    |
+ 53 | impl LlamaSampler {
+    | ----------------- associated function in this implementation
+...
+523 |     fn sanitize_trigger_words(
+    |        ^^^^^^^^^^^^^^^^^^^^^^
+
+warning: `llama-cpp-2` (lib) generated 5 warnings (run `cargo fix --lib -p llama-cpp-2` to apply 3 suggestions)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.19s
+     Running tests\asignacion_automatica.rs (D:\dev\cargo-target-par\debug\build\dei-cli/ecdf7585c49f2363\out\asignacion_automatica-ecdf7585c49f2363.exe)
+
+running 1 test
+[coord] configuracion: repack=encendido
+[coord] configuracion: flash_attn=auto
+[coord] tope de RAM: 0.2 GB (opcion)
+[coord] tope de RAM 0.2 GB: limite comprometido=true maximo working set=true
+[coord] red: conexion directa con 12D3KooWQAMowcFnbHwACfhBMf327oAELHgVDVV9n45MQbDmJ1Mk
+red: conexion directa con 12D3KooWJidiY6zpDXdgkxSJXy2F9Fo4ggjs1xCfJmk9wfRk7Ja1
+[coord] coordinador escuchando en /ip4/127.0.0.1/tcp/4130/p2p/12D3KooWQAMowcFnbHwACfhBMf327oAELHgVDVV9n45MQbDmJ1Mk/p2p-circuit/p2p/12D3KooWJidiY6zpDXdgkxSJXy2F9Fo4ggjs1xCfJmk9wfRk7Ja1
+[coord] esperando nodos (120 s o 2 nodos)
+[coord] esperando nodos: 0.2 GB de 0.5 GB
+[nodo-a] tope de RAM: 0.2 GB (opcion)
+[nodo-b] tope de RAM: 0.2 GB (opcion)
+[nodo-a] red: conexion directa con 12D3KooWQAMowcFnbHwACfhBMf327oAELHgVDVV9n45MQbDmJ1Mk
+red: conexion directa con 12D3KooWHs8MAj8yhoqvqQ5xLPg2WvJmMuvPidg3vKQQFPStVZk9
+[nodo-b] red: conexion directa con 12D3KooWQAMowcFnbHwACfhBMf327oAELHgVDVV9n45MQbDmJ1Mk
+nodo 12D3KooWHs8MAj8yhoqvqQ5xLPg2WvJmMuvPidg3vKQQFPStVZk9 caido (ConexionCerrada) tras 1 ms sin latido
+red: conexion directa con 12D3KooWHs8MAj8yhoqvqQ5xLPg2WvJmMuvPidg3vKQQFPStVZk9 cerrada (Connection error: I/O error: connection is closed)
+[nodo-a] tope de RAM 0.2 GB: limite comprometido=true maximo working set=true
+red: conexion directa con 12D3KooWBChzVRVdgP1xAan9ymQECS6GfpYS2A2AbX6NHNiT8vfy
+nodo 12D3KooWBChzVRVdgP1xAan9ymQECS6GfpYS2A2AbX6NHNiT8vfy caido (ConexionCerrada) tras 1 ms sin latido
+red: conexion directa con 12D3KooWBChzVRVdgP1xAan9ymQECS6GfpYS2A2AbX6NHNiT8vfy cerrada (Connection error: I/O error: connection is closed)
+[nodo-b] tope de RAM 0.2 GB: limite comprometido=true maximo working set=true
+[nodo-a] red: conexion directa con 12D3KooWQAMowcFnbHwACfhBMf327oAELHgVDVV9n45MQbDmJ1Mk
+red: conexion directa con 12D3KooWHs8MAj8yhoqvqQ5xLPg2WvJmMuvPidg3vKQQFPStVZk9
+[nodo-a] escuchando en /ip4/127.0.0.1/tcp/4130/p2p/12D3KooWQAMowcFnbHwACfhBMf327oAELHgVDVV9n45MQbDmJ1Mk/p2p-circuit/p2p/12D3KooWHs8MAj8yhoqvqQ5xLPg2WvJmMuvPidg3vKQQFPStVZk9
+[nodo-a] configuracion: repack=encendido
+[nodo-a] configuracion: flash_attn=auto
+[nodo-b] red: conexion directa con 12D3KooWQAMowcFnbHwACfhBMf327oAELHgVDVV9n45MQbDmJ1Mk
+red: conexion directa con 12D3KooWBChzVRVdgP1xAan9ymQECS6GfpYS2A2AbX6NHNiT8vfy
+[nodo-b] escuchando en /ip4/127.0.0.1/tcp/4130/p2p/12D3KooWQAMowcFnbHwACfhBMf327oAELHgVDVV9n45MQbDmJ1Mk/p2p-circuit/p2p/12D3KooWBChzVRVdgP1xAan9ymQECS6GfpYS2A2AbX6NHNiT8vfy
+[nodo-a] red: conexion por relay con 12D3KooWJidiY6zpDXdgkxSJXy2F9Fo4ggjs1xCfJmk9wfRk7Ja1
+[nodo-b] configuracion: repack=encendido
+[nodo-b] configuracion: flash_attn=auto
+[coord] red: conexion por relay con 12D3KooWHs8MAj8yhoqvqQ5xLPg2WvJmMuvPidg3vKQQFPStVZk9
+[nodo-a] dcutr: sin conexion directa con 12D3KooWJidiY6zpDXdgkxSJXy2F9Fo4ggjs1xCfJmk9wfRk7Ja1 (Failed to hole-punch connection: Inbound stream error: Protocol error); sigue por relay
+[coord] dcutr: sin conexion directa con 12D3KooWHs8MAj8yhoqvqQ5xLPg2WvJmMuvPidg3vKQQFPStVZk9 (Failed to hole-punch connection: Outbound stream error: IO error); sigue por relay
+[nodo-b] red: conexion por relay con 12D3KooWJidiY6zpDXdgkxSJXy2F9Fo4ggjs1xCfJmk9wfRk7Ja1
+[nodo-a] presentado al coordinador; esperando la asignacion
+[coord] nodo 12D3KooWHs8MAj8yhoqvqQ5xLPg2WvJmMuvPidg3vKQQFPStVZk9 presentado (1 de 2)
+[coord] esperando nodos: 0.4 GB de 0.5 GB
+[coord] red: conexion por relay con 12D3KooWBChzVRVdgP1xAan9ymQECS6GfpYS2A2AbX6NHNiT8vfy
+[nodo-b] dcutr: sin conexion directa con 12D3KooWJidiY6zpDXdgkxSJXy2F9Fo4ggjs1xCfJmk9wfRk7Ja1 (Failed to hole-punch connection: Inbound stream error: Protocol error); sigue por relay
+[coord] dcutr: sin conexion directa con 12D3KooWBChzVRVdgP1xAan9ymQECS6GfpYS2A2AbX6NHNiT8vfy (Failed to hole-punch connection: Outbound stream error: IO error); sigue por relay
+[nodo-b] presentado al coordinador; esperando la asignacion
+[coord] nodo 12D3KooWBChzVRVdgP1xAan9ymQECS6GfpYS2A2AbX6NHNiT8vfy presentado (2 de 2)
+[coord] nodo 12D3KooWHs8MAj8yhoqvqQ5xLPg2WvJmMuvPidg3vKQQFPStVZk9: DESKTOP-3HOB43F · RAM utilizable 0.20 GB · ya tiene []
+[coord] nodo 12D3KooWBChzVRVdgP1xAan9ymQECS6GfpYS2A2AbX6NHNiT8vfy: DESKTOP-3HOB43F · RAM utilizable 0.20 GB · ya tiene []
+[coord] regla 2: 3 de 3 equipos; RAM utilizable sumada 0.6 GB >= pesos 0.5 GB
+[coord] regla 3: 28 capas restantes en proporcion a la velocidad entre DESKTOP-3HOB43F, DESKTOP-3HOB43F, DESKTOP-3HOB43F
+[coord] coordinador: capas 0..=9
+[coord] nodo 12D3KooWHs8MAj8yhoqvqQ5xLPg2WvJmMuvPidg3vKQQFPStVZk9: capas 10..=18
+[coord] nodo 12D3KooWBChzVRVdgP1xAan9ymQECS6GfpYS2A2AbX6NHNiT8vfy: capas 19..=27
+[nodo-a] asignacion: capas 10..=18 (sin cabeza)
+[coord] bajando el bloque 0..=9 de http://127.0.0.1:4131/modelo.gguf
+[nodo-b] asignacion: capas 19..=27
+[nodo-a] bajando el bloque 10..=18 de http://127.0.0.1:4131/modelo.gguf
+[nodo-b] bajando el bloque 19..=27 de http://127.0.0.1:4131/modelo.gguf
+[coord] bloque 0..=9 listo: 182942784 bytes bajados en 15 pedidos (sha256 bdad0498640ae42e3196a17dc0521766b8a13e7fd4c48210ec5296ab400b87cb)
+[nodo-a] bloque 10..=18 listo: 166221888 bytes bajados en 14 pedidos (sha256 787fef8d8046cd8534b76a7511add9ac1f701db14d0713696c30ba2ff8fefe2a)
+[nodo-a] listo: bloque 10..=18 en su lugar; sirviendo
+[coord] nodo 12D3KooWHs8MAj8yhoqvqQ5xLPg2WvJmMuvPidg3vKQQFPStVZk9: listo con las capas 10..=18 (sha256 787fef8d8046cd8534b76a7511add9ac1f701db14d0713696c30ba2ff8fefe2a)
+[nodo-b] bloque 19..=27 listo: 331527168 bytes bajados en 23 pedidos (sha256 d3056a6d2f65fc4c1100a38f9d2b1a7f635ebabdafbeecc1d7d0689f87f11b42)
+[nodo-b] listo: bloque 19..=27 en su lugar; sirviendo
+[coord] nodo 12D3KooWBChzVRVdgP1xAan9ymQECS6GfpYS2A2AbX6NHNiT8vfy: listo con las capas 19..=27 (sha256 d3056a6d2f65fc4c1100a38f9d2b1a7f635ebabdafbeecc1d7d0689f87f11b42)
+nodo 12D3KooWJidiY6zpDXdgkxSJXy2F9Fo4ggjs1xCfJmk9wfRk7Ja1 caido (ConexionCerrada) tras 285 ms sin latido
+red: conexion directa con 12D3KooWJidiY6zpDXdgkxSJXy2F9Fo4ggjs1xCfJmk9wfRk7Ja1 cerrada (Connection error: I/O error: connection is closed)
+relay: circuito cerrado: connection aborted entre 12D3KooWHs8MAj8yhoqvqQ5xLPg2WvJmMuvPidg3vKQQFPStVZk9 y 12D3KooWJidiY6zpDXdgkxSJXy2F9Fo4ggjs1xCfJmk9wfRk7Ja1
+relay: circuito cerrado: connection aborted entre 12D3KooWBChzVRVdgP1xAan9ymQECS6GfpYS2A2AbX6NHNiT8vfy y 12D3KooWJidiY6zpDXdgkxSJXy2F9Fo4ggjs1xCfJmk9wfRk7Ja1
+[nodo-b] nodo 12D3KooWJidiY6zpDXdgkxSJXy2F9Fo4ggjs1xCfJmk9wfRk7Ja1 caido (ConexionCerrada) tras 12 ms sin latido
+[nodo-b] red: circuito cerrado: Connection error: I/O error: connection is closed (par 12D3KooWJidiY6zpDXdgkxSJXy2F9Fo4ggjs1xCfJmk9wfRk7Ja1)
+[nodo-a] nodo 12D3KooWJidiY6zpDXdgkxSJXy2F9Fo4ggjs1xCfJmk9wfRk7Ja1 caido (ConexionCerrada) tras 10 ms sin latido
+[nodo-a] red: circuito cerrado: Connection error: I/O error: connection is closed (par 12D3KooWJidiY6zpDXdgkxSJXy2F9Fo4ggjs1xCfJmk9wfRk7Ja1)
+relay: circuito cerrado entre 12D3KooWBChzVRVdgP1xAan9ymQECS6GfpYS2A2AbX6NHNiT8vfy y 12D3KooWJidiY6zpDXdgkxSJXy2F9Fo4ggjs1xCfJmk9wfRk7Ja1
+relay: circuito cerrado entre 12D3KooWHs8MAj8yhoqvqQ5xLPg2WvJmMuvPidg3vKQQFPStVZk9 y 12D3KooWJidiY6zpDXdgkxSJXy2F9Fo4ggjs1xCfJmk9wfRk7Ja1
+[coord] no se pudo cargar el modelo: null result from llama cpp
+test dos_nodos_reciben_asignacion_y_el_coordinador_responde has been running for over 60 seconds
+error: test failed, to rerun pass `-p dei-cli --test asignacion_automatica`
+
+Caused by:
+  process didn't exit successfully: `D:\dev\cargo-target-par\debug\build\dei-cli/ecdf7585c49f2363\out\asignacion_automatica-ecdf7585c49f2363.exe --ignored --nocapture` (exit code: 0xffffffff)

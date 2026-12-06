@@ -1,0 +1,2 @@
+HTTP 200
+{"choices":[{"finish_reason":"length","index":0,"message":{"content":"El cuental del uno al veinte es una forma de contar en el sistema","role":"assistant"}}],"created":1796551443,"id":"chatcmpl-e7c92b175ecc60a7","model":"Qwen3-0.6B-Q8_0","object":"chat.completion","timings":{"generacion_ms":563.0695999999999,"prompt_ms":176.5176,"tok_s":26.639690723846574},"usage":{"completion_tokens":16,"prompt_tokens":20,"total_tokens":36}}

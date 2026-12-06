@@ -1,0 +1,3 @@
+rem T3.14: desmonta el disco virtual chico de vhd-chico.txt. Lo usa: diskpart /s <este archivo> (administrador).
+select vdisk file="D:\dev\dei-resultados\kit-puerta3\chico.vhd"
+detach vdisk

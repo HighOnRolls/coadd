@@ -1,0 +1,100 @@
+tope de RAM: 10.226992742399998 GB (opcion)
+red: conexion directa con 12D3KooWNHf3PXTd3gix4HpXV24LqrYCnhUWtrn3d8FbjBfNN9zw
+red: dei
+PeerId: 12D3KooWBgEFT1k1mHPr3BGpEEKQXmosX6UnPrAZVmNrGrtU6kU3
+configuracion guardada en D:\dev\tmp\t314c\app-b
+listo: esperando un bloque
+tope de RAM 10.226992742399998 GB: limite comprometido=true maximo working set=true
+red: conexion directa con 12D3KooWNHf3PXTd3gix4HpXV24LqrYCnhUWtrn3d8FbjBfNN9zw
+escuchando en /ip4/127.0.0.1/tcp/4175/p2p/12D3KooWNHf3PXTd3gix4HpXV24LqrYCnhUWtrn3d8FbjBfNN9zw/p2p-circuit/p2p/12D3KooWBgEFT1k1mHPr3BGpEEKQXmosX6UnPrAZVmNrGrtU6kU3
+red: conexion por relay con 12D3KooWNB84sTRZUYPJpSEp4Aa8rMGs5aRgdq5NC9ZoqNwzShve
+dcutr: sin conexion directa con 12D3KooWNB84sTRZUYPJpSEp4Aa8rMGs5aRgdq5NC9ZoqNwzShve (Failed to hole-punch connection: Inbound stream error: Protocol error); sigue por relay
+configuracion: repack=encendido
+configuracion: flash_attn=auto
+presentado al coordinador; esperando la asignacion
+asignacion: capas 14..=27
+bajando el bloque 14..=27 de http://127.0.0.1:4176/modelo.gguf
+D:\dev\tmp\t314c\app-b\bloques\Qwen3-0.6B-Q8_0-14-27.gguf: bloque 14..=27 verificado por tensor; sha256 53222e0141a9912d7eedb082d730a986c9d33d403679d3e25faf66783c7f2b90; bajados 415.1 MB en 28 pedidos y 8.8 s (bloque 405.3 MB, modelo entero 639.4 MB)
+bloque 14..=27 listo: 415131648 bytes bajados en 28 pedidos (sha256 53222e0141a9912d7eedb082d730a986c9d33d403679d3e25faf66783c7f2b90)
+listo: bloque 14..=27 en su lugar; sirviendo
+lote de expertos desactivado: fallo al ejecutar el bloque: D:\dev\tmp\t314c\app-b\bloques\Qwen3-0.6B-Q8_0-14-27.gguf no tiene tensores de expertos
+calculo paso 0 88.7051
+calculo paso 1 21.4775
+calculo paso 2 21.3558
+calculo paso 3 21.3126
+calculo paso 4 21.6200
+calculo paso 5 21.4566
+calculo paso 6 21.3216
+calculo paso 7 21.5685
+calculo paso 8 21.1455
+calculo paso 9 21.4287
+calculo paso 10 21.1659
+calculo paso 11 21.6320
+calculo paso 12 21.1562
+calculo paso 13 21.4088
+calculo paso 14 21.4468
+calculo paso 15 21.4150
+calculo paso 16 22.0898
+calculo paso 17 21.4932
+calculo paso 18 22.6085
+calculo paso 19 21.9201
+calculo paso 20 22.8685
+calculo paso 21 21.8838
+calculo paso 22 21.4617
+calculo paso 23 21.3236
+calculo paso 24 21.2324
+calculo paso 25 21.4025
+calculo paso 26 21.3457
+calculo paso 27 21.2572
+calculo paso 28 21.2756
+calculo paso 29 21.2634
+calculo paso 30 21.2525
+calculo paso 31 21.3000
+calculo paso 32 21.3827
+calculo paso 33 21.7139
+calculo paso 34 21.3629
+calculo paso 35 21.3825
+calculo paso 36 21.5485
+calculo paso 37 21.5461
+calculo paso 38 21.8495
+calculo paso 39 21.6923
+calculo paso 40 21.5443
+calculo paso 41 21.8140
+calculo paso 42 21.4330
+calculo paso 43 21.3103
+calculo paso 44 21.7223
+calculo paso 45 21.5145
+calculo paso 46 22.9797
+calculo paso 47 21.4603
+calculo paso 48 21.4197
+calculo paso 49 21.6752
+calculo paso 50 21.5065
+calculo paso 51 21.4868
+calculo paso 52 21.3729
+calculo paso 53 21.4124
+calculo paso 54 21.4139
+calculo paso 55 21.6586
+calculo paso 56 21.4227
+calculo paso 57 21.3815
+calculo paso 58 21.4132
+calculo paso 59 21.7055
+calculo paso 60 21.4557
+calculo paso 61 21.7896
+calculo paso 62 21.6513
+calculo paso 63 21.4581
+calculo paso 0 55.6342
+calculo paso 1 22.6670
+calculo paso 2 22.4336
+calculo paso 3 22.2677
+calculo paso 4 22.3311
+calculo paso 5 21.3045
+calculo paso 6 21.0976
+calculo paso 7 21.0521
+calculo paso 8 21.2229
+calculo paso 9 21.0623
+calculo paso 10 21.0761
+calculo paso 11 21.5974
+calculo paso 12 21.1260
+calculo paso 13 21.1108
+calculo paso 14 21.0889
+calculo paso 15 21.3832
