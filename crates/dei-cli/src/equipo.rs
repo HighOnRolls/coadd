@@ -68,23 +68,14 @@ pub fn ancho_banda_lectura(buffer: &[u64], hilos: usize, repeticiones: usize) ->
 
 // ---------------------------------------------------------------- RAM
 
-/// (total, libre) en bytes. Sin dependencias nuevas: Windows pregunta a PowerShell, Linux lee /proc.
+/// (total, libre) en bytes. Sin dependencias nuevas: Windows usa la API del sistema (T3.15), Linux lee /proc.
 pub(crate) fn ram() -> (Option<u64>, Option<u64>) {
     #[cfg(windows)]
     {
-        let orden = "$o=Get-CimInstance Win32_OperatingSystem; \"$($o.TotalVisibleMemorySize) $($o.FreePhysicalMemory)\"";
-        let salida = std::process::Command::new("powershell")
-            .args(["-NoProfile", "-Command", orden])
-            .output()
-            .ok()
-            .and_then(|o| String::from_utf8(o.stdout).ok())
-            .unwrap_or_default();
-        let n: Vec<u64> = salida
-            .split_whitespace()
-            .filter_map(|x| x.parse::<u64>().ok())
-            .map(|kib| kib * 1024)
-            .collect();
-        (n.first().copied(), n.get(1).copied())
+        match dei_ggml::sistema_windows::ram_fisica() {
+            Some((total, libre)) => (Some(total), Some(libre)),
+            None => (None, None),
+        }
     }
     #[cfg(not(windows))]
     {

@@ -181,15 +181,7 @@ fn bloque_del_log(texto: &str) -> Option<(u32, u32)> {
 fn memoria_proceso(pid: u32) -> Option<u64> {
     #[cfg(windows)]
     {
-        let o = Command::new("tasklist")
-            .args(["/FI", &format!("PID eq {pid}"), "/NH", "/FO", "CSV"])
-            .output()
-            .ok()?;
-        let t = String::from_utf8_lossy(&o.stdout).into_owned();
-        // "dei.exe","1234","Console","1","123.456 KB": los KB vienen con separador de miles.
-        let campo = t.lines().next()?.rsplit("\",\"").next()?;
-        let d: String = campo.chars().filter(char::is_ascii_digit).collect();
-        d.parse::<u64>().ok().map(|kb| kb * 1024)
+        dei_ggml::sistema_windows::memoria_de_proceso(pid)
     }
     #[cfg(not(windows))]
     {

@@ -118,6 +118,13 @@ fn vigia(tope: u64) {
     }
 }
 
+/// T3.15: mete este proceso en un Job Object con `KILL_ON_JOB_CLOSE`. Los hijos que lance despues lo
+/// heredan, y si el proceso muere a la fuerza (Administrador de tareas, `Stop-Process -Force`) Windows
+/// cierra el job y mata a los hijos. `true` si quedo aplicado; en otras plataformas no hace nada.
+pub fn matar_hijos_al_morir() -> bool {
+    plataforma::matar_hijos_al_morir()
+}
+
 /// Memoria actual del proceso (None si la plataforma no la informa).
 pub fn memoria() -> Option<MemoriaProceso> {
     plataforma::memoria()
@@ -128,9 +135,9 @@ mod plataforma {
     use super::{Aplicado, MemoriaProceso};
     use windows_sys::Win32::Foundation::{CloseHandle, GetLastError};
     use windows_sys::Win32::System::JobObjects::{
-        AssignProcessToJobObject, CreateJobObjectW, JOB_OBJECT_LIMIT_PROCESS_MEMORY,
-        JOBOBJECT_EXTENDED_LIMIT_INFORMATION, JobObjectExtendedLimitInformation,
-        SetInformationJobObject,
+        AssignProcessToJobObject, CreateJobObjectW, JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE,
+        JOB_OBJECT_LIMIT_PROCESS_MEMORY, JOBOBJECT_EXTENDED_LIMIT_INFORMATION,
+        JobObjectExtendedLimitInformation, SetInformationJobObject,
     };
     use windows_sys::Win32::System::Memory::SetProcessWorkingSetSizeEx;
     use windows_sys::Win32::System::ProcessStatus::{
@@ -189,6 +196,38 @@ mod plataforma {
         r
     }
 
+    pub fn matar_hijos_al_morir() -> bool {
+        // SAFETY: llamadas de Win32 con punteros a locales validos; el handle del job se deja abierto
+        // a proposito (al morir el proceso Windows lo cierra y mata a los procesos del job) y se
+        // cierra si algo falla.
+        unsafe {
+            let job = CreateJobObjectW(std::ptr::null(), std::ptr::null());
+            if job.is_null() {
+                aviso("CreateJobObjectW");
+                return false;
+            }
+            let mut info: JOBOBJECT_EXTENDED_LIMIT_INFORMATION = std::mem::zeroed();
+            info.BasicLimitInformation.LimitFlags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE;
+            if SetInformationJobObject(
+                job,
+                JobObjectExtendedLimitInformation,
+                std::ptr::from_ref(&info).cast(),
+                std::mem::size_of_val(&info) as u32,
+            ) == 0
+            {
+                aviso("SetInformationJobObject");
+                CloseHandle(job);
+                return false;
+            }
+            if AssignProcessToJobObject(job, GetCurrentProcess()) == 0 {
+                aviso("AssignProcessToJobObject");
+                CloseHandle(job);
+                return false;
+            }
+            true
+        }
+    }
+
     pub fn memoria() -> Option<MemoriaProceso> {
         // SAFETY: `c` es una estructura local con `cb` correcto; GetProcessMemoryInfo solo
         // escribe dentro de ella (la version EX empieza igual que PROCESS_MEMORY_COUNTERS).
@@ -218,6 +257,10 @@ mod plataforma {
             limite_comprometido: false,
             maximo_working_set: false,
         }
+    }
+
+    pub fn matar_hijos_al_morir() -> bool {
+        false
     }
 
     pub fn memoria() -> Option<MemoriaProceso> {

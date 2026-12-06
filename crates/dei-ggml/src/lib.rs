@@ -7,6 +7,8 @@
 pub mod expertos;
 pub mod lote;
 pub mod prefetch;
+#[cfg(windows)]
+pub mod sistema_windows;
 pub mod tope_ram;
 
 use std::ffi::{CStr, CString, c_void};

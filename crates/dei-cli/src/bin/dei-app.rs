@@ -34,6 +34,8 @@ fn principal(o: Opciones) -> Result<(), String> {
         let exe = std::env::current_exe().map_err(|e| e.to_string())?;
         return crear_acceso(&exe, None);
     }
+    // T3.15: si dei-app muere a la fuerza, Windows mata al nodo hijo (no queda huerfano ni traba el .exe).
+    dei_ggml::tope_ram::matar_hijos_al_morir();
     ejecutar(OpcionesApp {
         puerto: o.puerto,
         carpeta: o.carpeta,
