@@ -464,11 +464,16 @@ impl Red {
                     match &evento {
                         SwarmEvent::ConnectionEstablished { peer_id, connection_id, endpoint, .. } => {
                             let relayed = endpoint.is_relayed();
+                            let tenia_relay = conns.get(peer_id).is_some_and(|v| v.iter().any(|(_, r)| *r));
                             conns.entry(*peer_id).or_default().push((*connection_id, relayed));
                             if !relayed {
                                 if let Ok(mut v) = vias_tarea.lock() { v.insert(*peer_id); }
                                 if let Ok(mut m) = directos_tarea.lock() { m.insert(*peer_id, true); }
-                                if let Some((_, d)) = lan_en_curso.remove(connection_id) {
+                                // La que marcamos nosotros o la entrante de una IP privada (el par nos marco por LAN).
+                                let remota = endpoint.get_remote_address();
+                                let por_lan = lan_en_curso.remove(connection_id).map(|(_, d)| d)
+                                    .or_else(|| (tenia_relay && ip4_lan(remota).is_some()).then(|| remota.clone()));
+                                if let Some(d) = por_lan {
                                     eprintln!("red: conexion directa por LAN con {peer_id} ({d})");
                                 }
                                 // Con dos conexiones, libp2p reparte los streams sin preferir ninguna: se cierra la de relay.
@@ -486,11 +491,11 @@ impl Red {
                                 v.remove(peer_id);
                             }
                         }
-                        SwarmEvent::OutgoingConnectionError { connection_id, .. } => {
+                        SwarmEvent::OutgoingConnectionError { connection_id, error, .. } => {
                             if let Some((p, d)) = lan_en_curso.remove(connection_id)
                                 && !vias_tarea.lock().is_ok_and(|v| v.contains(&p))
                             {
-                                eprintln!("red: sin conexion directa por LAN con {p} ({d}); sigue por relay");
+                                eprintln!("red: sin conexion directa por LAN con {p} ({d}): {error}; sigue por relay");
                             }
                         }
                         _ => {}

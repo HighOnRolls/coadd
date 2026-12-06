@@ -1,0 +1,179 @@
+escuchando directo en /ip4/192.168.1.166/tcp/64492/p2p/12D3KooWKTnGayCFK6Hwrm8CQXD1BFxrfy8MJQXHdsUzFhN2RiBi
+red: conexion directa con 12D3KooWMVv5PJ5SBxoKqnp5idgWKo87NuvWnKjnx78gTYtE4LqB
+escuchando en /ip4/127.0.0.1/tcp/4175/p2p/12D3KooWMVv5PJ5SBxoKqnp5idgWKo87NuvWnKjnx78gTYtE4LqB/p2p-circuit/p2p/12D3KooWKTnGayCFK6Hwrm8CQXD1BFxrfy8MJQXHdsUzFhN2RiBi
+configuracion: repack=encendido
+configuracion: flash_attn=auto
+autonat: /ip4/192.168.1.166/tcp/64492 Err(NoConnection)
+red: conexion por relay con 12D3KooWJogxNZ8XLw29frEh7VCbErzFe5SKZKNE64v6vGBrBGaZ
+red: conexion directa por LAN con 12D3KooWJogxNZ8XLw29frEh7VCbErzFe5SKZKNE64v6vGBrBGaZ (/ip4/192.168.1.85/tcp/4176)
+red: conexion directa con 12D3KooWJogxNZ8XLw29frEh7VCbErzFe5SKZKNE64v6vGBrBGaZ
+red: circuito cerrado: sin error (par 12D3KooWJogxNZ8XLw29frEh7VCbErzFe5SKZKNE64v6vGBrBGaZ)
+bloque verificado (recordado)
+prefetch del mapeo: no (modo Auto, bloque 14.8 GB, disponible 12.0 GB)
+red: conexion por relay con 12D3KooWJogxNZ8XLw29frEh7VCbErzFe5SKZKNE64v6vGBrBGaZ
+autonat: /ip4/192.168.1.85/tcp/4175/p2p/12D3KooWMVv5PJ5SBxoKqnp5idgWKo87NuvWnKjnx78gTYtE4LqB/p2p-circuit Ok(())
+dcutr: sin conexion directa con 12D3KooWJogxNZ8XLw29frEh7VCbErzFe5SKZKNE64v6vGBrBGaZ (Failed to hole-punch connection: Giving up after 3 dial attempts); sigue por relay
+calculo paso 0 1266.1360
+calculo paso 1 90.1905
+calculo paso 2 88.7149
+calculo paso 3 89.3334
+calculo paso 4 90.3087
+calculo paso 5 81.7569
+calculo paso 6 83.3711
+calculo paso 7 88.8566
+calculo paso 8 84.7904
+calculo paso 9 86.8262
+calculo paso 10 92.5904
+calculo paso 11 87.8199
+calculo paso 12 89.3740
+calculo paso 13 84.8470
+calculo paso 14 85.1147
+calculo paso 15 88.0773
+calculo paso 16 92.3292
+calculo paso 17 90.1295
+calculo paso 18 85.9193
+calculo paso 19 79.6034
+calculo paso 20 79.8533
+calculo paso 21 80.5609
+calculo paso 22 82.5143
+calculo paso 23 89.5519
+calculo paso 24 86.0502
+calculo paso 25 83.0204
+calculo paso 26 84.8166
+calculo paso 27 80.2980
+calculo paso 28 80.6984
+calculo paso 29 83.5333
+calculo paso 30 86.0743
+calculo paso 31 81.8561
+calculo paso 0 1138.9262
+calculo paso 1 83.4204
+calculo paso 2 83.6095
+calculo paso 3 83.9324
+calculo paso 4 78.5501
+calculo paso 5 79.3545
+calculo paso 6 78.9973
+calculo paso 7 79.0589
+calculo paso 8 80.9391
+calculo paso 9 80.1136
+calculo paso 10 82.3899
+calculo paso 11 79.9530
+calculo paso 12 82.4565
+calculo paso 13 80.6178
+calculo paso 14 79.7773
+calculo paso 15 80.3618
+calculo paso 16 79.5030
+calculo paso 17 81.8803
+calculo paso 18 80.1447
+calculo paso 19 79.1384
+calculo paso 20 79.9425
+calculo paso 21 79.8995
+calculo paso 22 80.7320
+calculo paso 23 78.5565
+calculo paso 24 79.5218
+calculo paso 25 79.5076
+calculo paso 26 80.0462
+calculo paso 27 81.9004
+calculo paso 28 82.0043
+calculo paso 29 80.6747
+calculo paso 30 78.8220
+calculo paso 31 80.0397
+calculo paso 32 82.2990
+calculo paso 33 78.9357
+calculo paso 34 79.3592
+calculo paso 35 80.9091
+calculo paso 36 80.8120
+calculo paso 37 81.5503
+calculo paso 38 79.7801
+calculo paso 39 81.1994
+calculo paso 40 81.1957
+calculo paso 41 79.3729
+calculo paso 42 79.9783
+calculo paso 43 81.3326
+calculo paso 44 80.4025
+calculo paso 45 79.2977
+calculo paso 46 80.8434
+calculo paso 47 80.7642
+calculo paso 48 79.6448
+calculo paso 49 81.9510
+calculo paso 50 80.3318
+calculo paso 51 79.8179
+calculo paso 52 80.9219
+calculo paso 53 79.5276
+calculo paso 54 80.3894
+calculo paso 55 78.9943
+calculo paso 56 79.3555
+calculo paso 57 80.1075
+calculo paso 58 80.0476
+calculo paso 59 82.9076
+calculo paso 60 79.4906
+calculo paso 61 79.1704
+calculo paso 62 80.3209
+calculo paso 63 79.4705
+calculo paso 64 79.6867
+calculo paso 65 79.5263
+calculo paso 66 79.6495
+calculo paso 67 81.0221
+calculo paso 68 79.5188
+calculo paso 69 81.0324
+calculo paso 70 79.7138
+calculo paso 71 80.1010
+calculo paso 72 81.2922
+calculo paso 73 80.7410
+calculo paso 74 79.9179
+calculo paso 75 79.7616
+calculo paso 76 80.8703
+calculo paso 77 98.0073
+calculo paso 78 80.6166
+calculo paso 79 82.3016
+calculo paso 80 79.9734
+calculo paso 81 80.0359
+calculo paso 82 79.6454
+calculo paso 83 79.9833
+calculo paso 84 80.3975
+calculo paso 85 81.9902
+calculo paso 86 80.1255
+calculo paso 87 79.4962
+calculo paso 88 80.7695
+calculo paso 89 80.2955
+calculo paso 90 79.4667
+calculo paso 91 80.1037
+calculo paso 92 80.0936
+calculo paso 93 80.1497
+calculo paso 94 79.2060
+calculo paso 95 80.3855
+calculo paso 96 80.6217
+calculo paso 97 83.6692
+calculo paso 98 79.7936
+calculo paso 99 81.1284
+calculo paso 100 79.6481
+calculo paso 101 80.0138
+calculo paso 102 79.9764
+calculo paso 103 80.8542
+calculo paso 104 80.5466
+calculo paso 105 80.1077
+calculo paso 106 81.1000
+calculo paso 107 80.4038
+calculo paso 108 79.9677
+calculo paso 109 79.9762
+calculo paso 110 81.0464
+calculo paso 111 81.0116
+calculo paso 112 80.0386
+calculo paso 113 80.0242
+calculo paso 114 80.0333
+calculo paso 115 81.0286
+calculo paso 116 80.5383
+calculo paso 117 81.1169
+calculo paso 118 80.3508
+calculo paso 119 80.6609
+calculo paso 120 80.0111
+calculo paso 121 80.4853
+calculo paso 122 80.1119
+calculo paso 123 80.7213
+calculo paso 124 79.9861
+calculo paso 125 80.5839
+calculo paso 126 81.2382
+calculo paso 127 80.9124
+red: conexion directa con 12D3KooWJogxNZ8XLw29frEh7VCbErzFe5SKZKNE64v6vGBrBGaZ cerrada (Connection error: I/O error: decode error: i/o error: Se ha forzado la interrupción de una conexión existente por el host remoto. (os error 10054))
+nodo 12D3KooWJogxNZ8XLw29frEh7VCbErzFe5SKZKNE64v6vGBrBGaZ caido (ConexionCerrada) tras 343 ms sin latido
+red: circuito cerrado: Connection error: I/O error: connection is closed (par 12D3KooWJogxNZ8XLw29frEh7VCbErzFe5SKZKNE64v6vGBrBGaZ)
+nodo: conexion terminada con error: error de transporte: circuito por relay cerrado: Connection error: I/O error: connection is closed

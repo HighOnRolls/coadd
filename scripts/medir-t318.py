@@ -4,7 +4,8 @@
 # T3.18 (b y c): Qwen3-30B-A3B Q6_K repartido PC + MELINA, relay (4175) y coordinador `red servir`
 # (4176) en la PC, MELINA de nodo. Alternado R, D, R, D, R, D (R = --solo-relay, D = LAN directa) y
 # una corrida C (--sin-lan-directa en los dos: ve si DCUtR conecta). Nada mas corre mientras mide.
-# Mata solo por PID lo que lanza (PC); en MELINA, solo `dei-t318` por nombre (nombre propio de esta tarea).
+# Mata solo por PID lo que lanza (PC); en MELINA, solo `dei-t318` por nombre (nombre propio de esta tarea):
+# matar el ssh local no mata el nodo remoto (se acumulaban con la misma identidad).
 # Uso (desprendido, con Start-Process): python -I scripts/medir-t318.py <exe_pc> <crudos> [configs]
 #   configs: lista separada por comas, por defecto R,D,R,D,R,D,C
 import json
@@ -66,6 +67,15 @@ def remoto(cmd):
     return subprocess.run(SSH + [cmd], capture_output=True, text=True, timeout=60).stdout.strip()
 
 
+def parar_remoto():
+    # Matar el ssh local NO mata el nodo remoto: se para por nombre (dei-t318 es de esta tarea) y se verifica.
+    for _ in range(5):
+        n = remoto("Stop-Process -Name dei-t318 -Force -EA 0; Start-Sleep 2; (Get-Process dei-t318 -EA 0 | Measure-Object).Count")
+        if n.endswith("0"):
+            return
+    raise RuntimeError("quedan nodos dei-t318 en MELINA")
+
+
 def pedir(max_tokens=128, timeout=900):
     cuerpo = json.dumps({"model": "x", "messages": [{"role": "user", "content": PROMPT}],
                          "max_tokens": max_tokens, "temperature": 0,
@@ -88,6 +98,7 @@ def corrida(n, cfg, exe, crudos, relay):
     servir = f"servir-{nombre}"
     cmd = (f"cmd /c {EXE_REMOTO} nodo --relay {relay} --clave {CLAVE_NODO} --hilos 6 --mmap "
            + " ".join(solo + sin_lan))
+    parar_remoto()
     lanzar(nodo, SSH[:1] + SSH[2:] + [cmd], crudos)  # sin -n: stdin NUL lo pone Popen
     peer = esperar(crudos, nodo, r"p2p-circuit/p2p/(\w+)", 120).group(1)
     circuito = f"{relay}/p2p-circuit/p2p/{peer}"
@@ -105,7 +116,7 @@ def corrida(n, cfg, exe, crudos, relay):
     time.sleep(1.5)  # deja que servir imprima los bytes del pedido
     matar(servir)
     matar(nodo)
-    time.sleep(2)
+    parar_remoto()
     print(f"{nombre}: HTTP {codigo} en {seg:.1f} s", flush=True)
 
 
@@ -125,7 +136,7 @@ def main():
     finally:
         for nombre in list(pids):
             matar(nombre)
-        remoto("taskkill /F /IM dei-t318.exe")
+        parar_remoto()
         print("FIN", flush=True)
 
 

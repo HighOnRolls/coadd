@@ -1,0 +1,13 @@
+configuracion: repack=encendido
+configuracion: flash_attn=auto
+red: conexion directa con 12D3KooWMVv5PJ5SBxoKqnp5idgWKo87NuvWnKjnx78gTYtE4LqB
+red: conexion por relay con 12D3KooWKTnGayCFK6Hwrm8CQXD1BFxrfy8MJQXHdsUzFhN2RiBi
+el nodo 0 (/ip4/192.168.1.85/tcp/4175/p2p/12D3KooWMVv5PJ5SBxoKqnp5idgWKo87NuvWnKjnx78gTYtE4LqB/p2p-circuit/p2p/12D3KooWKTnGayCFK6Hwrm8CQXD1BFxrfy8MJQXHdsUzFhN2RiBi, capas 18..=47): conectado por relay (--solo-relay); circuito en 90 ms
+el nodo 0 (/ip4/192.168.1.85/tcp/4175/p2p/12D3KooWMVv5PJ5SBxoKqnp5idgWKo87NuvWnKjnx78gTYtE4LqB/p2p-circuit/p2p/12D3KooWKTnGayCFK6Hwrm8CQXD1BFxrfy8MJQXHdsUzFhN2RiBi, capas 18..=47): capas 18..=47 cargadas (15876499680 bytes, 228 ms)
+sirviendo Qwen3-30B-A3B-Q6_K en http://127.0.0.1:8160/v1 (un pedido a la vez; Ctrl+C para terminar)
+autonat: /p2p/12D3KooWJogxNZ8XLw29frEh7VCbErzFe5SKZKNE64v6vGBrBGaZ Err(NoConnection)
+calentamiento: 32 tokens en 6.6 s
+listo para pedidos (6.6 s de calentamiento)
+autonat: /ip4/192.168.1.85/tcp/52071 Err(NoConnection)
+pedido chatcmpl-eb0d33a1bedf6f4b atendido
+pedido chatcmpl-eb0d33a1bedf6f4b: bytes directa=0 relay=1560478 (acumulado: directa=0 relay=2057639)
