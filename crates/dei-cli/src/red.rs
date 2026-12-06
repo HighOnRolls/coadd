@@ -151,6 +151,12 @@ pub struct ArgsServir {
     /// SOLO PARA PRUEBAS: sin conexion directa ni DCUtR; todo por /p2p-circuit (T1.28).
     #[arg(long)]
     solo_relay: bool,
+    /// Puerto TCP donde escucha para conexiones directas de los nodos (T3.18); 0 = elegir uno.
+    #[arg(long, default_value_t = 0)]
+    puerto_directo: u16,
+    /// SOLO PARA PRUEBAS (T3.18): no marca directo por LAN (queda DCUtR).
+    #[arg(long)]
+    sin_lan_directa: bool,
     /// Segundos sin latido tras los que un nodo mudo se declara caido (T2.3).
     #[arg(long, default_value_t = 10)]
     espera_caida: u64,
@@ -221,6 +227,8 @@ impl ArgsServir {
             sistema,
             calentar: self.calentar,
             solo_relay: self.solo_relay,
+            puerto_directo: self.puerto_directo,
+            sin_lan_directa: self.sin_lan_directa,
             espera_caida_s: self.espera_caida,
             registro_caidas: self.registro_caidas,
             espera_vuelta_s: self.espera_vuelta,

@@ -77,6 +77,10 @@ pub struct Opciones {
     pub calentar: u32,
     /// SOLO PARA PRUEBAS (T1.28): sin DCUtR; los nodos del plan tienen que ser /p2p-circuit.
     pub solo_relay: bool,
+    /// T3.18: puerto TCP donde escucha para conexiones directas (0 = el SO elige).
+    pub puerto_directo: u16,
+    /// SOLO PARA PRUEBAS (T3.18): no marca directo por LAN (queda DCUtR).
+    pub sin_lan_directa: bool,
     pub espera_caida_s: u64,
     /// CSV de pasos al respaldo (T2.4).
     pub registro_caidas: Option<PathBuf>,
@@ -949,6 +953,16 @@ pub fn ejecutar(motor: &Motor, o: &Opciones) -> Result<(), String> {
                 .map_err(|e| e.to_string())?,
         );
         red.fijar_espera_caida(std::time::Duration::from_secs(o.espera_caida_s));
+        if o.sin_lan_directa {
+            red.fijar_lan_directa(false);
+        }
+        if !o.solo_relay {
+            let real = red
+                .escuchar_directo(o.puerto_directo)
+                .await
+                .map_err(|e| format!("--puerto-directo {}: {e}", o.puerto_directo))?;
+            eprintln!("escuchando directo en {real}/p2p/{}", red.peer_id);
+        }
         Ok::<_, String>(red)
     })?;
     let plan = Arc::new(match (&o.automatico, &o.plan) {
@@ -1050,6 +1064,7 @@ pub fn ejecutar(motor: &Motor, o: &Opciones) -> Result<(), String> {
             "listo para pedidos ({:.1} s de calentamiento)",
             t_calentar.elapsed().as_secs_f64()
         );
+        let mut bytes_ant = srv.red.bytes_por_via();
         loop {
             tokio::select! {
                 trabajo = rx.recv() => {
@@ -1064,6 +1079,13 @@ pub fn ejecutar(motor: &Motor, o: &Opciones) -> Result<(), String> {
                     } else {
                         eprintln!("pedido {} atendido", trabajo.id);
                     }
+                    // T3.18: bytes de datos de este pedido por conexion directa y por relay.
+                    let (d, r) = srv.red.bytes_por_via();
+                    eprintln!(
+                        "pedido {}: bytes directa={} relay={} (acumulado: directa={d} relay={r})",
+                        trabajo.id, d - bytes_ant.0, r - bytes_ant.1
+                    );
+                    bytes_ant = (d, r);
                     // Un nodo que reconecto durante este pedido se recalienta antes del siguiente.
                     srv.recalentar_reiniciados(&calentando, false).await;
                 }

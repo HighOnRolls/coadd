@@ -344,6 +344,7 @@ pub fn unirme(o: OpcionesUnirme<'_>) -> Result<(), String> {
         demora: Default::default(),
         inactividad_seg: 120.0,
         solo_relay: false,
+        sin_lan_directa: false,
         clave_red: Some(&psk),
         espera_relay_s: 20.0,
         reintentos_relay: 0,

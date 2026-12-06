@@ -199,6 +199,9 @@ enum Comando {
         /// SOLO PARA PRUEBAS: sin conexion directa ni DCUtR; todo por /p2p-circuit (T1.28).
         #[arg(long)]
         solo_relay: bool,
+        /// SOLO PARA PRUEBAS (T3.18): no marca directo por LAN (queda DCUtR).
+        #[arg(long)]
+        sin_lan_directa: bool,
         /// Archivo con la clave de red privada (`dei red generar-clave`) (T3.1).
         #[arg(long)]
         clave_red: Option<PathBuf>,
@@ -759,6 +762,7 @@ fn ejecutar(comando: Comando, verbose: bool) -> Result<(), String> {
             variacion_ms,
             inactividad_seg,
             solo_relay,
+            sin_lan_directa,
             clave_red,
             espera_relay_s,
             reintentos_relay,
@@ -789,6 +793,7 @@ fn ejecutar(comando: Comando, verbose: bool) -> Result<(), String> {
                 demora,
                 inactividad_seg,
                 solo_relay,
+                sin_lan_directa,
                 clave_red: clave_red.as_deref(),
                 espera_relay_s,
                 reintentos_relay,
