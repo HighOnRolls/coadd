@@ -7,6 +7,8 @@
 param(
     [string]$Modelo = 'D:\dev\modelos\Qwen3-0.6B-Q8_0.gguf',
     [int]$PuertoRelay = 4175,
+    # T3.19: puerto de la conexion directa por LAN (`dei red crear --puerto-directo`, por defecto 4176).
+    [int]$PuertoDirecto = 4176,
     # La invitacion exige https:// (http solo hacia 127.0.0.1, invitacion.rs): el modelo se baja de Hugging Face.
     [string]$UrlModelo = 'https://huggingface.co/Qwen/Qwen3-0.6B-GGUF/resolve/main/Qwen3-0.6B-Q8_0.gguf',
     [int]$PuertoApi = 4177,
@@ -59,7 +61,7 @@ try {
     $crear = Start-Process $dei.FullName -ArgumentList @(
         'red', 'crear', '--modelo', $Modelo, '--url-modelo', $UrlModelo,
         '--relay-publico', "${ip}:$PuertoRelay", '--puerto-relay', $PuertoRelay, '--carpeta', $datos,
-        '--puerto-api', $PuertoApi) -PassThru -WindowStyle Hidden `
+        '--puerto-api', $PuertoApi, '--puerto-directo', $PuertoDirecto) -PassThru -WindowStyle Hidden `
         -RedirectStandardOutput (Join-Path $logs 'anfitrion.out.log') -RedirectStandardError (Join-Path $logs 'anfitrion.err.log')
     "$($crear.Id) dei" | Set-Content (Join-Path $kit 'pids.txt') -Encoding ascii
 
@@ -81,6 +83,7 @@ try {
     # Regla de firewall: se lee del registro porque Get-NetFirewallRule pide administrador.
     $reglas = Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Services\SharedAccess\Parameters\FirewallPolicy\FirewallRules' -ErrorAction SilentlyContinue
     $hayRegla = $reglas -and ($reglas.PSObject.Properties | Where-Object { $_.Value -is [string] -and $_.Value -match "LPort=$PuertoRelay\|" -and $_.Value -match 'Active=TRUE' -and $_.Value -match 'Dir=In' })
+    $hayReglaDirecto = $reglas -and ($reglas.PSObject.Properties | Where-Object { $_.Value -is [string] -and $_.Value -match "LPort=$PuertoDirecto\|" -and $_.Value -match 'Active=TRUE' -and $_.Value -match 'Dir=In' })
 
     Write-Host ''
     Write-Host '==================== ANFITRION LISTO ====================' -ForegroundColor Green
@@ -92,6 +95,9 @@ try {
     Write-Host "API del anfitrion: http://127.0.0.1:$PuertoApi  (estado: $datos\redes\dei\estado-red.log)"
     if (-not $hayRegla) {
         Write-Host "AVISO: no hay regla de firewall de entrada para el puerto ${PuertoRelay}: otros equipos (y el Sandbox) no van a poder entrar. Ver LEEME.md." -ForegroundColor Red
+    }
+    if (-not $hayReglaDirecto) {
+        Write-Host "AVISO: no hay regla de firewall de entrada para el puerto directo ${PuertoDirecto}: los nodos de la LAN van a entrar por el relay (mas lento). Ver LEEME.md." -ForegroundColor Yellow
     }
     Write-Host 'Para terminar todo: parar.ps1 (clic derecho -> Ejecutar con PowerShell).'
 }
