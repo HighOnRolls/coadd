@@ -1,0 +1,23 @@
+[package]
+name = "dei-escritorio"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "DEI: ventana propia (Tauri 2) sobre la pagina local, icono en la bandeja y Salir (T4.1)"
+
+[[bin]]
+name = "dei-escritorio"
+path = "src/main.rs"
+
+# Tauri solo se compila en Windows: en Linux hace falta webkit2gtk del sistema y el crate queda vacio.
+[target.'cfg(windows)'.dependencies]
+dei-ggml = { path = "../dei-ggml" }
+tauri = { version = "2", default-features = false, features = ["tray-icon", "custom-protocol", "wry", "compression"] }
+tauri-plugin-dialog = { version = "2", default-features = false }
+serde_json = "1"
+
+[target.'cfg(windows)'.build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[lints]
+workspace = true
