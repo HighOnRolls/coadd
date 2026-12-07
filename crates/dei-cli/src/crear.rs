@@ -60,6 +60,10 @@ pub struct ArgsCrear {
     /// Puerto de la API (solo en 127.0.0.1).
     #[arg(long, default_value_t = 8080)]
     puerto_api: u16,
+    /// Puerto TCP donde el coordinador escucha para conexiones directas de los nodos (T3.18);
+    /// 0 = elegir uno. En una LAN con firewall conviene fijarlo y abrirlo.
+    #[arg(long, default_value_t = 0)]
+    puerto_directo: u16,
     /// Tope de `max_tokens` por pedido de los otros miembros (T3.17); uno mayor se rechaza.
     #[arg(long, default_value_t = crate::api::TOPE_TOKENS_POR_DEFECTO)]
     max_tokens: u32,
@@ -270,6 +274,7 @@ pub struct Preparada {
     pub aviso_ip: bool,
     pub puerto_relay: u16,
     pub puerto_api: u16,
+    pub puerto_directo: u16,
     pub nodos: Option<usize>,
     pub tope_ram_gb: Option<f64>,
     pub max_tokens: u32,
@@ -327,6 +332,7 @@ pub fn preparar(a: &ArgsCrear) -> Result<Preparada, String> {
         aviso_ip,
         puerto_relay: a.puerto_relay.unwrap_or(puerto_pub),
         puerto_api: a.puerto_api,
+        puerto_directo: a.puerto_directo,
         nodos: a.nodos,
         tope_ram_gb: a.tope_ram_gb,
         max_tokens: a.max_tokens,
@@ -433,6 +439,8 @@ pub fn correr(motor: &Motor, p: &Preparada) -> Result<(), String> {
         p.max_tokens.to_string(),
         "--tope-prompt".into(),
         p.max_prompt.to_string(),
+        "--puerto-directo".into(),
+        p.puerto_directo.to_string(),
     ];
     if let Some(n) = p.nodos {
         v.extend(["--nodos".into(), n.to_string()]);

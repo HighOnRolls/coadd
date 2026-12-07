@@ -750,6 +750,8 @@ pub struct OpcionesNodo<'a> {
     pub inactividad_seg: f64,
     /// SOLO PARA PRUEBAS (T1.28): sin DCUtR ni conexiones directas.
     pub solo_relay: bool,
+    /// SOLO PARA PRUEBAS (T3.18): no marca directo por LAN (queda DCUtR).
+    pub sin_lan_directa: bool,
     /// T3.1: clave de red privada (pnet).
     pub clave_red: Option<&'a Path>,
     /// T2.16: segundos sin relay antes de reconectar y reservar de nuevo.
@@ -828,6 +830,7 @@ pub fn ejecutar(o: OpcionesNodo<'_>) -> Result<(), String> {
         demora,
         inactividad_seg,
         solo_relay,
+        sin_lan_directa,
         clave_red,
         espera_relay_s,
         reintentos_relay,
@@ -870,9 +873,16 @@ pub fn ejecutar(o: OpcionesNodo<'_>) -> Result<(), String> {
             Red::iniciar_con(clave, false, None, solo_relay, clave_red)
                 .map_err(|e| e.to_string())?,
         );
+        if sin_lan_directa {
+            red.fijar_lan_directa(false);
+        }
         if let Some(dir) = dir {
             let real = red.escuchar(dir).await.map_err(|e| e.to_string())?;
             eprintln!("escuchando en {real}/p2p/{}", red.peer_id);
+        } else if !solo_relay {
+            // T3.18: sin direccion pedida, igual se escucha para recibir conexiones directas por LAN.
+            let real = red.escuchar_directo(0).await.map_err(|e| e.to_string())?;
+            eprintln!("escuchando directo en {real}/p2p/{}", red.peer_id);
         }
         let vigilar = relay.clone();
         if let Some(relay) = relay {

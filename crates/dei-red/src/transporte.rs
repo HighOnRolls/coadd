@@ -7,17 +7,20 @@
 
 //! Transporte: TCP + Noise + Yamux, protocolo `/dei/pipeline/0` sobre streams de libp2p.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
+use std::net::Ipv4Addr;
 use std::path::Path;
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::pin::Pin;
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
+use std::task::{Context, Poll};
 use std::time::Duration;
 
 use libp2p::core::transport::Transport;
 use libp2p::core::upgrade::Version;
 use libp2p::dns;
 use libp2p::futures::future::Either;
-use libp2p::futures::{AsyncWriteExt, StreamExt};
+use libp2p::futures::{AsyncRead, AsyncWrite, AsyncWriteExt, StreamExt};
 use libp2p::pnet::{PnetConfig, PreSharedKey};
 use libp2p::swarm::behaviour::toggle::Toggle;
 use libp2p::swarm::dial_opts::{DialOpts, PeerCondition};
@@ -100,6 +103,100 @@ impl ConfigRelay {
 
 /// Resultado de DCUtR por par: `true` si se logro una conexion directa.
 type Directos = Arc<Mutex<HashMap<PeerId, bool>>>;
+
+/// T3.18: pares con los que hay al menos una conexion que no es de relay.
+type Vias = Arc<Mutex<HashSet<PeerId>>>;
+
+/// T3.18: bytes de los streams de datos, separados por la conexion que habia con el par al moverlos.
+#[derive(Debug, Default)]
+pub struct Bytes {
+    pub directa: AtomicU64,
+    pub relay: AtomicU64,
+}
+
+/// Stream que cuenta lo que lee y escribe (T3.18). Al cerrarse la conexion por relay cuando aparece
+/// una directa, la via que se anota es la unica que puede estar usandose.
+struct Contado {
+    s: Stream,
+    peer: PeerId,
+    vias: Vias,
+    bytes: Arc<Bytes>,
+}
+
+impl Contado {
+    fn contar(&self, n: usize) {
+        let directa = self.vias.lock().is_ok_and(|v| v.contains(&self.peer));
+        let c = if directa {
+            &self.bytes.directa
+        } else {
+            &self.bytes.relay
+        };
+        c.fetch_add(n as u64, Ordering::Relaxed);
+    }
+}
+
+impl AsyncRead for Contado {
+    fn poll_read(
+        mut self: Pin<&mut Self>,
+        cx: &mut Context<'_>,
+        buf: &mut [u8],
+    ) -> Poll<std::io::Result<usize>> {
+        let r = Pin::new(&mut self.s).poll_read(cx, buf);
+        if let Poll::Ready(Ok(n)) = &r {
+            self.contar(*n);
+        }
+        r
+    }
+}
+
+impl AsyncWrite for Contado {
+    fn poll_write(
+        mut self: Pin<&mut Self>,
+        cx: &mut Context<'_>,
+        buf: &[u8],
+    ) -> Poll<std::io::Result<usize>> {
+        let r = Pin::new(&mut self.s).poll_write(cx, buf);
+        if let Poll::Ready(Ok(n)) = &r {
+            self.contar(*n);
+        }
+        r
+    }
+
+    fn poll_flush(mut self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<std::io::Result<()>> {
+        Pin::new(&mut self.s).poll_flush(cx)
+    }
+
+    fn poll_close(mut self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<std::io::Result<()>> {
+        Pin::new(&mut self.s).poll_close(cx)
+    }
+}
+
+/// Direccion IPv4 privada (10/8, 172.16/12, 192.168/16) de una direccion TCP directa (no de circuito).
+fn ip4_lan(m: &Multiaddr) -> Option<Ipv4Addr> {
+    let mut it = m.iter();
+    let Some(multiaddr::Protocol::Ip4(ip)) = it.next() else {
+        return None;
+    };
+    let tcp = matches!(it.next(), Some(multiaddr::Protocol::Tcp(_)));
+    let circuito = m
+        .iter()
+        .any(|p| matches!(p, multiaddr::Protocol::P2pCircuit));
+    (tcp && !circuito && ip.is_private()).then_some(ip)
+}
+
+/// T3.18: de las `ajenas` (listen_addrs de un par), las IPv4 privadas de la misma subred que alguna
+/// direccion `propias`. shortcut: la mascara no se conoce (libp2p da solo la IP), se asume /24; una
+/// LAN 10.x o 172.16.x mas ancha que /24 queda por relay hasta que se lea la mascara real.
+pub fn candidatas_lan(propias: &[Multiaddr], ajenas: &[Multiaddr]) -> Vec<Multiaddr> {
+    let mias: Vec<Ipv4Addr> = propias.iter().filter_map(ip4_lan).collect();
+    ajenas
+        .iter()
+        .filter(|a| {
+            ip4_lan(a).is_some_and(|ip| mias.iter().any(|m| m.octets()[..3] == ip.octets()[..3]))
+        })
+        .cloned()
+        .collect()
+}
 
 /// Pares cuya conexion por relay se cerro (limite del relay u otra falla del circuito).
 type Cortados = Arc<Mutex<HashMap<PeerId, String>>>;
@@ -204,6 +301,9 @@ pub struct Red {
     cortados: Cortados,
     pub(crate) salud: Salud,
     espera_caida_ms: Arc<AtomicU64>,
+    vias: Vias,
+    bytes: Arc<Bytes>,
+    lan: Arc<AtomicBool>,
 }
 
 impl Red {
@@ -304,6 +404,10 @@ impl Red {
             u64::try_from(ESPERA_CAIDA_POR_DEFECTO.as_millis()).unwrap_or(u64::MAX),
         ));
         let espera_tarea = espera_caida_ms.clone();
+        let vias: Vias = Arc::default();
+        let vias_tarea = vias.clone();
+        let lan = Arc::new(AtomicBool::new(!solo_relay));
+        let lan_tarea = lan.clone();
 
         tokio::spawn(async move {
             let mut escuchas: HashMap<_, oneshot::Sender<Result<Multiaddr, String>>> =
@@ -311,6 +415,10 @@ impl Red {
             let mut marcados: HashMap<ConnectionId, oneshot::Sender<Result<PeerId, String>>> =
                 HashMap::new();
             let mut reloj = tokio::time::interval(Duration::from_millis(100));
+            // T3.18: direcciones propias de escucha, conexiones por par y marcados directos por LAN en curso.
+            let mut propias: Vec<Multiaddr> = Vec::new();
+            let mut conns: HashMap<PeerId, Vec<(ConnectionId, bool)>> = HashMap::new();
+            let mut lan_en_curso: HashMap<ConnectionId, (PeerId, Multiaddr)> = HashMap::new();
             loop {
                 tokio::select! {
                     _ = reloj.tick() => {
@@ -352,8 +460,49 @@ impl Red {
                             }
                         }
                     },
-                    evento = swarm.select_next_some() => match evento {
+                    evento = swarm.select_next_some() => {
+                    match &evento {
+                        SwarmEvent::ConnectionEstablished { peer_id, connection_id, endpoint, .. } => {
+                            let relayed = endpoint.is_relayed();
+                            let tenia_relay = conns.get(peer_id).is_some_and(|v| v.iter().any(|(_, r)| *r));
+                            conns.entry(*peer_id).or_default().push((*connection_id, relayed));
+                            if !relayed {
+                                if let Ok(mut v) = vias_tarea.lock() { v.insert(*peer_id); }
+                                if let Ok(mut m) = directos_tarea.lock() { m.insert(*peer_id, true); }
+                                // La que marcamos nosotros o la entrante de una IP privada (el par nos marco por LAN).
+                                let remota = endpoint.get_remote_address();
+                                let por_lan = lan_en_curso.remove(connection_id).map(|(_, d)| d)
+                                    .or_else(|| (tenia_relay && ip4_lan(remota).is_some()).then(|| remota.clone()));
+                                if let Some(d) = por_lan {
+                                    eprintln!("red: conexion directa por LAN con {peer_id} ({d})");
+                                }
+                                // Con dos conexiones, libp2p reparte los streams sin preferir ninguna: se cierra la de relay.
+                                for (id, rel) in conns.get(peer_id).into_iter().flatten() {
+                                    if *rel { swarm.close_connection(*id); }
+                                }
+                            }
+                        }
+                        SwarmEvent::ConnectionClosed { peer_id, connection_id, .. } => {
+                            let resto = conns.entry(*peer_id).or_default();
+                            resto.retain(|(id, _)| id != connection_id);
+                            if !resto.iter().any(|(_, rel)| !rel)
+                                && let Ok(mut v) = vias_tarea.lock()
+                            {
+                                v.remove(peer_id);
+                            }
+                        }
+                        SwarmEvent::OutgoingConnectionError { connection_id, error, .. } => {
+                            if let Some((p, d)) = lan_en_curso.remove(connection_id)
+                                && !vias_tarea.lock().is_ok_and(|v| v.contains(&p))
+                            {
+                                eprintln!("red: sin conexion directa por LAN con {p} ({d}): {error}; sigue por relay");
+                            }
+                        }
+                        _ => {}
+                    }
+                    match evento {
                         SwarmEvent::NewListenAddr { listener_id, address } => {
+                            if ip4_lan(&address).is_some() { propias.push(address.clone()); }
                             // Un relay v2 solo anuncia HOP con una direccion externa confirmada; sin esto
                             // rechaza las reservas que llegan antes de que identify le avise la suya.
                             if es_relay {
@@ -446,9 +595,26 @@ impl Red {
                         SwarmEvent::Behaviour(ComportamientoEvent::AutonatCliente(e)) => {
                             eprintln!("autonat: {} {:?}", e.tested_addr, e.result);
                         }
-                        SwarmEvent::Behaviour(ComportamientoEvent::Identify(identify::Event::Received { info, .. })) => {
-                            // La direccion que el otro ve de nosotros es candidata para DCUtR.
-                            swarm.add_external_address(info.observed_addr);
+                        // T3.18: la observed_addr la entrega identify a DCUtR como candidata por su cuenta
+                        // (agregarla aca como externa la volvia direccion de circuito, no marcable).
+                        // Si el par esta en nuestra LAN se le marca directo, en paralelo al relay.
+                        SwarmEvent::Behaviour(ComportamientoEvent::Identify(identify::Event::Received { peer_id, info, .. })) => {
+                            let directo = vias_tarea.lock().is_ok_and(|v| v.contains(&peer_id));
+                            let en_curso = lan_en_curso.values().any(|(p, _)| *p == peer_id);
+                            if lan_tarea.load(Ordering::Relaxed) && !directo && !en_curso {
+                                let c = candidatas_lan(&propias, &info.listen_addrs);
+                                if !c.is_empty() {
+                                    let opts = DialOpts::peer_id(peer_id)
+                                        .addresses(c.clone())
+                                        .condition(PeerCondition::Always)
+                                        .build();
+                                    let id = opts.connection_id();
+                                    match swarm.dial(opts) {
+                                        Ok(()) => { lan_en_curso.insert(id, (peer_id, c[0].clone())); }
+                                        Err(e) => eprintln!("red: no se pudo marcar por LAN a {peer_id}: {e}"),
+                                    }
+                                }
+                            }
                         }
                         SwarmEvent::Behaviour(ComportamientoEvent::Mdns(mdns::Event::Discovered(l))) => {
                             for (peer, dir) in l {
@@ -457,6 +623,7 @@ impl Red {
                             }
                         }
                         _ => {}
+                    }
                     },
                 }
             }
@@ -472,7 +639,38 @@ impl Red {
             cortados,
             salud,
             espera_caida_ms,
+            vias,
+            bytes: Arc::default(),
+            lan,
         })
+    }
+
+    /// T3.18: prende o apaga el marcado directo por LAN (por defecto prendido salvo `solo_relay`).
+    pub fn fijar_lan_directa(&self, activa: bool) {
+        self.lan.store(activa, Ordering::Relaxed);
+    }
+
+    /// T3.18: escucha en `/ip4/0.0.0.0/tcp/<puerto>` (0 = el SO elige) para recibir conexiones directas.
+    pub async fn escuchar_directo(&self, puerto: u16) -> Result<Multiaddr, ErrorRed> {
+        self.escuchar(
+            format!("/ip4/0.0.0.0/tcp/{puerto}")
+                .parse()
+                .map_err(|e| ErrorRed::Transporte(format!("multiaddr: {e}")))?,
+        )
+        .await
+    }
+
+    /// T3.18: bytes de datos movidos hasta ahora `(directa, relay)`.
+    pub fn bytes_por_via(&self) -> (u64, u64) {
+        (
+            self.bytes.directa.load(Ordering::Relaxed),
+            self.bytes.relay.load(Ordering::Relaxed),
+        )
+    }
+
+    /// T3.18: hay una conexion que no es de relay con `peer`.
+    pub fn hay_directa(&self, peer: PeerId) -> bool {
+        self.vias.lock().is_ok_and(|v| v.contains(&peer))
     }
 
     /// Si `peer` esta declarado caido (T2.3): causa y ms desde su ultimo latido.
@@ -507,8 +705,8 @@ impl Red {
             .await
     }
 
-    /// Espera hasta `max` a que DCUtR termine con `peer`. `Some(true)` = directo, `Some(false)` =
-    /// fallo (queda el relay), `None` = no hubo resultado a tiempo.
+    /// Espera hasta `max` a que haya conexion directa con `peer` (DCUtR o LAN, T3.18). `Some(true)` =
+    /// directo, `Some(false)` = DCUtR fallo (queda el relay), `None` = no hubo resultado a tiempo.
     pub async fn esperar_directo(&self, peer: PeerId, max: Duration) -> Option<bool> {
         let fin = tokio::time::Instant::now() + max;
         loop {
@@ -548,6 +746,15 @@ impl Red {
             .map_err(ErrorRed::Transporte)
     }
 
+    fn contado(&self, s: Stream, peer: PeerId) -> Contado {
+        Contado {
+            s,
+            peer,
+            vias: self.vias.clone(),
+            bytes: self.bytes.clone(),
+        }
+    }
+
     async fn mandar(&self, orden: Orden) -> Result<(), ErrorRed> {
         self.ordenes
             .send(orden)
@@ -577,7 +784,7 @@ impl Red {
             .await
             .map_err(|e| ErrorRed::Transporte(e.to_string()))?;
         Ok(Conexion::nueva(
-            s,
+            self.contado(s, peer),
             self.limite,
             peer,
             self.cortados.clone(),
@@ -608,8 +815,15 @@ impl Red {
         let limite = self.limite;
         let cortados = self.cortados.clone();
         let salud = self.salud.clone();
+        let (vias, bytes) = (self.vias.clone(), self.bytes.clone());
         tokio::spawn(async move {
             while let Some((peer, s)) = entrantes.next().await {
+                let s = Contado {
+                    s,
+                    peer,
+                    vias: vias.clone(),
+                    bytes: bytes.clone(),
+                };
                 if tx
                     .send((
                         peer,
@@ -659,7 +873,7 @@ async fn caida_tras_falla(salud: Salud, peer: PeerId) -> Option<ErrorRed> {
 
 /// Un stream con cuadros: los mensajes llegan en el orden en que se mandaron.
 pub struct Conexion {
-    stream: Stream,
+    stream: Contado,
     limite: usize,
     peer: PeerId,
     cortados: Cortados,
@@ -668,7 +882,7 @@ pub struct Conexion {
 
 impl Conexion {
     fn nueva(
-        stream: Stream,
+        stream: Contado,
         limite: usize,
         peer: PeerId,
         cortados: Cortados,
@@ -934,6 +1148,95 @@ mod tests {
             let b = red_con(d.path(), &format!("b{}", psk.is_some()), psk, false);
             assert_eq!(b.conectar(dns).await.unwrap(), a.peer_id);
         }
+    }
+
+    use crate::eco;
+
+    fn m(t: &str) -> Multiaddr {
+        t.parse().unwrap()
+    }
+
+    /// T3.18: deteccion de "misma subred privada" (/24) entre las direcciones propias y las del par.
+    #[test]
+    fn candidatas_lan_misma_subred() {
+        let propias = [
+            m("/ip4/192.168.1.10/tcp/4176"),
+            m("/ip4/127.0.0.1/tcp/4176"),
+        ];
+        let ajenas = [
+            m("/ip4/192.168.1.166/tcp/5000"), // misma subred: si
+            m("/ip4/192.168.2.20/tcp/5000"),  // otra subred: no
+            m("/ip4/10.0.0.5/tcp/5000"),      // privada pero otra subred: no
+            m("/ip4/127.0.0.1/tcp/5000"),     // loopback: no
+            m("/ip4/8.8.8.8/tcp/5000"),       // publica: no
+            m("/ip6/fe80::1/tcp/5000"),       // IPv6: no
+            m("/ip4/192.168.1.50/udp/5000"),  // no es TCP: no
+            m(
+                "/ip4/192.168.1.9/tcp/4001/p2p/12D3KooWDpJ7As7BWAwRMfu1VU2WqNsDcsDQb2SB1U4LAeXSUFHs/p2p-circuit",
+            ), // circuito: no
+        ];
+        assert_eq!(
+            candidatas_lan(&propias, &ajenas),
+            vec![m("/ip4/192.168.1.166/tcp/5000")]
+        );
+        // 10.x con 10.x en la misma /24.
+        let c = candidatas_lan(&[m("/ip4/10.1.2.3/tcp/1")], &[m("/ip4/10.1.2.200/tcp/9")]);
+        assert_eq!(c.len(), 1);
+        // 172.16/12 es privada; 172.32.x no.
+        assert_eq!(
+            candidatas_lan(&[m("/ip4/172.20.0.1/tcp/1")], &[m("/ip4/172.20.0.9/tcp/2")]).len(),
+            1
+        );
+        assert!(
+            candidatas_lan(&[m("/ip4/172.32.0.1/tcp/1")], &[m("/ip4/172.32.0.9/tcp/2")]).is_empty()
+        );
+        // Sin direcciones propias privadas no hay candidatas.
+        assert!(candidatas_lan(&[m("/ip4/127.0.0.1/tcp/1")], &ajenas).is_empty());
+    }
+
+    /// IP privada de la interfaz de salida de esta maquina, si la hay.
+    fn ip_privada_local() -> Option<Ipv4Addr> {
+        let s = std::net::UdpSocket::bind("0.0.0.0:0").ok()?;
+        s.connect("192.0.2.1:9").ok()?;
+        match s.local_addr().ok()?.ip() {
+            std::net::IpAddr::V4(ip) if ip.is_private() => Some(ip),
+            _ => None,
+        }
+    }
+
+    /// T3.18 (a): relay + nodo + coordinador (tres `Red`); el nodo se anuncia por circuito pero
+    /// tambien escucha en 0.0.0.0, y el coordinador termina con conexion directa por LAN: el eco va
+    /// por ella (>90 % de los bytes) y la conexion por relay se cierra.
+    #[tokio::test]
+    async fn conexion_directa_por_lan_lleva_el_trafico() {
+        let Some(ip) = ip_privada_local() else {
+            eprintln!("sin IPv4 privada en esta maquina: la prueba de LAN directa no aplica");
+            return;
+        };
+        let d = tempfile::tempdir().unwrap();
+        let relay = red_con(d.path(), "relay", None, true);
+        let dir_r = escucha(&relay).await;
+        let nodo = red_con(d.path(), "nodo", None, false);
+        nodo.escuchar_directo(0).await.unwrap();
+        let circuito = nodo.reservar(dir_r).await.unwrap();
+        tokio::spawn(eco::servir(nodo.aceptar().unwrap()));
+        let coord = red_con(d.path(), "coord", None, false);
+        coord.escuchar_directo(0).await.unwrap();
+        assert_eq!(coord.conectar(circuito).await.unwrap(), nodo.peer_id);
+        let r = coord
+            .esperar_directo(nodo.peer_id, Duration::from_secs(10))
+            .await;
+        assert_eq!(r, Some(true), "sin conexion directa (ip local {ip})");
+        // Da tiempo a que se cierre la conexion por relay antes de abrir el stream.
+        tokio::time::sleep(Duration::from_millis(500)).await;
+        assert!(coord.hay_directa(nodo.peer_id));
+        let informe = eco::cliente(&coord, nodo.peer_id, 50, 4096, 1)
+            .await
+            .unwrap();
+        assert!(informe.pasos > 0);
+        let (dir_b, rel_b) = coord.bytes_por_via();
+        eprintln!("bytes directa={dir_b} relay={rel_b}");
+        assert!(dir_b > 0 && dir_b as f64 > 0.9 * (dir_b + rel_b) as f64);
     }
 
     #[test]

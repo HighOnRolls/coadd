@@ -1,0 +1,9 @@
+relay /ip4/192.168.1.85/tcp/4175/p2p/12D3KooWMVv5PJ5SBxoKqnp5idgWKo87NuvWnKjnx78gTYtE4LqB
+1-R: HTTP 200 en 19.6 s
+2-D: HTTP 200 en 19.6 s
+3-R: HTTP 200 en 19.4 s
+4-D: HTTP 200 en 19.6 s
+5-R: HTTP 200 en 19.5 s
+6-D: HTTP 200 en 19.4 s
+7-C: HTTP 200 en 19.9 s
+FIN

@@ -224,7 +224,7 @@ pub(crate) async fn conectar_en(
                 .esperar_directo(peer, std::time::Duration::from_secs(5))
                 .await
             {
-                Some(true) => "directo (DCUtR)",
+                Some(true) => "directo",
                 Some(false) => "por relay (DCUtR fallo)",
                 None => "por relay (DCUtR sin resultado)",
             };

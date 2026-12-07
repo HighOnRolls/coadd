@@ -1,0 +1,22 @@
+configuracion: repack=encendido
+configuracion: flash_attn=auto
+escuchando directo en /ip4/192.168.1.85/tcp/4176/p2p/12D3KooWJogxNZ8XLw29frEh7VCbErzFe5SKZKNE64v6vGBrBGaZ
+red: conexion directa con 12D3KooWMVv5PJ5SBxoKqnp5idgWKo87NuvWnKjnx78gTYtE4LqB
+red: conexion por relay con 12D3KooWKTnGayCFK6Hwrm8CQXD1BFxrfy8MJQXHdsUzFhN2RiBi
+red: sin conexion directa por LAN con 12D3KooWKTnGayCFK6Hwrm8CQXD1BFxrfy8MJQXHdsUzFhN2RiBi (/ip4/192.168.1.166/tcp/64490): Failed to negotiate transport protocol(s): [(/ip4/192.168.1.166/tcp/64490/p2p/12D3KooWKTnGayCFK6Hwrm8CQXD1BFxrfy8MJQXHdsUzFhN2RiBi: : Multiple dial errors occurred:
+ - Solo se permite un uso de cada dirección de socket (protocolo/dirección de red/puerto) (os error 10048): Multiple dial errors occurred:
+ - Solo se permite un uso de cada dirección de socket (protocolo/dirección de red/puerto) (os error 10048): Multiple dial errors occurred:
+ - Solo se permite un uso de cada dirección de socket (protocolo/dirección de red/puerto) (os error 10048): Solo se permite un uso de cada dirección de socket (protocolo/dirección de red/puerto) (os error 10048))]; sigue por relay
+nodo 12D3KooWKTnGayCFK6Hwrm8CQXD1BFxrfy8MJQXHdsUzFhN2RiBi caido (ConexionCerrada) tras 23 ms sin latido
+red: circuito cerrado: Connection error: I/O error: connection is closed (par 12D3KooWKTnGayCFK6Hwrm8CQXD1BFxrfy8MJQXHdsUzFhN2RiBi)
+red: conexion directa con 12D3KooWKTnGayCFK6Hwrm8CQXD1BFxrfy8MJQXHdsUzFhN2RiBi
+el nodo 0 (/ip4/192.168.1.85/tcp/4175/p2p/12D3KooWMVv5PJ5SBxoKqnp5idgWKo87NuvWnKjnx78gTYtE4LqB/p2p-circuit/p2p/12D3KooWKTnGayCFK6Hwrm8CQXD1BFxrfy8MJQXHdsUzFhN2RiBi, capas 18..=47): conectado directo; circuito en 76 ms
+el nodo 0 (/ip4/192.168.1.85/tcp/4175/p2p/12D3KooWMVv5PJ5SBxoKqnp5idgWKo87NuvWnKjnx78gTYtE4LqB/p2p-circuit/p2p/12D3KooWKTnGayCFK6Hwrm8CQXD1BFxrfy8MJQXHdsUzFhN2RiBi, capas 18..=47): capas 18..=47 cargadas (15876499680 bytes, 227 ms)
+sirviendo Qwen3-30B-A3B-Q6_K en http://127.0.0.1:8160/v1 (un pedido a la vez; Ctrl+C para terminar)
+autonat: /p2p/12D3KooWJogxNZ8XLw29frEh7VCbErzFe5SKZKNE64v6vGBrBGaZ Err(NoConnection)
+red: conexion directa con 12D3KooWMVv5PJ5SBxoKqnp5idgWKo87NuvWnKjnx78gTYtE4LqB
+autonat: /ip4/192.168.1.85/tcp/4176 Ok(())
+calentamiento: 32 tokens en 6.6 s
+listo para pedidos (6.6 s de calentamiento)
+pedido chatcmpl-5776fbc9a61b79ba atendido
+pedido chatcmpl-5776fbc9a61b79ba: bytes directa=1560478 relay=0 (acumulado: directa=2057639 relay=0)
