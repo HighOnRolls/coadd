@@ -1,0 +1,10 @@
+﻿--- registrado A + 1 activacion
+C libre (bytes): 7293878272
+C:\Users\Mateo\AppData\Local\Packages\DEI.PruebaT40_rvcztyn1rzf9c : existe, archivos=0 bytes=
+C:\ProgramData\Microsoft\Windows\AppRepository\Packages\DEI.PruebaT40_0.0.40.0_x64__rvcztyn1rzf9c : existe, archivos=4 bytes=34412
+reglas de firewall 'DEI prueba': 4
+v2.30|Action=Allow|Active=TRUE|Dir=In|Protocol=6|LPort=4001|Name=DEI prueba internet|
+v2.30|Action=Allow|Active=TRUE|Dir=In|Protocol=6|Profile=Private|Profile=Public|LPort=4175|Name=DEI prueba puerta 3|
+v2.30|Action=Allow|Active=TRUE|Dir=Out|Profile=Domain|Profile=Private|Profile=Public|Name=DEI prueba T4.0|Desc=DEI prueba T4.0|LUOwn=S-1-5-21-4265585282-1502076127-3449392838-1001|AppPkgId=S-1-15-2-2787821819-1553414985-3637423074-2097531243-1797696119-2004207995-258264612|EmbedCtxt=DEI prueba T4.0|Platform=2:6:2|Platform2=GTEQ|
+v2.30|Action=Allow|Active=TRUE|Dir=In|Profile=Domain|Profile=Private|Profile=Public|Name=DEI prueba T4.0|Desc=DEI prueba T4.0|LUOwn=S-1-5-21-4265585282-1502076127-3449392838-1001|AppPkgId=S-1-15-2-2787821819-1553414985-3637423074-2097531243-1797696119-2004207995-258264612|EmbedCtxt=DEI prueba T4.0|Platform=2:6:2|Platform2=GTEQ|Edge=TRUE|
+paquetes DEI registrados: DEI.PruebaT40_0.0.40.0_x64__rvcztyn1rzf9c
