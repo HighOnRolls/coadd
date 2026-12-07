@@ -1,0 +1,1 @@
+﻿nodo 1 lanzado (PID 10340); log en logs\nodo-1.err.log

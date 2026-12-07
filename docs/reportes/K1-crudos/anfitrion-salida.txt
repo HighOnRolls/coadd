@@ -1,0 +1,14 @@
+IP de la LAN: 192.168.1.85
+Arrancando el anfitrion (hasta 3 minutos)...
+
+==================== ANFITRION LISTO ====================
+El anfitrion sigue corriendo de fondo aunque cierres esta ventana.
+Invitacion PUBLICA: relay en 203.0.113.10:4175 (comprobar que 4175 este abierto: https://portchecker.io)
+Codigo de invitacion (tambien en D:\dev\dei-resultados\kit-franco\prueba-local\invitacion.txt):
+
+dei1.<omitido>
+
+API del anfitrion: http://127.0.0.1:4177  (estado: D:\dev\dei-resultados\kit-franco\prueba-local\datos-anfitrion\redes\dei\estado-red.log)
+AVISO: no hay regla de firewall de entrada para el puerto directo 4176: los nodos de la LAN van a entrar por el relay (mas lento). Ver LEEME.md.
+Para terminar todo: parar.ps1 (clic derecho -> Ejecutar con PowerShell).
+
