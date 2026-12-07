@@ -231,7 +231,8 @@ async fn recibir(c: &mut Conexion, espera: Duration) -> Result<Mensaje, String> 
 // ---------------------------------------------------------------- nodo
 
 pub struct ConfigNodo {
-    pub relay: String,
+    /// Relays de la invitacion, en orden (T3.19).
+    pub relays: Vec<String>,
     pub coordinador: String,
     pub url: String,
     /// sha256 del manifiesto, el de la invitacion.
@@ -293,10 +294,28 @@ fn elegir_asignado(man: &Manifiesto, a: &Asignacion) -> Result<BloqueElegido, St
 /// Una vuelta: conecta con el coordinador, trae y verifica el manifiesto, se presenta, espera la
 /// asignacion, baja el bloque y avisa `listo`. `Ok(false)`: el coordinador lo dejo de reserva.
 async fn una_vuelta(red: &Arc<Red>, cfg: &ConfigNodo, coord: PeerId) -> Result<bool, String> {
-    let dir: Multiaddr = format!("{}/p2p-circuit/p2p/{}", cfg.relay, cfg.coordinador)
-        .parse()
-        .map_err(|e| format!("direccion del coordinador invalida: {e}"))?;
-    red.conectar(dir).await.map_err(|e| e.to_string())?;
+    // T3.19: el coordinador esta reservado en todos los relays; se prueba en orden.
+    let mut ultimo = "la invitacion no trae relays".to_string();
+    let mut conectado = false;
+    for (k, relay) in cfg.relays.iter().enumerate() {
+        let dir: Multiaddr = format!("{relay}/p2p-circuit/p2p/{}", cfg.coordinador)
+            .parse()
+            .map_err(|e| format!("direccion del coordinador invalida: {e}"))?;
+        match tokio::time::timeout(Duration::from_secs(10), red.conectar(dir)).await {
+            Ok(Ok(_)) => {
+                conectado = true;
+                break;
+            }
+            Ok(Err(e)) => ultimo = e.to_string(),
+            Err(_) => ultimo = "sin respuesta en 10 s".to_string(),
+        }
+        if k + 1 < cfg.relays.len() {
+            eprintln!("coordinador por {relay}: {ultimo}; pruebo el relay siguiente");
+        }
+    }
+    if !conectado {
+        return Err(ultimo);
+    }
     let mut c = red.abrir(coord).await.map_err(|e| e.to_string())?;
 
     c.enviar(Mensaje::PedirManifiesto(PedirManifiesto {}))
@@ -412,7 +431,8 @@ fn anotar(carpeta: &Path, mensaje: &str) {
 }
 
 pub struct OpcionesCoord {
-    pub relay: String,
+    /// Relays donde reservar, en orden; los nodos se ven por cualquiera de los que respondan (T3.19).
+    pub relays: Vec<String>,
     pub nodos: Option<usize>,
     /// `None` (por defecto): sin limite, hasta que la RAM utilizable sumada alcance para el modelo.
     pub espera_nodos: Option<Duration>,
@@ -578,15 +598,26 @@ pub async fn coordinar(red: &Arc<Red>, o: &OpcionesCoord) -> Result<Plan, String
         .map_err(|e| e.to_string())??;
     let propio = equipo_de(&json_propio, o.tope_ram_gb)?;
 
-    let relay: Multiaddr = o
-        .relay
-        .parse()
-        .map_err(|e| format!("--relay invalido: {e}"))?;
-    let circuito = tokio::time::timeout(Duration::from_secs(30), red.reservar(relay))
-        .await
-        .map_err(|_| "relay inalcanzable: sin respuesta en 30 s".to_string())?
-        .map_err(|e| e.to_string())?;
-    eprintln!("coordinador escuchando en {circuito}");
+    // T3.19: reserva en todos los relays que contesten; hace falta al menos uno.
+    let mut reservados: Vec<&String> = Vec::new();
+    let mut ultimo = "no hay relays".to_string();
+    for t in &o.relays {
+        let relay: Multiaddr = t.parse().map_err(|e| format!("--relay invalido: {e}"))?;
+        match tokio::time::timeout(Duration::from_secs(15), red.reservar(relay)).await {
+            Ok(Ok(circuito)) => {
+                eprintln!("coordinador escuchando en {circuito}");
+                reservados.push(t);
+            }
+            Ok(Err(e)) => ultimo = format!("relay {t}: {e}"),
+            Err(_) => ultimo = format!("relay inalcanzable ({t}): sin respuesta en 15 s"),
+        }
+        if reservados.last() != Some(&t) {
+            eprintln!("coordinador: {ultimo}");
+        }
+    }
+    if reservados.is_empty() {
+        return Err(ultimo);
+    }
     let mut entrantes = red.aceptar().map_err(|e| e.to_string())?;
     let (tx, mut presentadas) = mpsc::channel::<Presentada>(16);
     let manifiesto = Arc::new(texto);
@@ -706,7 +737,6 @@ pub async fn coordinar(red: &Arc<Red>, o: &OpcionesCoord) -> Result<Plan, String
         shas_listos.push(e.await.map_err(|e| e.to_string())??);
     }
 
-    let relay = &o.relay;
     let nodos = asignados
         .iter()
         .map(|(peer, b)| {
@@ -717,7 +747,11 @@ pub async fn coordinar(red: &Arc<Red>, o: &OpcionesCoord) -> Result<Plan, String
                 (None, None) => String::new(),
             };
             NodoPlan {
-                multiaddr: format!("{relay}/p2p-circuit/p2p/{peer}"),
+                multiaddr: format!("{}/p2p-circuit/p2p/{peer}", reservados[0]),
+                alternativas: reservados[1..]
+                    .iter()
+                    .map(|r| format!("{r}/p2p-circuit/p2p/{peer}"))
+                    .collect(),
                 ruta: None,
                 origen: Some(b.archivo.clone()),
                 desde: b.desde,

@@ -251,8 +251,8 @@ impl Cliente {
         }
     }
 
-    /// (relay, coordinador) de `invitacion.json`.
-    fn destino(&self) -> Result<(String, PeerId), ErrorApi> {
+    /// (relays en orden, coordinador) de `invitacion.json`.
+    fn destino(&self) -> Result<(Vec<String>, PeerId), ErrorApi> {
         let sin_red = || {
             ErrorApi::nodo_caido("todavía no te uniste a una red: pegá tu invitación en la página")
         };
@@ -264,7 +264,16 @@ impl Cliente {
         let coord = campo("coordinador")?
             .parse::<PeerId>()
             .map_err(|e| ErrorApi::interno(format!("coordinador inválido: {e}")))?;
-        Ok((campo("relay")?, coord))
+        // T3.19: `relays` son los alternativos; una invitacion vieja no los trae.
+        let mut relays = vec![campo("relay")?];
+        relays.extend(
+            j["relays"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter_map(|r| r.as_str().map(String::from)),
+        );
+        Ok((relays, coord))
     }
 
     async fn red(&self) -> Result<Arc<Red>, ErrorApi> {
@@ -286,20 +295,35 @@ impl Cliente {
     }
 
     async fn conectar(&self) -> Result<Conexion, ErrorApi> {
-        let (relay, coord) = self.destino()?;
+        let (relays, coord) = self.destino()?;
         let red = self.red().await?;
-        let dir: Multiaddr = format!("{relay}/p2p-circuit/p2p/{coord}")
-            .parse()
-            .map_err(|e| ErrorApi::interno(format!("dirección del coordinador inválida: {e}")))?;
         let sin_red = |e: String| {
             ErrorApi::nodo_caido(format!(
                 "no se pudo hablar con el coordinador de la red ({e}): revisá internet y que el anfitrión esté prendido"
             ))
         };
-        tokio::time::timeout(ESPERA_CONEXION, red.conectar(dir))
-            .await
-            .map_err(|_| sin_red("sin respuesta".into()))?
-            .map_err(|e| sin_red(e.to_string()))?;
+        // T3.19: se prueba cada relay de la invitación, en orden.
+        let mut ultimo = "sin respuesta".to_string();
+        let mut conectado = false;
+        for relay in &relays {
+            let dir: Multiaddr =
+                format!("{relay}/p2p-circuit/p2p/{coord}")
+                    .parse()
+                    .map_err(|e| {
+                        ErrorApi::interno(format!("dirección del coordinador inválida: {e}"))
+                    })?;
+            match tokio::time::timeout(ESPERA_CONEXION, red.conectar(dir)).await {
+                Ok(Ok(_)) => {
+                    conectado = true;
+                    break;
+                }
+                Ok(Err(e)) => ultimo = e.to_string(),
+                Err(_) => ultimo = "sin respuesta".into(),
+            }
+        }
+        if !conectado {
+            return Err(sin_red(ultimo));
+        }
         red.abrir_usuario(coord)
             .await
             .map_err(|e| sin_red(e.to_string()))

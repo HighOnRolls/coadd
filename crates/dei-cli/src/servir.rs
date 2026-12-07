@@ -142,15 +142,52 @@ fn es_error_de_identidad(e: &str) -> bool {
     e.contains("otra identidad") || e.contains("peer id")
 }
 
+/// Puertos que se prueban despues del pedido si esta ocupado (T3.19): 4176 -> 4177..=4179.
+const PUERTOS_DE_RESPALDO: u16 = 3;
+
+/// `escuchar_directo(puerto)`; con `puerto` fijo y ocupado prueba los `PUERTOS_DE_RESPALDO` siguientes
+/// y lo dice en el log. Con 0 elige el sistema operativo.
+async fn escuchar_directo_con_respaldo(
+    red: &Red,
+    puerto: u16,
+) -> Result<dei_red::Multiaddr, String> {
+    let mut ultimo = String::new();
+    let respaldos = if puerto == 0 { 0 } else { PUERTOS_DE_RESPALDO };
+    for p in puerto..=puerto.saturating_add(respaldos) {
+        match red.escuchar_directo(p).await {
+            Ok(real) => {
+                if p != puerto {
+                    eprintln!("puerto directo {puerto} ocupado: uso el {p}");
+                }
+                return Ok(real);
+            }
+            Err(e) => ultimo = format!("--puerto-directo {p}: {e}"),
+        }
+    }
+    Err(ultimo)
+}
+
 /// Ping del protocolo: `hola` por un stream aparte (no toca la conexion de los pedidos) y
 /// espera del `hola` del nodo. Devuelve los ms de ida y vuelta.
 async fn ping(red: &Red, n: &NodoPlan) -> Result<f64, String> {
-    let (dir, peer) = n.direccion()?;
+    let (_, peer) = n.direccion()?;
     let mut c = match tokio::time::timeout(Duration::from_secs(1), red.abrir(peer)).await {
         Ok(Ok(c)) => c,
-        // Sin conexion viva con el nodo (se cayo y volvio): se vuelve a marcar.
+        // Sin conexion viva con el nodo (se cayo y volvio): se vuelve a marcar, por cada relay del plan (T3.19).
         _ => {
-            let real = red.conectar(dir).await.map_err(|e| e.to_string())?;
+            let mut ultimo = "sin direcciones".to_string();
+            let mut conectado = None;
+            for dir in n.direcciones()? {
+                match tokio::time::timeout(Duration::from_secs(10), red.conectar(dir)).await {
+                    Ok(Ok(r)) => {
+                        conectado = Some(r);
+                        break;
+                    }
+                    Ok(Err(e)) => ultimo = e.to_string(),
+                    Err(_) => ultimo = "sin respuesta en 10 s".to_string(),
+                }
+            }
+            let real = conectado.ok_or(ultimo)?;
             if real != peer {
                 return Err(format!(
                     "contesto otra identidad ({real}) que la del plan ({peer})"
@@ -957,10 +994,7 @@ pub fn ejecutar(motor: &Motor, o: &Opciones) -> Result<(), String> {
             red.fijar_lan_directa(false);
         }
         if !o.solo_relay {
-            let real = red
-                .escuchar_directo(o.puerto_directo)
-                .await
-                .map_err(|e| format!("--puerto-directo {}: {e}", o.puerto_directo))?;
+            let real = escuchar_directo_con_respaldo(&red, o.puerto_directo).await?;
             eprintln!("escuchando directo en {real}/p2p/{}", red.peer_id);
         }
         Ok::<_, String>(red)

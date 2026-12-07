@@ -1117,6 +1117,7 @@ nodo A: capas 4..=9
                 "/dns4/relay.ejemplo.org/tcp/4001/p2p/{}",
                 dei_red::PeerId::random()
             ),
+            relays: Vec::new(),
             coordinador: dei_red::PeerId::random().to_string(),
             modelo: ModeloInvitacion {
                 url: "https://ejemplo.org/m.gguf".into(),

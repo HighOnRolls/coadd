@@ -18,8 +18,6 @@ use serde::{Deserialize, Serialize};
 
 const PREFIJO: &str = "dei1.";
 const VERSION: u64 = 1;
-/// Espera maxima de la reserva en el relay.
-const ESPERA_RESERVA: Duration = Duration::from_secs(20);
 
 #[derive(Debug, Serialize, Deserialize, PartialEq)]
 pub struct ModeloInvitacion {
@@ -33,6 +31,9 @@ pub struct Invitacion {
     pub v: u64,
     pub red: String,
     pub relay: String,
+    /// Relays alternativos (T3.19), en orden, despues de `relay`. Una invitacion vieja no lo trae.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub relays: Vec<String>,
     pub coordinador: String,
     pub modelo: ModeloInvitacion,
     pub manifiesto: String,
@@ -68,10 +69,22 @@ fn de_hex_32(s: &str) -> [u8; 32] {
 }
 
 /// Relay con `/p2p/<id>` al final (acepta `/ip4`, `/ip6`, `/dns4` y `/dns6`).
-fn parsear_relay(t: &str) -> Result<Multiaddr, String> {
+pub(crate) fn parsear_relay(t: &str) -> Result<Multiaddr, String> {
     let dir: Multiaddr = t
         .parse()
         .map_err(|e| format!("la direccion del relay no es valida ({t}): {e}"))?;
+    // libp2p acepta cualquier texto como nombre DNS: se pide un nombre de host razonable (T3.19).
+    for p in dir.iter() {
+        if let multiaddr::Protocol::Dns4(n)
+        | multiaddr::Protocol::Dns6(n)
+        | multiaddr::Protocol::Dns(n) = p
+            && !nombre_dns_valido(&n)
+        {
+            return Err(format!(
+                "el nombre del relay no es un nombre de host valido ({n:?}): {t}"
+            ));
+        }
+    }
     match dir.iter().last() {
         Some(multiaddr::Protocol::P2p(_)) => Ok(dir),
         _ => Err(format!(
@@ -80,12 +93,38 @@ fn parsear_relay(t: &str) -> Result<Multiaddr, String> {
     }
 }
 
+/// Letras, digitos, `-` y `.`, sin etiquetas vacias ni de mas de 63 caracteres, 253 en total.
+fn nombre_dns_valido(n: &str) -> bool {
+    !n.is_empty()
+        && n.len() <= 253
+        && n.split('.').all(|e| {
+            !e.is_empty()
+                && e.len() <= 63
+                && !e.starts_with('-')
+                && !e.ends_with('-')
+                && e.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-')
+        })
+}
+
 impl Invitacion {
+    /// `relay` y despues los alternativos, en orden de preferencia.
+    pub fn todos_los_relays(&self) -> Vec<String> {
+        std::iter::once(self.relay.clone())
+            .chain(self.relays.iter().cloned())
+            .collect()
+    }
+
     fn validar(&self) -> Result<(), String> {
         if self.red.trim().is_empty() {
             return Err("el nombre de la red esta vacio".into());
         }
-        parsear_relay(&self.relay)?;
+        let todos = self.todos_los_relays();
+        for (i, r) in todos.iter().enumerate() {
+            parsear_relay(r)?;
+            if todos[..i].contains(r) {
+                return Err(format!("el relay {r} esta repetido en la invitacion"));
+            }
+        }
         self.coordinador
             .parse::<PeerId>()
             .map_err(|e| format!("el coordinador no es un PeerId valido: {e}"))?;
@@ -148,10 +187,11 @@ impl Invitacion {
     }
 }
 
-/// `dei invitacion crear`: imprime el codigo (o lo escribe en `salida`).
+/// `dei invitacion crear`: imprime el codigo (o lo escribe en `salida`). `relays` en orden de
+/// preferencia: el primero es `relay` de la invitacion y el resto va en `relays` (T3.19).
 pub fn crear(
     red: &str,
-    relay: &str,
+    relays: &[String],
     coordinador: &str,
     url_modelo: &str,
     manifiesto: &Path,
@@ -171,7 +211,8 @@ pub fn crear(
     let inv = Invitacion {
         v: VERSION,
         red: red.to_string(),
-        relay: relay.to_string(),
+        relay: relays.first().cloned().ok_or("falta al menos un relay")?,
+        relays: relays.iter().skip(1).cloned().collect(),
         coordinador: coordinador.to_string(),
         modelo: ModeloInvitacion {
             url: url_modelo.to_string(),
@@ -212,6 +253,7 @@ pub fn carpeta_datos(forzada: Option<&Path>) -> Result<PathBuf, String> {
 struct Configuracion<'a> {
     red: &'a str,
     relay: &'a str,
+    relays: &'a [String],
     coordinador: &'a str,
     modelo: &'a ModeloInvitacion,
     manifiesto: &'a str,
@@ -225,38 +267,54 @@ pub struct OpcionesUnirme<'a> {
     pub bloque: Option<(u32, u32)>,
     /// Sin bloque manual: reservar y volver, sin esperar la asignacion automatica (T3.4).
     pub solo_reservar: bool,
+    /// Segundos que se espera a cada relay antes de pasar al siguiente (T3.19).
+    pub espera_conexion_relay_s: f64,
+    /// SOLO PARA PRUEBAS (T3.19): sin DCUtR ni conexiones directas; todo por relay.
+    pub solo_relay: bool,
     pub verbose: bool,
 }
 
-/// Se conecta al relay con la clave y reserva un lugar; devuelve el PeerId propio.
-fn reservar(identidad: &Path, psk: &Path, relay: Multiaddr) -> Result<PeerId, String> {
+/// Se conecta a los relays con la clave, en orden, y reserva un lugar; devuelve el PeerId propio.
+/// Sirve con que responda uno; los que no contestan en `espera` se anotan y se sigue (T3.19).
+fn reservar(
+    identidad: &Path,
+    psk: &Path,
+    relays: &[Multiaddr],
+    espera: Duration,
+) -> Result<PeerId, String> {
     let clave = cargar_o_crear_clave(identidad).map_err(|e| e.to_string())?;
     let psk = cargar_clave_red(psk).map_err(|e| e.to_string())?;
     let rt = tokio::runtime::Runtime::new().map_err(|e| e.to_string())?;
     rt.block_on(async {
         let red =
             Red::iniciar_con(clave, false, None, false, Some(psk)).map_err(|e| e.to_string())?;
-        // Primero se marca el relay: con clave distinta el handshake falla con MSG_CLAVE_RED;
-        // la reserva sola solo dice "el listener se cerro".
-        let reserva = async {
-            red.conectar(relay.clone()).await?;
-            red.reservar(relay.clone()).await
-        };
-        match tokio::time::timeout(ESPERA_RESERVA, reserva).await {
-            Ok(Ok(_)) => Ok(red.peer_id),
-            Ok(Err(e)) => {
-                let e = e.to_string();
-                Err(if e.contains(MSG_CLAVE_RED) {
-                    format!("clave rechazada: {MSG_CLAVE_RED} (pedir una invitacion nueva)")
-                } else {
-                    format!("relay inalcanzable ({relay}): {e}")
-                })
+        let mut fallos = Vec::new();
+        for relay in relays {
+            // Primero se marca el relay: con clave distinta el handshake falla con MSG_CLAVE_RED;
+            // la reserva sola solo dice "el listener se cerro".
+            let reserva = async {
+                red.conectar(relay.clone()).await?;
+                red.reservar(relay.clone()).await
+            };
+            match tokio::time::timeout(espera, reserva).await {
+                Ok(Ok(_)) => return Ok(red.peer_id),
+                Ok(Err(e)) => {
+                    let e = e.to_string();
+                    if e.contains(MSG_CLAVE_RED) {
+                        return Err(format!(
+                            "clave rechazada: {MSG_CLAVE_RED} (pedir una invitacion nueva)"
+                        ));
+                    }
+                    fallos.push(format!("relay inalcanzable ({relay}): {e}"));
+                }
+                Err(_) => fallos.push(format!(
+                    "relay inalcanzable ({relay}): sin respuesta en {} s",
+                    espera.as_secs_f64()
+                )),
             }
-            Err(_) => Err(format!(
-                "relay inalcanzable ({relay}): sin respuesta en {} s",
-                ESPERA_RESERVA.as_secs()
-            )),
+            eprintln!("{}; pruebo el siguiente", fallos.last().map_or("", |f| f));
         }
+        Err(fallos.join("; "))
     })
 }
 
@@ -268,7 +326,14 @@ pub fn unirme(o: OpcionesUnirme<'_>) -> Result<(), String> {
     {
         return Err("--tope-ram-gb tiene que ser un numero > 0".into());
     }
-    let relay = parsear_relay(&inv.relay)?;
+    if !(o.espera_conexion_relay_s.is_finite() && o.espera_conexion_relay_s > 0.0) {
+        return Err("--espera-conexion-relay-s tiene que ser un numero > 0".into());
+    }
+    let relays_inv = inv.todos_los_relays();
+    let relays = relays_inv
+        .iter()
+        .map(|r| parsear_relay(r))
+        .collect::<Result<Vec<_>, _>>()?;
     let carpeta = carpeta_datos(o.carpeta)?;
     // Opcion > tope.json de la pagina local (T3.7) > invitacion (sin campo todavia) (T3.5c).
     let tope_ram_gb = crate::app::tope_con_log(o.tope_ram_gb, &carpeta);
@@ -291,6 +356,7 @@ pub fn unirme(o: OpcionesUnirme<'_>) -> Result<(), String> {
     let config = Configuracion {
         red: &inv.red,
         relay: &inv.relay,
+        relays: &inv.relays,
         coordinador: &inv.coordinador,
         modelo: &inv.modelo,
         manifiesto: &inv.manifiesto,
@@ -302,7 +368,12 @@ pub fn unirme(o: OpcionesUnirme<'_>) -> Result<(), String> {
     )
     .map_err(|e| e.to_string())?;
     let identidad = carpeta.join("identidad.key");
-    let peer = reservar(&identidad, &psk, relay)?;
+    let peer = reservar(
+        &identidad,
+        &psk,
+        &relays,
+        Duration::from_secs_f64(o.espera_conexion_relay_s),
+    )?;
     println!("red: {}", inv.red);
     println!("PeerId: {peer}");
     println!("configuracion guardada en {}", carpeta.display());
@@ -321,7 +392,7 @@ pub fn unirme(o: OpcionesUnirme<'_>) -> Result<(), String> {
         None if o.solo_reservar => return Ok(()),
         // T3.6: sin capas a mano, el coordinador asigna el bloque.
         None => Some(crate::automatico::ConfigNodo {
-            relay: inv.relay.clone(),
+            relays: relays_inv.clone(),
             coordinador: inv.coordinador.clone(),
             url: inv.modelo.url.clone(),
             manifiesto: inv.manifiesto.clone(),
@@ -331,7 +402,8 @@ pub fn unirme(o: OpcionesUnirme<'_>) -> Result<(), String> {
     };
     crate::nodo::ejecutar(crate::nodo::OpcionesNodo {
         escuchar: None,
-        relay: Some(&inv.relay),
+        relay: &relays_inv,
+        espera_conexion_relay_s: o.espera_conexion_relay_s,
         clave: &identidad,
         hilos: 0,
         precargar: true,
@@ -343,7 +415,7 @@ pub fn unirme(o: OpcionesUnirme<'_>) -> Result<(), String> {
         verbose: o.verbose,
         demora: Default::default(),
         inactividad_seg: 120.0,
-        solo_relay: false,
+        solo_relay: o.solo_relay,
         sin_lan_directa: false,
         clave_red: Some(&psk),
         espera_relay_s: 20.0,
@@ -363,6 +435,7 @@ mod tests {
             v: 1,
             red: "prueba".into(),
             relay: format!("/dns4/relay.ejemplo.org/tcp/4001/p2p/{}", PeerId::random()),
+            relays: Vec::new(),
             coordinador: PeerId::random().to_string(),
             modelo: ModeloInvitacion {
                 url: "https://huggingface.co/x/y/resolve/main/m.gguf".into(),
@@ -439,11 +512,62 @@ mod tests {
         assert!(con("http://ejemplo.org/m.gguf").is_err());
     }
 
+    fn dns4(nombre: &str) -> String {
+        format!("/dns4/{nombre}/tcp/4001/p2p/{}", PeerId::random())
+    }
+
+    #[test]
+    fn invitacion_con_y_sin_la_lista_de_relays() {
+        // Sin lista: ida y vuelta, y el JSON no trae el campo (formato de siempre).
+        let sin = ejemplo();
+        let c = sin.codificar().unwrap();
+        let json = String::from_utf8(
+            URL_SAFE_NO_PAD
+                .decode(c.split('.').nth(1).unwrap())
+                .unwrap(),
+        )
+        .unwrap();
+        assert!(!json.contains("relays"), "{json}");
+        assert_eq!(sin.todos_los_relays(), vec![sin.relay.clone()]);
+        // Una invitacion vieja (sin el campo) se decodifica con la lista vacia.
+        let viejo = Invitacion::decodificar(&con_json(&json)).unwrap();
+        assert!(viejo.relays.is_empty());
+        // Con lista: el orden se conserva y `relay` queda primero.
+        let mut con = ejemplo();
+        con.relays = vec![
+            dns4("dei-relay1.duckdns.org"),
+            dns4("dei-relay2.duckdns.org"),
+        ];
+        let d = Invitacion::decodificar(&con.codificar().unwrap()).unwrap();
+        assert_eq!(d, con);
+        let todos = d.todos_los_relays();
+        assert_eq!(todos.len(), 3);
+        assert_eq!(todos[0], con.relay);
+        assert_eq!(todos[1..], con.relays[..]);
+    }
+
+    #[test]
+    fn la_lista_de_relays_valida_cada_direccion_y_los_repetidos() {
+        let mut i = ejemplo();
+        i.relays = vec!["/dns4/dei-relay1.duckdns.org/tcp/4001".into()]; // sin /p2p
+        assert!(i.validar().unwrap_err().contains("/p2p/"));
+        i.relays = vec!["no es una multiaddr".into()];
+        assert!(i.validar().is_err());
+        i.relays = vec![i.relay.clone()];
+        assert!(i.validar().unwrap_err().contains("repetido"));
+        i.relays = vec![dns4("a.duckdns.org")];
+        assert!(i.validar().is_ok());
+    }
+
     #[test]
     fn relay_ip4_y_dns4_pero_no_sin_p2p() {
         let id = PeerId::random();
         assert!(parsear_relay(&format!("/ip4/1.2.3.4/tcp/4001/p2p/{id}")).is_ok());
         assert!(parsear_relay(&format!("/dns4/localhost/tcp/4001/p2p/{id}")).is_ok());
         assert!(parsear_relay("/dns4/localhost/tcp/4001").is_err());
+        assert!(parsear_relay(&format!("/dns4/dei-relay1.duckdns.org/tcp/4001/p2p/{id}")).is_ok());
+        assert!(parsear_relay(&format!("/dns4/dei relay.org/tcp/4001/p2p/{id}")).is_err());
+        assert!(parsear_relay(&format!("/dns4//tcp/4001/p2p/{id}")).is_err());
+        assert!(parsear_relay(&format!("/dns4/x.org/tcp/70000/p2p/{id}")).is_err());
     }
 }

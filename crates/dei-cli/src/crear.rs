@@ -41,10 +41,12 @@ pub struct ArgsCrear {
     /// Nombre de la red (carpeta `<datos>/redes/<nombre>`).
     #[arg(long, default_value = "dei")]
     nombre: String,
-    /// Direccion publica del relay, `host:puerto` (por ejemplo dei-casa.duckdns.org:4001). Sin ella
-    /// se detecta la IP publica, que puede cambiar.
+    /// Direccion publica del relay, `host:puerto` (por ejemplo dei-casa.duckdns.org:4001): el de este
+    /// equipo. Una multiaddr completa (`/dns4/<nombre>/tcp/<puerto>/p2p/<id>`) es un relay de otro
+    /// servidor. Se puede repetir (T3.19): el orden es el de la invitacion. Sin ninguna se detecta
+    /// la IP publica, que puede cambiar.
     #[arg(long)]
-    relay_publico: Option<String>,
+    relay_publico: Vec<String>,
     /// Puerto donde escucha el relay (por defecto, el de --relay-publico o 4001).
     #[arg(long)]
     puerto_relay: Option<u16>,
@@ -61,8 +63,9 @@ pub struct ArgsCrear {
     #[arg(long, default_value_t = 8080)]
     puerto_api: u16,
     /// Puerto TCP donde el coordinador escucha para conexiones directas de los nodos (T3.18);
-    /// 0 = elegir uno. En una LAN con firewall conviene fijarlo y abrirlo.
-    #[arg(long, default_value_t = 0)]
+    /// 0 = elegir uno. En una LAN con firewall conviene fijarlo y abrirlo. Si esta ocupado prueba
+    /// los 3 siguientes (4176 -> 4177..=4179, T3.19).
+    #[arg(long, default_value_t = 4176)]
     puerto_directo: u16,
     /// Tope de `max_tokens` por pedido de los otros miembros (T3.17); uno mayor se rechaza.
     #[arg(long, default_value_t = crate::api::TOPE_TOKENS_POR_DEFECTO)]
@@ -263,6 +266,37 @@ fn ip_publica() -> Result<std::net::IpAddr, String> {
         .map_err(|_| format!("respuesta inesperada: {texto:?}"))
 }
 
+/// Un relay de la invitacion: el que corre en este equipo (multiaddr sin `/p2p`) o uno ajeno completo.
+#[derive(Debug, Clone, PartialEq)]
+pub enum RelayPedido {
+    Propio(String),
+    Ajeno(String),
+}
+
+/// Separa los `--relay-publico`: `host:puerto` es el relay propio (a lo sumo uno) y lo que empieza
+/// con `/` es un relay ajeno con `/p2p/<id>`. Devuelve los relays en orden y el puerto del propio.
+pub fn relays_pedidos(textos: &[String]) -> Result<(Vec<RelayPedido>, Option<u16>), String> {
+    let mut v = Vec::new();
+    let mut puerto = None;
+    for t in textos {
+        if t.trim_start().starts_with('/') {
+            let dir = crate::invitacion::parsear_relay(t.trim())
+                .map_err(|e| format!("--relay-publico: {e}"))?;
+            v.push(RelayPedido::Ajeno(dir.to_string()));
+        } else {
+            if puerto.is_some() {
+                return Err(
+                    "--relay-publico: solo un host:puerto (el relay de este equipo); los de otros servidores van como multiaddr completa con /p2p/<id>".into(),
+                );
+            }
+            let (d, p) = multiaddr_publica(t, true)?;
+            puerto = Some(p);
+            v.push(RelayPedido::Propio(d));
+        }
+    }
+    Ok((v, puerto))
+}
+
 pub struct Preparada {
     pub dir: PathBuf,
     pub nombre: String,
@@ -270,7 +304,8 @@ pub struct Preparada {
     pub url_modelo: String,
     pub claves: Claves,
     pub manifiesto: PathBuf,
-    pub relay_publico: String,
+    /// Relays de la invitacion, en orden (el primero es el preferido).
+    pub relays: Vec<RelayPedido>,
     pub aviso_ip: bool,
     pub puerto_relay: u16,
     pub puerto_api: u16,
@@ -305,20 +340,22 @@ pub fn preparar(a: &ArgsCrear) -> Result<Preparada, String> {
     )?;
     verificar_url(&a.url_modelo, &m)?;
     eprintln!("la URL sirve el mismo archivo (tamano y sha256 de la cabecera)");
-    let (relay_publico, puerto_pub, aviso_ip) = match &a.relay_publico {
-        Some(t) => {
-            let (d, p) = multiaddr_publica(t, true)?;
-            (d, p, false)
-        }
-        None => {
+    let (mut relays, puerto_propio) = relays_pedidos(&a.relay_publico)?;
+    let (puerto_pub, aviso_ip) = match (puerto_propio, relays.is_empty()) {
+        (Some(p), _) => (p, false),
+        // Solo relays ajenos: el relay de este equipo no se anuncia.
+        (None, false) => (a.puerto_relay.unwrap_or(PUERTO_RELAY_POR_DEFECTO), false),
+        (None, true) => {
             let ip = ip_publica().map_err(|e| {
                 format!(
                     "no se pudo detectar la IP publica ({e}): pasar --relay-publico host:puerto"
                 )
             })?;
             let p = a.puerto_relay.unwrap_or(PUERTO_RELAY_POR_DEFECTO);
-            let d = multiaddr_publica(&format!("{ip}:{p}"), false)?.0;
-            (d, p, true)
+            relays.push(RelayPedido::Propio(
+                multiaddr_publica(&format!("{ip}:{p}"), false)?.0,
+            ));
+            (p, true)
         }
     };
     Ok(Preparada {
@@ -328,7 +365,7 @@ pub fn preparar(a: &ArgsCrear) -> Result<Preparada, String> {
         url_modelo: a.url_modelo.clone(),
         claves,
         manifiesto,
-        relay_publico,
+        relays,
         aviso_ip,
         puerto_relay: a.puerto_relay.unwrap_or(puerto_pub),
         puerto_api: a.puerto_api,
@@ -350,43 +387,63 @@ struct EnvoltorioServir {
 pub fn correr(motor: &Motor, p: &Preparada) -> Result<(), String> {
     let relay_id = peer_de(&p.claves.relay)?;
     let coord_id = peer_de(&p.claves.coordinador)?;
+    let hay_propio = p.relays.iter().any(|r| matches!(r, RelayPedido::Propio(_)));
     let escuchar = format!("/ip4/0.0.0.0/tcp/{}", p.puerto_relay);
-    let (tx, rx) = std::sync::mpsc::channel::<Result<(), String>>();
-    let (clave, psk) = (p.claves.relay.clone(), p.claves.psk.clone());
-    std::thread::spawn(move || {
-        let rt = match tokio::runtime::Runtime::new() {
-            Ok(r) => r,
-            Err(e) => return drop(tx.send(Err(e.to_string()))),
-        };
-        rt.block_on(async {
-            match crate::relay::iniciar(
-                &escuchar,
-                &clave,
-                Some(&psk),
-                dei_red::ConfigRelay::default(),
-            )
-            .await
-            {
-                Ok((red, _)) => {
-                    let _ = tx.send(Ok(()));
-                    // La Red tiene que seguir viva: el hilo muere con el proceso.
-                    let _red = red;
-                    std::future::pending::<()>().await;
+    if hay_propio {
+        let (tx, rx) = std::sync::mpsc::channel::<Result<(), String>>();
+        let (clave, psk) = (p.claves.relay.clone(), p.claves.psk.clone());
+        std::thread::spawn(move || {
+            let rt = match tokio::runtime::Runtime::new() {
+                Ok(r) => r,
+                Err(e) => return drop(tx.send(Err(e.to_string()))),
+            };
+            rt.block_on(async {
+                match crate::relay::iniciar(
+                    &escuchar,
+                    &clave,
+                    Some(&psk),
+                    dei_red::ConfigRelay::default(),
+                )
+                .await
+                {
+                    Ok((red, _)) => {
+                        let _ = tx.send(Ok(()));
+                        // La Red tiene que seguir viva: el hilo muere con el proceso.
+                        let _red = red;
+                        std::future::pending::<()>().await;
+                    }
+                    Err(e) => drop(tx.send(Err(e))),
                 }
-                Err(e) => drop(tx.send(Err(e))),
-            }
+            });
         });
-    });
-    rx.recv_timeout(Duration::from_secs(30))
-        .map_err(|_| "el relay no arranco en 30 s".to_string())?
-        .map_err(|e| format!("relay en el puerto {}: {e}", p.puerto_relay))?;
-    eprintln!("relay escuchando en el puerto {}", p.puerto_relay);
+        rx.recv_timeout(Duration::from_secs(30))
+            .map_err(|_| "el relay no arranco en 30 s".to_string())?
+            .map_err(|e| format!("relay en el puerto {}: {e}", p.puerto_relay))?;
+        eprintln!("relay escuchando en el puerto {}", p.puerto_relay);
+    }
 
-    let relay_invitacion = format!("{}/p2p/{relay_id}", p.relay_publico);
+    // Direcciones como las ve la invitacion y, por separado, como las ve este coordinador.
+    let mut para_invitacion = Vec::new();
+    let mut para_coordinador = Vec::new();
+    for r in &p.relays {
+        match r {
+            RelayPedido::Propio(d) => {
+                para_invitacion.push(format!("{d}/p2p/{relay_id}"));
+                para_coordinador.push(format!(
+                    "/ip4/127.0.0.1/tcp/{}/p2p/{relay_id}",
+                    p.puerto_relay
+                ));
+            }
+            RelayPedido::Ajeno(d) => {
+                para_invitacion.push(d.clone());
+                para_coordinador.push(d.clone());
+            }
+        }
+    }
     let salida = p.dir.join(ARCHIVO_INVITACION);
     crate::invitacion::crear(
         &p.nombre,
-        &relay_invitacion,
+        &para_invitacion,
         &coord_id.to_string(),
         &p.url_modelo,
         &p.manifiesto,
@@ -399,7 +456,9 @@ pub fn correr(motor: &Motor, p: &Preparada) -> Result<(), String> {
         salida.display(),
         codigo.trim()
     );
-    println!("Direccion publica del relay: {relay_invitacion}");
+    for d in &para_invitacion {
+        println!("Direccion publica del relay: {d}");
+    }
     if p.aviso_ip {
         println!(
             "AVISO: la direccion es la IP publica detectada y puede cambiar; para una invitacion estable usar --relay-publico con un nombre DNS."
@@ -425,8 +484,6 @@ pub fn correr(motor: &Motor, p: &Preparada) -> Result<(), String> {
         p.manifiesto.display().to_string(),
         "--url-modelo".into(),
         p.url_modelo.clone(),
-        "--relay".into(),
-        format!("/ip4/127.0.0.1/tcp/{}/p2p/{relay_id}", p.puerto_relay),
         "--carpeta".into(),
         p.dir.display().to_string(),
         "--clave".into(),
@@ -442,6 +499,9 @@ pub fn correr(motor: &Motor, p: &Preparada) -> Result<(), String> {
         "--puerto-directo".into(),
         p.puerto_directo.to_string(),
     ];
+    for r in &para_coordinador {
+        v.extend(["--relay".into(), r.clone()]);
+    }
     if let Some(n) = p.nodos {
         v.extend(["--nodos".into(), n.to_string()]);
     }
@@ -508,6 +568,29 @@ mod tests {
         let m = dir.join("m.gguf");
         std::fs::write(&m, gguf_chico()).unwrap();
         m
+    }
+
+    #[test]
+    fn relay_publico_repetido_separa_el_propio_de_los_ajenos() {
+        let id = dei_red::PeerId::random();
+        let ajeno = format!("/dns4/dei-relay2.duckdns.org/tcp/4001/p2p/{id}");
+        let (v, p) = relays_pedidos(&["203.0.113.5:4001".into(), ajeno.clone()]).unwrap();
+        assert_eq!(p, Some(4001));
+        assert_eq!(
+            v,
+            [
+                RelayPedido::Propio("/ip4/203.0.113.5/tcp/4001".into()),
+                RelayPedido::Ajeno(ajeno.clone())
+            ]
+        );
+        // Solo ajenos: no hay relay propio. El orden pedido se conserva.
+        let (v, p) = relays_pedidos(std::slice::from_ref(&ajeno)).unwrap();
+        assert_eq!((v.len(), p), (1, None));
+        // `/dns4/` invalido (sin /p2p, sin nombre) y dos relays propios son errores.
+        assert!(relays_pedidos(&["/dns4/dei-relay2.duckdns.org/tcp/4001".into()]).is_err());
+        assert!(relays_pedidos(&[format!("/dns4//tcp/4001/p2p/{id}")]).is_err());
+        assert!(relays_pedidos(&["203.0.113.5:4001".into(), "203.0.113.6:4001".into()]).is_err());
+        assert!(relays_pedidos(&[]).unwrap().0.is_empty());
     }
 
     #[test]

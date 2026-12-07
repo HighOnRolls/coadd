@@ -78,9 +78,9 @@ pub struct ArgsServir {
     /// URL del GGUF entero, la de la invitacion (el servidor tiene que aceptar `Range`).
     #[arg(long)]
     url_modelo: Option<String>,
-    /// Relay (multiaddr con /p2p/<id>) donde el coordinador reserva su lugar.
+    /// Relay (multiaddr con /p2p/<id>) donde el coordinador reserva su lugar; se puede repetir (T3.19).
     #[arg(long)]
-    relay: Option<String>,
+    relay: Vec<String>,
     /// Carpeta de datos del coordinador (bloques, equipo.json).
     #[arg(long)]
     carpeta: Option<PathBuf>,
@@ -152,7 +152,8 @@ pub struct ArgsServir {
     #[arg(long)]
     solo_relay: bool,
     /// Puerto TCP donde escucha para conexiones directas de los nodos (T3.18); 0 = elegir uno.
-    #[arg(long, default_value_t = 0)]
+    /// Si esta ocupado prueba los 3 siguientes (4176 -> 4177..=4179, T3.19).
+    #[arg(long, default_value_t = 4176)]
     puerto_directo: u16,
     /// SOLO PARA PRUEBAS (T3.18): no marca directo por LAN (queda DCUtR).
     #[arg(long)]
@@ -195,7 +196,11 @@ impl ArgsServir {
         let automatico = if self.automatico {
             let falta = |c: &str| format!("--automatico necesita {c}");
             Some(crate::automatico::OpcionesCoord {
-                relay: self.relay.ok_or_else(|| falta("--relay"))?,
+                relays: if self.relay.is_empty() {
+                    return Err(falta("--relay"));
+                } else {
+                    self.relay
+                },
                 nodos: self.nodos,
                 espera_nodos: self.espera_nodos_s.map(std::time::Duration::from_secs),
                 espera_bloques: std::time::Duration::from_secs(self.espera_bloques_s),
