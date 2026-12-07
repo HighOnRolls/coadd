@@ -1,0 +1,8 @@
+﻿--- sin paquete
+C libre (bytes): 7294087168
+C:\Users\Mateo\AppData\Local\Packages\DEI.PruebaT40_rvcztyn1rzf9c : no existe
+C:\ProgramData\Microsoft\Windows\AppRepository\Packages\DEI.PruebaT40_0.0.40.0_x64__rvcztyn1rzf9c : no existe
+reglas de firewall 'DEI prueba': 2
+v2.30|Action=Allow|Active=TRUE|Dir=In|Protocol=6|LPort=4001|Name=DEI prueba internet|
+v2.30|Action=Allow|Active=TRUE|Dir=In|Protocol=6|Profile=Private|Profile=Public|LPort=4175|Name=DEI prueba puerta 3|
+paquetes DEI registrados: 

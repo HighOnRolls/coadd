@@ -43,3 +43,7 @@ Get-AppxPackage DEI.PruebaT40 | Remove-AppxPackage                           # q
 Puertos de la prueba: 4171/4172 (anfitrion propio con `scripts/puerta3/arrancar-anfitrion.ps1 -PuertoRelay 4171 -PuertoApi 4172`) y
 8150-8159 (`dei-app --puerto 8150`). Carpeta de datos virtualizada esperada: `%LOCALAPPDATA%\Packages\DEI.PruebaT40_rvcztyn1rzf9c\LocalCache\Local\DEI`
 (en C:, que tiene ~6 GB libres: medir y borrar al terminar).
+
+## T4.0b (7/12/2026)
+
+Con el modo de programador activo (solo AllowDevelopmentWithoutDevLicense=1) el paquete se registra y se quita, pero el .exe no arranca. Ver docs/reportes/T4.0b.md. rmar-msix.ps1 -Paquete A|B arma cada variante; estado-paquete.ps1 saca la foto de disco y firewall.

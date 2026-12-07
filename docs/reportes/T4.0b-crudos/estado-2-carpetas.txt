@@ -1,0 +1,8 @@
+﻿C:\Users\Mateo\AppData\Local\Packages\DEI.PruebaT40_rvcztyn1rzf9c\AC
+C:\Users\Mateo\AppData\Local\Packages\DEI.PruebaT40_rvcztyn1rzf9c\AppData
+C:\Users\Mateo\AppData\Local\Packages\DEI.PruebaT40_rvcztyn1rzf9c\LocalCache
+C:\Users\Mateo\AppData\Local\Packages\DEI.PruebaT40_rvcztyn1rzf9c\LocalState
+C:\Users\Mateo\AppData\Local\Packages\DEI.PruebaT40_rvcztyn1rzf9c\RoamingState
+C:\Users\Mateo\AppData\Local\Packages\DEI.PruebaT40_rvcztyn1rzf9c\Settings
+C:\Users\Mateo\AppData\Local\Packages\DEI.PruebaT40_rvcztyn1rzf9c\SystemAppData
+C:\Users\Mateo\AppData\Local\Packages\DEI.PruebaT40_rvcztyn1rzf9c\TempState
