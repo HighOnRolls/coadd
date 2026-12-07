@@ -32,9 +32,11 @@ const DEI: &str = env!("CARGO_BIN_EXE_dei");
 const PUERTO_RELAY_1: u16 = 4171;
 const PUERTO_RELAY_2: u16 = 4172;
 const PUERTO_HTTP: u16 = 4173;
-const PUERTO_API: u16 = 8150;
+const PUERTO_API: u16 = 8155;
 /// RAM libre declarada de cada equipo: Qwen3-0.6B (0,47 GB) no entra en uno solo, pero si en dos.
 const RAM_LIBRE_BYTES: u64 = 300_000_000;
+/// T3.21: con 2 nodos de cálculo hay 3 bloques de ~157 MB; cada equipo declara menos de dos.
+const RAM_LIBRE_BYTES_3: u64 = 200_000_000;
 
 type Log = Arc<Mutex<Vec<String>>>;
 
@@ -161,6 +163,8 @@ struct Base {
     manifiesto: PathBuf,
     modelo: PathBuf,
     coord_peer: String,
+    /// Nodos de cálculo además del coordinador (T3.21: 1 o 2).
+    nodos: usize,
     /// Direccion (con /p2p) de cada relay; las identidades salen de las claves, con o sin proceso.
     relay: [String; 2],
 }
@@ -236,7 +240,7 @@ impl Base {
             "--carpeta".into(),
             t(&self.dir.join("coord")),
             "--nodos".into(),
-            "1".into(),
+            self.nodos.to_string(),
             "--espera-nodos-s".into(),
             "120".into(),
             "--escuchar".into(),
@@ -253,26 +257,26 @@ impl Base {
         lanzar(&args, "coord")
     }
 
-    fn nodo(&self, codigo: &str) -> (Proceso, Log) {
+    fn nodo(&self, codigo: &str, i: usize) -> (Proceso, Log) {
         lanzar(
             &[
                 "unirme",
                 codigo,
                 "--carpeta",
-                &texto_ruta(&self.dir.join("nodo")),
+                &texto_ruta(&self.dir.join(format!("nodo{i}"))),
                 "--solo-relay",
                 "--espera-conexion-relay-s",
                 "3",
             ],
-            "nodo",
+            if i == 1 { "nodo" } else { "nodo2" },
         )
     }
 }
 
 const PROMPT: &str = "Cuanto es 2 mas 3? Responde solo el numero.";
 
-fn preparar(modelo: PathBuf) -> Base {
-    let dir = std::env::temp_dir().join(format!("dei-t319-{}", std::process::id()));
+fn preparar(modelo: PathBuf, nodos: usize) -> Base {
+    let dir = std::env::temp_dir().join(format!("dei-t319-{nodos}-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let t = texto_ruta;
     servidor_rango(modelo.clone());
@@ -301,22 +305,27 @@ fn preparar(modelo: PathBuf) -> Base {
     let equipo = dir.join("equipo.json");
     let mut datos: Value = serde_json::from_str(&salida(&["equipo", "medir"])).unwrap();
     datos["ram_total_bytes"] = Value::Null;
-    datos["ram_libre_bytes"] = json!(RAM_LIBRE_BYTES);
+    datos["ram_libre_bytes"] = json!(if nodos == 1 {
+        RAM_LIBRE_BYTES
+    } else {
+        RAM_LIBRE_BYTES_3
+    });
     std::fs::write(&equipo, datos.to_string()).unwrap();
-    for d in ["coord", "nodo"] {
+    let carpetas: Vec<String> = ["coord".to_string()]
+        .into_iter()
+        .chain((1..=nodos).map(|i| format!("nodo{i}")))
+        .collect();
+    for d in &carpetas {
         std::fs::create_dir_all(dir.join(d)).unwrap();
         std::fs::copy(&equipo, dir.join(d).join("equipo.json")).unwrap();
     }
     let e = t(&equipo);
-    let plan = salida(&[
-        "planificar",
-        "--modelo",
-        &t(&modelo),
-        "--equipo",
-        &e,
-        "--equipo",
-        &e,
-    ]);
+    let modelo_t = t(&modelo);
+    let mut args_plan = vec!["planificar", "--modelo", &modelo_t];
+    for _ in 0..=nodos {
+        args_plan.extend(["--equipo", &e]);
+    }
+    let plan = salida(&args_plan);
     let rangos: Vec<String> = plan
         .lines()
         .filter_map(|l| {
@@ -327,8 +336,25 @@ fn preparar(modelo: PathBuf) -> Base {
                 .map(String::from)
         })
         .collect();
-    assert_eq!(rangos.len(), 2, "se esperaban 2 bloques:\n{plan}");
-    let cortes = format!("{}s,{}", rangos[0], rangos[1]);
+    assert_eq!(
+        rangos.len(),
+        nodos + 1,
+        "se esperaban {} bloques:\n{plan}",
+        nodos + 1
+    );
+    // Todos menos el ultimo van sin cabeza de salida.
+    let cortes = rangos
+        .iter()
+        .enumerate()
+        .map(|(i, r)| {
+            if i < nodos {
+                format!("{r}s")
+            } else {
+                r.clone()
+            }
+        })
+        .collect::<Vec<_>>()
+        .join(",");
     let manifiesto = dir.join("manifiesto.toml");
     salida(&[
         "bloque",
@@ -346,6 +372,7 @@ fn preparar(modelo: PathBuf) -> Base {
         manifiesto,
         modelo,
         coord_peer,
+        nodos,
         relay,
     }
 }
@@ -355,7 +382,7 @@ fn preparar(modelo: PathBuf) -> Base {
 fn varios_relays_entra_por_el_segundo_sobrevive_a_la_caida_y_acepta_la_invitacion_vieja() {
     let modelo =
         PathBuf::from(std::env::var("DEI_MODELO_PLANTILLA").expect("falta DEI_MODELO_PLANTILLA"));
-    let b = preparar(modelo);
+    let b = preparar(modelo, 1);
 
     // (a) El primer relay nunca se levanta: se entra por el segundo.
     {
@@ -363,7 +390,7 @@ fn varios_relays_entra_por_el_segundo_sobrevive_a_la_caida_y_acepta_la_invitacio
         let codigo = b.invitacion(&[&b.relay[0], &b.relay[1]]);
         let (_c, log_c) = b.coordinador(&[&b.relay[0], &b.relay[1]]);
         esperar_linea(&log_c, "coordinador escuchando", 60, "coordinador");
-        let (_n, log_n) = b.nodo(&codigo);
+        let (_n, log_n) = b.nodo(&codigo, 1);
         esperar_linea(&log_n, "presentado al coordinador", 90, "nodo");
         assert!(
             tiene(&log_n, "relay inalcanzable") || tiene(&log_n, "sigo con el siguiente"),
@@ -384,7 +411,7 @@ fn varios_relays_entra_por_el_segundo_sobrevive_a_la_caida_y_acepta_la_invitacio
         let codigo = b.invitacion(&[&b.relay[0], &b.relay[1]]);
         let (_c, log_c) = b.coordinador(&[&b.relay[0], &b.relay[1]]);
         esperar_linea(&log_c, "coordinador escuchando", 60, "coordinador");
-        let (_n, log_n) = b.nodo(&codigo);
+        let (_n, log_n) = b.nodo(&codigo, 1);
         esperar_linea(&log_n, "presentado al coordinador", 90, "nodo");
         esperar_linea(&log_c, "listo para pedidos", 240, "coordinador");
         let antes = pedir(PROMPT);
@@ -409,11 +436,42 @@ fn varios_relays_entra_por_el_segundo_sobrevive_a_la_caida_y_acepta_la_invitacio
         let codigo = b.invitacion(&[&b.relay[0]]);
         let (_c, log_c) = b.coordinador(&[&b.relay[0]]);
         esperar_linea(&log_c, "coordinador escuchando", 60, "coordinador");
-        let (_n, log_n) = b.nodo(&codigo);
+        let (_n, log_n) = b.nodo(&codigo, 1);
         esperar_linea(&log_n, "presentado al coordinador", 90, "nodo");
         esperar_linea(&log_c, "listo para pedidos", 240, "coordinador");
         let r = pedir(PROMPT);
         eprintln!("(c) respuesta: {r:?}");
         assert!(!r.trim().is_empty());
     }
+}
+
+/// T3.21 (B): coordinador + 2 nodos de cálculo + 2 relays, todo por relay (`--solo-relay`). El
+/// salto nodo→nodo viaja por el primer relay; se lo mata entre dos pedidos y el segundo se completa
+/// porque el nodo rearma el circuito por el segundo relay.
+#[test]
+#[ignore = "necesita Qwen3-0.6B en DEI_MODELO_PLANTILLA"]
+fn salto_entre_nodos_sobrevive_a_la_caida_del_primer_relay() {
+    let modelo =
+        PathBuf::from(std::env::var("DEI_MODELO_PLANTILLA").expect("falta DEI_MODELO_PLANTILLA"));
+    let b = preparar(modelo, 2);
+    let mut r1 = b.lanzar_relay(0);
+    let _r2 = b.lanzar_relay(1);
+    let codigo = b.invitacion(&[&b.relay[0], &b.relay[1]]);
+    let (_c, log_c) = b.coordinador(&[&b.relay[0], &b.relay[1]]);
+    esperar_linea(&log_c, "coordinador escuchando", 60, "coordinador");
+    let (_n1, log_n1) = b.nodo(&codigo, 1);
+    let (_n2, log_n2) = b.nodo(&codigo, 2);
+    esperar_linea(&log_n1, "presentado al coordinador", 90, "nodo 1");
+    esperar_linea(&log_n2, "presentado al coordinador", 90, "nodo 2");
+    esperar_linea(&log_c, "listo para pedidos", 240, "coordinador");
+    let antes = pedir(PROMPT);
+    assert!(!antes.trim().is_empty());
+    r1.matar();
+    let despues = pedir(PROMPT);
+    eprintln!("(B) antes: {antes:?} despues: {despues:?}");
+    assert_eq!(antes, despues, "la respuesta cambio al caerse el relay");
+    assert!(
+        tiene(&log_n1, "salto por") || tiene(&log_n2, "salto por"),
+        "ningun nodo uso el relay alternativo del salto"
+    );
 }

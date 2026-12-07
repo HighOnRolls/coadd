@@ -22,6 +22,8 @@ expect_used = "warn"
 llama-cpp-2 = { path = "vendor/llama-cpp-2" }
 # Parche local minimo (LLAMA_PREFETCH): ver vendor/llama-cpp-sys-2/PARCHE-DEI.md (T3.11).
 llama-cpp-sys-2 = { path = "vendor/llama-cpp-sys-2" }
+# Parche local minimo (preferir conexiones directas al abrir streams): ver vendor/libp2p-stream/PARCHE-DEI.md (T3.21).
+libp2p-stream = { path = "vendor/libp2p-stream" }
 
 # Solo dei-cli optimizado: los tests Monte Carlo del simulador pasan de ~290 s a ~11 s; ver docs/reportes/T0.12.md.
 [profile.dev.package.dei-cli]
