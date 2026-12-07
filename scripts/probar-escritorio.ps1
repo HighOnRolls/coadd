@@ -16,6 +16,11 @@ function Get-Puerto([int]$limiteS) {
     $fin = (Get-Date).AddSeconds($limiteS)
     while ((Get-Date) -lt $fin) {
         foreach ($pt in 8150..8159) {
+            # Primero un connect rapido: Invoke-WebRequest con excepcion tarda ~1 s por puerto cerrado.
+            $c = New-Object System.Net.Sockets.TcpClient
+            $abierto = $c.ConnectAsync('127.0.0.1', $pt).Wait(150) -and $c.Connected
+            $c.Close()
+            if (-not $abierto) { continue }
             try {
                 $r = Invoke-WebRequest -UseBasicParsing -TimeoutSec 1 "http://127.0.0.1:$pt/api/estado"
                 if ($r.StatusCode -eq 200) { return $pt }
