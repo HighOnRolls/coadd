@@ -32,3 +32,7 @@ Además: `.gitignore` de la raíz tiene una excepción para `vendor/llama-cpp-sy
 1. Copiar la versión nueva del crate a `vendor/llama-cpp-sys-2/` (sin `.cargo-ok`).
 2. Volver a aplicar el cambio de `llama-mmap.cpp` (si upstream ya permite apagar el prefetch, borrar el parche).
 3. Actualizar este archivo y `THIRD_PARTY.md`; mantener `=0.1.161` en `crates/dei-ggml/Cargo.toml` o actualizar las dos a la vez con `llama-cpp-2`.
+
+## Q4.1: el arbol `llama.cpp/` se reemplazo por el tag b11886 de ggml-org/llama.cpp
+
+El crate 0.1.161 traia un llama.cpp de comienzos de octubre de 2026 (su `llama-arch.cpp` coincide con el de los commits 0bb496dbd/4fbc76dec, 5-6/10/2026), anterior al PR #31028 ("qwen: merge tensors on convert"), que agrego los tensores fusionados de qwen4exp. Desde `llama.cpp/` se copio el arbol del tag b11886 (primer tag con #31028), limitado a los archivos que ya estaban versionados mas los del `include` del crate. El parche de `llama-mmap.cpp` se reaplico sin cambios (mismo constructor). `Cargo.toml`, `build.rs` y `src/` del crate quedan en 0.1.161 sin tocar.
