@@ -967,22 +967,31 @@ mod tests {
                 .http_status_as_error(false)
                 .build()
                 .into();
-            let mut r = match cuerpo {
-                Some(c) => {
-                    let mut p = ag.post(&url);
-                    if let Some(o) = origen {
-                        p = p.header("Origin", o);
+            // El 403 de `solo_propio` sale sin leer el cuerpo del POST y cierra la conexion: con
+            // la PC cargada el cliente ve el reset (WSAECONNABORTED) antes que la respuesta. Se
+            // reintenta ante un error de E/S; un 403 de verdad sigue llegando como 403.
+            let mut intento = 0;
+            let mut r = loop {
+                let res = match &cuerpo {
+                    Some(c) => {
+                        let mut p = ag.post(&url);
+                        if let Some(o) = origen {
+                            p = p.header("Origin", o);
+                        }
+                        p.header("Content-Type", "application/json")
+                            .send(c.to_string())
                     }
-                    p.header("Content-Type", "application/json")
-                        .send(c.to_string())
-                        .unwrap()
-                }
-                None => {
-                    let mut g = ag.get(&url);
-                    if let Some(o) = origen {
-                        g = g.header("Origin", o);
+                    None => {
+                        let mut g = ag.get(&url);
+                        if let Some(o) = origen {
+                            g = g.header("Origin", o);
+                        }
+                        g.call()
                     }
-                    g.call().unwrap()
+                };
+                match res {
+                    Err(ureq::Error::Io(_)) if intento < 5 => intento += 1,
+                    otro => break otro.unwrap(),
                 }
             };
             (r.status().as_u16(), r.body_mut().read_to_string().unwrap())
