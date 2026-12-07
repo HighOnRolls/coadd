@@ -1044,19 +1044,21 @@ mod tests {
     fn motor_falso(rx: Receiver<Orden>, vivas: Arc<AtomicUsize>) {
         std::thread::spawn(move || {
             let mut abiertas = std::collections::HashSet::new();
+            // El contador se actualiza ANTES de contestar: el test lo lee apenas llega la respuesta.
             for o in rx {
                 match o {
                     Orden::Abrir { sesion, resp, .. } => {
                         abiertas.insert(sesion);
+                        vivas.store(abiertas.len(), Ordering::Relaxed);
                         let _ = resp.send(Ok(()));
                     }
                     Orden::Cerrar { sesion, resp } => {
                         abiertas.remove(&sesion);
+                        vivas.store(abiertas.len(), Ordering::Relaxed);
                         let _ = resp.send(Ok(()));
                     }
                     otra => otra.fallar(interno("no soportada")),
                 }
-                vivas.store(abiertas.len(), Ordering::Relaxed);
             }
         });
     }

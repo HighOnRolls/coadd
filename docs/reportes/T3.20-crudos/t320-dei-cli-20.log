@@ -1,0 +1,411 @@
+warning: use of deprecated method `cc::Tool::env`: use `get_envs` instead
+   --> vendor\llama-cpp-sys-2\build.rs:669:14
+    |
+669 |             .env()
+    |              ^^^
+    |
+    = note: `#[warn(deprecated)]` on by default
+
+warning: `llama-cpp-sys-2` (build script) generated 1 warning
+warning: unused imports: `CStr` and `CString`
+  --> vendor\llama-cpp-2\src\lib.rs:17:24
+   |
+17 | use std::ffi::{c_char, CStr, CString, NulError};
+   |                        ^^^^  ^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused import: `crate::context::params::LlamaContextParams`
+ --> vendor\llama-cpp-2\src\model\params.rs:3:5
+  |
+3 | use crate::context::params::LlamaContextParams;
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `SamplerAcceptError`
+  --> vendor\llama-cpp-2\src\sampling.rs:16:27
+   |
+16 | use crate::{GrammarError, SamplerAcceptError};
+   |                           ^^^^^^^^^^^^^^^^^^
+
+warning: variant `Mtmd` is never constructed
+  --> vendor\llama-cpp-2\src\log.rs:75:5
+   |
+71 | pub(super) enum Module {
+   |                 ------ variant in this enum
+...
+75 |     Mtmd,
+   |     ^^^^
+   |
+   = note: `Module` has a derived impl for the trait `Clone`, but this is intentionally ignored during dead code analysis
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: associated function `sanitize_trigger_words` is never used
+   --> vendor\llama-cpp-2\src\sampling.rs:523:8
+    |
+ 53 | impl LlamaSampler {
+    | ----------------- associated function in this implementation
+...
+523 |     fn sanitize_trigger_words(
+    |        ^^^^^^^^^^^^^^^^^^^^^^
+
+warning: `llama-cpp-2` (lib) generated 5 warnings (run `cargo fix --lib -p llama-cpp-2` to apply 3 suggestions)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.40s
+     Running unittests src\lib.rs (D:\dev\cargo-target-par\debug\build\dei-cli/e9fe36b8ac81aa82\out\dei_cli-e9fe36b8ac81aa82.exe)
+
+running 266 tests
+test analisis::conjunto::tests::analiza_las_trazas_reales_de_forma_reproducible ... ignored, necesita las trazas de T0.5 en trazas/DESKTOP-3HOB43F/
+test analisis::conjunto::tests::la_clase_separa_puntuacion_digitos_sufijo_y_palabra ... ok
+test analisis::conjunto::tests::prompt_repetido_da_reuso_y_prediccion_totales ... ok
+test analisis::conjunto::tests::prompts_con_conjuntos_disjuntos_dan_barajado_mayor_que_observado ... ok
+test analisis::conjunto::tests::un_experto_que_solo_ve_digitos_tiene_fraccion_de_digitos_1 ... ok
+test analisis::conjunto::tests::un_prompt_con_los_mismos_8_expertos_da_conjunto_8_y_cobertura_8 ... ok
+test analisis::metricas::tests::conjuntos_disjuntos_que_rotan_con_capacidad_k_dan_acierto_cero ... ok
+test analisis::metricas::tests::dos_expertos_que_siempre_aparecen_juntos_tienen_el_mayor_lift ... ok
+test analisis::metricas::tests::el_informe_es_reproducible ... ok
+test analisis::metricas::tests::la_base_barajada_absorbe_la_popularidad ... ok
+test analisis::metricas::tests::la_base_barajada_de_tokens_independientes_se_acerca_al_azar ... ok
+test analisis::metricas::tests::las_fases_y_los_prompts_no_se_mezclan ... ok
+test analisis::metricas::tests::los_bucles_miran_solo_los_tokens_generados ... ok
+test analisis::metricas::tests::los_pesos_se_miden_tal_como_vienen_y_renormalizados ... ok
+test analisis::metricas::tests::popularidad_concentrada_baja_la_entropia_y_cuenta_los_nunca_usados ... ok
+test analisis::metricas::tests::popularidad_uniforme_da_entropia_normalizada_1 ... ok
+test analisis::pruebas::analiza_las_trazas_reales_de_forma_reproducible ... ignored, necesita las trazas de T0.5 en trazas/DESKTOP-3HOB43F/
+test analisis::metricas::tests::si_la_capa_siguiente_es_funcion_de_la_anterior_la_prediccion_acierta_siempre ... ok
+test analisis::metricas::tests::tokens_identicos_seguidos_dan_solapamiento_k_y_acierto_lru_1_desde_el_segundo ... ok
+test analisis::metricas::tests::un_ngrama_repetido_se_cuenta_como_bucle ... ok
+test analisis::pruebas::el_azar_es_reproducible_y_baraja_sin_perder_elementos ... ok
+test analisis::pruebas::una_linea_del_jsonl_de_t0_5_se_lee ... ok
+test analisis::pruebas::validar_acepta_trazas_bien_formadas_y_saca_e_de_los_datos ... ok
+test analisis::pruebas::validar_rechaza_formas_inconsistentes_y_datos_invalidos ... ok
+test analisis::pruebas::validar_rechaza_posiciones_con_hueco ... ok
+test api::tests::clave_api_protege_v1_y_deja_health ... ok
+test api::tests::contenido_en_partes_y_campos_ignorados ... ok
+test api::tests::enable_thinking_se_lee_de_chat_template_kwargs ... ok
+test api::tests::filtro_stop_corta_y_retiene_prefijos ... ok
+test api::tests::health_200_si_todos_responden_y_503_con_detalle_si_alguno_no ... ok
+test api::tests::http_con_streaming_termina_en_done ... ok
+test api::tests::health_503_calentando_y_pedidos_rechazados_mientras_calienta ... ok
+test api::tests::http_error_del_trabajador_y_429_si_esta_ocupado ... ok
+test api::tests::http_modelos_ruta_desconocida_y_cuerpo_invalido ... ok
+test api::tests::http_nodo_caido_es_503_con_el_nombre ... ok
+test api::tests::http_sin_streaming ... ok
+test api::tests::json_de_respuesta_y_de_trozos ... ok
+test api::tests::pedido_valido_con_valores_por_defecto ... ok
+test api::tests::pedidos_invalidos_dan_400 ... ok
+test api::tests::utf8_partido_entre_tokens ... ok
+test app::tests::encuesta_se_guarda_una_sola_vez ... ok
+test app::tests::espacio_insuficiente_avisa_y_no_deja_unirse ... ok
+test app::tests::espacio_alcanza_con_un_modelo_chico ... ok
+test app::tests::estado_de_anfitrion ... ok
+test app::tests::exe_vecino_para_dei_app ... ok
+test app::tests::log_y_bloque ... ok
+test app::tests::estado_inicial ... ok
+test app::tests::pasos_del_progreso ... ok
+test app::tests::prioridad_del_tope ... ok
+test app::tests::origen_ajeno_da_403 ... ok
+test app::tests::reconexion_sola_con_invitacion_guardada ... ok
+test app::tests::script_de_acceso_cita_rutas ... ok
+test app::tests::tope_guardado_y_leido ... ok
+test app::tests::una_sola_instancia ... ok
+test app::tests::unirme_con_codigo_invalido ... ok
+test automatico::tests::con_dos_equipos_da_el_reparto_de_t33 ... ok
+test automatico::tests::con_tres_equipos_da_el_reparto_de_t33 ... ok
+test automatico::tests::con_un_equipo_no_hay_nada_que_repartir ... ok
+test automatico::tests::el_equipo_que_sobra_queda_de_reserva ... ok
+test automatico::tests::un_manifiesto_sin_el_corte_del_reparto_da_error_claro ... ok
+test automatico::tests::un_manifiesto_v2_acepta_cualquier_corte ... ok
+test app::tests::salir_solo_por_post_propio_y_cierra_la_app ... ok
+read: string length 5 exceeds remaining file size 1 bytes
+gguf_init_from_reader: failed to read key-value pairs
+gguf_init_from_reader: failed to read tensor info
+read: string length 5 exceeds remaining file size 1 bytes
+gguf_init_from_reader: failed to read key-value pairs
+read: string length 19 exceeds remaining file size 12 bytes
+gguf_init_from_reader: failed to read tensor info
+gguf_init_from_reader: failed to read tensor info
+read: string length 19 exceeds remaining file size 12 bytes
+gguf_init_from_reader: failed to read tensor info
+read: string length 5 exceeds remaining file size 1 bytes
+gguf_init_from_reader: failed to read key-value pairs
+gguf_init_from_reader: failed to read tensor info
+read: string length 5 exceeds remaining file size 1 bytes
+gguf_init_from_reader: failed to read key-value pairs
+read: string length 19 exceeds remaining file size 12 bytes
+gguf_init_from_reader: failed to read tensor info
+gguf_init_from_reader: failed to read tensor info
+read: string length 19 exceeds remaining file size 12 bytes
+gguf_init_from_reader: failed to read tensor info
+read: string length 5 exceeds remaining file size 1 bytes
+gguf_init_from_reader: failed to read key-value pairs
+test app::tests::crea_acceso_en_carpeta_temporal ... ok
+gguf_init_from_reader: failed to read tensor info
+read: string length 19 exceeds remaining file size 12 bytes
+gguf_init_from_reader: failed to read tensor info
+test bajar::tests::sin_rango_no_baja_el_archivo_entero ... ok
+read: string length 5 exceeds remaining file size 1 bytes
+gguf_init_from_reader: failed to read key-value pairs
+test bajar::tests::trozos_junta_contiguos_y_parte ... ok
+gguf_init_from_reader: failed to read tensor info
+read: string length 19 exceeds remaining file size 12 bytes
+gguf_init_from_reader: failed to read tensor info
+read: string length 5 exceeds remaining file size 1 bytes
+gguf_init_from_reader: failed to read key-value pairs
+gguf_init_from_reader: failed to read tensor info
+read: string length 5 exceeds remaining file size 1 bytes
+gguf_init_from_reader: failed to read key-value pairs
+read: string length 19 exceeds remaining file size 12 bytes
+gguf_init_from_reader: failed to read tensor info
+gguf_init_from_reader: failed to read tensor info
+test bajar::tests::reanuda_sin_volver_a_bajar_lo_hecho ... ok
+read: string length 19 exceeds remaining file size 12 bytes
+gguf_init_from_reader: failed to read tensor info
+test bajar::tests::el_bloque_bajado_por_rangos_coincide_con_el_corte_local ... ok
+test bajar::tests::v1_rechaza_un_rango_fuera_del_manifiesto ... ok
+test bajar::tests::un_sha_distinto_no_deja_el_bloque ... ok
+read: string length 5 exceeds remaining file size 1 bytes
+gguf_init_from_reader: failed to read key-value pairs
+gguf_init_from_reader: failed to read tensor info
+test bench::tests::estadistica_conocida ... ok
+read: string length 19 exceeds remaining file size 12 bytes
+gguf_init_from_reader: failed to read tensor info
+read: string length 5 exceeds remaining file size 1 bytes
+gguf_init_from_reader: failed to read key-value pairs
+test bench::tests::fechas_conocidas ... ok
+gguf_init_from_reader: failed to read tensor info
+test app::tests::inicio_con_windows_agrega_y_quita ... ok
+read: string length 19 exceeds remaining file size 12 bytes
+gguf_init_from_reader: failed to read tensor info
+test bloque::tests::el_entero_se_libera_antes_de_cargar_los_bloques ... ignored, necesita el modelo real en DEI_MODELO_PRUEBA
+test bench::tests::la_ram_del_proceso_se_puede_leer ... ok
+read: string length 5 exceeds remaining file size 1 bytes
+gguf_init_from_reader: failed to read key-value pairs
+test crear::tests::direccion_publica ... ok
+test crear::tests::claves_se_reutilizan ... okgguf_init_from_reader: failed to read tensor info
+
+test crear::tests::estado_de_espera_de_nodos ... ok
+read: string length 19 exceeds remaining file size 12 bytes
+gguf_init_from_reader: failed to read tensor info
+read: string length 5 exceeds remaining file size 1 bytes
+gguf_init_from_reader: failed to read key-value pairs
+gguf_init_from_reader: failed to read tensor info
+test crear::tests::estado_del_registro ... ok
+test crear::tests::manifiesto_se_reutiliza_y_detecta_gguf_cambiado ... ok
+read: string length 19 exceeds remaining file size 12 bytes
+gguf_init_from_reader: failed to read tensor info
+test crear::tests::nombres_de_red ... ok
+read: string length 5 exceeds remaining file size 1 bytes
+gguf_init_from_reader: failed to read key-value pairs
+gguf_init_from_reader: failed to read tensor info
+read: string length 19 exceeds remaining file size 12 bytes
+gguf_init_from_reader: failed to read tensor info
+test bajar::tests::v2_con_un_tensor_alterado_falla_en_ese_tensor_y_no_deja_bloque ... ok
+test equipo::tests::bytes_por_token_a_mano ... ok
+test equipo::tests::ancho_de_banda_de_un_buffer_chico_es_positivo ... ok
+test equipo::tests::clasifica_por_los_numeros ... ok
+test crear::tests::url_igual_pasa_y_distinta_falla ... ok
+test equipo::tests::techo_de_olmoe ... ignored, necesita DEI_MODELO_PRUEBA (OLMoE)
+read: string length 5 exceeds remaining file size 1 bytes
+gguf_init_from_reader: failed to read key-value pairs
+test espacio::tests::aviso_de_espacio_insuficiente ... ok
+test espacio::tests::con_manifiesto_vale_el_bloque_mas_grande ... ok
+gguf_init_from_reader: failed to read tensor info
+test espacio::tests::el_tope_de_ram_acota_el_peor_caso ... ok
+test espacio::tests::libre_de_una_carpeta_que_todavia_no_existe ... ok
+read: string length 19 exceeds remaining file size 12 bytes
+gguf_init_from_reader: failed to read tensor info
+test espacio::tests::sin_manifiesto_es_el_modelo_dividido_por_los_nodos_minimos ... ok
+test espacio::tests::progreso_y_bloques_ya_bajados ... ok
+test estimador::tests::arranque_cero_tokens_es_el_regimen ... ok
+test estimador::tests::arranque_con_n_grande_tiende_al_regimen_con_su_contexto ... ok
+test estimador::tests::arranque_por_rol_reproduce_los_puntos_medidos ... ok
+test estimador::tests::arranque_sin_mmap_es_cero ... ok
+test estimador::tests::corte_fuera_de_rango_es_error ... ok
+test estimador::tests::contexto_es_cero_en_la_posicion_cero ... ok
+test estimador::tests::eficiencia_por_regimen ... ok
+test estimador::tests::eficiencia_propia_y_factor_mmap_solo_con_mmap ... ok
+test bajar::tests::v2_baja_cualquier_rango_con_el_mismo_sha_que_el_corte_local ... ok
+test estimador::tests::equipo_con_y_sin_eficiencia ... ok
+test estimador::tests::factor_mmap_solo_se_aplica_con_mmap ... ok
+test estimador::tests::grande_en_dos_pcs_se_reparte ... ok
+test estimador::tests::hdd_sin_cache_se_derrumba ... ok
+test estimador::tests::json_de_equipo_valida_rangos ... ok
+test estimador::tests::latencia_alta_vuelve_a_local ... ok
+test estimador::tests::nodo_con_mmap_paga_su_arranque ... ok
+test estimador::tests::q4_chico_se_sirve_local ... ok
+test estimador::tests::recalibracion_reproduce_las_medianas_de_la_pc ... ok
+test estimador::tests::repartos_corta_cada_dos_capas ... ok
+test estimador::tests::repartos_ordena_e_incluye_los_dos_roles ... ok
+test estimador::tests::sin_ram_es_error_claro ... ok
+test estimador::tests::solo_a_mano ... ok
+test estimador::tests::solo_mmap_informa_arranque ... ok
+test invitacion::tests::crc32_conocido ... ok
+test invitacion::tests::crc_malo_da_codigo_mal_copiado ... ok
+test invitacion::tests::http_solo_si_la_url_es_de_este_equipo ... ok
+test invitacion::tests::ida_y_vuelta ... ok
+test invitacion::tests::relay_ip4_y_dns4_pero_no_sin_p2p ... ok
+test invitacion::tests::version_2_y_campo_faltante ... ok
+test manifiesto::tests::cortes_invalidos ... ok
+test manifiesto::tests::cortes_validos_y_con_sufijo ... ok
+test manifiesto::tests::manifiesto_ida_y_vuelta_y_validacion ... ok
+test manifiesto::tests::manifiesto_v2_ida_y_vuelta_y_v1_se_sigue_leyendo ... ok
+test muestreo::tests::greedy_con_temperatura_cero_o_sin_config ... ok
+test muestreo::tests::con_semilla_fija_es_repetible_y_con_otra_cambia ... ok
+test muestreo::tests::top_k_y_top_p_acotan_los_candidatos ... ok
+test nodo::tests::bloque_con_sha256_distinto_da_hash_distinto_y_sin_archivo_sin_modelo ... ok
+test nodo::tests::las_sesiones_inactivas_se_liberan ... ok
+test nodo::tests::al_cerrarse_la_conexion_se_liberan_sus_sesiones ... FAILED
+test plan::tests::nodo_sin_peer_id_da_error_claro ... ok
+test plan::tests::nombres_de_respaldo_repetidos_dan_error ... ok
+test plan::tests::plan_valido ... ok
+test nodo::tests::un_paso_mas_largo_que_la_inactividad_no_libera_su_sesion ... ok
+test plan::tests::planes_viejos_commiteados_cargan ... ok
+test plan::tests::respaldo_con_hueco_o_sin_cubrir_todo_da_error ... ok
+test plan::tests::respaldo_con_nodo_nuevo_da_error ... ok
+test plan::tests::respaldo_sin_un_nodo_menos_da_error ... ok
+test plan::tests::sha256_mal_formado_o_capas_salteadas_dan_error ... ok
+test plan::tests::tres_nodos_con_dos_respaldos_cargan_y_respaldo_para_elige ... ok
+test planificar::tests::el_tope_del_dueno_se_respeta ... ok
+test planificar::tests::esqueleto_es_toml_valido ... ok
+test planificar::tests::gptoss_con_tres_equipos_usa_los_tres_y_no_coincide_con_el_medido ... ok
+test planificar::tests::gptoss_pc_y_melina_pc_0_a_7_medido_0_a_6 ... ok
+test planificar::tests::q6_con_tres_equipos_elige_dos ... ok
+test planificar::tests::q6_pc_y_melina ... ok
+test planificar::tests::tabla_de_validacion ... ok
+test referencia::tests::con_ruteo_se_informa_si_los_tokens_difieren_de_la_referencia ... ignored, necesita el modelo real en DEI_MODELO_PRUEBA
+test referencia::tests::con_solo_tiempos_los_tokens_son_los_de_la_referencia ... ignored, necesita el modelo real en DEI_MODELO_PRUEBA
+test planificar::tests::un_equipo_se_lleva_todo_y_el_nulo_reparte_parejo ... ok
+test referencia::tests::el_json_de_referencia_se_lee_y_se_reescribe_igual ... ok
+test referencia::tests::la_referencia_guarda_hilos_explicitos ... ok
+test referencia::tests::primera_diferencia_casos ... ok
+test referencia::tests::tokens_iguales_a_la_referencia ... ignored, necesita el modelo real en DEI_MODELO_PRUEBA
+test respaldo::tests::el_bloque_viejo_se_suelta_antes_de_cargar_el_nuevo ... ok
+test respaldo::tests::el_csv_lleva_encabezado_una_sola_vez ... ok
+test respaldo::tests::elige_el_respaldo_de_los_vivos ... ok
+test respaldo::tests::la_entrada_es_prompt_mas_generados ... ok
+test respaldo::tests::la_fila_de_vuelta_tiene_las_mismas_columnas_y_ms_vuelta ... ok
+test respaldo::tests::mapea_peer_a_indice ... ok
+test respaldo::tests::rep1_con_dos_sin_contestar_y_uno_marcado_no_vuelve_al_principal ... ok
+test respaldo::tests::sin_respaldo_para_los_vivos_da_error_claro ... ok
+test rutas::tests::carpeta_forzada_que_no_existe_da_error_claro ... ok
+test rutas::tests::encuentra_la_raiz_desde_un_subdirectorio ... ok
+test rutas::tests::reconoce_la_tabla_workspace ... ok
+test servir::tests::calentar_cero_no_genera_nada_y_n_pide_exactamente_n_tokens ... ok
+test servir::tests::el_sistema_fijo_solo_se_antepone_si_el_pedido_no_trae_uno ... ok
+test servir::tests::el_sondeo_reintenta_hasta_que_contesten_o_se_acabe_la_espera ... ok
+test servir::tests::el_ultimo_ping_no_pasa_del_tope ... ok
+test servir::tests::con_la_api_publica_no_se_muestra_multiaddr_ni_identidad ... ok
+test servir::tests::la_espera_de_vuelta_solo_va_con_senal ... ok
+test servir::tests::la_identidad_distinta_no_se_reintenta ... ok
+test servir::tests::recalentar_una_sola_vez_y_solo_con_calentar ... ok
+test servir::tests::rep1_el_nodo_con_latido_viejo_se_vuelve_a_sondear_aunque_no_haya_senal ... ok
+test servir::tests::t219_circuito_cerrado_se_reintenta_solo_sin_texto_y_sin_limite ... ok
+test servir::tests::t220_sesion_desconocida_se_reintenta_solo_sin_texto ... ok
+test servir::tests::timings_cuentan_solo_decodes ... ok
+test servir::tests::en_loopback_se_muestra_como_en_t1_9 ... ok
+test simulador::calibracion::tests::calibrar_con_archivos_sinteticos_trae_ruta_y_sha256_y_deja_null_lo_que_falta ... ok
+test simulador::calibracion::tests::calibrar_lee_m3_m4_ping_e_iperf3_de_la_sesion_con_ruta_y_sha256 ... ok
+test simulador::calibracion::tests::decodifica_utf16_con_bom ... ok
+test simulador::calibracion::tests::parsea_los_formatos_de_ping ... ok
+test simulador::calibracion::tests::mediana_y_p95_siguen_la_definicion_de_t07 ... ok
+test simulador::calibracion::tests::rafagas_agrupan_con_hueco_y_separan_las_lejanas ... ok
+test simulador::calibracion::tests::sin_lista_cruda_el_rtt_sale_del_resumen ... ok
+test simulador::esparsos::tests::el_contraste_con_el_gguf_reproduce_los_bytes_de_t08c ... ok
+test nodo::tests::la_demora_suma_un_rtt_de_l_por_enlace ... ok
+test simulador::gguf::tests::lee_tensores_y_bytes_de_un_gguf_sintetico ... ok
+test simulador::gguf::tests::un_archivo_que_no_es_gguf_falla ... ok
+test simulador::esparsos::tests::los_escenarios_traen_las_tres_mezclas_y_el_gpu_por_bw_no_pierde_contra_por_ram ... ok
+test simulador::grande::tests::bytes_activos_a_mano_y_el_ajuste_del_nodo_lo_reproduce ... ok
+test simulador::grande::tests::el_desglose_suma_el_total_el_piso_es_bytes_sobre_bw_y_otros_es_la_latencia_fija ... ok
+test simulador::grande::tests::el_nodo_gpu_convierte_unidades_y_la_colocacion_por_bw_lo_pone_primero ... ok
+test simulador::grande::tests::hipergeometrica_contra_conteo_exacto ... ok
+test simulador::grande::tests::m_igual_a_1_no_tiene_viajes_ni_efecto_de_expertos ... ok
+test simulador::grande::tests::misma_semilla_mismo_resultado ... ok
+test simulador::grande::tests::no_entra_y_nodos_minimos ... ok
+test simulador::esparsos::tests::el_desglose_suma_el_total_y_misma_semilla_da_el_mismo_json ... ok
+test simulador::grande::tests::por_bw_llena_primero_el_nodo_rapido_y_saca_del_anillo_los_que_quedan_vacios ... ok
+test simulador::grande::tests::por_bw_manda_la_salida_a_un_nodo_aparte_si_no_cabe_y_dice_cuando_no_entra ... ok
+test simulador::grande::tests::razon_de_lote_interpola ... ok
+test simulador::grande::tests::un_nodo_no_tiene_saltos_y_n_nodos_pagan_n_medios_rtt ... ok
+test simulador::grande::tests::un_pedido_en_lote_o_intercalado_es_lo_mismo_que_uno_solo ... ok
+test simulador::grande_cmd::tests::base_inexistente_da_error_con_la_ruta ... ok
+test simulador::grande_cmd::tests::base_encadenada_da_error ... ok
+test simulador::grande_cmd::tests::base_reemplaza_la_seccion_entera_y_conserva_el_resto ... ok
+test simulador::grande_cmd::tests::gpt_oss_120b_tiene_el_conteo_de_parametros_de_hugging_face_mas_menos_medio_por_ciento ... ok
+test simulador::grande_cmd::tests::la_formula_de_parametros_da_el_conteo_del_gguf_de_olmoe_mas_menos_1_por_ciento ... ok
+test simulador::grande_cmd::tests::los_cinco_perfiles_cargan_con_su_sha256_y_el_sha256_malo_falla ... ok
+test simulador::grande_cmd::tests::qwen3_30b_con_los_bits_del_gguf_da_los_bytes_totales_y_activos_del_gguf_medido ... ok
+test simulador::grande_cmd::tests::qwen3_next_tiene_atencion_hibrida_y_le_falta_solo_la_capa_mtp_del_total_de_hugging_face ... ok
+test simulador::motor::tests::adivinar_con_uno_y_d_cero_es_igual_que_sin_adivinar ... ok
+test simulador::motor::tests::adivinar_usa_t_lote_y_divide_por_los_aceptados ... ok
+test simulador::motor::tests::ajustar_encuentra_el_objetivo_y_avisa_si_no_alcanza ... ok
+test simulador::motor::tests::bytes_por_salto_usan_el_ancho_de_banda ... ok
+test simulador::motor::tests::capas_sin_red_suman_las_fracciones ... ok
+test simulador::motor::tests::con_latido_nunca_hay_despertar ... ok
+test simulador::motor::tests::el_origen_remoto_agrega_el_salto_de_entrada ... ok
+test simulador::motor::tests::la_pausa_hace_pagar_el_despertar_solo_al_primer_viaje ... ok
+test simulador::motor::tests::local_es_solo_computo ... ok
+test simulador::motor::tests::lognormal_respeta_mediana_y_p95 ... ok
+test simulador::motor::tests::misma_semilla_mismo_resumen ... ok
+test simulador::motor::tests::ms_lote_interpola_y_extrapola ... ok
+test simulador::motor::tests::percentil_usa_la_posicion_redondeada ... ok
+test simulador::motor::tests::pipeline_con_trozos_es_mas_rapido_y_cumple_llenado_mas_etapa ... ok
+test simulador::motor::tests::pipeline_con_un_trozo_es_igual_que_sin_pipeline ... ok
+test simulador::motor::tests::rafagas_repiten_las_muestras_observadas ... ok
+test simulador::motor::tests::retorno_suma_la_formula_por_token_y_una_sola_vez_al_prefill ... ok
+test simulador::grande_cmd::tests::bytes_retorno_cero_no_cambia_la_prediccion_y_positivo_suma_su_transferencia ... ok
+test simulador::motor::tests::rtt_constante_suma_v_por_r_por_pasada ... ok
+test simulador::motor::tests::validar_rechaza_huecos_y_nodos_desconocidos ... ok
+test simulador::grande_cmd::tests::misma_semilla_mismo_json_byte_a_byte ... ok
+test simulador::perfil::tests::campo_ausente_queda_marcado_y_no_se_inventa ... ok
+test simulador::perfil::tests::falta_un_campo_obligatorio_es_un_error ... ok
+test simulador::perfil::tests::parametros_de_un_modelo_chico_a_mano ... ok
+test simulador::ruteo::tests::m_1_y_u_0_no_cambian_nada ... ok
+test simulador::ruteo::tests::remoto_a_mano_con_m_2 ... ok
+test simulador::sondeo::tests::bytes_de_tensor_exige_bloque_entero_y_tipo_conocido ... ok
+test simulador::sondeo::tests::clasifica_por_nombre ... ok
+test simulador::sondeo::tests::lectura_parcial_coincide_con_olmoe_completo ... ignored, necesita el modelo real en DEI_MODELO_PRUEBA
+test simulador::sondeo::tests::sondeo_d17_desde_trozos ... ignored, necesita los trozos bajados con curl en DEI_TROZOS_SONDEO
+test simulador::sondeo::tests::lee_cabecera_sintetica_y_calcula_bytes_por_formula ... ok
+test simulador::sondeo::tests::total_desde_content_range_toma_la_ultima_respuesta ... ok
+test simulador::sondeo::tests::un_trozo_cortado_se_reporta_como_truncado ... ok
+test simulador::tests::calibrar_y_simular_sobre_los_archivos_reales ... ignored, usa los archivos reales de docs/benchmarks y sim/escenarios
+test simulador::tests::fracciones_con_dos_nodos_reproduce_el_json_de_dos_nodos ... ok
+test simulador::tests::los_ajustes_reproducen_lo_medido_y_el_informe_trae_todos_los_escenarios ... ok
+test simulador::tests::un_id_repetido_es_un_error ... ok
+test transferencia::tests::baja_el_bloque_en_trozos_y_lo_verifica ... ok
+test transferencia::tests::los_trozos_juntos_son_el_archivo_y_el_final_es_vacio ... ok
+test transferencia::tests::nombres_peligrosos_se_rechazan ... ok
+test transferencia::tests::sha256_alterado_se_rechaza_y_no_deja_el_archivo ... ok
+test equipo::tests::mide_disco_sobre_un_archivo_temporal ... ok
+test transferencia::tests::un_bloque_existente_con_otro_sha_pasa_a_viejo_y_no_se_borra ... ok
+test transferencia::tests::si_se_corta_reanuda_desde_donde_quedo ... ok
+test transferencia::tests::un_bloque_que_ya_esta_bien_no_se_pide ... ok
+test trazar::tests::los_prompts_invalidos_se_rechazan ... ok
+test trazar::tests::los_prompts_por_defecto_son_validos ... ok
+test trazar::tests::resumir_promedia_por_decode_y_calcula_porcentajes ... ok
+test trazar::tests::resumir_sin_decodes_da_none ... ok
+test usuario::tests::los_errores_ida_y_vuelta_conservan_estado_y_mensaje ... ok
+test usuario::tests::el_cuerpo_que_viaja_se_valida_igual_que_el_original ... ok
+test simulador::tests::sin_retorno_el_ajuste_de_b_maximo_da_2_4975_de_t08 ... ok
+test usuario::tests::un_miembro_no_puede_tener_dos_pedidos_y_se_libera_al_terminar ... ok
+test simulador::tests::misma_semilla_mismo_json_byte_a_byte ... ok
+
+failures:
+
+---- nodo::tests::al_cerrarse_la_conexion_se_liberan_sus_sesiones stdout ----
+red: conexion directa con 12D3KooWQj3FwBWLxBUXVJZLtKRFXoZcAS8qZG8ALQ2Fcc38HQt2
+red: conexion directa con 12D3KooWJc6fCh7AtVg9SyMyTZchoRDCzjW6ksdmunJmZfpps69t
+
+thread 'nodo::tests::al_cerrarse_la_conexion_se_liberan_sus_sesiones' (5812) panicked at crates\dei-cli\src\nodo.rs:1111:9:
+assertion `left == right` failed
+  left: 1
+ right: 2
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    nodo::tests::al_cerrarse_la_conexion_se_liberan_sus_sesiones
+
+test result: FAILED. 255 passed; 1 failed; 10 ignored; 0 measured; 0 filtered out; finished in 31.87s
+
+error: test failed, to rerun pass `-p dei-cli --lib`
