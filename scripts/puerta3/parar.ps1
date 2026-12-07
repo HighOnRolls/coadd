@@ -2,8 +2,10 @@
 # (cada linea es "<pid> <nombre>"; si el PID ya es de otro programa, no lo toca) y tambien sus procesos hijos.
 # 6/12 (Opus): ademas para los dei/dei-app que corran desde la carpeta app-anfitrion del kit (el nodo hijo de una
 # dei-app parada a la fuerza quedaba huerfano y trababa el siguiente arranque) y la ventana espera Enter.
+# K1: -Kit apunta a otra carpeta de trabajo (la misma que se paso a arrancar-anfitrion.ps1).
+param([string]$Kit = '')
 $ErrorActionPreference = 'Stop'
-$kit = $PSScriptRoot
+$kit = if ($Kit) { $Kit } else { $PSScriptRoot }
 
 function Parar-Arbol([int]$id) {
     Get-CimInstance Win32_Process -Filter "ParentProcessId=$id" -ErrorAction SilentlyContinue | ForEach-Object {

@@ -3,11 +3,14 @@
 # Uso: powershell -NoProfile -ExecutionPolicy Bypass -File sumar-nodo.ps1 [-Numero 1] [-RamGb 0.25]
 param(
     [int]$Numero = 1,
-    [double]$RamGb = 0.25
+    [double]$RamGb = 0.25,
+    # K1: otra carpeta de trabajo (la de arrancar-anfitrion.ps1) y, si hace falta, otra invitacion (por ejemplo la de la LAN).
+    [string]$Kit = '',
+    [string]$Invitacion = ''
 )
 $ErrorActionPreference = 'Stop'
-$kit = $PSScriptRoot
-$invitacion = Join-Path $kit 'invitacion.txt'
+$kit = if ($Kit) { $Kit } else { $PSScriptRoot }
+$invitacion = if ($Invitacion) { $Invitacion } else { Join-Path $kit 'invitacion.txt' }
 if (-not (Test-Path $invitacion)) { throw 'No hay invitacion.txt: corre arrancar-anfitrion.ps1 primero' }
 $dei = Get-ChildItem (Join-Path $kit 'app-anfitrion') -Recurse -Filter dei.exe | Select-Object -First 1
 if (-not $dei) { throw 'Falta app-anfitrion\dei.exe: corre arrancar-anfitrion.ps1 primero' }
