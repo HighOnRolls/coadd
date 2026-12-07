@@ -54,3 +54,7 @@ diff --git a/src/context/params/get_set.rs b/src/context/params/get_set.rs
 ## Segundo cambio (T1.1, ADR 0016)
 
 En `src/llama_batch.rs`: `LlamaBatch::new_embd` y `LlamaBatch::add_embd`, marcados con `// DEI:`. Crean y llenan un batch de filas de embedding (`llama_batch_init` con `embd > 0`) en vez de tokens; upstream 0.1.161 solo permite tokens y el campo `llama_batch` es `pub(crate)`. Es código nuevo que copia la forma de `add`; no cambia ninguna función existente.
+
+## Tercer cambio (Q4.1)
+
+En `src/timing.rs`: `LlamaTimings::new` completa los campos nuevos `n_reallocs_same` y `n_reallocs_diff` de `llama_perf_context_data` con 0 (aparecen en llama.cpp b11886 o posterior). Es lo unico que hubo que adaptar en los bindings al subir el vendor.
