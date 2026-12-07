@@ -364,6 +364,24 @@ async fn esperar_exacto(d: Duration) {
     }
 }
 
+/// T3.21: `siguiente` = `<relay>/p2p-circuit/p2p/<par>`; devuelve esa direccion y despues la misma por
+/// cada relay propio (sin repetir). Una direccion sin `/p2p-circuit` queda sola.
+fn alternativas_salto(siguiente: &Multiaddr, relays: &[Multiaddr]) -> Vec<Multiaddr> {
+    let mut v = vec![siguiente.clone()];
+    let texto = siguiente.to_string();
+    let Some((_, cola)) = texto.split_once("/p2p-circuit/") else {
+        return v;
+    };
+    for r in relays {
+        if let Ok(alt) = format!("{r}/p2p-circuit/{cola}").parse::<Multiaddr>()
+            && !v.contains(&alt)
+        {
+            v.push(alt);
+        }
+    }
+    v
+}
+
 struct Nodo {
     demora: Demora,
     red: Arc<Red>,
@@ -379,6 +397,8 @@ struct Nodo {
     asignacion: Mutex<Option<Arc<Asignacion>>>,
     /// Stream hacia el nodo siguiente, abierto en el primer reenvio.
     siguiente: tokio::sync::Mutex<Option<Conexion>>,
+    /// T3.21: los relays de la invitacion de este nodo (para armar alternativas del salto al siguiente).
+    relays: Vec<Multiaddr>,
 }
 
 fn hola() -> Mensaje {
@@ -582,6 +602,15 @@ impl Nodo {
         espera_token: bool,
     ) -> Result<Option<Mensaje>, ErrorMsg> {
         let mut guardia = self.siguiente.lock().await;
+        // T3.21: si el latido dio por caido al siguiente (p. ej. cayo el relay del salto), el stream
+        // guardado esta muerto: se descarta para rehacer el salto por otro relay.
+        let peer = dir
+            .rsplit('/')
+            .next()
+            .and_then(|t| t.parse::<PeerId>().ok());
+        if peer.is_some_and(|p| self.red.caida(p).is_some()) {
+            *guardia = None;
+        }
         if guardia.is_none() {
             *guardia = Some(self.conectar_siguiente(dir).await.map_err(interno)?);
         }
@@ -590,7 +619,8 @@ impl Nodo {
             .ok_or_else(|| interno("sin conexion al siguiente"))?;
         let r = Self::ida_y_vuelta(c, a, espera_token).await;
         // Si el siguiente se cayo, la conexion vieja no sirve mas: se reabre en el proximo pedido.
-        if r.is_err() {
+        if let Err(e) = &r {
+            eprintln!("nodo: salto: el stream al siguiente fallo ({})", e.detalle);
             *guardia = None;
         }
         r
@@ -617,7 +647,30 @@ impl Nodo {
     /// `siguiente` es un PeerId ya conectado o una multiaddr con `/p2p/<PeerId>` (fase 1).
     async fn conectar_siguiente(&self, dir: &str) -> Result<Conexion, ErrorRed> {
         let peer = if let Ok(m) = dir.parse::<Multiaddr>() {
-            self.red.conectar(m).await?
+            // T3.21: si el relay del salto no responde, se prueba el mismo circuito por los relays de este nodo.
+            let mut ultimo = None;
+            let mut conectado = None;
+            for alt in alternativas_salto(&m, &self.relays) {
+                match self.red.conectar(alt.clone()).await {
+                    Ok(p) => {
+                        conectado = Some(p);
+                        break;
+                    }
+                    Err(e) => {
+                        eprintln!("nodo: salto por {alt} fallo ({e}); pruebo el relay siguiente");
+                        ultimo = Some(e);
+                    }
+                }
+            }
+            match (conectado, ultimo) {
+                (Some(p), _) => p,
+                (None, Some(e)) => return Err(e),
+                (None, None) => {
+                    return Err(ErrorRed::Transporte(
+                        "sin direccion para el siguiente".into(),
+                    ));
+                }
+            }
         } else {
             dir.parse::<PeerId>()
                 .map_err(|e| ErrorRed::Transporte(format!("siguiente invalido {dir:?}: {e}")))?
@@ -938,6 +991,7 @@ pub fn ejecutar(o: OpcionesNodo<'_>) -> Result<(), String> {
             bloques,
             asignacion: Mutex::new(None),
             siguiente: tokio::sync::Mutex::new(None),
+            relays,
         });
         if let Some(cfg) = automatico {
             tokio::spawn(crate::automatico::unirse(nodo.red.clone(), cfg));
@@ -985,6 +1039,26 @@ pub fn ejecutar(o: OpcionesNodo<'_>) -> Result<(), String> {
 #[cfg(test)]
 #[allow(clippy::unwrap_used, clippy::expect_used)]
 mod tests {
+    #[test]
+    fn alternativas_del_salto_reemplazan_el_prefijo_por_los_relays_propios() {
+        let m = |t: &str| t.parse::<Multiaddr>().unwrap();
+        let par = "12D3KooWDKNZF1oqaqcQbuNfAvmCXpJekwLxE392KrnLFt6sfZMT";
+        let (r1, r2) = (
+            "/ip4/127.0.0.1/tcp/4171/p2p/12D3KooWEziLMiMHJjzRM1LxAqR4yrQYoi9Vae2GHXZpQPV7Mp14",
+            "/ip4/127.0.0.1/tcp/4172/p2p/12D3KooWLGpV2eiAJDdKbyW8CnTa3M5eEXUSRSRo8u5Vw7cWmoQ3",
+        );
+        let sig = m(&format!("{r1}/p2p-circuit/p2p/{par}"));
+        let v = alternativas_salto(&sig, &[m(r1), m(r2)]);
+        assert_eq!(
+            v,
+            vec![sig.clone(), m(&format!("{r2}/p2p-circuit/p2p/{par}"))]
+        );
+        // Sin relays propios o sin circuito queda solo la original.
+        assert_eq!(alternativas_salto(&sig, &[]), vec![sig]);
+        let directa = m(&format!("/ip4/127.0.0.1/tcp/9/p2p/{par}"));
+        assert_eq!(alternativas_salto(&directa, &[m(r1)]), vec![directa]);
+    }
+
     use super::*;
 
     /// Nodo sin hilo de llama.cpp: alcanza para `hola`, que se contesta sin tocar el motor.
@@ -1013,6 +1087,7 @@ mod tests {
             bloques: None,
             asignacion: Mutex::new(None),
             siguiente: tokio::sync::Mutex::new(None),
+            relays: Vec::new(),
         });
         tokio::spawn(async move {
             while let Some((_, c)) = entrantes.recv().await {
@@ -1122,6 +1197,7 @@ mod tests {
             bloques: None,
             asignacion: Mutex::new(None),
             siguiente: tokio::sync::Mutex::new(None),
+            relays: Vec::new(),
         });
         tokio::spawn(async move {
             while let Some((_, c)) = entrantes.recv().await {

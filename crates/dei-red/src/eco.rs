@@ -15,7 +15,7 @@ use crate::transporte::{Conexion, Red};
 
 const SESION: [u8; 16] = [7; 16];
 
-fn hola(roles: &[&str]) -> Mensaje {
+pub(crate) fn hola(roles: &[&str]) -> Mensaje {
     Mensaje::Hola(Hola {
         implementacion: format!("dei {}", env!("CARGO_PKG_VERSION")),
         roles: roles.iter().map(|r| (*r).to_string()).collect(),

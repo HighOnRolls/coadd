@@ -12,9 +12,9 @@ use std::net::Ipv4Addr;
 use std::path::Path;
 use std::pin::Pin;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, Weak};
 use std::task::{Context, Poll};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use libp2p::core::transport::Transport;
 use libp2p::core::upgrade::Version;
@@ -111,6 +111,12 @@ type Directos = Arc<Mutex<HashMap<PeerId, bool>>>;
 /// T3.18: pares con los que hay al menos una conexion que no es de relay.
 type Vias = Arc<Mutex<HashSet<PeerId>>>;
 
+/// T3.21: streams abiertos por par (un `Weak` por stream; muere con el `Contado`).
+type Vivos = Arc<Mutex<HashMap<PeerId, Vec<Weak<()>>>>>;
+
+/// T3.21: gracia antes de cerrar la conexion de relay (cubre streams que se estaban abriendo).
+const GRACIA_CIERRE_RELAY: Duration = Duration::from_secs(1);
+
 /// T3.18: bytes de los streams de datos, separados por la conexion que habia con el par al moverlos.
 #[derive(Debug, Default)]
 pub struct Bytes {
@@ -125,6 +131,19 @@ struct Contado {
     peer: PeerId,
     vias: Vias,
     bytes: Arc<Bytes>,
+    /// T3.21: mientras viva, la conexion de relay no se cierra.
+    _vivo: Arc<()>,
+}
+
+/// T3.21: anota un stream nuevo de `peer`; el `Arc` devuelto se guarda en el `Contado`.
+fn anotar_vivo(vivos: &Vivos, peer: PeerId) -> Arc<()> {
+    let t = Arc::new(());
+    if let Ok(mut m) = vivos.lock() {
+        let v = m.entry(peer).or_default();
+        v.retain(|w| w.strong_count() > 0);
+        v.push(Arc::downgrade(&t));
+    }
+    t
 }
 
 impl Contado {
@@ -307,6 +326,7 @@ pub struct Red {
     espera_caida_ms: Arc<AtomicU64>,
     vias: Vias,
     bytes: Arc<Bytes>,
+    vivos: Vivos,
     lan: Arc<AtomicBool>,
 }
 
@@ -410,6 +430,8 @@ impl Red {
         let espera_tarea = espera_caida_ms.clone();
         let vias: Vias = Arc::default();
         let vias_tarea = vias.clone();
+        let vivos: Vivos = Arc::default();
+        let vivos_tarea = vivos.clone();
         let lan = Arc::new(AtomicBool::new(!solo_relay));
         let lan_tarea = lan.clone();
 
@@ -423,10 +445,22 @@ impl Red {
             let mut propias: Vec<Multiaddr> = Vec::new();
             let mut conns: HashMap<PeerId, Vec<(ConnectionId, bool)>> = HashMap::new();
             let mut lan_en_curso: HashMap<ConnectionId, (PeerId, Multiaddr)> = HashMap::new();
+            // T3.21: pares con directa y relay a la vez: la de relay se cierra al terminar sus streams.
+            let mut cierre_relay: HashMap<PeerId, (Instant, Vec<Weak<()>>)> = HashMap::new();
             loop {
                 tokio::select! {
                     _ = reloj.tick() => {
                         salud_tarea.revisar(Duration::from_millis(espera_tarea.load(Ordering::Relaxed)));
+                        cierre_relay.retain(|peer, (desde, viejos)| {
+                            let rels: Vec<ConnectionId> = conns.get(peer).into_iter().flatten()
+                                .filter(|(_, r)| *r).map(|(id, _)| *id).collect();
+                            if rels.is_empty() { return false; }
+                            if desde.elapsed() < GRACIA_CIERRE_RELAY || viejos.iter().any(|w| w.strong_count() > 0) {
+                                return true;
+                            }
+                            for id in rels { swarm.close_connection(id); }
+                            false
+                        });
                     }
                     orden = rx.recv() => match orden {
                         None => return,
@@ -480,9 +514,12 @@ impl Red {
                                 if let Some(d) = por_lan {
                                     eprintln!("red: conexion directa por LAN con {peer_id} ({d})");
                                 }
-                                // Con dos conexiones, libp2p reparte los streams sin preferir ninguna: se cierra la de relay.
-                                for (id, rel) in conns.get(peer_id).into_iter().flatten() {
-                                    if *rel { swarm.close_connection(*id); }
+                                // T3.21: los streams nuevos ya prefieren la directa (vendor/libp2p-stream); la de
+                                // relay se cierra cuando terminan los que tenia abiertos, no antes.
+                                if conns.get(peer_id).is_some_and(|v| v.iter().any(|(_, r)| *r)) {
+                                    let viejos = vivos_tarea.lock().ok()
+                                        .and_then(|m| m.get(peer_id).cloned()).unwrap_or_default();
+                                    cierre_relay.entry(*peer_id).or_insert_with(|| (Instant::now(), viejos));
                                 }
                             }
                         }
@@ -645,6 +682,7 @@ impl Red {
             espera_caida_ms,
             vias,
             bytes: Arc::default(),
+            vivos,
             lan,
         })
     }
@@ -756,6 +794,7 @@ impl Red {
             peer,
             vias: self.vias.clone(),
             bytes: self.bytes.clone(),
+            _vivo: anotar_vivo(&self.vivos, peer),
         }
     }
 
@@ -819,7 +858,7 @@ impl Red {
         let limite = self.limite;
         let cortados = self.cortados.clone();
         let salud = self.salud.clone();
-        let (vias, bytes) = (self.vias.clone(), self.bytes.clone());
+        let (vias, bytes, vivos) = (self.vias.clone(), self.bytes.clone(), self.vivos.clone());
         tokio::spawn(async move {
             while let Some((peer, s)) = entrantes.next().await {
                 let s = Contado {
@@ -827,6 +866,7 @@ impl Red {
                     peer,
                     vias: vias.clone(),
                     bytes: bytes.clone(),
+                    _vivo: anotar_vivo(&vivos, peer),
                 };
                 if tx
                     .send((
@@ -1244,6 +1284,67 @@ mod tests {
         let (dir_b, rel_b) = coord.bytes_por_via();
         eprintln!("bytes directa={dir_b} relay={rel_b}");
         assert!(dir_b > 0 && dir_b as f64 > 0.9 * (dir_b + rel_b) as f64);
+    }
+
+    /// T3.21 (A): un stream largo abierto por relay sobrevive a que aparezca la conexion directa
+    /// (DCUtR, con la LAN apagada) y el pedido siguiente va por la directa.
+    #[tokio::test]
+    async fn stream_largo_por_relay_sobrevive_a_la_directa() {
+        let d = tempfile::tempdir().unwrap();
+        let relay = red_con(d.path(), "relay", None, true);
+        let dir_r = escucha(&relay).await;
+        let nodo = red_con(d.path(), "nodo", None, false);
+        nodo.fijar_lan_directa(false);
+        nodo.escuchar("/ip4/127.0.0.1/tcp/0".parse().unwrap())
+            .await
+            .unwrap();
+        let circuito = nodo.reservar(dir_r).await.unwrap();
+        tokio::spawn(eco::servir(nodo.aceptar().unwrap()));
+        let coord = red_con(d.path(), "coord", None, false);
+        coord.fijar_lan_directa(false);
+        coord
+            .escuchar("/ip4/127.0.0.1/tcp/0".parse().unwrap())
+            .await
+            .unwrap();
+        assert_eq!(coord.conectar(circuito).await.unwrap(), nodo.peer_id);
+        let mut c = coord.abrir(nodo.peer_id).await.unwrap();
+        let inicio = std::time::Instant::now();
+        let mut desde_directa = None;
+        loop {
+            c.enviar(eco::hola(&["terminal"])).await.unwrap();
+            let r = c.recibir().await;
+            assert!(
+                matches!(r, Ok(Some(Mensaje::Hola(_)))),
+                "el stream largo murio (directa={}): {r:?}",
+                desde_directa.is_some()
+            );
+            if desde_directa.is_none() && coord.hay_directa(nodo.peer_id) {
+                desde_directa = Some(std::time::Instant::now());
+            }
+            if desde_directa.is_some_and(|t| t.elapsed() > Duration::from_secs(2)) {
+                break;
+            }
+            assert!(
+                inicio.elapsed() < Duration::from_secs(20),
+                "no aparecio la conexion directa"
+            );
+            tokio::time::sleep(Duration::from_millis(100)).await;
+        }
+        c.cerrar().await.unwrap();
+        drop(c);
+        // La conexion de relay se cierra sola cuando queda sin streams.
+        tokio::time::sleep(Duration::from_secs(1)).await;
+        let (d0, r0) = coord.bytes_por_via();
+        let informe = eco::cliente(&coord, nodo.peer_id, 50, 4096, 1)
+            .await
+            .unwrap();
+        assert!(informe.pasos > 0 && informe.errores == 0);
+        let (d1, r1) = coord.bytes_por_via();
+        eprintln!("pedido siguiente: directa={} relay={}", d1 - d0, r1 - r0);
+        assert!(
+            d1 > d0 && r1 == r0,
+            "el pedido siguiente no fue 100 % directo"
+        );
     }
 
     #[test]

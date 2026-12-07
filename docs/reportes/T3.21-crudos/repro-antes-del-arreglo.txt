@@ -1,0 +1,25 @@
+red: conexion directa con 12D3KooWHnHPB88T1qi4KdMpJk6hQa3Lo5vue7fKgY1w6dKRtRgH
+red: conexion directa con 12D3KooWJFuzhdQuhPTSKNubh5kvvqgYwuL11GgKLAZRd7KsMSfu
+red: conexion por relay con 12D3KooWAxPgSnkTTDnRynjbi2X4ATeT81tEYj49ksrj9WQurHf2
+red: conexion por relay con 12D3KooWJFuzhdQuhPTSKNubh5kvvqgYwuL11GgKLAZRd7KsMSfu
+red: conexion directa con 12D3KooWAxPgSnkTTDnRynjbi2X4ATeT81tEYj49ksrj9WQurHf2
+dcutr: conexion directa con 12D3KooWAxPgSnkTTDnRynjbi2X4ATeT81tEYj49ksrj9WQurHf2
+red: circuito cerrado: sin error (par 12D3KooWAxPgSnkTTDnRynjbi2X4ATeT81tEYj49ksrj9WQurHf2)
+red: conexion directa con 12D3KooWJFuzhdQuhPTSKNubh5kvvqgYwuL11GgKLAZRd7KsMSfu
+red: circuito cerrado: sin error (par 12D3KooWJFuzhdQuhPTSKNubh5kvvqgYwuL11GgKLAZRd7KsMSfu)
+relay: circuito cerrado entre 12D3KooWJFuzhdQuhPTSKNubh5kvvqgYwuL11GgKLAZRd7KsMSfu y 12D3KooWAxPgSnkTTDnRynjbi2X4ATeT81tEYj49ksrj9WQurHf2
+eco: conexion terminada con error: error de E/S: 00000006/5: connection is closed
+
+thread 'transporte::tests::stream_largo_por_relay_sobrevive_a_la_directa' (9492) panicked at crates\dei-red\src\transporte.rs:1274:54:
+called `Result::unwrap()` on an `Err` value: Io(Custom { kind: WriteZero, error: "00000005/5: connection is closed" })
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test transporte::tests::stream_largo_por_relay_sobrevive_a_la_directa ... FAILED
+
+failures:
+
+failures:
+    transporte::tests::stream_largo_por_relay_sobrevive_a_la_directa
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 26 filtered out; finished in 1.12s
+
+error: test failed, to rerun pass `-p dei-red --lib`
