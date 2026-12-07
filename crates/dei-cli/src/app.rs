@@ -709,7 +709,10 @@ fn fijar_inicio(e: &Interno, activo: bool) -> Result<(), String> {
     let o = if activo {
         let orden = format!(
             "\"{}\" --carpeta \"{}\" --puerto {} --sin-navegador",
-            e.exe_app.display(),
+            // T4.1: dei-escritorio lanza `dei app` y avisa su propio exe para que el inicio lo abra a el.
+            std::env::var_os("DEI_EXE_INICIO")
+                .map_or_else(|| e.exe_app.clone(), PathBuf::from)
+                .display(),
             e.carpeta.display(),
             e.puerto
         );
