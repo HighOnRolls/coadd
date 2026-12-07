@@ -29,7 +29,7 @@ pub async fn iniciar(
     Ok((red, real))
 }
 
-/// Corre hasta Ctrl+C. Los limites por defecto (`ConfigRelay::default`) son altos y solo para pruebas.
+/// Corre hasta Ctrl+C. Los topes por defecto (`ConfigRelay::default`) son los de un relay publico (T3.19).
 pub fn ejecutar(
     escuchar: &str,
     clave: &Path,
@@ -40,10 +40,11 @@ pub fn ejecutar(
     rt.block_on(async {
         let (red, real) = iniciar(escuchar, clave, clave_red, limites).await?;
         eprintln!(
-            "relay: {} bytes y {} s por circuito, {} reservas, {} circuitos ({} por par) como maximo",
+            "relay: {} bytes y {} s por circuito, {} reservas ({} por par), {} circuitos ({} por par) como maximo",
             limites.max_circuito_bytes,
             limites.max_circuito_seg,
             limites.max_reservas,
+            limites.max_reservas_por_par,
             limites.max_circuitos,
             limites.max_circuitos_por_par
         );

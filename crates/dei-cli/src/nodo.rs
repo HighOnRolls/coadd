@@ -733,7 +733,10 @@ async fn atender_mensajes(
 /// Opciones de `dei nodo` (T1.18: antes eran 8 argumentos sueltos).
 pub struct OpcionesNodo<'a> {
     pub escuchar: Option<&'a str>,
-    pub relay: Option<&'a str>,
+    /// Relays en orden de preferencia (T3.19); vacio = sin relay.
+    pub relay: &'a [String],
+    /// Segundos que se espera a cada relay antes de pasar al siguiente (T3.19).
+    pub espera_conexion_relay_s: f64,
     pub clave: &'a Path,
     pub hilos: u32,
     pub precargar: bool,
@@ -818,6 +821,7 @@ pub fn ejecutar(o: OpcionesNodo<'_>) -> Result<(), String> {
     let OpcionesNodo {
         escuchar,
         relay,
+        espera_conexion_relay_s,
         clave,
         hilos,
         precargar,
@@ -847,6 +851,9 @@ pub fn ejecutar(o: OpcionesNodo<'_>) -> Result<(), String> {
     if !(espera_relay_s.is_finite() && espera_relay_s > 0.0) {
         return Err("--espera-relay-s tiene que ser un numero > 0".into());
     }
+    if !(espera_conexion_relay_s.is_finite() && espera_conexion_relay_s > 0.0) {
+        return Err("--espera-conexion-relay-s tiene que ser un numero > 0".into());
+    }
     if !(inactividad_seg.is_finite() && inactividad_seg > 0.0) {
         return Err("--inactividad-seg tiene que ser un numero > 0".into());
     }
@@ -862,7 +869,11 @@ pub fn ejecutar(o: OpcionesNodo<'_>) -> Result<(), String> {
             .map_err(|e| format!("multiaddr invalida {t:?}: {e}"))
     };
     let dir = escuchar.map(parsear).transpose()?;
-    let relay = relay.map(parsear).transpose()?;
+    let relays = relay
+        .iter()
+        .map(|t| parsear(t))
+        .collect::<Result<Vec<_>, _>>()?;
+    let espera_conexion = Duration::from_secs_f64(espera_conexion_relay_s);
     let clave_red = clave_red
         .map(|r| dei_red::transporte::cargar_clave_red(r).map_err(|e| e.to_string()))
         .transpose()?;
@@ -884,11 +895,24 @@ pub fn ejecutar(o: OpcionesNodo<'_>) -> Result<(), String> {
             let real = red.escuchar_directo(0).await.map_err(|e| e.to_string())?;
             eprintln!("escuchando directo en {real}/p2p/{}", red.peer_id);
         }
-        let vigilar = relay.clone();
-        if let Some(relay) = relay {
-            let circuito = red.reservar(relay).await.map_err(|e| e.to_string())?;
-            // libp2p ya agrega /p2p/<PeerId propio> a la direccion de circuito.
-            eprintln!("escuchando en {circuito}");
+        // T3.19: se reserva en todos los relays que contesten (el primero que anda es el preferido);
+        // si cae uno, el coordinador sigue llegando por los otros.
+        let mut reservados = Vec::new();
+        for relay in &relays {
+            match tokio::time::timeout(espera_conexion, red.reservar(relay.clone())).await {
+                // libp2p ya agrega /p2p/<PeerId propio> a la direccion de circuito.
+                Ok(Ok(circuito)) => {
+                    eprintln!("escuchando en {circuito}");
+                    reservados.push(relay.clone());
+                }
+                Ok(Err(e)) => eprintln!("nodo: relay {relay} no sirvio ({e}); sigo con el siguiente"),
+                Err(_) => eprintln!(
+                    "nodo: relay {relay} sin respuesta en {espera_conexion_relay_s} s; sigo con el siguiente"
+                ),
+            }
+        }
+        if !relays.is_empty() && reservados.is_empty() {
+            return Err("ningun relay respondio: no se pudo reservar un lugar".into());
         }
         let mut entrantes = red.aceptar().map_err(|e| e.to_string())?;
         let (tx, rx) = channel();
@@ -929,18 +953,25 @@ pub fn ejecutar(o: OpcionesNodo<'_>) -> Result<(), String> {
             }
         };
         let relay_perdido = async {
-            match vigilar {
-                Some(r) => {
-                    vigilar_relay(
-                        nodo.red.clone(),
-                        r,
-                        Duration::from_secs_f64(espera_relay_s),
-                        reintentos_relay,
-                    )
-                    .await
-                }
-                None => std::future::pending().await,
+            if reservados.is_empty() {
+                return std::future::pending::<String>().await;
             }
+            // shortcut: un relay que no contesto al arrancar no se vuelve a probar; subir a reintento periodico si hace falta.
+            let mut vigias = tokio::task::JoinSet::new();
+            for r in reservados {
+                vigias.spawn(vigilar_relay(
+                    nodo.red.clone(),
+                    r,
+                    Duration::from_secs_f64(espera_relay_s),
+                    reintentos_relay,
+                ));
+            }
+            // Solo se termina con error cuando se agotaron los reintentos en todos los relays.
+            let mut ultimo = String::new();
+            while let Some(r) = vigias.join_next().await {
+                ultimo = r.unwrap_or_else(|e| e.to_string());
+            }
+            ultimo
         };
         tokio::select! {
             () = servir => {}

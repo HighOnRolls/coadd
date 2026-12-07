@@ -165,6 +165,9 @@ pub(crate) fn hola_coordinador() -> Mensaje {
     })
 }
 
+/// Espera por direccion antes de pasar a la alternativa de otro relay (T3.19).
+const ESPERA_POR_RELAY: std::time::Duration = std::time::Duration::from_secs(10);
+
 /// Conecta con el nodo `i` del plan, le asigna su bloque y espera `bloque_listo`.
 /// Si el nodo contesta con otra identidad que la del plan, es un error (no se acepta en silencio).
 /// Devuelve la conexion y si el nodo cargo el bloque en esta conexion (`ms_carga` > 0: proceso nuevo).
@@ -186,7 +189,7 @@ pub(crate) async fn conectar_en(
     reusar: bool,
 ) -> Result<(Conexion, bool), String> {
     let n = &nodos[i];
-    let (dir, peer) = n.direccion()?;
+    let (_, peer) = n.direccion()?;
     let de = nombre_de(nodos, i, false);
     // T2.4: con un nodo ya conectado (paso a un respaldo) no se vuelve a marcar: `conectar` falla.
     let viva = if reusar {
@@ -201,21 +204,52 @@ pub(crate) async fn conectar_en(
         eprintln!("{de}: conexion existente");
         c
     } else {
-        let por_relay = dir
-            .iter()
-            .any(|p| matches!(p, dei_red::multiaddr::Protocol::P2pCircuit));
-        let t0 = std::time::Instant::now();
-        // T3.15: tras un intento con conexion vieja (nodo reiniciado) se rehace la conexion en vez de marcar encima.
-        let real = red
-            .reconectar(dir)
-            .await
-            .map_err(|e| format!("{de}: {e}"))?;
+        // T3.19: se prueba cada direccion del nodo (una por relay); con alternativas, un relay
+        // que no contesta en `ESPERA_POR_RELAY` deja pasar a la siguiente.
+        let dirs = n.direcciones()?;
+        let total = dirs.len();
+        let mut ultimo = String::new();
+        let mut conectado = None;
+        for (k, dir) in dirs.into_iter().enumerate() {
+            let por_relay = dir
+                .iter()
+                .any(|p| matches!(p, dei_red::multiaddr::Protocol::P2pCircuit));
+            let t0 = std::time::Instant::now();
+            // T3.15: tras un intento con conexion vieja (nodo reiniciado) se rehace la conexion en vez de marcar encima.
+            let intento = red.reconectar(dir.clone());
+            let r = if k + 1 < total {
+                tokio::time::timeout(ESPERA_POR_RELAY, intento)
+                    .await
+                    .unwrap_or_else(|_| {
+                        Err(dei_red::ErrorRed::Transporte(format!(
+                            "sin respuesta en {} s",
+                            ESPERA_POR_RELAY.as_secs()
+                        )))
+                    })
+            } else {
+                intento.await
+            };
+            match r {
+                Ok(real) => {
+                    conectado = Some((real, por_relay, t0.elapsed().as_secs_f64() * 1000.0));
+                    break;
+                }
+                Err(e) => {
+                    ultimo = format!("{de}: {e}");
+                    if k + 1 < total {
+                        eprintln!("{de}: {dir} fallo ({e}); pruebo la direccion siguiente");
+                    }
+                }
+            }
+        }
+        let Some((real, por_relay, ms)) = conectado else {
+            return Err(ultimo);
+        };
         if real != peer {
             return Err(format!(
                 "{de}: contesto otra identidad ({real}) que la del plan ({peer})"
             ));
         }
-        let ms = t0.elapsed().as_secs_f64() * 1000.0;
         if por_relay && red.solo_relay {
             eprintln!("{de}: conectado por relay (--solo-relay); circuito en {ms:.0} ms");
         } else if por_relay {

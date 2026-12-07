@@ -91,6 +91,9 @@ pub struct PrimerBloque {
 #[serde(deny_unknown_fields)]
 pub struct NodoPlan {
     pub multiaddr: String,
+    /// Otras direcciones del mismo nodo (por otros relays, T3.19), en orden de preferencia.
+    #[serde(default)]
+    pub alternativas: Vec<String>,
     /// Ruta del bloque EN el nodo (fase 1). Si falta, el nodo lo baja con `--bloques` (T1.11).
     #[serde(default)]
     pub ruta: Option<String>,
@@ -124,6 +127,32 @@ impl NodoPlan {
                 )
             })?;
         Ok((dir, peer))
+    }
+
+    /// `multiaddr` y despues las `alternativas`; todas tienen que terminar en el mismo PeerId.
+    pub fn direcciones(&self) -> Result<Vec<Multiaddr>, String> {
+        let (primera, peer) = self.direccion()?;
+        let mut v = vec![primera];
+        for t in &self.alternativas {
+            let alt = NodoPlan {
+                multiaddr: t.clone(),
+                alternativas: Vec::new(),
+                ruta: None,
+                origen: None,
+                desde: 0,
+                hasta: 0,
+                sha256: String::new(),
+            };
+            let (dir, p) = alt.direccion()?;
+            if p != peer {
+                return Err(format!(
+                    "la alternativa {t:?} es de otro nodo ({p}) que {:?} ({peer})",
+                    self.multiaddr
+                ));
+            }
+            v.push(dir);
+        }
+        Ok(v)
     }
 
     pub fn modelo_ref(&self) -> ModeloRef {
@@ -201,7 +230,7 @@ fn validar_reparto(primer: &PrimerBloque, nodos: &[NodoPlan], donde: &str) -> Re
     }
     let mut siguiente_capa = primer.hasta + 1;
     for (i, n) in nodos.iter().enumerate() {
-        n.direccion()?;
+        n.direcciones()?;
         if n.ruta.is_none() && n.origen.is_none() {
             return Err(format!(
                 "el nodo {i} del {donde} necesita `ruta` o `origen`"
@@ -257,6 +286,32 @@ mod tests {
         assert_eq!(peer.to_string(), PEER);
         assert!(dir.to_string().starts_with("/ip4/127.0.0.1/tcp/4001"));
         assert_eq!(p.nodos[0].modelo_ref().id, "b.gguf");
+    }
+
+    #[test]
+    fn alternativas_del_nodo_van_despues_y_son_del_mismo_peer() {
+        let sha = "ab".repeat(32);
+        let rel = |n: u16| format!("/ip4/127.0.0.1/tcp/{n}/p2p/{PEER}");
+        let con = |alt: &str| {
+            plan(&format!(
+                "{}alternativas = [{alt}]
+",
+                nodo(&format!("{}/p2p-circuit/p2p/{PEER}", rel(1)), &sha)
+            ))
+        };
+        // Sin `alternativas` (planes viejos) queda solo la primera.
+        let sola = Plan::desde_texto(&plan(&nodo(&rel(1), &sha))).unwrap();
+        assert_eq!(sola.nodos[0].direcciones().unwrap().len(), 1);
+        let p = Plan::desde_texto(&con(&format!("\"{}/p2p-circuit/p2p/{PEER}\"", rel(2)))).unwrap();
+        let d = p.nodos[0].direcciones().unwrap();
+        assert_eq!(d.len(), 2);
+        assert!(d[1].to_string().starts_with("/ip4/127.0.0.1/tcp/2/"));
+        // Una alternativa de otro nodo, o sin PeerId, es un error del plan.
+        let otro = dei_red::PeerId::random();
+        let e =
+            Plan::desde_texto(&con(&format!("\"/ip4/127.0.0.1/tcp/2/p2p/{otro}\""))).unwrap_err();
+        assert!(e.contains("otro nodo"), "{e}");
+        assert!(Plan::desde_texto(&con("\"/ip4/127.0.0.1/tcp/2\"")).is_err());
     }
 
     #[test]

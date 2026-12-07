@@ -146,8 +146,12 @@ enum Comando {
         #[arg(long, required_unless_present = "relay")]
         escuchar: Option<String>,
         /// Relay donde reservar un lugar (multiaddr con /p2p/<PeerId>): el nodo queda alcanzable por /p2p-circuit sin abrir puertos (T1.10).
+        /// Se puede repetir (T3.19): reserva en todos los que respondan, probando en orden.
         #[arg(long)]
-        relay: Option<String>,
+        relay: Vec<String>,
+        /// Segundos que se espera a cada relay antes de pasar al siguiente (T3.19).
+        #[arg(long, default_value_t = 5.0)]
+        espera_conexion_relay_s: f64,
         /// Archivo de la identidad Ed25519 (se crea si no existe).
         #[arg(long)]
         clave: PathBuf,
@@ -296,8 +300,14 @@ enum Comando {
         /// Solo guarda la configuracion y reserva el lugar en el relay; no arranca el nodo (T3.4).
         #[arg(long, conflicts_with_all = ["desde", "hasta"])]
         solo_reservar: bool,
+        /// Segundos que se espera a cada relay de la invitacion antes de pasar al siguiente (T3.19).
+        #[arg(long, default_value_t = 5.0)]
+        espera_conexion_relay_s: f64,
+        /// SOLO PARA PRUEBAS (T3.19): sin DCUtR ni conexiones directas; todo por /p2p-circuit.
+        #[arg(long)]
+        solo_relay: bool,
     },
-    /// Relay v2 de libp2p para atravesar NAT (T1.10). Los limites por defecto son altos y solo para pruebas.
+    /// Relay v2 de libp2p para atravesar NAT (T1.10). Los topes por defecto son los de un relay publico (T3.19).
     Relay {
         /// Multiaddr donde escuchar (por ejemplo /ip4/0.0.0.0/tcp/4001).
         #[arg(long)]
@@ -305,8 +315,8 @@ enum Comando {
         /// Archivo de la identidad Ed25519 (se crea si no existe).
         #[arg(long)]
         clave: PathBuf,
-        /// Bytes maximos por circuito (por defecto 1 TiB; libp2p trae 128 KiB).
-        #[arg(long, default_value_t = 1 << 40)]
+        /// Bytes maximos por circuito (por defecto 32 GiB; libp2p trae 128 KiB).
+        #[arg(long, default_value_t = 32 << 30)]
         max_circuito_bytes: u64,
         /// Segundos maximos por circuito (por defecto 24 h; libp2p trae 120 s).
         #[arg(long, default_value_t = 24 * 3600)]
@@ -314,11 +324,14 @@ enum Comando {
         /// Reservas simultaneas maximas.
         #[arg(long, default_value_t = 128)]
         max_reservas: usize,
+        /// Reservas simultaneas maximas por par (libp2p trae 4).
+        #[arg(long, default_value_t = 4)]
+        max_reservas_por_par: usize,
         /// Circuitos simultaneos maximos en total (libp2p trae 16).
         #[arg(long, default_value_t = 64)]
         max_circuitos: usize,
         /// Circuitos simultaneos maximos por par (libp2p trae 4).
-        #[arg(long, default_value_t = 16)]
+        #[arg(long, default_value_t = 8)]
         max_circuitos_por_par: usize,
         /// Archivo con la clave de red privada (`dei red generar-clave`): solo entra quien la tiene (T3.1).
         #[arg(long)]
@@ -355,6 +368,9 @@ enum AccionInvitacion {
         /// Relay: multiaddr completa con /p2p/<id> (/ip4/.. o /dns4/..).
         #[arg(long)]
         relay: String,
+        /// Relays alternativos (mismo formato), en orden, despues de --relay; se puede repetir (T3.19).
+        #[arg(long)]
+        relay_alternativo: Vec<String>,
         /// PeerId del coordinador.
         #[arg(long)]
         coordinador: String,
@@ -685,6 +701,7 @@ fn ejecutar(comando: Comando, verbose: bool) -> Result<(), String> {
             max_circuito_bytes,
             max_circuito_seg,
             max_reservas,
+            max_reservas_por_par,
             max_circuitos,
             max_circuitos_por_par,
             clave_red,
@@ -696,6 +713,7 @@ fn ejecutar(comando: Comando, verbose: bool) -> Result<(), String> {
                 max_circuito_bytes,
                 max_circuito_seg,
                 max_reservas,
+                max_reservas_por_par,
                 max_circuitos,
                 max_circuitos_por_par,
             },
@@ -705,6 +723,7 @@ fn ejecutar(comando: Comando, verbose: bool) -> Result<(), String> {
                 AccionInvitacion::Crear {
                     red,
                     relay,
+                    relay_alternativo,
                     coordinador,
                     url_modelo,
                     manifiesto,
@@ -713,7 +732,7 @@ fn ejecutar(comando: Comando, verbose: bool) -> Result<(), String> {
                 },
         } => invitacion::crear(
             &red,
-            &relay,
+            &[vec![relay], relay_alternativo].concat(),
             &coordinador,
             &url_modelo,
             &manifiesto,
@@ -736,12 +755,16 @@ fn ejecutar(comando: Comando, verbose: bool) -> Result<(), String> {
             desde,
             hasta,
             solo_reservar,
+            espera_conexion_relay_s,
+            solo_relay,
         } => invitacion::unirme(invitacion::OpcionesUnirme {
             codigo: &codigo,
             carpeta: carpeta.as_deref(),
             tope_ram_gb,
             bloque: desde.zip(hasta),
             solo_reservar,
+            espera_conexion_relay_s,
+            solo_relay,
             verbose,
         })?,
         Comando::Nodo {
@@ -767,6 +790,7 @@ fn ejecutar(comando: Comando, verbose: bool) -> Result<(), String> {
             espera_relay_s,
             reintentos_relay,
             tope_ram_gb,
+            espera_conexion_relay_s,
         } => {
             dei_ggml::prefetch::fijar_modo(prefetch);
             dei_ggml::lote::fijar_modo(match (lote_expertos, lote_siguiente) {
@@ -780,7 +804,8 @@ fn ejecutar(comando: Comando, verbose: bool) -> Result<(), String> {
             };
             nodo::ejecutar(nodo::OpcionesNodo {
                 escuchar: escuchar.as_deref(),
-                relay: relay.as_deref(),
+                relay: &relay,
+                espera_conexion_relay_s,
                 clave: &clave,
                 hilos,
                 precargar: !mmap,
@@ -939,6 +964,7 @@ mod tests {
             max_circuito_bytes,
             max_circuito_seg,
             max_reservas,
+            max_reservas_por_par,
             max_circuitos,
             max_circuitos_por_par,
             ..
@@ -952,20 +978,117 @@ mod tests {
                 max_circuito_bytes,
                 max_circuito_seg,
                 max_reservas,
+                max_reservas_por_par,
                 max_circuitos,
                 max_circuitos_por_par
             ),
-            (1 << 40, 86_400, 128, 64, 16)
+            (32 << 30, 86_400, 128, 4, 64, 8)
         );
         assert_eq!(
             (
                 d.max_circuito_bytes,
                 d.max_circuito_seg,
                 d.max_reservas,
+                d.max_reservas_por_par,
                 d.max_circuitos,
                 d.max_circuitos_por_par
             ),
-            (1 << 40, 86_400, 128, 64, 16)
+            (32 << 30, 86_400, 128, 4, 64, 8)
+        );
+    }
+
+    /// T3.19: los topes del relay se leen de los flags (los que no se pasan quedan por defecto).
+    #[test]
+    fn topes_del_relay_se_leen_de_los_flags() {
+        use clap::Parser;
+        let cli = Cli::try_parse_from([
+            "dei",
+            "relay",
+            "--escuchar",
+            "/ip4/0.0.0.0/tcp/0",
+            "--clave",
+            "k",
+            "--max-reservas-por-par",
+            "2",
+            "--max-circuitos",
+            "10",
+            "--max-circuito-bytes",
+            "1000",
+        ])
+        .unwrap_or_else(|e| panic!("{e}"));
+        let Comando::Relay {
+            max_circuito_bytes,
+            max_circuito_seg,
+            max_reservas,
+            max_reservas_por_par,
+            max_circuitos,
+            max_circuitos_por_par,
+            ..
+        } = cli.comando
+        else {
+            panic!("comando inesperado")
+        };
+        assert_eq!(
+            (
+                max_circuito_bytes,
+                max_circuito_seg,
+                max_reservas,
+                max_reservas_por_par,
+                max_circuitos,
+                max_circuitos_por_par
+            ),
+            (1000, 86_400, 128, 2, 10, 8)
+        );
+    }
+
+    /// T3.19: `dei nodo` y `dei invitacion crear` aceptan varios relays, en orden.
+    #[test]
+    fn varios_relays_en_nodo_e_invitacion() {
+        use clap::Parser;
+        let cli = Cli::try_parse_from([
+            "dei", "nodo", "--relay", "/a", "--relay", "/b", "--clave", "k",
+        ])
+        .unwrap_or_else(|e| panic!("{e}"));
+        let Comando::Nodo { relay, .. } = cli.comando else {
+            panic!("comando inesperado")
+        };
+        assert_eq!(relay, ["/a", "/b"]);
+        let cli = Cli::try_parse_from([
+            "dei",
+            "invitacion",
+            "crear",
+            "--red",
+            "r",
+            "--relay",
+            "/a",
+            "--relay-alternativo",
+            "/b",
+            "--relay-alternativo",
+            "/c",
+            "--coordinador",
+            "x",
+            "--url-modelo",
+            "u",
+            "--manifiesto",
+            "m",
+            "--clave-red",
+            "c",
+        ])
+        .unwrap_or_else(|e| panic!("{e}"));
+        let Comando::Invitacion {
+            accion:
+                AccionInvitacion::Crear {
+                    relay,
+                    relay_alternativo,
+                    ..
+                },
+        } = cli.comando
+        else {
+            panic!("comando inesperado")
+        };
+        assert_eq!(
+            (relay.as_str(), relay_alternativo),
+            ("/a", vec!["/b".to_string(), "/c".to_string()])
         );
     }
 

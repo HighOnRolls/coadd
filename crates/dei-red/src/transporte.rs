@@ -63,6 +63,8 @@ pub struct ConfigRelay {
     pub max_circuito_bytes: u64,
     pub max_circuito_seg: u64,
     pub max_reservas: usize,
+    /// Reservas simultaneas maximas por par.
+    pub max_reservas_por_par: usize,
     /// Circuitos simultaneos maximos en total.
     pub max_circuitos: usize,
     /// Circuitos simultaneos maximos por par.
@@ -70,15 +72,16 @@ pub struct ConfigRelay {
 }
 
 impl Default for ConfigRelay {
-    /// Altos, solo para pruebas: 1 TiB y 24 h por circuito (T2.14: los ensayos duran horas).
+    /// Topes de un relay publico (T3.19): 32 GiB y 24 h por circuito (T2.14: los ensayos duran horas).
     fn default() -> Self {
         Self {
-            max_circuito_bytes: 1 << 40,
+            max_circuito_bytes: 32 << 30,
             max_circuito_seg: 24 * 3600,
             max_reservas: 128,
+            max_reservas_por_par: 4,
             // Red chica: un pipeline usa 1 circuito por nodo remoto; los defaults de libp2p son 16 y 4.
             max_circuitos: 64,
-            max_circuitos_por_par: 16,
+            max_circuitos_por_par: 8,
         }
     }
 }
@@ -89,6 +92,7 @@ impl ConfigRelay {
             max_circuit_bytes: self.max_circuito_bytes,
             max_circuit_duration: Duration::from_secs(self.max_circuito_seg),
             max_reservations: self.max_reservas,
+            max_reservations_per_peer: self.max_reservas_por_par,
             max_circuits: self.max_circuitos,
             max_circuits_per_peer: self.max_circuitos_por_par,
             // T2.17: sin limite de tasa. Los de libp2p (bolsa de 30 circuitos por par, +1 cada 2 min,
@@ -996,6 +1000,7 @@ mod pruebas {
             max_circuito_bytes: 100_000,
             max_circuito_seg: 7,
             max_reservas: 3,
+            max_reservas_por_par: 2,
             max_circuitos: 5,
             max_circuitos_por_par: 2,
         };
@@ -1003,11 +1008,13 @@ mod pruebas {
         assert_eq!(l.max_circuit_bytes, 100_000);
         assert_eq!(l.max_circuit_duration, Duration::from_secs(7));
         assert_eq!(l.max_reservations, 3);
+        assert_eq!(l.max_reservations_per_peer, 2);
         assert_eq!(l.max_circuits, 5);
         assert_eq!(l.max_circuits_per_peer, 2);
         let d = ConfigRelay::default().a_libp2p();
-        assert_eq!((d.max_circuits, d.max_circuits_per_peer), (64, 16));
-        assert_eq!(d.max_circuit_bytes, 1 << 40);
+        assert_eq!((d.max_circuits, d.max_circuits_per_peer), (64, 8));
+        assert_eq!(d.max_reservations_per_peer, 4);
+        assert_eq!(d.max_circuit_bytes, 32 << 30);
         assert_eq!(d.max_circuit_duration, Duration::from_secs(86_400));
         assert_eq!(d.max_reservations, 128);
         assert!(d.circuit_src_rate_limiters.is_empty() && d.reservation_rate_limiters.is_empty());
