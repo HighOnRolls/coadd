@@ -41,6 +41,20 @@ label{display:block}
 <p class="msg" id="aporte">Todavía no estás aportando.</p>
 </section>
 
+<section id="recepcionista">
+<h2>Recepcionista</h2>
+<p class="msg" id="rec-estado">Preparando la recepcionista…</p>
+<div id="rec-chat-caja" hidden>
+<p class="msg">Charlás con un modelo chico que corre en tu PC, sin internet. Esta charla no sale de tu computadora.</p>
+<div id="rec-chat"></div>
+<textarea id="rec-texto" rows="2" placeholder="Preguntale lo que quieras sobre Suma…"></textarea>
+<button id="rec-enviar">Enviar</button>
+<button id="rec-nueva">Nueva charla</button>
+<div class="msg" id="msg-rec"></div>
+</div>
+<button id="rec-reintentar" hidden>Reintentar la descarga</button>
+</section>
+
 <section>
 <h2>Progreso</h2>
 <ol id="pasos">
@@ -72,7 +86,15 @@ label{display:block}
 <div class="msg" id="msg-ajustes"></div>
 <div class="msg" id="aj-red"></div>
 </details>
-<p class="msg">Otros programas de esta PC que hablan con OpenAI pueden usar <code id="chat-url"></code> (la conversación de acá se pierde al cerrar la página).</p>
+<p class="msg">Otros programas de esta PC que hablan con OpenAI pueden usar <code id="chat-url"></code> (esas conversaciones no se guardan).</p>
+</section>
+
+<section id="conversaciones">
+<h2>Conversaciones guardadas</h2>
+<p class="msg">Se guardan solo en esta PC (<code>Documentos\Suma\conversaciones</code>). Nada se manda a ningún lado.</p>
+<ul id="conv-lista" style="padding-left:1.2rem;margin:.3rem 0"></ul>
+<button id="conv-borrar">Borrar todas</button>
+<div class="msg" id="msg-conv"></div>
 </section>
 
 <section id="encuesta" hidden>
@@ -256,8 +278,9 @@ $("unirme").onclick = async () => {
   catch (x) { falloLocal = x.message; aviso("msg-unirme", frase(x.message), false); }
   $("unirme").disabled = false; estado(); log();
 };
-// Historial solo en memoria: se pierde al cerrar la página. Cada pedido manda la conversación entera.
-let historial = [];
+// La conversación se guarda en esta PC (/api/conversaciones). Cada pedido manda la conversación
+// entera, o el resumen de la recepcionista + los últimos turnos si no entra en el contexto máximo.
+let convId = null;
 let ajustes = {contexto_max: 8192, max_tokens: 2048, pensar: false};
 $("chat-url").textContent = location.origin + "/v1/chat/completions";
 function burbuja(quien, texto) {
@@ -280,7 +303,7 @@ $("aj-guardar").onclick = async () => {
   } catch (x) { aviso("msg-ajustes", x.message, false); }
 };
 $("chat-nueva").onclick = () => {
-  historial = []; $("chat").textContent = ""; $("chat-continuar").hidden = true;
+  convId = null; $("chat").textContent = ""; $("chat-continuar").hidden = true;
   aviso("msg-chat", "", true); aviso("msg-chat-aviso", "", true);
 };
 // Errores de "todavía no" (la red se prepara, calienta): se muestran sin alarma ni culpar a internet.
@@ -291,9 +314,10 @@ async function enviarChat(texto, visible) {
   $("chat-enviar").disabled = true; $("chat-continuar").hidden = true;
   aviso("msg-chat", "Esperando la respuesta de la red…", true); aviso("msg-chat-aviso", "", true);
   burbuja("Vos", visible ?? texto); const previo = $("chat-texto").value; $("chat-texto").value = "";
-  const mensajes = [...historial, {role: "user", content: texto}];
-  const salida = burbuja("DEI", ""); let respuesta = "", razon = null, dei = null;
+  const salida = burbuja("DEI", ""); let respuesta = "", razon = null, dei = null, usandoResumen = false;
   try {
+    const prep = await api("/api/conversaciones/preparar", {id: convId, texto, contexto_max: ajustes.contexto_max});
+    const mensajes = prep.mensajes; usandoResumen = prep.usando_resumen;
     const r = await fetch("/v1/chat/completions", {method: "POST", headers: {"Content-Type": "application/json"},
       body: JSON.stringify({messages: mensajes, stream: true, max_tokens: ajustes.max_tokens,
         contexto_max: ajustes.contexto_max, chat_template_kwargs: {enable_thinking: ajustes.pensar}})});
@@ -310,9 +334,9 @@ async function enviarChat(texto, visible) {
         razon = j.choices?.[0]?.finish_reason || razon; dei = j.dei || dei;
       }
     }
-    historial.push({role: "user", content: texto}, {role: "assistant", content: respuesta});
-    aviso("msg-chat", "", true);
-    avisosDeRespuesta(razon, dei);
+    try { convId = (await api("/api/conversaciones/turno", {id: convId, usuario: texto, asistente: respuesta})).id; listarConversaciones(); }
+    catch (x) { aviso("msg-chat", "No se pudo guardar la conversación: " + x.message, false); }
+    avisosDeRespuesta(razon, dei, usandoResumen);
   } catch (x) {
     salida.textContent = respuesta || "(sin respuesta)";
     if (!respuesta) { $("chat-texto").value = previo || texto; }
@@ -321,8 +345,9 @@ async function enviarChat(texto, visible) {
   $("chat-enviar").disabled = false;
 }
 // Avisos al final de una respuesta: recorte de la conversación, corte por límite, máximos de la red.
-function avisosDeRespuesta(razon, dei) {
+function avisosDeRespuesta(razon, dei, usandoResumen) {
   const l = [];
+  if (usandoResumen) l.push("Usando resumen de la recepcionista: la conversación no entraba en el contexto máximo, se mandó el resumen y los últimos mensajes.");
   if (dei) {
     $("aj-pensar-fila").hidden = dei.soporta_pensar === false;
     if (dei.descartados > 0) l.push("Se descartaron " + dei.descartados + " mensajes viejos de la conversación para que entre en el contexto (" + dei.contexto_max + " tokens).");
@@ -337,6 +362,65 @@ function avisosDeRespuesta(razon, dei) {
   }
   aviso("msg-chat-aviso", l.join(" "), true);
 }
+// ---- recepcionista (chat local) y conversaciones guardadas
+let recId = null, recListo = false;
+async function recEstado() {
+  try {
+    const r = await api("/api/recepcionista");
+    recListo = r.fase === "lista";
+    $("rec-chat-caja").hidden = !recListo; $("rec-reintentar").hidden = r.fase !== "fallo";
+    const msg = $("rec-estado");
+    if (r.fase === "bajando" || r.fase === "pendiente") { msg.className = "msg"; msg.textContent = `Bajando la recepcionista, un modelo chico que corre en tu PC (${(r.bajados / 1e6).toFixed(0)} de ${(r.total / 1e6).toFixed(0)} MB). Hasta que termine no podés unirte a una red.`; }
+    else if (r.fase === "fallo") { msg.className = "msg mal"; msg.textContent = "No se pudo bajar la recepcionista: " + r.error; }
+    else { msg.className = "msg"; msg.textContent = ""; if (!$("rec-chat").children.length) rec("Recepcionista", r.presentacion); }
+  } catch (x) { aviso("msg-rec", x.message, false); }
+}
+function rec(quien, texto) {
+  const p = document.createElement("p"), b = document.createElement("b"), t = document.createElement("span");
+  b.textContent = quien + ": "; t.textContent = texto; p.append(b, t); $("rec-chat").append(p); return t;
+}
+$("rec-enviar").onclick = async () => {
+  const texto = $("rec-texto").value.trim(); if (!texto || !recListo) return;
+  $("rec-enviar").disabled = true; $("rec-texto").value = ""; rec("Vos", texto);
+  aviso("msg-rec", "Pensando…", true);
+  try {
+    const j = await api("/api/recepcionista/chat", {id: recId, texto});
+    recId = j.id; rec("Recepcionista", j.respuesta); aviso("msg-rec", "", true); listarConversaciones();
+  } catch (x) { aviso("msg-rec", x.message, false); $("rec-texto").value = texto; }
+  $("rec-enviar").disabled = false;
+};
+$("rec-nueva").onclick = () => { recId = null; $("rec-chat").textContent = ""; recEstado(); };
+$("rec-reintentar").onclick = async () => { try { await api("/api/recepcionista/reintentar", {}); recEstado(); } catch (x) { aviso("msg-rec", x.message, false); } };
+async function listarConversaciones() {
+  try {
+    const l = await api("/api/conversaciones");
+    $("conv-lista").replaceChildren(...(l.length ? l.map(c => {
+      const li = document.createElement("li"), a = document.createElement("a");
+      a.href = "#"; a.textContent = (c.origen === "red" ? "[red] " : "[recepcionista] ") + (c.titulo || "(sin título)");
+      a.onclick = ev => { ev.preventDefault(); abrirConversacion(c.id); };
+      li.append(a, " — " + new Date(c.actualizada * 1000).toLocaleString() + ` — ${c.turnos} mensajes` + (c.con_resumen ? " — con resumen" : ""));
+      return li;
+    }) : [Object.assign(document.createElement("li"), {textContent: "Todavía no hay conversaciones."})]));
+  } catch (x) { aviso("msg-conv", x.message, false); }
+}
+async function abrirConversacion(id) {
+  try {
+    const c = await api("/api/conversaciones/" + id);
+    const rc = c.origen === "recepcionista";
+    if (rc) { recId = c.id; $("rec-chat").textContent = ""; c.turnos.forEach(t => rec(t.rol === "user" ? "Vos" : "Recepcionista", t.contenido)); }
+    else { convId = c.id; $("chat").textContent = ""; c.turnos.forEach(t => burbuja(t.rol === "user" ? "Vos" : "DEI", t.contenido)); }
+    aviso("msg-conv", `Abierta: ${c.titulo}. Podés seguir escribiendo` + (rc ? "." : " en \"Usar el modelo\" (hace falta estar unido a una red)."), true);
+  } catch (x) { aviso("msg-conv", x.message, false); }
+}
+$("conv-borrar").onclick = async () => {
+  if (!confirm("¿Borrar todas las conversaciones guardadas en esta PC? No se puede deshacer.")) return;
+  try {
+    const j = await api("/api/conversaciones/borrar-todas", {});
+    convId = null; recId = null; $("chat").textContent = ""; $("rec-chat").textContent = ""; recEstado();
+    aviso("msg-conv", `Borradas: ${j.borradas}.`, true); listarConversaciones();
+  } catch (x) { aviso("msg-conv", x.message, false); }
+};
+recEstado(); listarConversaciones(); setInterval(recEstado, 3000);
 $("chat-enviar").onclick = () => enviarChat();
 $("chat-continuar").onclick = () => enviarChat("Continuá exactamente desde donde quedaste, sin repetir lo anterior.", "(continuar)");
 $("guardar-tope").onclick = async () => {

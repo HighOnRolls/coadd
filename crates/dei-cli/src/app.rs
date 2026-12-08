@@ -27,6 +27,8 @@ use serde_json::{Value, json};
 
 use crate::invitacion::{Invitacion, carpeta_datos};
 
+mod recepcion;
+
 const PAGINA: &str = include_str!("pagina.html");
 const ARCHIVO_LOG: &str = "dei-nodo.log";
 const ARCHIVO_TOPE: &str = "tope.json";
@@ -101,6 +103,9 @@ pub struct Interno {
     error_lanzar: Mutex<Option<String>>,
     /// T3.17: conexion con el coordinador para usar el modelo (API local `/v1/*` y la pagina).
     cliente: Arc<crate::usuario::Cliente>,
+    /// K4: modelo chico local (se baja primero) y conversaciones guardadas en esta PC.
+    recepcionista: Arc<crate::recepcionista::Recepcionista>,
+    conversaciones: Arc<crate::conversaciones::Almacen>,
 }
 
 type Estado = Arc<Interno>;
@@ -460,6 +465,16 @@ async fn api_unirme(State(e): State<Estado>, Json(p): Json<PedidoUnirme>) -> Res
         return error(
             StatusCode::CONFLICT,
             "ya hay un nodo corriendo en este equipo",
+        );
+    }
+    // K4: la recepcionista se baja primero (si falla, se avisa en la pagina y no traba).
+    if e.recepcionista.bloquea_unirme() {
+        let pct = e.recepcionista.bajados() * 100 / crate::recepcionista::TAMANO;
+        return error(
+            StatusCode::CONFLICT,
+            format!(
+                "Todavía se está bajando la recepcionista ({pct} %). Cuando termine, volvé a apretar Unirme."
+            ),
         );
     }
     // Antes de bajar nada: si el disco no alcanza, error claro.
@@ -874,6 +889,7 @@ pub fn router(estado: Estado) -> Router {
             get(api_ajustes_leer).post(api_ajustes_fijar),
         )
         .route("/api/log", get(api_log))
+        .merge(recepcion::rutas())
         .route("/api/abrir-carpeta", post(api_abrir_carpeta))
         .route("/api/acceso-directo", post(api_acceso_directo))
         .route("/api/encuesta", post(api_encuesta))
@@ -944,6 +960,11 @@ pub fn ejecutar(o: OpcionesApp) -> Result<(), String> {
         let ofrecer_acceso = cfg!(windows) && !hay_acceso();
         let estado = Arc::new(Interno {
             cliente: Arc::new(crate::usuario::Cliente::nuevo(carpeta.clone())),
+            recepcionista: Arc::new(crate::recepcionista::Recepcionista::nueva(carpeta.clone())),
+            conversaciones: Arc::new(crate::conversaciones::Almacen::nuevo(
+                crate::conversaciones::carpeta_conversaciones()
+                    .unwrap_or_else(|| carpeta.join("conversaciones")),
+            )),
             carpeta,
             puerto: o.puerto,
             exe,
@@ -957,6 +978,7 @@ pub fn ejecutar(o: OpcionesApp) -> Result<(), String> {
             reconectado_solo: AtomicBool::new(false),
             error_lanzar: Mutex::new(None),
         });
+        estado.recepcionista.arrancar();
         match reconectar(&estado) {
             Ok(true) => avisar(
                 &estado.carpeta,
@@ -1009,6 +1031,14 @@ mod tests {
         let puerto = l.local_addr().unwrap().port();
         let e = Arc::new(Interno {
             cliente: Arc::new(crate::usuario::Cliente::nuevo(carpeta.to_path_buf())),
+            recepcionista: {
+                let r = crate::recepcionista::Recepcionista::nueva(carpeta.to_path_buf());
+                r.marcar_lista(); // las pruebas no bajan el modelo
+                Arc::new(r)
+            },
+            conversaciones: Arc::new(crate::conversaciones::Almacen::nuevo(
+                carpeta.join("conversaciones"),
+            )),
             carpeta: carpeta.to_path_buf(),
             puerto,
             exe: PathBuf::from("no-existe"),

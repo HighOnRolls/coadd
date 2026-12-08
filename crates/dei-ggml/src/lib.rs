@@ -11,6 +11,12 @@ pub mod prefetch;
 pub mod sistema_windows;
 pub mod tope_ram;
 
+/// K4: el hilo actual pasa a prioridad baja (solo Windows; en otros sistemas no hace nada).
+pub fn bajar_prioridad_hilo() {
+    #[cfg(windows)]
+    sistema_windows::bajar_prioridad_hilo();
+}
+
 use std::ffi::{CStr, CString, c_void};
 use std::fs::File;
 use std::io::{Read, Seek, SeekFrom, Write};
@@ -905,7 +911,18 @@ impl Modelo {
         prompt: &str,
         opciones: &OpcionesGeneracion,
     ) -> Result<Generacion, ErrorGgml> {
-        self.generar_interno(motor, prompt, opciones, None)
+        self.generar_interno(motor, prompt, opciones, None, false)
+    }
+
+    /// Como `generar` para un prompt ya armado con la plantilla de chat: los marcadores
+    /// (`<|im_start|>`) se leen como tokens especiales (K4).
+    pub fn generar_chat(
+        &self,
+        motor: &Motor,
+        prompt: &str,
+        opciones: &OpcionesGeneracion,
+    ) -> Result<Generacion, ErrorGgml> {
+        self.generar_interno(motor, prompt, opciones, None, true)
     }
 
     /// Igual que `generar` (mismo codigo), mas el registro que pida `traza`. Con `traza` en
@@ -930,7 +947,7 @@ impl Modelo {
         // El estado se crea antes que el contexto (que vive dentro de `generar_interno`) y se
         // destruye despues de el.
         let estado = Box::new(EstadoTraza::nuevo(traza, info.capas as usize, k));
-        let generacion = self.generar_interno(motor, prompt, opciones, Some(&estado))?;
+        let generacion = self.generar_interno(motor, prompt, opciones, Some(&estado), false)?;
         Ok((generacion, estado.en_traza()))
     }
 
@@ -940,6 +957,7 @@ impl Modelo {
         prompt: &str,
         opciones: &OpcionesGeneracion,
         estado: Option<&EstadoTraza>,
+        chat: bool,
     ) -> Result<Generacion, ErrorGgml> {
         let mut ctx = self.contexto(
             motor,
@@ -950,7 +968,14 @@ impl Modelo {
         )?;
 
         let vocab = self.modelo.vocab();
-        let del_prompt = vocab.tokenize(prompt.as_bytes(), vocab.should_add_bos(), false);
+        let del_prompt: Vec<LlamaToken> = if chat {
+            self.tokenizar_chat(prompt)
+                .into_iter()
+                .map(LlamaToken)
+                .collect()
+        } else {
+            vocab.tokenize(prompt.as_bytes(), vocab.should_add_bos(), false)
+        };
         if del_prompt.is_empty() {
             return Err(ErrorGgml::Tokenizacion("el prompt quedo sin tokens".into()));
         }
