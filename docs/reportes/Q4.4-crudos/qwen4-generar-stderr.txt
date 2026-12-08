@@ -1,0 +1,3 @@
+configuracion: repack=apagado (--sin-repack)
+configuracion: flash_attn=auto
+prefetch del mapeo: no (modo Auto, bloque 22.0 GB, disponible 10.6 GB)

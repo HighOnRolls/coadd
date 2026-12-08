@@ -1,0 +1,6 @@
+La capital de Francia es una de las ciudades más visitadas del mundo. En ella se concentran algunos
+
+tokens del prompt: 5
+tokens generados: 16
+prompt: 0.0 tokens/s
+generación: 0.2 tokens/s
