@@ -2,6 +2,7 @@
 # (cada linea es "<pid> <nombre>"; si el PID ya es de otro programa, no lo toca) y tambien sus procesos hijos.
 # 6/12 (Opus): ademas para los dei/dei-app que corran desde la carpeta app-anfitrion del kit (el nodo hijo de una
 # dei-app parada a la fuerza quedaba huerfano y trababa el siguiente arranque) y la ventana espera Enter.
+# K2: al final verifica que 4175-4177 queden libres.
 # K1: -Kit apunta a otra carpeta de trabajo (la misma que se paso a arrancar-anfitrion.ps1).
 param([string]$Kit = '')
 $ErrorActionPreference = 'Stop'
@@ -32,7 +33,18 @@ try {
     Get-CimInstance Win32_Process | Where-Object { $_.ExecutablePath -and $_.ExecutablePath -like "$app\*" } | ForEach-Object {
         Parar-Arbol $_.ProcessId
     }
-    Write-Host 'Listo: no queda nada del kit corriendo.' -ForegroundColor Green
+    # K2: confirmar que los puertos del kit quedaron libres (si no, algo sigue vivo: aviso en rojo).
+    Start-Sleep 2
+    $ocupados = @(4175, 4176, 4177 | Where-Object { Get-NetTCPConnection -State Listen -LocalPort $_ -ErrorAction SilentlyContinue })
+    if ($ocupados.Count -gt 0) {
+        foreach ($pt in $ocupados) {
+            $dueno = (Get-NetTCPConnection -State Listen -LocalPort $pt | Select-Object -First 1).OwningProcess
+            Write-Host "ATENCION: el puerto $pt sigue ocupado (PID $dueno)." -ForegroundColor Red
+        }
+    } else {
+        Write-Host 'Puertos 4175-4177 libres.' -ForegroundColor Green
+        Write-Host 'Listo: no queda nada del kit corriendo.' -ForegroundColor Green
+    }
 }
 catch {
     Write-Host "ERROR: $($_.Exception.Message)" -ForegroundColor Red
