@@ -462,10 +462,12 @@ impl Servidor<'_> {
                         format!(": {e}")
                     };
                     return Err(ErrorApi::nodo_caido(format!(
-                        "{nombre} no responde{detalle} (se reintento durante {segundos:.0} s)"
+                        "{nombre} se desconecto y no volvio a tiempo{detalle} (se reintento durante {segundos:.0} s)"
                     )));
                 }
-                eprintln!("{nombre}: reconexion fallida ({e}); reintento en {espera:?}");
+                eprintln!(
+                    "{nombre} se desconecto; reintentando ({e}); proximo intento en {espera:?}"
+                );
                 tokio::time::sleep(espera.min(restante)).await;
                 espera = (espera * 2).min(ESPERA_MAXIMA);
             }

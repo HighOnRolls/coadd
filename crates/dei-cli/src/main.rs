@@ -209,8 +209,8 @@ enum Comando {
         /// Archivo con la clave de red privada (`dei red generar-clave`) (T3.1).
         #[arg(long)]
         clave_red: Option<PathBuf>,
-        /// Segundos sin relay antes de reconectar y reservar de nuevo (T2.16).
-        #[arg(long, default_value_t = 20.0)]
+        /// Segundos sin relay antes de reconectar y reservar de nuevo (T2.16; K3b: 2 s).
+        #[arg(long, default_value_t = 2.0)]
         espera_relay_s: f64,
         /// Intentos de reconexion al relay antes de terminar con error; 0 = infinito (T2.16).
         #[arg(long, default_value_t = 0)]

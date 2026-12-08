@@ -1,0 +1,1 @@
+K3b: corte 0..=21 en 212.7 s sha 7ddbd30433e2b54cfc44c92a9a6e05d4a21dbbacbb63da27ab45f29dbb2b553b

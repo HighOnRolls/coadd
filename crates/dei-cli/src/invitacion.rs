@@ -418,7 +418,7 @@ pub fn unirme(o: OpcionesUnirme<'_>) -> Result<(), String> {
         solo_relay: o.solo_relay,
         sin_lan_directa: false,
         clave_red: Some(&psk),
-        espera_relay_s: 20.0,
+        espera_relay_s: 2.0,
         reintentos_relay: 0,
         tope_ram_gb,
         automatico,

@@ -328,6 +328,8 @@ pub struct Red {
     bytes: Arc<Bytes>,
     vivos: Vivos,
     lan: Arc<AtomicBool>,
+    /// K3b: direcciones locales que desaparecieron (cambio de interfaz); el vigia del relay lo mira.
+    cambios_dir: Arc<AtomicU64>,
 }
 
 impl Red {
@@ -434,6 +436,8 @@ impl Red {
         let vivos_tarea = vivos.clone();
         let lan = Arc::new(AtomicBool::new(!solo_relay));
         let lan_tarea = lan.clone();
+        let cambios_dir = Arc::new(AtomicU64::new(0));
+        let cambios_tarea = cambios_dir.clone();
 
         tokio::spawn(async move {
             let mut escuchas: HashMap<_, oneshot::Sender<Result<Multiaddr, String>>> =
@@ -542,6 +546,13 @@ impl Red {
                         _ => {}
                     }
                     match evento {
+                        // K3b: una direccion local que se va (cambio de cable a Wi-Fi) invalida la reserva en el relay.
+                        SwarmEvent::ExpiredListenAddr { address, .. } => {
+                            if !address.iter().any(|p| matches!(p, multiaddr::Protocol::P2pCircuit)) {
+                                eprintln!("red: direccion local {address} desaparecio (cambio de interfaz)");
+                                cambios_tarea.fetch_add(1, Ordering::Relaxed);
+                            }
+                        }
                         SwarmEvent::NewListenAddr { listener_id, address } => {
                             if ip4_lan(&address).is_some() { propias.push(address.clone()); }
                             // Un relay v2 solo anuncia HOP con una direccion externa confirmada; sin esto
@@ -684,6 +695,7 @@ impl Red {
             bytes: Arc::default(),
             vivos,
             lan,
+            cambios_dir,
         })
     }
 
@@ -723,6 +735,11 @@ impl Red {
     /// Ultima actividad de `peer` (conexion nueva o latido exitoso), aunque este declarado caido (T2.7c).
     pub fn actividad(&self, peer: PeerId) -> Option<std::time::Instant> {
         self.salud.visto(peer)
+    }
+
+    /// K3b: cuantas veces desaparecio una direccion local de escucha (cambio de interfaz).
+    pub fn cambios_de_direccion(&self) -> u64 {
+        self.cambios_dir.load(Ordering::Relaxed)
     }
 
     /// Segundos sin latido tras los que un nodo mudo se declara caido (defecto 10 s).

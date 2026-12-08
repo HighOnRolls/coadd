@@ -1,0 +1,2 @@
+K3b: reserva recuperada en 0.92 s (4 intentos de cliente)
+test result: ok. 268 passed; 0 failed; 10 ignored; 0 measured; 0 filtered out; finished in 18.11s
