@@ -38,6 +38,8 @@ const CONTEXTO: u32 = 4096;
 const HILOS: u32 = 2;
 const MAX_TOKENS_CHAT: u32 = 400;
 const MAX_TOKENS_RESUMEN: u32 = 300;
+/// Tokens estimados hasta los que se resume la conversacion entera en vez de incrementalmente.
+const PRESUPUESTO_RESUMEN_ENTERO: usize = 2400;
 /// Caracteres de cada mensaje que entran en el pedido de resumen.
 const MAX_CARACTERES_RESUMEN: usize = 1500;
 
@@ -220,27 +222,30 @@ pub fn mensajes_de_resumen(previo: &str, nuevos: &[Turno]) -> Vec<(String, Strin
             cortar_chars(&t.contenido, MAX_CARACTERES_RESUMEN)
         ));
     }
-    let previo = if previo.trim().is_empty() {
-        "(ninguno)"
+    let usuario = if previo.trim().is_empty() {
+        format!(
+            "Conversación:
+{texto}
+Resumen:"
+        )
     } else {
-        previo.trim()
+        format!(
+            "Resumen anterior (conservá sus datos):
+{}
+
+Mensajes nuevos:
+{texto}
+Resumen actualizado:",
+            previo.trim()
+        )
     };
     vec![
         (
             "system".into(),
-            "Resumís conversaciones. Escribí un resumen breve (máximo 120 palabras) que conserve \
-             todos los datos concretos: nombres, números, fechas, decisiones y preguntas \
-             pendientes. Escribilo en el mismo idioma de la conversación. Respondé solo con el \
-             resumen, sin comentarios."
+            "Resumí la conversación en pocas frases, en el mismo idioma de la conversación.              Incluí siempre los nombres propios y los datos personales que dijo el usuario              (nombre, mascotas, lugares, números). Respondé solo con el resumen."
                 .into(),
         ),
-        (
-            "user".into(),
-            format!(
-                "Resumen anterior:\n{previo}\n\nMensajes nuevos:\n{texto}\nEscribí el resumen \
-                 actualizado."
-            ),
-        ),
+        ("user".into(), usuario),
     ]
 }
 
@@ -434,10 +439,21 @@ impl Recepcionista {
         while self.chats.load(Ordering::SeqCst) > 0 {
             std::thread::sleep(Duration::from_millis(250));
         }
-        let nuevos = &c.turnos[c.resumen_hasta..];
+        // Si toda la conversacion entra en el contexto del resumidor se resume entera desde cero:
+        // un 0,6B pierde datos viejos al reescribir un resumen previo. Si no, es incremental.
+        let todo: usize = c
+            .turnos
+            .iter()
+            .map(|t| estimar_tokens(&cortar_chars(&t.contenido, MAX_CARACTERES_RESUMEN)))
+            .sum();
+        let (previo, nuevos) = if todo <= PRESUPUESTO_RESUMEN_ENTERO {
+            ("", &c.turnos[..])
+        } else {
+            (c.resumen.as_str(), &c.turnos[c.resumen_hasta..])
+        };
         let entrada: usize = nuevos.iter().map(|t| t.contenido.chars().count()).sum();
         let inicio = Instant::now();
-        let s = self.correr(mensajes_de_resumen(&c.resumen, nuevos), MAX_TOKENS_RESUMEN)?;
+        let s = self.correr(mensajes_de_resumen(previo, nuevos), MAX_TOKENS_RESUMEN)?;
         *bloqueo(&self.ultimo_resumen) = Some((inicio.elapsed().as_secs_f64(), s.tokens, entrada));
         if s.texto.is_empty() {
             return Err("el resumen salió vacío".into());
@@ -608,7 +624,11 @@ mod tests {
         let m = mensajes_de_resumen("Zoilo vive en Rosario.", &[Turno::nuevo("user", "hola")]);
         assert!(m[1].1.contains("Zoilo vive en Rosario."));
         assert!(m[1].1.contains("Usuario: hola"));
-        assert!(mensajes_de_resumen("", &[])[1].1.contains("(ninguno)"));
+        assert!(
+            mensajes_de_resumen("", &[])[1]
+                .1
+                .starts_with("Conversación:")
+        );
     }
 
     #[test]
