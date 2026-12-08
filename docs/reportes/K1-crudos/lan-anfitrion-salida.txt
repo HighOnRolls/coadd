@@ -1,0 +1,8 @@
+IP de la LAN: 192.168.1.85
+Arrancando el anfitrion (hasta 3 minutos)...
+
+==================== ANFITRION LISTO ====================
+El anfitrion sigue corriendo de fondo aunque cierres esta ventana.
+Codigo de invitacion (tambien en D:\dev\dei-resultados\kit-franco\prueba-local\invitacion.txt):
+
+dei1.<omitido>
