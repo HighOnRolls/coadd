@@ -1,0 +1,78 @@
+red "dei" en D:\dev\dei-resultados\kit-franco\anfitrion\datos-anfitrion\redes\dei (claves nuevas)
+generando el manifiesto por tensor (lee el GGUF entero una vez)...
+manifiesto por tensor: 1.1 de 18.6 GB (10 s)
+manifiesto por tensor: 2.1 de 18.6 GB (20 s)
+manifiesto por tensor: 3.2 de 18.6 GB (31 s)
+manifiesto por tensor: 4.3 de 18.6 GB (42 s)
+manifiesto por tensor: 5.4 de 18.6 GB (54 s)
+manifiesto por tensor: 6.4 de 18.6 GB (65 s)
+manifiesto por tensor: 7.5 de 18.6 GB (75 s)
+manifiesto por tensor: 8.6 de 18.6 GB (85 s)
+manifiesto por tensor: 9.7 de 18.6 GB (95 s)
+manifiesto por tensor: 10.7 de 18.6 GB (105 s)
+manifiesto por tensor: 11.8 de 18.6 GB (115 s)
+manifiesto por tensor: 12.9 de 18.6 GB (126 s)
+manifiesto por tensor: 14.0 de 18.6 GB (137 s)
+manifiesto por tensor: 15.0 de 18.6 GB (147 s)
+manifiesto por tensor: 16.1 de 18.6 GB (157 s)
+manifiesto por tensor: 17.2 de 18.6 GB (166 s)
+manifiesto por tensor: 18.3 de 18.6 GB (176 s)
+manifiesto por tensor: 18.6 de 18.6 GB (179 s)
+la URL sirve el mismo archivo (tamano y sha256 de la cabecera)
+configuracion: repack=encendido
+configuracion: flash_attn=auto
+relay escuchando en el puerto 4175
+AVISO: el codigo da acceso a la red; no publicarlo ni mandarlo por canales abiertos.
+escuchando directo en /ip4/192.168.1.85/tcp/4176/p2p/12D3KooWSxdNZobtUeNYEpaXwAnqMY22UoL94Nxb9Hax7fw6YZSV
+red: conexion directa con 12D3KooWQDNmD9nARvDJT9iB2f7QD7o2AYuCVdChLCZTUF6Fu3Wd
+red: conexion directa con 12D3KooWSxdNZobtUeNYEpaXwAnqMY22UoL94Nxb9Hax7fw6YZSV
+coordinador escuchando en /ip4/127.0.0.1/tcp/4175/p2p/12D3KooWQDNmD9nARvDJT9iB2f7QD7o2AYuCVdChLCZTUF6Fu3Wd/p2p-circuit/p2p/12D3KooWSxdNZobtUeNYEpaXwAnqMY22UoL94Nxb9Hax7fw6YZSV
+esperando nodos (sin limite de tiempo)
+esperando nodos: 10.0 GB de 18.4 GB
+red: conexion directa con 12D3KooWSxdNZobtUeNYEpaXwAnqMY22UoL94Nxb9Hax7fw6YZSV
+red: conexion directa con 12D3KooWQDNmD9nARvDJT9iB2f7QD7o2AYuCVdChLCZTUF6Fu3Wd
+autonat: /ip4/127.0.0.1/tcp/4176 Ok(())
+red: conexion directa con 12D3KooWJpqXj5caRYrPe1ojdyvQr5VkpbvErzRCMNtnXCfX5eJr
+nodo 12D3KooWJpqXj5caRYrPe1ojdyvQr5VkpbvErzRCMNtnXCfX5eJr caido (ConexionCerrada) tras 46 ms sin latido
+red: conexion directa con 12D3KooWJpqXj5caRYrPe1ojdyvQr5VkpbvErzRCMNtnXCfX5eJr cerrada (Connection error: I/O error: connection is closed)
+red: conexion directa con 12D3KooWJpqXj5caRYrPe1ojdyvQr5VkpbvErzRCMNtnXCfX5eJr
+red: conexion por relay con 12D3KooWJpqXj5caRYrPe1ojdyvQr5VkpbvErzRCMNtnXCfX5eJr
+red: sin conexion directa por LAN con 12D3KooWJpqXj5caRYrPe1ojdyvQr5VkpbvErzRCMNtnXCfX5eJr (/ip4/192.168.1.85/tcp/52705): Failed to negotiate transport protocol(s): [(/ip4/192.168.1.85/tcp/52705/p2p/12D3KooWJpqXj5caRYrPe1ojdyvQr5VkpbvErzRCMNtnXCfX5eJr: : Multiple dial errors occurred:
+ - Solo se permite un uso de cada dirección de socket (protocolo/dirección de red/puerto) (os error 10048): Multiple dial errors occurred:
+ - Solo se permite un uso de cada dirección de socket (protocolo/dirección de red/puerto) (os error 10048): Multiple dial errors occurred:
+ - Solo se permite un uso de cada dirección de socket (protocolo/dirección de red/puerto) (os error 10048): Solo se permite un uso de cada dirección de socket (protocolo/dirección de red/puerto) (os error 10048))]; sigue por relay
+nodo 12D3KooWJpqXj5caRYrPe1ojdyvQr5VkpbvErzRCMNtnXCfX5eJr presentado (1 de ?)
+red: conexion directa por LAN con 12D3KooWJpqXj5caRYrPe1ojdyvQr5VkpbvErzRCMNtnXCfX5eJr (/ip4/192.168.1.85/tcp/52705)
+red: conexion directa con 12D3KooWJpqXj5caRYrPe1ojdyvQr5VkpbvErzRCMNtnXCfX5eJr
+nodo 12D3KooWJpqXj5caRYrPe1ojdyvQr5VkpbvErzRCMNtnXCfX5eJr: DESKTOP-3HOB43F · RAM utilizable 14.00 GB · ya tiene []
+regla 2: 2 de 2 equipos; RAM utilizable sumada 24.0 GB >= pesos 18.4 GB
+regla 3: 48 capas restantes en proporcion a la velocidad entre DESKTOP-3HOB43F, DESKTOP-3HOB43F
+coordinador: capas 0..=23
+red: conexion directa con 12D3KooWJpqXj5caRYrPe1ojdyvQr5VkpbvErzRCMNtnXCfX5eJr
+nodo 12D3KooWJpqXj5caRYrPe1ojdyvQr5VkpbvErzRCMNtnXCfX5eJr: capas 24..=47
+bajando el bloque 0..=23 de https://huggingface.co/Qwen/Qwen3-30B-A3B-GGUF/resolve/main/Qwen3-30B-A3B-Q4_K_M.gguf
+dcutr: sin conexion directa con 12D3KooWJpqXj5caRYrPe1ojdyvQr5VkpbvErzRCMNtnXCfX5eJr (Failed to hole-punch connection: Giving up after 3 dial attempts); sigue por relay
+red: conexion directa por LAN con 12D3KooWJpqXj5caRYrPe1ojdyvQr5VkpbvErzRCMNtnXCfX5eJr (/ip4/192.168.1.85/tcp/52705/p2p/12D3KooWJpqXj5caRYrPe1ojdyvQr5VkpbvErzRCMNtnXCfX5eJr)
+red: conexion directa con 12D3KooWJpqXj5caRYrPe1ojdyvQr5VkpbvErzRCMNtnXCfX5eJr
+red: conexion directa con 12D3KooWJpqXj5caRYrPe1ojdyvQr5VkpbvErzRCMNtnXCfX5eJr
+red: conexion directa con 12D3KooWSxdNZobtUeNYEpaXwAnqMY22UoL94Nxb9Hax7fw6YZSV
+red: conexion directa con 12D3KooWQDNmD9nARvDJT9iB2f7QD7o2AYuCVdChLCZTUF6Fu3Wd
+red: conexion por relay con 12D3KooWJpqXj5caRYrPe1ojdyvQr5VkpbvErzRCMNtnXCfX5eJr
+red: conexion por relay con 12D3KooWJpqXj5caRYrPe1ojdyvQr5VkpbvErzRCMNtnXCfX5eJr
+autonat: /ip4/192.168.1.85/tcp/4176 Ok(())
+autonat: /ip4/192.168.1.85/tcp/4175/p2p/12D3KooWQDNmD9nARvDJT9iB2f7QD7o2AYuCVdChLCZTUF6Fu3Wd/p2p-circuit Ok(())
+autonat: /ip4/192.168.1.85/tcp/4175/p2p/12D3KooWQDNmD9nARvDJT9iB2f7QD7o2AYuCVdChLCZTUF6Fu3Wd/p2p-circuit/p2p/12D3KooWSxdNZobtUeNYEpaXwAnqMY22UoL94Nxb9Hax7fw6YZSV Ok(())
+dcutr: sin conexion directa con 12D3KooWJpqXj5caRYrPe1ojdyvQr5VkpbvErzRCMNtnXCfX5eJr (Failed to hole-punch connection: Giving up after 3 dial attempts); sigue por relay
+dcutr: sin conexion directa con 12D3KooWJpqXj5caRYrPe1ojdyvQr5VkpbvErzRCMNtnXCfX5eJr (Failed to hole-punch connection: Giving up after 3 dial attempts); sigue por relay
+red: circuito cerrado: sin error (par 12D3KooWJpqXj5caRYrPe1ojdyvQr5VkpbvErzRCMNtnXCfX5eJr)
+relay: circuito cerrado entre 12D3KooWJpqXj5caRYrPe1ojdyvQr5VkpbvErzRCMNtnXCfX5eJr y 12D3KooWSxdNZobtUeNYEpaXwAnqMY22UoL94Nxb9Hax7fw6YZSV
+relay: circuito cerrado entre 12D3KooWJpqXj5caRYrPe1ojdyvQr5VkpbvErzRCMNtnXCfX5eJr y 12D3KooWSxdNZobtUeNYEpaXwAnqMY22UoL94Nxb9Hax7fw6YZSV
+relay: circuito cerrado entre 12D3KooWJpqXj5caRYrPe1ojdyvQr5VkpbvErzRCMNtnXCfX5eJr y 12D3KooWSxdNZobtUeNYEpaXwAnqMY22UoL94Nxb9Hax7fw6YZSV
+red: circuito cerrado: sin error (par 12D3KooWJpqXj5caRYrPe1ojdyvQr5VkpbvErzRCMNtnXCfX5eJr)
+red: circuito cerrado: sin error (par 12D3KooWJpqXj5caRYrPe1ojdyvQr5VkpbvErzRCMNtnXCfX5eJr)
+bloque 0..=23 listo: 9075952400 bytes bajados en 547 pedidos (sha256 e92606aad258477788647b0c78dacae6e16583ec65d8f86495ff92c43952db93)
+red: conexion directa con 12D3KooWSxdNZobtUeNYEpaXwAnqMY22UoL94Nxb9Hax7fw6YZSV cerrada (Connection error: I/O error: connection is closed)
+red: conexion directa con 12D3KooWSxdNZobtUeNYEpaXwAnqMY22UoL94Nxb9Hax7fw6YZSV cerrada (Connection error: I/O error: connection is closed)
+nodo 12D3KooWSxdNZobtUeNYEpaXwAnqMY22UoL94Nxb9Hax7fw6YZSV caido (ConexionCerrada) tras 352 ms sin latido
+red: conexion directa con 12D3KooWSxdNZobtUeNYEpaXwAnqMY22UoL94Nxb9Hax7fw6YZSV cerrada (Connection error: I/O error: connection is closed)
+nodo 12D3KooWJpqXj5caRYrPe1ojdyvQr5VkpbvErzRCMNtnXCfX5eJr: sin respuesta en 1800 s

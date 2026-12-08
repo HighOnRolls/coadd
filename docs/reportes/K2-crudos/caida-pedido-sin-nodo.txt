@@ -1,0 +1,2 @@
+{"error":{"message":"sin respaldo para los nodos vivos: [] (caidos: 1): se rechaza el pedido (503) en vez de volver al plan principal con un nodo caido","type":"server_error"}}
+http=503 total=5.026536
