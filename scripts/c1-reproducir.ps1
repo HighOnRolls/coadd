@@ -73,9 +73,9 @@ for ($i = 1; $i -le $N; $i++) {
     $t0 = Get-Date
     while (((Get-Date) - $t0).TotalSeconds -lt $EsperaS -and -not $anf.HasExited) { Start-Sleep 1 }
     $murio = $anf.HasExited
-    $salida = if ($murio) { $anf.ExitCode } else { 'vivo' }
+    $codSalida = if ($murio) { $anf.ExitCode } else { 'vivo' }
     $vivioS = [int]((Get-Date) - $inicio).TotalSeconds
-    "$i,caida,$salida,vivio ${vivioS}s; invitacion=$([bool]$codigo)" | Add-Content $resumen -Encoding ascii
+    "$i,caida,$codSalida,vivio ${vivioS}s; invitacion=$([bool]$codigo)" | Add-Content $resumen -Encoding ascii
     Puertos 'tras-espera' $ports
     if ($murio) {
         # Visor de eventos: Application Error / WER de los ultimos minutos

@@ -1,0 +1,105 @@
+red: conexion directa con 12D3KooWFMLxp9jxD2xRKG1EVixednYtZDM5WSrjZzkwmvgJqRGX
+escuchando directo en /ip4/192.168.1.85/tcp/62149/p2p/12D3KooWJXK6t9pS2Jfm28Y41H1FLuQpySTxw6kXY9Dnvv4rjHmy
+red: conexion directa con 12D3KooWFMLxp9jxD2xRKG1EVixednYtZDM5WSrjZzkwmvgJqRGX
+escuchando en /ip4/127.0.0.1/tcp/4185/p2p/12D3KooWFMLxp9jxD2xRKG1EVixednYtZDM5WSrjZzkwmvgJqRGX/p2p-circuit/p2p/12D3KooWJXK6t9pS2Jfm28Y41H1FLuQpySTxw6kXY9Dnvv4rjHmy
+configuracion: repack=encendido
+configuracion: flash_attn=auto
+red: conexion por relay con 12D3KooWLuqRqnEx3X6JjxzENuTAncwcBL76YW1GgHbb1VAMTCNd
+red: conexion directa por LAN con 12D3KooWLuqRqnEx3X6JjxzENuTAncwcBL76YW1GgHbb1VAMTCNd (/ip4/192.168.1.85/tcp/4186)
+presentado al coordinador; esperando la asignacion
+red: conexion directa con 12D3KooWLuqRqnEx3X6JjxzENuTAncwcBL76YW1GgHbb1VAMTCNd
+asignacion: capas 14..=27
+bajando el bloque 14..=27 de https://huggingface.co/Qwen/Qwen3-0.6B-GGUF/resolve/main/Qwen3-0.6B-Q8_0.gguf
+red: conexion directa con 12D3KooWLuqRqnEx3X6JjxzENuTAncwcBL76YW1GgHbb1VAMTCNd
+autonat: /ip4/127.0.0.1/tcp/62149 Ok(())
+autonat: /p2p/12D3KooWJXK6t9pS2Jfm28Y41H1FLuQpySTxw6kXY9Dnvv4rjHmy Err(NoConnection)
+red: conexion directa por LAN con 12D3KooWLuqRqnEx3X6JjxzENuTAncwcBL76YW1GgHbb1VAMTCNd (/ip4/192.168.1.85/tcp/62161)
+red: conexion directa con 12D3KooWLuqRqnEx3X6JjxzENuTAncwcBL76YW1GgHbb1VAMTCNd
+autonat: /ip4/192.168.1.85/tcp/62149 Ok(())
+red: conexion directa con 12D3KooWLuqRqnEx3X6JjxzENuTAncwcBL76YW1GgHbb1VAMTCNd
+dcutr: conexion directa con 12D3KooWLuqRqnEx3X6JjxzENuTAncwcBL76YW1GgHbb1VAMTCNd
+red: conexion por relay con 12D3KooWLuqRqnEx3X6JjxzENuTAncwcBL76YW1GgHbb1VAMTCNd
+red: conexion por relay con 12D3KooWLuqRqnEx3X6JjxzENuTAncwcBL76YW1GgHbb1VAMTCNd
+bloque 14..=27 listo: 415131648 bytes bajados en 28 pedidos (sha256 53222e0141a9912d7eedb082d730a986c9d33d403679d3e25faf66783c7f2b90)
+listo: bloque 14..=27 en su lugar; sirviendo
+red: circuito cerrado: sin error (par 12D3KooWLuqRqnEx3X6JjxzENuTAncwcBL76YW1GgHbb1VAMTCNd)
+red: circuito cerrado: sin error (par 12D3KooWLuqRqnEx3X6JjxzENuTAncwcBL76YW1GgHbb1VAMTCNd)
+red: circuito cerrado: sin error (par 12D3KooWLuqRqnEx3X6JjxzENuTAncwcBL76YW1GgHbb1VAMTCNd)
+lote de expertos desactivado: fallo al ejecutar el bloque: D:\dev\tmp\c1\antes2\corrida4\datos-nodo\bloques\Qwen3-0.6B-Q8_0-14-27.gguf no tiene tensores de expertos
+calculo paso 0 90.1711
+calculo paso 1 22.1528
+calculo paso 2 21.7962
+calculo paso 3 21.5396
+calculo paso 4 21.9643
+calculo paso 5 21.3819
+calculo paso 6 21.4287
+calculo paso 7 21.7917
+calculo paso 8 21.4134
+calculo paso 9 21.3919
+calculo paso 10 21.4056
+calculo paso 11 21.5024
+calculo paso 12 21.4629
+calculo paso 13 21.4092
+calculo paso 14 21.4868
+calculo paso 15 21.6194
+calculo paso 16 21.8456
+calculo paso 17 21.5410
+calculo paso 18 21.3874
+calculo paso 19 22.2403
+calculo paso 20 21.5610
+calculo paso 21 21.4201
+calculo paso 22 21.8137
+calculo paso 23 21.5143
+calculo paso 24 21.5755
+calculo paso 25 21.5404
+calculo paso 26 29.7275
+calculo paso 27 21.7478
+calculo paso 28 21.4526
+calculo paso 29 21.6470
+calculo paso 30 21.5443
+calculo paso 31 21.9622
+calculo paso 32 21.8576
+calculo paso 33 21.9704
+calculo paso 34 21.5807
+calculo paso 35 22.0303
+calculo paso 36 21.7337
+calculo paso 37 21.5191
+calculo paso 38 21.5780
+calculo paso 39 21.5447
+calculo paso 40 22.4355
+calculo paso 41 21.6806
+calculo paso 42 21.5686
+calculo paso 43 22.0137
+calculo paso 44 21.5650
+calculo paso 45 21.6675
+calculo paso 46 21.6477
+calculo paso 47 21.9429
+calculo paso 48 21.8120
+calculo paso 49 21.7502
+calculo paso 50 22.0948
+calculo paso 51 21.8200
+calculo paso 52 21.5976
+calculo paso 53 22.5685
+calculo paso 54 21.6840
+calculo paso 55 21.5843
+calculo paso 56 21.6891
+calculo paso 57 21.5984
+calculo paso 58 21.7779
+calculo paso 59 21.7771
+calculo paso 60 21.8555
+calculo paso 61 21.7204
+calculo paso 62 21.8734
+calculo paso 63 22.1591
+nodo 12D3KooWFMLxp9jxD2xRKG1EVixednYtZDM5WSrjZzkwmvgJqRGX caido (ConexionCerrada) tras 956 ms sin latido
+red: conexion directa con 12D3KooWFMLxp9jxD2xRKG1EVixednYtZDM5WSrjZzkwmvgJqRGX cerrada (Connection error: I/O error: decode error: i/o error: Se ha forzado la interrupción de una conexión existente por el host remoto. (os error 10054))
+red: conexion directa con 12D3KooWLuqRqnEx3X6JjxzENuTAncwcBL76YW1GgHbb1VAMTCNd cerrada (Connection error: I/O error: decode error: i/o error: Se ha forzado la interrupción de una conexión existente por el host remoto. (os error 10054))
+red: conexion directa con 12D3KooWLuqRqnEx3X6JjxzENuTAncwcBL76YW1GgHbb1VAMTCNd cerrada (Connection error: I/O error: decode error: i/o error: Se ha forzado la interrupción de una conexión existente por el host remoto. (os error 10054))
+red: conexion directa con 12D3KooWLuqRqnEx3X6JjxzENuTAncwcBL76YW1GgHbb1VAMTCNd cerrada (Connection error: I/O error: decode error: i/o error: Se ha forzado la interrupción de una conexión existente por el host remoto. (os error 10054))
+nodo 12D3KooWLuqRqnEx3X6JjxzENuTAncwcBL76YW1GgHbb1VAMTCNd caido (ConexionCerrada) tras 59 ms sin latido
+red: conexion directa con 12D3KooWLuqRqnEx3X6JjxzENuTAncwcBL76YW1GgHbb1VAMTCNd cerrada (Connection error: I/O error: decode error: i/o error: Se ha forzado la interrupción de una conexión existente por el host remoto. (os error 10054))
+nodo: conexion terminada con error: nodo 12D3KooWLuqRqnEx3X6JjxzENuTAncwcBL76YW1GgHbb1VAMTCNd caido (ConexionCerrada) tras 59 ms sin latido
+nodo: relay perdido; reconectando y reservando (intento 1)
+red: conexion directa con 12D3KooWFMLxp9jxD2xRKG1EVixednYtZDM5WSrjZzkwmvgJqRGX
+nodo: reconectado al relay, escuchando en /ip4/127.0.0.1/tcp/4185/p2p/12D3KooWFMLxp9jxD2xRKG1EVixednYtZDM5WSrjZzkwmvgJqRGX/p2p-circuit/p2p/12D3KooWJXK6t9pS2Jfm28Y41H1FLuQpySTxw6kXY9Dnvv4rjHmy
+nodo 12D3KooWFMLxp9jxD2xRKG1EVixednYtZDM5WSrjZzkwmvgJqRGX caido (ConexionCerrada) tras 361 ms sin latido
+red: conexion directa con 12D3KooWFMLxp9jxD2xRKG1EVixednYtZDM5WSrjZzkwmvgJqRGX cerrada (Connection error: I/O error: decode error: i/o error: Se ha forzado la interrupción de una conexión existente por el host remoto. (os error 10054))
