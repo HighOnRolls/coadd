@@ -1,0 +1,34 @@
+== antes 2026-12-08T09:42:04.9468891+00:00
+== tras-espera 2026-12-08T09:43:29.7755975+00:00
+
+LocalPort       State OwningProcess
+---------       ----- -------------
+     4186       Bound         16000
+     4187      Listen         16000
+     4186 Established         16000
+     4186 Established         16000
+     4186 Established         16000
+     4186 Established         16000
+     4186 Established         16000
+     4186      Listen         16000
+     4185 Established         16000
+     4185 Established         16000
+     4185      Listen         16000
+
+
+
+== tras-parar 2026-12-08T09:43:31.9252737+00:00
+== tras-reinicio 2026-12-08T09:43:57.1593662+00:00
+
+LocalPort       State OwningProcess
+---------       ----- -------------
+     4186       Bound         11140
+     4186 Established         11140
+     4186 Established         11140
+     4186      Listen         11140
+     4185 Established         11140
+     4185 Established         11140
+     4185      Listen         11140
+
+
+

@@ -383,8 +383,68 @@ struct EnvoltorioServir {
     args: crate::red::ArgsServir,
 }
 
+/// C1: verifica que el puerto TCP este libre con un bind exclusivo. libp2p escucha con SO_REUSEADDR y en
+/// Windows eso deja bindear un puerto ya ocupado por otro `dei` sin error: el relay "arranca" pero los
+/// pedidos siguen yendo al otro proceso y la reserva falla con "el listener se cerro".
+pub fn puerto_libre(puerto: u16) -> Result<(), String> {
+    std::net::TcpListener::bind(("0.0.0.0", puerto)).map(drop).map_err(|e| {
+        format!(
+            "el puerto {puerto} ya esta en uso ({e}): probablemente quedo otro dei corriendo; cerralo y volve a probar"
+        )
+    })
+}
+
+/// C1: una caida nunca es silenciosa. Si el SO pide cerrar el proceso (cerrar la consola, cerrar sesion,
+/// apagar), se deja la causa en el log antes de salir. Un TerminateProcess no se puede registrar.
+fn avisar_cierres() {
+    std::thread::spawn(|| {
+        let Ok(rt) = tokio::runtime::Builder::new_current_thread()
+            .enable_all()
+            .build()
+        else {
+            return;
+        };
+        let causa = rt.block_on(async {
+            #[cfg(windows)]
+            {
+                use tokio::signal::windows as w;
+                let (Ok(mut c), Ok(mut cl), Ok(mut lo), Ok(mut sh), Ok(mut br)) = (
+                    w::ctrl_c(),
+                    w::ctrl_close(),
+                    w::ctrl_logoff(),
+                    w::ctrl_shutdown(),
+                    w::ctrl_break(),
+                ) else {
+                    return None;
+                };
+                Some(tokio::select! {
+                    _ = c.recv() => "Ctrl+C",
+                    _ = cl.recv() => "cierre de la consola",
+                    _ = lo.recv() => "cierre de sesion de Windows",
+                    _ = sh.recv() => "apagado de Windows",
+                    _ = br.recv() => "Ctrl+Break",
+                })
+            }
+            #[cfg(not(windows))]
+            {
+                tokio::signal::ctrl_c().await.ok().map(|_| "Ctrl+C")
+            }
+        });
+        if let Some(c) = causa {
+            eprintln!("el anfitrion se cierra: el sistema pidio terminar el proceso ({c})");
+            std::process::exit(1);
+        }
+    });
+}
+
 /// Pasos 4 a 6: relay en un hilo, invitacion y coordinador `--automatico` (bloquea).
 pub fn correr(motor: &Motor, p: &Preparada) -> Result<(), String> {
+    avisar_cierres();
+    let hay_propio_relay = p.relays.iter().any(|r| matches!(r, RelayPedido::Propio(_)));
+    if hay_propio_relay {
+        puerto_libre(p.puerto_relay)?;
+    }
+    puerto_libre(p.puerto_directo)?;
     let relay_id = peer_de(&p.claves.relay)?;
     let coord_id = peer_de(&p.claves.coordinador)?;
     let hay_propio = p.relays.iter().any(|r| matches!(r, RelayPedido::Propio(_)));
@@ -591,6 +651,20 @@ mod tests {
         assert!(relays_pedidos(&[format!("/dns4//tcp/4001/p2p/{id}")]).is_err());
         assert!(relays_pedidos(&["203.0.113.5:4001".into(), "203.0.113.6:4001".into()]).is_err());
         assert!(relays_pedidos(&[]).unwrap().0.is_empty());
+    }
+
+    #[test]
+    fn puerto_ocupado_se_detecta_aunque_el_otro_use_reuseaddr() {
+        // C1: dos listeners en el mismo puerto (como libp2p en Windows) no deben dejar arrancar al segundo.
+        let ocupado = std::net::TcpListener::bind(("0.0.0.0", 0)).unwrap();
+        let puerto = ocupado.local_addr().unwrap().port();
+        let e = puerto_libre(puerto).unwrap_err();
+        assert!(
+            e.contains(&puerto.to_string()) && e.contains("ya esta en uso"),
+            "{e}"
+        );
+        drop(ocupado);
+        assert!(puerto_libre(puerto).is_ok());
     }
 
     #[test]

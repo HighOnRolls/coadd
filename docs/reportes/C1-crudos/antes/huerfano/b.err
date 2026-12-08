@@ -1,0 +1,10 @@
+red "dei" en D:\dev\tmp\c1\h\datos\redes\dei (claves reutilizadas)
+manifiesto vigente: se reutiliza D:\dev\tmp\c1\h\datos\redes\dei\manifiesto.toml
+la URL sirve el mismo archivo (tamano y sha256 de la cabecera)
+configuracion: repack=encendido
+configuracion: flash_attn=auto
+relay escuchando en el puerto 4185
+AVISO: el codigo da acceso a la red; no publicarlo ni mandarlo por canales abiertos.
+escuchando directo en /ip4/192.168.1.85/tcp/4186/p2p/12D3KooWE8m7MBhBjGZzdZd4JBrdgAYjDEM3Typg4AXTfokVRFCV
+coordinador: relay /ip4/127.0.0.1/tcp/4185/p2p/12D3KooWMZyjmoDQrZTzqHKdfX36Zr5o6LtFjxbDn59pCFWqmTc7: error de transporte: el listener se cerro
+relay /ip4/127.0.0.1/tcp/4185/p2p/12D3KooWMZyjmoDQrZTzqHKdfX36Zr5o6LtFjxbDn59pCFWqmTc7: error de transporte: el listener se cerro
