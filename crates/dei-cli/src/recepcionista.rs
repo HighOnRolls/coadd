@@ -632,8 +632,47 @@ mod tests {
     }
 
     #[test]
+    fn unirme_espera_a_la_descarga_y_no_a_un_fallo() {
+        let r = Recepcionista::nueva(PathBuf::from("no-existe"));
+        assert!(r.bloquea_unirme());
+        *bloqueo(&r.fase) = Fase::Fallo("sin internet".into());
+        assert!(!r.bloquea_unirme());
+        r.marcar_lista();
+        assert!(!r.bloquea_unirme());
+    }
+
+    #[test]
     fn se_saca_el_bloque_de_pensamiento() {
         assert_eq!(sin_pensamiento("<think>\nx\n</think>\n\nHola"), "Hola");
         assert_eq!(sin_pensamiento("  Hola "), "Hola");
+    }
+
+    #[test]
+    #[ignore = "baja 640 MB de Hugging Face"]
+    fn descarga_real_verificada() {
+        let d = tempfile::tempdir().unwrap();
+        let carpeta = d.path().join("recepcionista");
+        let prog = AtomicU64::new(0);
+        let t = Instant::now();
+        let ruta = asegurar(&carpeta, NOMBRE, URL, TAMANO, SHA256, &prog).unwrap();
+        let bajada = t.elapsed().as_secs_f64();
+        assert_eq!(std::fs::metadata(&ruta).unwrap().len(), TAMANO);
+        assert_eq!(dei_carga::sha256_archivo(&ruta).unwrap(), SHA256);
+        // Segunda vez: no baja nada (URL inalcanzable).
+        let t = Instant::now();
+        asegurar(
+            &carpeta,
+            NOMBRE,
+            "http://127.0.0.1:1/x",
+            TAMANO,
+            SHA256,
+            &prog,
+        )
+        .unwrap();
+        eprintln!(
+            "[medida] descarga real: {bajada:.1} s ({:.1} MB/s); segunda vez: {:.3} s",
+            TAMANO as f64 / 1e6 / bajada,
+            t.elapsed().as_secs_f64()
+        );
     }
 }

@@ -1,0 +1,5 @@
+[medida] descarga real: 39.6 s (16.2 MB/s); segunda vez: 0.001 s
+test recepcionista::tests::descarga_real_verificada ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 293 filtered out; finished in 42.50s
+

@@ -90,8 +90,13 @@ fn atender(mut s: TcpStream, archivo: &Path) -> std::io::Result<()> {
 
 /// Lanza `dei` y junta stderr en un log compartido (y lo repite con la etiqueta).
 fn lanzar(args: &[&str], etiqueta: &'static str) -> (Proceso, Log) {
+    lanzar_con(args, etiqueta, &[])
+}
+
+fn lanzar_con(args: &[&str], etiqueta: &'static str, entorno: &[(&str, &Path)]) -> (Proceso, Log) {
     let mut hijo = Command::new(DEI)
         .args(args)
+        .envs(entorno.iter().copied())
         .stderr(Stdio::piped())
         .stdout(Stdio::null())
         .spawn()
@@ -189,7 +194,11 @@ fn app_de(
 ) -> (Proceso, Log) {
     let carpeta = base.join(nombre);
     std::fs::create_dir_all(&carpeta).unwrap();
-    let (p, log) = lanzar(
+    // K4: la recepcionista sale del GGUF de prueba (no se baja) y las conversaciones van a la
+    // carpeta de la prueba (no a Documentos).
+    let modelo = PathBuf::from(std::env::var("DEI_MODELO_PLANTILLA").unwrap());
+    let conv = carpeta.join("conversaciones");
+    let (p, log) = lanzar_con(
         &[
             "app",
             "--puerto",
@@ -199,6 +208,10 @@ fn app_de(
             "--sin-navegador",
         ],
         etiqueta,
+        &[
+            ("DEI_RECEPCIONISTA_RUTA", &modelo),
+            ("DEI_CONVERSACIONES", &conv),
+        ],
     );
     esperar_linea(&log, "pagina local en", 30, nombre);
     for f in ["invitacion.json", "red.psk"] {
@@ -598,6 +611,89 @@ fn un_miembro_usa_el_modelo_desde_su_app() {
         ),
         (Some(8192), Some(2048), Some(false))
     );
+
+    // (j) K4: conversacion guardada por la app; la recepcionista la resume en segundo plano y,
+    // con un contexto maximo bajo, el pedido a la red lleva resumen + ultimos turnos.
+    let api_app = |ruta: &str, cuerpo: &Value| -> Value {
+        let mut r = ag
+            .post(format!("http://127.0.0.1:{PUERTO_APP_A}{ruta}"))
+            .header("Content-Type", "application/json")
+            .send(cuerpo.to_string())
+            .unwrap();
+        serde_json::from_str(&r.body_mut().read_to_string().unwrap()).unwrap()
+    };
+    let relleno = "palabra ".repeat(60);
+    let mut conv_id: Option<String> = None;
+    let preguntas = [
+        "Mi nombre es Zoilo Peralta y mi perro se llama Mostaza. Respondé solo: ok".to_string(),
+        format!("Repetí la palabra hola. {relleno}"),
+        format!("Decime un color. {relleno}"),
+    ];
+    for p in &preguntas {
+        let prep = api_app(
+            "/api/conversaciones/preparar",
+            &json!({"id": conv_id, "texto": p, "contexto_max": 4096}),
+        );
+        let (est, cuerpo) = chat(
+            PUERTO_APP_A,
+            &json!({"messages": prep["mensajes"], "max_tokens": 16, "contexto_max": 4096,
+                "temperature": 0, "stream": false,
+                "chat_template_kwargs": {"enable_thinking": false}}),
+        );
+        assert_eq!(est, 200, "{cuerpo}");
+        let r = texto_de(&serde_json::from_str::<Value>(&cuerpo).unwrap());
+        let t = api_app(
+            "/api/conversaciones/turno",
+            &json!({"id": conv_id, "usuario": p, "asistente": r}),
+        );
+        conv_id = Some(t["id"].as_str().unwrap().to_string());
+    }
+    let conv_id = conv_id.unwrap();
+    let url_conv = format!("http://127.0.0.1:{PUERTO_APP_A}/api/conversaciones/{conv_id}");
+    let leer_conv = || -> Value {
+        serde_json::from_str(
+            &ag.get(&url_conv)
+                .call()
+                .unwrap()
+                .body_mut()
+                .read_to_string()
+                .unwrap(),
+        )
+        .unwrap()
+    };
+    let t0 = std::time::Instant::now();
+    while leer_conv()["resumen_hasta"].as_u64().unwrap() < 6 {
+        assert!(t0.elapsed() < Duration::from_secs(300), "no hubo resumen");
+        std::thread::sleep(Duration::from_millis(300));
+    }
+    let resumen = leer_conv()["resumen"].as_str().unwrap().to_string();
+    eprintln!(
+        "(j) resumen ({:.1} s): {resumen}",
+        t0.elapsed().as_secs_f64()
+    );
+    assert!(
+        resumen.contains("Zoilo"),
+        "el resumen perdio el dato: {resumen}"
+    );
+    let pregunta = "Cómo se llama mi perro? Respondé solo el nombre.";
+    let prep = api_app(
+        "/api/conversaciones/preparar",
+        &json!({"id": conv_id, "texto": pregunta, "contexto_max": 256}),
+    );
+    assert_eq!(prep["usando_resumen"], true, "{prep}");
+    let (est, cuerpo) = chat(
+        PUERTO_APP_A,
+        &json!({"messages": prep["mensajes"], "max_tokens": 16, "contexto_max": 256,
+            "temperature": 0, "stream": false,
+            "chat_template_kwargs": {"enable_thinking": false}}),
+    );
+    assert_eq!(est, 200, "{cuerpo}");
+    let v: Value = serde_json::from_str(&cuerpo).unwrap();
+    let r = texto_de(&v);
+    eprintln!("(j) con resumen y contexto 256: {r:?} dei={}", v["dei"]);
+    // Nulo: sin resumen el coordinador recortaria a ciegas y descartaria turnos.
+    assert_eq!(v["dei"]["descartados"], 0, "{v}");
+    assert!(r.contains("Mostaza"), "no uso el resumen: {r:?}");
 
     drop(nodos);
 }

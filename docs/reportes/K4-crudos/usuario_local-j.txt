@@ -1,0 +1,4 @@
+(f) turno 3: "Zoilo" dei={"contexto_max":4096,"descartados":0,"max_tokens":24,"soporta_pensar":true}
+(h) dei={"contexto_max":256,"descartados":4,"max_tokens":16,"soporta_pensar":true}
+(j) resumen (7.2 s): Zoilo Peralta: Mi perro se llama Mostaza. Asistente: ¡Hola! ¿Quieres ayudarme con algo? Usuario: Decime un color. Asistente: ¡Color! ¿Quieres que me diga un color?
+(j) con resumen y contexto 256: "¡Mi perro se llama Mostaza!" dei={"contexto_max":256,"descartados":0,"max_tokens":16,"soporta_pensar":true}
