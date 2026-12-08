@@ -64,10 +64,32 @@ impl ErrorApi {
         }
     }
 
+    /// K3a: la red todavia se esta armando (`paso` dice cual). 503 con tipo propio para que la
+    /// pagina no lo confunda con un problema de internet.
+    pub fn preparando(paso: &str) -> Self {
+        Self {
+            estado: 503,
+            tipo: TIPO_PREPARANDO,
+            mensaje: format!("la red se está preparando ({paso}): reintentá en unos segundos"),
+        }
+    }
+
+    /// K3a: la red esta calentando (primer arranque), tipo propio como `preparando`.
+    pub fn calentando() -> Self {
+        Self {
+            estado: 503,
+            tipo: TIPO_CALENTANDO,
+            mensaje: "la red está calentando (primer arranque): reintentá en unos segundos".into(),
+        }
+    }
+
     pub fn json(&self) -> Value {
         json!({"error": {"message": self.mensaje, "type": self.tipo}})
     }
 }
+
+pub const TIPO_PREPARANDO: &str = "red_preparandose";
+pub const TIPO_CALENTANDO: &str = "red_calentando";
 
 impl IntoResponse for ErrorApi {
     fn into_response(self) -> Response {
@@ -129,6 +151,8 @@ struct PedidoEntrada {
     #[serde(default)]
     stream: bool,
     chat_template_kwargs: Option<KwargsPlantilla>,
+    /// K3a: contexto maximo (tokens de entrada) que quiere el usuario; extension de DEI.
+    contexto_max: Option<u32>,
 }
 
 /// `chat_template_kwargs` de los clientes compatibles con OpenAI; solo se lee `enable_thinking`.
@@ -151,6 +175,52 @@ pub struct Pedido {
     pub stream: bool,
     /// `chat_template_kwargs.enable_thinking`; `None` = el valor por defecto del servidor.
     pub pensar: Option<bool>,
+    /// K3a: contexto maximo de entrada pedido. `None` = no recortar el historial (API local).
+    pub contexto_max: Option<u32>,
+}
+
+/// Valores que el anfitrion aplico de verdad a un pedido (K3a), para que la pagina los muestre.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Aplicado {
+    /// Tokens de respuesta maximos usados (ya acotados por el tope y por el contexto).
+    pub max_tokens: u32,
+    /// Contexto de entrada maximo usado (ya acotado por el tope de la red); 0 = sin limite pedido.
+    pub contexto_max: u32,
+    /// Mensajes viejos que se descartaron para que el historial entrara.
+    pub descartados: u32,
+    /// La plantilla del modelo permite apagar el pensamiento.
+    pub soporta_pensar: bool,
+}
+
+impl Aplicado {
+    pub fn json(&self) -> Value {
+        json!({
+            "max_tokens": self.max_tokens,
+            "contexto_max": self.contexto_max,
+            "descartados": self.descartados,
+            "soporta_pensar": self.soporta_pensar,
+        })
+    }
+}
+
+/// K3a: descarta los mensajes mas viejos (no `system`) hasta que `cabe` diga que entra; nunca el
+/// ultimo. Tras descartar deja el historial empezando por un `user` (se descartan tambien las
+/// respuestas del asistente que quedaron sueltas al principio). Devuelve cuantos descarto.
+pub fn recortar_historial(
+    mensajes: &mut Vec<(String, String)>,
+    mut cabe: impl FnMut(&[(String, String)]) -> bool,
+) -> u32 {
+    let primero = mensajes.iter().take_while(|m| m.0 == "system").count();
+    let mut descartados = 0;
+    while !cabe(mensajes) && mensajes.len() - primero > 1 {
+        mensajes.remove(primero);
+        descartados += 1;
+        while mensajes.len() - primero > 1 && mensajes[primero].0 == "assistant" {
+            mensajes.remove(primero);
+            descartados += 1;
+        }
+    }
+    descartados
 }
 
 pub fn validar(cuerpo: &[u8]) -> Result<Pedido, ErrorApi> {
@@ -194,6 +264,11 @@ pub fn validar(cuerpo: &[u8]) -> Result<Pedido, ErrorApi> {
     if !(top_p > 0.0 && top_p <= 1.0) {
         return Err(ErrorApi::pedido_invalido("`top_p` fuera de (0, 1]"));
     }
+    if e.contexto_max == Some(0) {
+        return Err(ErrorApi::pedido_invalido(
+            "`contexto_max` tiene que ser al menos 1",
+        ));
+    }
     if e.max_tokens == Some(0) {
         return Err(ErrorApi::pedido_invalido(
             "`max_tokens` tiene que ser al menos 1",
@@ -218,6 +293,7 @@ pub fn validar(cuerpo: &[u8]) -> Result<Pedido, ErrorApi> {
         stop,
         stream: e.stream,
         pensar: e.chat_template_kwargs.and_then(|k| k.enable_thinking),
+        contexto_max: e.contexto_max,
     })
 }
 
@@ -301,6 +377,7 @@ pub enum Evento {
         n_prompt: u32,
         n_generados: u32,
         timings: Timings,
+        aplicado: Aplicado,
     },
     Error(ErrorApi),
 }
@@ -322,8 +399,8 @@ pub struct Topes {
     pub max_prompt: u32,
 }
 
-pub const TOPE_TOKENS_POR_DEFECTO: u32 = 1024;
-pub const TOPE_PROMPT_POR_DEFECTO: u32 = 8192;
+pub const TOPE_TOKENS_POR_DEFECTO: u32 = 4096;
+pub const TOPE_PROMPT_POR_DEFECTO: u32 = 16384;
 
 /// Estado de un nodo segun el ping (`GET /health`).
 #[derive(Debug, Clone, PartialEq)]
@@ -481,9 +558,10 @@ async fn chat(State(e): State<Estado>, cuerpo: Bytes) -> Result<Response, ErrorA
                     n_prompt,
                     n_generados,
                     timings,
+                    aplicado,
                 }) => {
                     drop(permiso);
-                    let v = respuesta_json(
+                    let mut v = respuesta_json(
                         &id,
                         creado,
                         &modelo,
@@ -492,6 +570,7 @@ async fn chat(State(e): State<Estado>, cuerpo: Bytes) -> Result<Response, ErrorA
                         (n_prompt, n_generados),
                         timings,
                     );
+                    v["dei"] = aplicado.json();
                     return Ok(axum::Json(v).into_response());
                 }
                 Some(Evento::Error(err)) => return Err(err),
@@ -526,9 +605,15 @@ async fn chat(State(e): State<Estado>, cuerpo: Bytes) -> Result<Response, ErrorA
                     json!({"content": t}),
                     None,
                 ))),
-                Evento::Fin { razon, timings, .. } => {
+                Evento::Fin {
+                    razon,
+                    timings,
+                    aplicado,
+                    ..
+                } => {
                     let mut ultimo = trozo_json(&id, creado, &modelo, json!({}), Some(razon));
                     ultimo["timings"] = timings.json();
+                    ultimo["dei"] = aplicado.json();
                     salida.extend(sse(&ultimo));
                     salida.extend_from_slice(
                         b"data: [DONE]
@@ -771,6 +856,49 @@ mod tests {
         assert_eq!(sin.empujar("todo"), ("todo".to_string(), false));
     }
 
+    const APLICADO: Aplicado = Aplicado {
+        max_tokens: 64,
+        contexto_max: 0,
+        descartados: 0,
+        soporta_pensar: true,
+    };
+
+    fn hist(roles: &[&str]) -> Vec<(String, String)> {
+        roles
+            .iter()
+            .map(|r| (r.to_string(), "x".repeat(10)))
+            .collect()
+    }
+
+    #[test]
+    fn el_recorte_descarta_lo_mas_viejo_y_nunca_el_ultimo() {
+        // Cabe 30 caracteres = 3 mensajes de 10; queda system + el ultimo user (se van 4).
+        let mut m = hist(&["system", "user", "assistant", "user", "assistant", "user"]);
+        let d = recortar_historial(&mut m, |x| x.iter().map(|y| y.1.len()).sum::<usize>() <= 30);
+        assert_eq!(m.first().map(|x| x.0.as_str()), Some("system"));
+        assert_eq!(m.last().map(|x| x.0.as_str()), Some("user"));
+        assert_eq!(m.len(), 2, "{m:?}");
+        assert_eq!(d, 4);
+        // Nada cabe: queda solo el ultimo mensaje (mas el system) y no se vacia.
+        let mut m = hist(&["user", "assistant", "user"]);
+        let d = recortar_historial(&mut m, |_| false);
+        assert_eq!((m.len(), d), (1, 2));
+        // Si ya cabe no toca nada.
+        let mut m = hist(&["user", "assistant", "user"]);
+        assert_eq!(recortar_historial(&mut m, |_| true), 0);
+        assert_eq!(m.len(), 3);
+    }
+
+    #[test]
+    fn contexto_max_se_lee_y_cero_se_rechaza() {
+        let p = validar(br#"{"messages":[{"role":"user","content":"x"}],"contexto_max":4096}"#)
+            .unwrap();
+        assert_eq!(p.contexto_max, Some(4096));
+        assert!(
+            validar(br#"{"messages":[{"role":"user","content":"x"}],"contexto_max":0}"#).is_err()
+        );
+    }
+
     const TIMINGS: Timings = Timings {
         prompt_ms: 12.5,
         generacion_ms: 100.0,
@@ -907,6 +1035,7 @@ mod tests {
                 n_prompt: 4,
                 n_generados: 2,
                 timings: TIMINGS,
+                aplicado: APLICADO,
             },
         ])
         .await;
@@ -931,6 +1060,7 @@ mod tests {
                 n_prompt: 4,
                 n_generados: 2,
                 timings: TIMINGS,
+                aplicado: APLICADO,
             },
         ])
         .await;

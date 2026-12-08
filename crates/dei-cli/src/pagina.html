@@ -59,7 +59,19 @@ label{display:block}
 <div id="chat"></div>
 <textarea id="chat-texto" rows="3" placeholder="Escribí tu pregunta…"></textarea>
 <button id="chat-enviar">Enviar</button>
+<button id="chat-nueva">Nueva conversación</button>
+<button id="chat-continuar" hidden>Continuar</button>
 <div class="msg" id="msg-chat"></div>
+<div class="msg" id="msg-chat-aviso"></div>
+<details id="ajustes">
+<summary>Ajustes</summary>
+<label>Contexto máximo (tokens de entrada, con la conversación): <input type="number" id="aj-contexto" min="256" step="256" style="width:7rem"></label>
+<label>Respuesta máxima (tokens): <input type="number" id="aj-tokens" min="1" step="64" style="width:7rem"></label>
+<label id="aj-pensar-fila"><input type="checkbox" id="aj-pensar">Pensar antes de responder (más lento y gasta más tokens)</label>
+<button id="aj-guardar">Guardar ajustes</button>
+<div class="msg" id="msg-ajustes"></div>
+<div class="msg" id="aj-red"></div>
+</details>
 <p class="msg">Otros programas de esta PC que hablan con OpenAI pueden usar <code id="chat-url"></code> (la conversación de acá se pierde al cerrar la página).</p>
 </section>
 
@@ -244,8 +256,9 @@ $("unirme").onclick = async () => {
   catch (x) { falloLocal = x.message; aviso("msg-unirme", frase(x.message), false); }
   $("unirme").disabled = false; estado(); log();
 };
-// Historial solo en memoria: se pierde al cerrar la página.
-const historial = [];
+// Historial solo en memoria: se pierde al cerrar la página. Cada pedido manda la conversación entera.
+let historial = [];
+let ajustes = {contexto_max: 8192, max_tokens: 2048, pensar: false};
 $("chat-url").textContent = location.origin + "/v1/chat/completions";
 function burbuja(quien, texto) {
   const p = document.createElement("p");
@@ -253,17 +266,38 @@ function burbuja(quien, texto) {
   const t = document.createElement("span"); t.textContent = texto;
   p.append(b, t); $("chat").append(p); return t;
 }
-async function enviarChat() {
-  const texto = $("chat-texto").value.trim();
+function mostrarAjustes() {
+  $("aj-contexto").value = ajustes.contexto_max; $("aj-tokens").value = ajustes.max_tokens;
+  $("aj-pensar").checked = ajustes.pensar;
+}
+async function cargarAjustes() { try { ajustes = await api("/api/ajustes"); } catch (x) {} mostrarAjustes(); }
+cargarAjustes();
+$("aj-guardar").onclick = async () => {
+  try {
+    ajustes = await api("/api/ajustes", {contexto_max: parseInt($("aj-contexto").value),
+      max_tokens: parseInt($("aj-tokens").value), pensar: $("aj-pensar").checked});
+    mostrarAjustes(); aviso("msg-ajustes", "Guardado.", true);
+  } catch (x) { aviso("msg-ajustes", x.message, false); }
+};
+$("chat-nueva").onclick = () => {
+  historial = []; $("chat").textContent = ""; $("chat-continuar").hidden = true;
+  aviso("msg-chat", "", true); aviso("msg-chat-aviso", "", true);
+};
+// Errores de "todavía no" (la red se prepara, calienta): se muestran sin alarma ni culpar a internet.
+const ESPERABLES = ["red_preparandose", "red_calentando"];
+async function enviarChat(texto, visible) {
+  texto = (texto ?? $("chat-texto").value).trim();
   if (!texto) return;
-  $("chat-enviar").disabled = true; aviso("msg-chat", "Esperando la respuesta de la red…", true);
-  burbuja("Vos", texto); $("chat-texto").value = "";
+  $("chat-enviar").disabled = true; $("chat-continuar").hidden = true;
+  aviso("msg-chat", "Esperando la respuesta de la red…", true); aviso("msg-chat-aviso", "", true);
+  burbuja("Vos", visible ?? texto); const previo = $("chat-texto").value; $("chat-texto").value = "";
   const mensajes = [...historial, {role: "user", content: texto}];
-  const salida = burbuja("DEI", ""); let respuesta = "";
+  const salida = burbuja("DEI", ""); let respuesta = "", razon = null, dei = null;
   try {
     const r = await fetch("/v1/chat/completions", {method: "POST", headers: {"Content-Type": "application/json"},
-      body: JSON.stringify({messages: mensajes, stream: true})});
-    if (!r.ok) { const j = await r.json().catch(() => ({})); throw new Error(j.error?.message || ("error " + r.status)); }
+      body: JSON.stringify({messages: mensajes, stream: true, max_tokens: ajustes.max_tokens,
+        contexto_max: ajustes.contexto_max, chat_template_kwargs: {enable_thinking: ajustes.pensar}})});
+    if (!r.ok) { const j = await r.json().catch(() => ({})); const e = new Error(j.error?.message || ("error " + r.status)); e.tipo = j.error?.type; throw e; }
     const lector = r.body.getReader(), deco = new TextDecoder(); let resto = "";
     for (;;) {
       const {value, done} = await lector.read(); if (done) break;
@@ -271,16 +305,40 @@ async function enviarChat() {
       const partes = resto.split("\n\n"); resto = partes.pop();
       for (const p of partes) {
         const d = p.replace(/^data: /, ""); if (d === "[DONE]") continue;
-        const j = JSON.parse(d); if (j.error) throw new Error(j.error.message);
+        const j = JSON.parse(d); if (j.error) { const e = new Error(j.error.message); e.tipo = j.error.type; throw e; }
         respuesta += j.choices?.[0]?.delta?.content || ""; salida.textContent = respuesta;
+        razon = j.choices?.[0]?.finish_reason || razon; dei = j.dei || dei;
       }
     }
     historial.push({role: "user", content: texto}, {role: "assistant", content: respuesta});
     aviso("msg-chat", "", true);
-  } catch (x) { salida.textContent = respuesta; aviso("msg-chat", x.message, false); }
+    avisosDeRespuesta(razon, dei);
+  } catch (x) {
+    salida.textContent = respuesta || "(sin respuesta)";
+    if (!respuesta) { $("chat-texto").value = previo || texto; }
+    aviso("msg-chat", x.message, ESPERABLES.includes(x.tipo) ? true : false);
+  }
   $("chat-enviar").disabled = false;
 }
-$("chat-enviar").onclick = enviarChat;
+// Avisos al final de una respuesta: recorte de la conversación, corte por límite, máximos de la red.
+function avisosDeRespuesta(razon, dei) {
+  const l = [];
+  if (dei) {
+    $("aj-pensar-fila").hidden = dei.soporta_pensar === false;
+    if (dei.descartados > 0) l.push("Se descartaron " + dei.descartados + " mensajes viejos de la conversación para que entre en el contexto (" + dei.contexto_max + " tokens).");
+    const red = [];
+    if (dei.max_tokens > 0 && dei.max_tokens < ajustes.max_tokens) red.push("respuesta " + dei.max_tokens + " tokens");
+    if (dei.contexto_max > 0 && dei.contexto_max < ajustes.contexto_max) red.push("contexto " + dei.contexto_max + " tokens");
+    $("aj-red").textContent = red.length ? "Máximo permitido por esta red: " + red.join(", ") + "." : "";
+  }
+  if (razon === "length") {
+    l.push("Respuesta cortada: llegó al límite de " + (dei?.max_tokens || ajustes.max_tokens) + " tokens; podés subirlo en Ajustes.");
+    $("chat-continuar").hidden = false;
+  }
+  aviso("msg-chat-aviso", l.join(" "), true);
+}
+$("chat-enviar").onclick = () => enviarChat();
+$("chat-continuar").onclick = () => enviarChat("Continuá exactamente desde donde quedaste, sin repetir lo anterior.", "(continuar)");
 $("guardar-tope").onclick = async () => {
   try { const j = await api("/api/tope", {gb: parseFloat($("tope").value)}); aviso("msg-tope", j.aviso, true); estado(); }
   catch (x) { aviso("msg-tope", x.message, false); }

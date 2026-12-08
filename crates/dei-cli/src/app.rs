@@ -22,7 +22,7 @@ use axum::http::{StatusCode, header};
 use axum::middleware::Next;
 use axum::response::{Html, IntoResponse, Response};
 use axum::routing::{get, post};
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
 use crate::invitacion::{Invitacion, carpeta_datos};
@@ -30,6 +30,7 @@ use crate::invitacion::{Invitacion, carpeta_datos};
 const PAGINA: &str = include_str!("pagina.html");
 const ARCHIVO_LOG: &str = "dei-nodo.log";
 const ARCHIVO_TOPE: &str = "tope.json";
+const ARCHIVO_AJUSTES: &str = "ajustes.json";
 /// Donde `dei-app.exe` (sin consola) deja sus avisos (T3.8).
 pub const ARCHIVO_LOG_APP: &str = "dei-app.log";
 const NOMBRE_ACCESO: &str = "DEI";
@@ -524,6 +525,69 @@ async fn api_tope(State(e): State<Estado>, Json(p): Json<PedidoTope>) -> Respons
         .into_response()
 }
 
+/// K3a: ajustes del chat de la pagina, en `<carpeta>/ajustes.json`. La red los acota a sus
+/// propios topes y la pagina muestra cuales aplico.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+struct Ajustes {
+    /// Tokens de entrada (historial incluido).
+    contexto_max: u32,
+    /// Tokens de respuesta.
+    max_tokens: u32,
+    pensar: bool,
+}
+
+impl Default for Ajustes {
+    fn default() -> Self {
+        Self {
+            contexto_max: 8192,
+            max_tokens: 2048,
+            pensar: false,
+        }
+    }
+}
+
+const MIN_CONTEXTO: u32 = 256;
+const MAX_AJUSTE: u32 = 1_000_000;
+
+/// Ajustes guardados; si no hay archivo o esta roto, los de fabrica.
+fn leer_ajustes(carpeta: &Path) -> Ajustes {
+    std::fs::read_to_string(carpeta.join(ARCHIVO_AJUSTES))
+        .ok()
+        .and_then(|t| serde_json::from_str(&t).ok())
+        .unwrap_or_default()
+}
+
+async fn api_ajustes_leer(State(e): State<Estado>) -> Response {
+    Json(leer_ajustes(&e.carpeta)).into_response()
+}
+
+async fn api_ajustes_fijar(State(e): State<Estado>, Json(a): Json<Ajustes>) -> Response {
+    if !(MIN_CONTEXTO..=MAX_AJUSTE).contains(&a.contexto_max) {
+        return error(
+            StatusCode::BAD_REQUEST,
+            format!(
+                "el contexto máximo tiene que estar entre {MIN_CONTEXTO} y {MAX_AJUSTE} tokens"
+            ),
+        );
+    }
+    if !(1..=MAX_AJUSTE).contains(&a.max_tokens) {
+        return error(
+            StatusCode::BAD_REQUEST,
+            format!("la respuesta máxima tiene que estar entre 1 y {MAX_AJUSTE} tokens"),
+        );
+    }
+    let guardado = std::fs::create_dir_all(&e.carpeta)
+        .and_then(|()| std::fs::write(e.carpeta.join(ARCHIVO_AJUSTES), json!(a).to_string()));
+    match guardado {
+        Ok(()) => Json(a).into_response(),
+        Err(x) => error(
+            StatusCode::INTERNAL_SERVER_ERROR,
+            format!("no se pudieron guardar los ajustes: {x}"),
+        ),
+    }
+}
+
 async fn api_log(State(e): State<Estado>) -> Response {
     let t = cola(&e.carpeta.join(ARCHIVO_LOG), COLA_LOG);
     Json(json!({ "lineas": ultimas(&t, LINEAS_LOG) })).into_response()
@@ -805,6 +869,10 @@ pub fn router(estado: Estado) -> Router {
         .route("/api/espacio", post(api_espacio))
         .route("/api/salir", post(api_salir))
         .route("/api/tope", post(api_tope))
+        .route(
+            "/api/ajustes",
+            get(api_ajustes_leer).post(api_ajustes_fijar),
+        )
         .route("/api/log", get(api_log))
         .route("/api/abrir-carpeta", post(api_abrir_carpeta))
         .route("/api/acceso-directo", post(api_acceso_directo))
@@ -1069,6 +1137,47 @@ nodo A: capas 4..=9
             assert_eq!(c, 400, "{gb}");
         }
         assert_eq!(leer_tope(d.path()), Some(7.5));
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn ajustes_de_fabrica_se_guardan_y_se_validan() {
+        let d = tempfile::tempdir().unwrap();
+        let (base, _) = levantar(d.path(), None).await;
+        let ruta = format!("{base}/api/ajustes");
+        let (c, t) = pedir(ruta.clone(), None, None).await;
+        let j: Value = serde_json::from_str(&t).unwrap();
+        assert_eq!(c, 200, "{t}");
+        assert_eq!(
+            (
+                j["contexto_max"].as_u64(),
+                j["max_tokens"].as_u64(),
+                j["pensar"].as_bool()
+            ),
+            (Some(8192), Some(2048), Some(false))
+        );
+        let nuevo = json!({"contexto_max": 4096, "max_tokens": 100, "pensar": true});
+        let (c, t) = pedir(ruta.clone(), Some(nuevo), None).await;
+        assert_eq!(c, 200, "{t}");
+        // Persisten: se leen del archivo, como tras reiniciar la app.
+        assert_eq!(
+            leer_ajustes(d.path()),
+            Ajustes {
+                contexto_max: 4096,
+                max_tokens: 100,
+                pensar: true
+            }
+        );
+        for malo in [
+            json!({"contexto_max": 10, "max_tokens": 100, "pensar": false}),
+            json!({"contexto_max": 4096, "max_tokens": 0, "pensar": false}),
+        ] {
+            let (c, _) = pedir(ruta.clone(), Some(malo), None).await;
+            assert_eq!(c, 400);
+        }
+        assert_eq!(leer_ajustes(d.path()).contexto_max, 4096);
+        // Archivo roto: vuelven los de fabrica.
+        std::fs::write(d.path().join(ARCHIVO_AJUSTES), "no es json").unwrap();
+        assert_eq!(leer_ajustes(d.path()), Ajustes::default());
     }
 
     #[tokio::test(flavor = "multi_thread")]

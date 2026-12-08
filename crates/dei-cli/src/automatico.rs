@@ -442,6 +442,8 @@ pub struct OpcionesCoord {
     pub modelo: PathBuf,
     pub carpeta: PathBuf,
     pub tope_ram_gb: Option<f64>,
+    /// Contexto (n_ctx) de todos los bloques: tiene que alcanzar para `tope_prompt + tope_tokens` (K3a).
+    pub contexto_max: u32,
 }
 
 type Presentada = (PeerId, Presentacion, Conexion);
@@ -762,7 +764,7 @@ pub async fn coordinar(red: &Arc<Red>, o: &OpcionesCoord) -> Result<Plan, String
         .collect();
     let plan = Plan {
         modelo: o.modelo.clone(),
-        contexto_max: crate::plan::contexto_por_defecto(),
+        contexto_max: o.contexto_max,
         primer_bloque: PrimerBloque {
             ruta: carpeta_bloques(&o.carpeta).join(&b0.archivo),
             hasta: b0.hasta,

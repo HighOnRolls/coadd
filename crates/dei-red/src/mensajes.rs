@@ -73,6 +73,15 @@ pub struct FinChat {
     pub prompt_ms: f64,
     pub generacion_ms: f64,
     pub tok_s: f64,
+    /// K3a: lo que el coordinador aplico de verdad. Un coordinador viejo no los manda (0/false).
+    #[serde(default)]
+    pub max_tokens_aplicado: u32,
+    #[serde(default)]
+    pub contexto_aplicado: u32,
+    #[serde(default)]
+    pub descartados: u32,
+    #[serde(default)]
+    pub soporta_pensar: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -420,6 +429,10 @@ mod tests {
                 prompt_ms: 12.5,
                 generacion_ms: 100.0,
                 tok_s: 40.0,
+                max_tokens_aplicado: 2048,
+                contexto_aplicado: 8192,
+                descartados: 3,
+                soporta_pensar: true,
             }),
         ] {
             ida_y_vuelta(m);
@@ -448,6 +461,32 @@ mod tests {
                 paso: 1,
                 id: 5
             })
+        );
+    }
+
+    #[test]
+    fn fin_chat_de_un_coordinador_viejo_se_lee_con_valores_por_defecto() {
+        use ciborium::value::Value;
+        let t = |s: &str| Value::Text(s.into());
+        let n = |x: i64| Value::Integer(x.into());
+        let mapa = Value::Map(vec![
+            (t("v"), n(0)),
+            (t("tipo"), t("fin_chat")),
+            (t("razon"), t("length")),
+            (t("n_prompt"), n(3)),
+            (t("n_generados"), n(4)),
+            (t("prompt_ms"), Value::Float(1.0)),
+            (t("generacion_ms"), Value::Float(2.0)),
+            (t("tok_s"), Value::Float(3.0)),
+        ]);
+        let mut cuerpo = Vec::new();
+        ciborium::into_writer(&mapa, &mut cuerpo).unwrap();
+        let Mensaje::FinChat(f) = decodificar(&cuerpo).unwrap().mensaje else {
+            panic!("no es fin_chat");
+        };
+        assert_eq!(
+            (f.max_tokens_aplicado, f.descartados, f.soporta_pensar),
+            (0, 0, false)
         );
     }
 }

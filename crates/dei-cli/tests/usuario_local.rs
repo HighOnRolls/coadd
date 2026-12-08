@@ -4,7 +4,7 @@
 
 //! T3.17: un miembro usa el modelo desde su `dei app` (API local `/v1/*`, la misma que usa la
 //! pestana). Relay + coordinador `--automatico` + dos nodos (`dei unirme`) + dos apps, con
-//! Qwen3-0.6B y puertos 4180+ / 8160+.
+//! Qwen3-0.6B y puertos 4185+ / 8166+.
 //! `DEI_MODELO_PLANTILLA=<Qwen3-0.6B-Q8_0.gguf> cargo test -p dei-cli --test usuario_local
 //! -- --ignored --nocapture` (debug; sin --release).
 //!
@@ -30,11 +30,11 @@ use dei_red::{ConfigRelay, Red, multiaddr};
 use serde_json::{Value, json};
 
 const DEI: &str = env!("CARGO_BIN_EXE_dei");
-const PUERTO_RELAY: u16 = 4180;
-const PUERTO_HTTP: u16 = 4181;
-const PUERTO_API: u16 = 8160;
-const PUERTO_APP_A: u16 = 8161;
-const PUERTO_APP_B: u16 = 8162;
+const PUERTO_RELAY: u16 = 4185;
+const PUERTO_HTTP: u16 = 4186;
+const PUERTO_API: u16 = 8166;
+const PUERTO_APP_A: u16 = 8167;
+const PUERTO_APP_B: u16 = 8168;
 const TOPE_TOKENS: u32 = 64;
 /// RAM libre declarada de cada equipo: Qwen3-0.6B (0,47 GB) no entra en uno solo.
 const RAM_LIBRE_BYTES: u64 = 200_000_000;
@@ -386,7 +386,7 @@ fn un_miembro_usa_el_modelo_desde_su_app() {
     }
     esperar_linea(&log_c, "listo para pedidos", 600, "coordinador");
 
-    // Una app por miembro (puertos 8161 y 8162).
+    // Una app por miembro (puertos 8167 y 8168).
     let (_app_a, _) = app_de(&base, "app-a", PUERTO_APP_A, &base.join("nodo-a"), "app-a");
     let (_app_b, _) = app_de(&base, "app-b", PUERTO_APP_B, &base.join("nodo-b"), "app-b");
 
@@ -486,18 +486,118 @@ fn un_miembro_usa_el_modelo_desde_su_app() {
     let (est, cuerpo) = chat(PUERTO_APP_A, &pedido("Hola", 8, false));
     assert_eq!(est, 200, "{cuerpo}");
 
-    // (d) max_tokens sobre el tope: se rechaza con mensaje claro (no se recorta).
+    // (d) K3a: max_tokens sobre el tope no se rechaza: se acota y el fin dice cual se aplico.
     let (est, cuerpo) = chat(PUERTO_APP_A, &pedido("Hola", TOPE_TOKENS + 1, false));
     eprintln!("(d) {est} {cuerpo}");
-    assert_eq!(est, 400, "{cuerpo}");
-    let m = mensaje_de_error(&cuerpo);
-    assert!(
-        m.contains("tope de esta red") && m.contains(&TOPE_TOKENS.to_string()),
-        "{m}"
-    );
+    assert_eq!(est, 200, "{cuerpo}");
+    let v: serde_json::Value = serde_json::from_str(&cuerpo).unwrap();
+    assert_eq!(v["dei"]["max_tokens"], TOPE_TOKENS, "{cuerpo}");
     // En el tope exacto pasa.
     let (est, cuerpo) = chat(PUERTO_APP_A, &pedido("Hola", TOPE_TOKENS, false));
     assert_eq!(est, 200, "{cuerpo}");
+
+    // (f) K3a: la conversacion entera viaja en cada pedido y el modelo recuerda un dato del turno 1.
+    let turno = |hist: &[(&str, &str)], max: u32, ctx: u32| {
+        let mensajes: Vec<Value> = hist
+            .iter()
+            .map(|(r, c)| json!({"role": r, "content": c}))
+            .collect();
+        let (est, cuerpo) = chat(
+            PUERTO_APP_A,
+            &json!({"messages": mensajes, "max_tokens": max, "contexto_max": ctx,
+                "temperature": 0, "stream": false,
+                "chat_template_kwargs": {"enable_thinking": false}}),
+        );
+        assert_eq!(est, 200, "{cuerpo}");
+        serde_json::from_str::<Value>(&cuerpo).unwrap()
+    };
+    let texto_de = |v: &Value| {
+        v["choices"][0]["message"]["content"]
+            .as_str()
+            .unwrap()
+            .to_string()
+    };
+    let p1 = "Mi nombre es Zoilo. Recordalo. Respondé solo: ok";
+    let v1 = turno(&[("user", p1)], 16, 4096);
+    let r1 = texto_de(&v1);
+    let p2 = "Cuánto es 2 más 2? Respondé solo el número.";
+    let v2 = turno(&[("user", p1), ("assistant", &r1), ("user", p2)], 16, 4096);
+    let r2 = texto_de(&v2);
+    let v3 = turno(
+        &[
+            ("user", p1),
+            ("assistant", &r1),
+            ("user", p2),
+            ("assistant", &r2),
+            ("user", "Cómo me llamo? Respondé solo el nombre."),
+        ],
+        24,
+        4096,
+    );
+    let r3 = texto_de(&v3);
+    eprintln!("(f) turno 3: {r3:?} dei={}", v3["dei"]);
+    assert!(
+        r3.contains("Zoilo"),
+        "no recordo el dato del primer turno: {r3:?}"
+    );
+    assert_eq!(v3["dei"]["descartados"], 0);
+
+    // (g) respuesta cortada por el limite: finish_reason length y `dei.max_tokens` = lo aplicado.
+    let pc = "Escribí un cuento largo sobre un dragon.";
+    let vc = turno(&[("user", pc)], 8, 4096);
+    assert_eq!(vc["choices"][0]["finish_reason"], "length");
+    assert_eq!(vc["dei"]["max_tokens"], 8);
+    // "Continuar": el pedido siguiente lleva la parte cortada como respuesta del asistente.
+    let parcial = texto_de(&vc);
+    let vk = turno(
+        &[
+            ("user", pc),
+            ("assistant", &parcial),
+            ("user", "Continuá desde donde quedaste."),
+        ],
+        16,
+        4096,
+    );
+    assert!(!texto_de(&vk).trim().is_empty());
+
+    // (h) historial mas largo que el contexto pedido: se descartan los viejos, el ultimo queda.
+    let largo = "palabra ".repeat(120);
+    let vr = turno(
+        &[
+            ("user", &largo),
+            ("assistant", &largo),
+            ("user", &largo),
+            ("assistant", &largo),
+            ("user", "Decime hola."),
+        ],
+        16,
+        256,
+    );
+    eprintln!("(h) dei={}", vr["dei"]);
+    assert!(vr["dei"]["descartados"].as_u64().unwrap() > 0);
+    assert!(vr["dei"]["contexto_max"].as_u64().unwrap() <= 256);
+    assert!(!texto_de(&vr).trim().is_empty());
+
+    // (i) ajustes de la app: de fabrica y editables.
+    let ag: ureq::Agent = ureq::Agent::config_builder().build().into();
+    let url = format!("http://127.0.0.1:{PUERTO_APP_A}/api/ajustes");
+    let j: Value = serde_json::from_str(
+        &ag.get(&url)
+            .call()
+            .unwrap()
+            .body_mut()
+            .read_to_string()
+            .unwrap(),
+    )
+    .unwrap();
+    assert_eq!(
+        (
+            j["contexto_max"].as_u64(),
+            j["max_tokens"].as_u64(),
+            j["pensar"].as_bool()
+        ),
+        (Some(8192), Some(2048), Some(false))
+    );
 
     drop(nodos);
 }
