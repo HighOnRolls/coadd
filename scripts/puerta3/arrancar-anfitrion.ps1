@@ -19,6 +19,8 @@ param(
     [string]$IpPublica = '',
     # K1: identidad del relay (relay.key); se copia a la red para que el PeerId, y con el la invitacion, no cambie.
     [string]$ClaveRelay = '',
+    # 8/12: PeerId del relay (el de -ClaveRelay) para sumar la direccion de la LAN como segundo relay de la invitacion.
+    [string]$PeerIdRelay = '',
     [string]$IpLanEsperada = '192.168.1.85',
     # K1: carpeta de trabajo (pids, logs, datos, app). Por defecto la del script; con el kit dentro del repo conviene otra.
     [string]$Kit = '',
@@ -84,10 +86,13 @@ try {
     $equipo.ram_libre_bytes = [int64]($RamAnfitrionGb * 1e9)
     $equipo | ConvertTo-Json -Depth 4 | Set-Content (Join-Path $carpetaRed 'equipo.json') -Encoding ascii
 
-    $crear = Start-Process $dei.FullName -ArgumentList @(
-        'red', 'crear', '--modelo', $Modelo, '--url-modelo', $UrlModelo,
-        '--relay-publico', "${direccionRelay}:$PuertoRelay", '--puerto-relay', $PuertoRelay, '--carpeta', $datos,
-        '--puerto-api', $PuertoApi, '--puerto-directo', $PuertoDirecto) -PassThru -WindowStyle Hidden `
+    # 8/12 (Opus): con -IpPublica la invitacion lleva primero el relay publico y despues el de la LAN,
+    # para que un nodo de la casa (sin NAT loopback) entre por la LAN y siga por internet si cambia de red.
+    $argsCrear = @('red', 'crear', '--modelo', $Modelo, '--url-modelo', $UrlModelo,
+        '--relay-publico', "${direccionRelay}:$PuertoRelay")
+    if ($IpPublica -and $PeerIdRelay -and $ip -and ($ip -ne $IpPublica)) { $argsCrear += @('--relay-publico', "/ip4/$ip/tcp/$PuertoRelay/p2p/$PeerIdRelay") }
+    $argsCrear += @('--puerto-relay', $PuertoRelay, '--carpeta', $datos, '--puerto-api', $PuertoApi, '--puerto-directo', $PuertoDirecto)
+    $crear = Start-Process $dei.FullName -ArgumentList $argsCrear -PassThru -WindowStyle Hidden `
         -RedirectStandardOutput (Join-Path $logs 'anfitrion.out.log') -RedirectStandardError (Join-Path $logs 'anfitrion.err.log')
     "$($crear.Id) dei" | Set-Content (Join-Path $kit 'pids.txt') -Encoding ascii
 
