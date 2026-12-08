@@ -36,3 +36,9 @@ Además: `.gitignore` de la raíz tiene una excepción para `vendor/llama-cpp-sy
 ## Q4.1: el arbol `llama.cpp/` se reemplazo por el tag b11886 de ggml-org/llama.cpp
 
 El crate 0.1.161 traia un llama.cpp de comienzos de octubre de 2026 (su `llama-arch.cpp` coincide con el de los commits 0bb496dbd/4fbc76dec, 5-6/10/2026), anterior al PR #31028 ("qwen: merge tensors on convert"), que agrego los tensores fusionados de qwen4exp. Desde `llama.cpp/` se copio el arbol del tag b11886 (primer tag con #31028), limitado a los archivos que ya estaban versionados mas los del `include` del crate. El parche de `llama-mmap.cpp` se reaplico sin cambios (mismo constructor). `Cargo.toml`, `build.rs` y `src/` del crate quedan en 0.1.161 sin tocar.
+
+## Q4.4: el arbol `llama.cpp/` pasa al tag b13043
+
+Motivo: b11886 no carga Qwen4 (`unknown pre-tokenizer type: 'qwen4'`, Q4.2); b13043 (commit `6606b17dd3`, 7/12/2026) si (Q4.3). Se copiaron los directorios de primer nivel que ya existian (`ci cmake common docs examples ggml gguf-py grammars include models pocs src tests tools vendor`) mas `CMakeLists.txt`, `LICENSE`, `README.md` y `convert_hf_to_gguf.py`; no se copian `ui/`, `.github/` ni `scripts/`. El parche de `llama-mmap.cpp` (`dei_prefetch_permitido`) se reaplico igual: el constructor de `llama_mmap` no cambio. Eleccion de version: ver `docs/reportes/Q4.4.md`.
+
+Tambien en Q4.4: `wrapper_common.cpp` (propio del crate) pasa `std::vector<std::string>{path_model}` a `common_fit_params`, que en b13043 recibe un vector de rutas; la firma C `llama_rs_fit_params` no cambia.

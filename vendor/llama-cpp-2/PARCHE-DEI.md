@@ -58,3 +58,7 @@ En `src/llama_batch.rs`: `LlamaBatch::new_embd` y `LlamaBatch::add_embd`, marcad
 ## Tercer cambio (Q4.1)
 
 En `src/timing.rs`: `LlamaTimings::new` completa los campos nuevos `n_reallocs_same` y `n_reallocs_diff` de `llama_perf_context_data` con 0 (aparecen en llama.cpp b11886 o posterior). Es lo unico que hubo que adaptar en los bindings al subir el vendor.
+
+## Q4.4: ajustes a la API de llama.cpp b13043
+
+llama.cpp b13043 quito las funciones deprecadas y el campo `defrag_thold`. En `src/model.rs` y `src/context/session.rs`: `llama_n_ctx_train`→`llama_model_n_ctx_train`, `llama_n_embd`→`llama_model_n_embd`, `llama_load_model_from_file`→`llama_model_load_from_file`, `llama_new_context_with_model`→`llama_init_from_model`, `llama_free_model`→`llama_model_free`, `llama_{save,load}_session_file`→`llama_state_{save,load}_file`, `llama_get_state_size`→`llama_state_get_size`, `llama_copy_state_data`→`llama_state_get_data` (con `get_state_size()` como tamano) y `llama_set_state_data`→`llama_state_set_data` (con `src.len()`). En `src/context/params/get_set.rs` se borraron `with_defrag_thold`/`defrag_thold` (el campo ya no existe; nadie los usaba). En `llama-cpp-sys-2/wrapper_common.cpp`, `common_fit_params` recibe un `std::vector<std::string>` de rutas.
