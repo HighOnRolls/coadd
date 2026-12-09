@@ -114,11 +114,14 @@ th{color:var(--suave);font-weight:600}
 .estado-punto.preparando{background:#d97706}
 .estado-punto.caido{background:var(--rojo)}
 /* juego */
-#juego-caja{display:flex;flex-direction:column;align-items:center;gap:.5rem}
-#juego{background:#F3FAF9;border:2px solid var(--borde);border-radius:12px;max-width:100%;touch-action:none}
-.juego-barra{display:flex;gap:1rem;font-family:var(--titulo);font-weight:700}
-.mando{display:flex;gap:.6rem}
-.mando button{min-width:4rem;height:2.6rem;display:grid;place-items:center;padding-inline:.8rem}
+#fd-caja{display:flex;flex-direction:column;align-items:center;gap:.5rem}
+#fd-lienzo{position:relative;width:100%;max-width:40rem}
+#fd-canvas{display:block;width:100%;aspect-ratio:8/5;background:#000;border:2px solid var(--borde);border-radius:12px;opacity:.85;image-rendering:pixelated}
+#fd-canvas:focus{opacity:1;outline:3px solid var(--verde)}
+#fd-pausa-vela{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:1rem;background:rgba(0,0,0,.65);color:#fff;border-radius:12px;font-weight:700}
+#fd-pausa-vela[hidden]{display:none}
+.mando{display:flex;gap:.6rem;flex-wrap:wrap;justify-content:center}
+.licencia-texto{white-space:pre-wrap;font-family:ui-monospace,Consolas,monospace;font-size:.8rem;max-height:18rem;overflow:auto;border:1px solid var(--borde);border-radius:8px;padding:.6rem}
 /* chat */
 .chat-cuerpo{display:grid;gap:1rem;grid-template-columns:1fr}
 @media(min-width:56rem){.chat-cuerpo{grid-template-columns:17rem 1fr}}
@@ -319,6 +322,8 @@ aplicarApariencia(window.__AP);
 <div class="tarjeta"><h2>Miembros</h2>
 <table><caption class="solo-lectores">Miembros de la red</caption><thead><tr><th scope="col">PC</th><th scope="col">Capas y GB</th><th scope="col">Estado</th><th scope="col">Conexión</th><th scope="col">rtt</th></tr></thead><tbody id="miembros"></tbody></table>
 <p class="nota" id="miembros-vacio" hidden>Todavía no se sumó nadie.</p></div>
+<div class="fila"><button class="boton" id="jugar-red">Jugar Freedoom mientras se prepara</button></div>
+<div id="fd-slot-red"></div>
 <div class="fila"><button class="boton peligro lleno" id="detener">Detener la red</button><span class="msg" id="msg-detener" role="status"></span></div>
 </div>
 </section>
@@ -326,7 +331,7 @@ aplicarApariencia(window.__AP);
 <!-- 4. MIEMBRO (Tu parte) -->
 <section id="v-parte" data-vista="parte" hidden aria-labelledby="t-parte">
 <h1 id="t-parte">Tu parte</h1>
-<div class="tarjeta" id="parte-sin" hidden><p>Todavía no te sumaste a ninguna red.</p><div class="fila"><button class="boton principal" id="ir-invitacion">Tengo una invitación</button><button class="boton" id="jugar-solo">Jugar “Sumá 10”</button></div></div>
+<div class="tarjeta" id="parte-sin" hidden><p>Todavía no te sumaste a ninguna red.</p><div class="fila"><button class="boton principal" id="ir-invitacion">Tengo una invitación</button><button class="boton" id="jugar-solo">Jugar Freedoom</button></div></div>
 <div class="dos estrecho" id="parte-datos">
 <div id="parte-izq">
 <div class="tarjeta"><h2>Tu PC en la red</h2>
@@ -335,7 +340,7 @@ aplicarApariencia(window.__AP);
 <p id="prog-texto" class="nota"></p><p class="nota">Esto pasa una sola vez: la próxima vez que abras Suma tu parte ya está en tu PC.</p></div>
 <div class="aviso" id="caja-reserva" hidden></div>
 <div class="aviso error" id="caja-error" hidden role="alert"></div>
-<div class="fila" style="margin-top:.6rem"><button class="boton" id="jugar-ya">Jugar “Sumá 10” mientras tanto</button></div>
+<div class="fila" style="margin-top:.6rem"><button class="boton" id="jugar-ya">Jugar Freedoom mientras tanto</button></div>
 </div>
 <div class="tarjeta"><h2>Tu aporte</h2>
 <dl><dt>Tiempo aportando</dt><dd id="ap-tiempo">—</dd><dt>Tokens servidos</dt><dd id="ap-tokens">todavía no se mide en la parte de miembro</dd><dt>Memoria</dt><dd id="ap-mem">—</dd></dl>
@@ -352,12 +357,20 @@ aplicarApariencia(window.__AP);
 <button class="boton" id="crear-acceso">Crear acceso directo</button><div class="msg" id="msg-acceso"></div></div>
 </div>
 <div>
-<div class="tarjeta" id="juego-tarjeta" hidden><h2>Sumá 10</h2>
-<p class="nota">Movés el bloque con ← →. Atrapá los números que sumados al tuyo dan 10. Los demás te sacan una vida (tenés 3).</p>
-<div id="juego-caja">
-<div class="juego-barra" aria-live="polite"><span>Puntos: <span id="j-puntos">0</span></span><span>Vidas: <span id="j-vidas">3</span></span><span>Récord: <span id="j-record">0</span></span></div>
-<canvas id="juego" width="320" height="400" tabindex="0" role="img" aria-label="Juego Sumá 10: movés el bloque con las flechas del teclado"></canvas>
-<div class="mando"><button class="boton" id="j-izq" aria-label="Mover a la izquierda"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><button class="boton principal" id="j-ini">Jugar</button><button class="boton" id="j-der" aria-label="Mover a la derecha"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div>
+<div id="fd-slot-parte"><div class="tarjeta" id="fd-tarjeta" hidden><h2>Freedoom mientras esperás</h2>
+<div id="fd-instalar">
+<p class="nota">Módulo opcional: no viene con Suma. Se baja una sola vez a tu carpeta de datos (<code>juegos/freedoom</code>): el juego Freedoom (licencia BSD-3) y un motor Doom en WebAssembly (programa aparte, GPL-2.0). <a href="#licencias" id="fd-lic-1">Licencias</a></p>
+<div class="fila"><button class="boton principal" id="fd-bajar">Jugar Freedoom mientras esperás (se baja una vez, ~30 MB)</button></div>
+<div id="fd-bajada" hidden><div class="barra-prog" role="progressbar" aria-label="Descarga de Freedoom" aria-valuemin="0" aria-valuemax="100" id="fd-prog"><div id="fd-prog-b"></div></div><p class="nota" id="fd-prog-texto"></p></div>
+</div>
+<div id="fd-juego" hidden><div id="fd-caja">
+<div id="fd-lienzo"><canvas id="fd-canvas" width="640" height="400" tabindex="0" aria-label="Freedoom. Hacé clic para jugar: flechas para moverte, Ctrl para disparar, espacio para abrir, Esc para el menú."></canvas><div id="fd-pausa-vela" hidden></div></div>
+<div class="mando"><button class="boton" id="fd-pausa">Pausa</button><button class="boton" id="fd-salir">Salir</button></div>
+</div>
+<p class="nota">Hacé clic en la imagen para jugar. Flechas: moverte · Ctrl: disparar · Espacio: abrir · Shift: correr · Esc: menú. <b>Para guardar: Esc → Save Game</b> (o F2); para volver a una partida: Esc → Load Game (o F3). Se guardan en tu PC y siguen ahí al reiniciar Suma. Sin sonido (este motor no lo trae). Si tu PC empieza a responder para la red, el juego se pausa solo.</p>
+<p class="aviso" id="fd-aviso" hidden role="status"></p>
+</div>
+<div class="msg" id="msg-fd" role="alert"></div>
 </div></div>
 <div class="tarjeta"><div class="fila"><h2 style="margin:0">Opciones</h2><button class="engranaje" id="eng-parte" aria-expanded="false" aria-controls="panel-parte"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Ajustes</button></div>
 <div class="panel" id="panel-parte" hidden>
@@ -376,6 +389,12 @@ aplicarApariencia(window.__AP);
 <div class="msg" id="msg-log"></div><pre id="log" tabindex="0" aria-label="Log del nodo"></pre></details>
 </div>
 </div>
+</section>
+
+<section id="v-licencias" data-vista="licencias" hidden aria-labelledby="t-licencias">
+<h1 id="t-licencias">Licencias</h1>
+<p class="nota">Suma es software libre (MPL-2.0). El juego opcional Freedoom se baja aparte, no viene dentro de Suma, y se usa tal cual con estas licencias:</p>
+<div id="lic-lista"></div>
 </section>
 
 <!-- 5. CHAT -->
@@ -416,6 +435,7 @@ aplicarApariencia(window.__AP);
 </div></div>
 </section>
 </main>
+<footer style="text-align:center;padding:1rem"><button class="boton" id="ir-licencias">Licencias</button></footer>
 
 <script>
 const $ = id => document.getElementById(id);
@@ -446,7 +466,7 @@ function alternar(boton, panel) {
 alternar($("eng-crear"), $("panel-crear")); alternar($("eng-parte"), $("panel-parte")); alternar($("eng-chat"), $("ajustes"));
 
 // ---------------------------------------------------------------- vistas
-const VISTAS = ["inicio", "crear", "red", "parte", "chat"];
+const VISTAS = ["inicio", "crear", "red", "parte", "chat", "licencias"];
 let vistaActual = null, ultimo = null, ultimaRed = null;
 function ir(v, sinHash) {
   if (!VISTAS.includes(v)) v = "inicio";
@@ -458,6 +478,7 @@ function ir(v, sinHash) {
   if (v === "crear") cargarCatalogo();
   if (v === "red") redActualiza();
   if (v === "chat") { listarConversaciones(); pintaEstadoChat(); }
+  if (v === "red" || v === "parte") fdPantalla();
 }
 document.querySelectorAll("nav button").forEach(b => b.onclick = () => ir(b.dataset.v));
 // "#chat/<id>" abre esa conversación guardada.
@@ -531,7 +552,7 @@ function pintaPasos(ol, paso, textos, fallo) {
 }
 async function redActualiza() {
   let r; try { r = await api("/api/red"); } catch (x) { return; }
-  ultimaRed = r;
+  ultimaRed = r; fdVigilar();
   const hay = r.estado !== "sin_red";
   $("red-vacia").hidden = hay; $("red-datos").hidden = !hay;
   pintaEstadoChat();
@@ -605,13 +626,13 @@ function pasos(e) {
     $("prog-texto").textContent = `${b.bajados_gb.toFixed(1).replace(".", ",")} de ${tot != null ? gb(tot) : "?"}${extra}`;
   } else muestraBaj = null;
   const jugar = e.unido && paso >= 1 && paso <= 3;
-  if (jugar && $("juego-tarjeta").dataset.auto !== "1") { $("juego-tarjeta").dataset.auto = "1"; $("juego-tarjeta").hidden = false; }
+  if (jugar && $("fd-tarjeta").dataset.auto !== "1") { $("fd-tarjeta").dataset.auto = "1"; $("fd-tarjeta").hidden = false; }
   $("ap-tiempo").textContent = e.aporte_s != null ? duracion(e.aporte_s) : "todavía no estás aportando";
   $("ap-mem").textContent = e.memoria_gb != null ? `${gb(e.memoria_gb)} de un tope de ${gb(e.tope_gb)}` : "—";
 }
 async function estado() {
   try {
-    const e = await api("/api/estado"); ultimo = e;
+    const e = await api("/api/estado"); ultimo = e; fdVigilar();
     $("parte-sin").hidden = e.unido || e.paso > 0; $("parte-izq").hidden = !(e.unido || e.paso > 0);
     pasos(e);
     $("encuesta").hidden = !(e.encuesta_pendiente && !encuestaCerrada);
@@ -683,58 +704,162 @@ $("inicio-casilla").onchange = async () => {
   catch (x) { c.checked = !c.checked; aviso("msg-inicio", x.message, false); }
 };
 api("/api/inicio").then(j => { $("inicio-fila").hidden = !j.disponible; $("inicio-casilla").checked = j.activo; }).catch(() => {});
-$("jugar-solo").onclick = $("jugar-ya").onclick = () => { $("juego-tarjeta").dataset.auto = "1"; $("juego-tarjeta").hidden = !$("juego-tarjeta").hidden; };
+$("jugar-solo").onclick = $("jugar-ya").onclick = $("jugar-red").onclick = () => { $("fd-tarjeta").dataset.auto = "1"; $("fd-tarjeta").hidden = !$("fd-tarjeta").hidden; if (!$("fd-tarjeta").hidden) fdPantalla(); };
+$("ir-licencias").onclick = $("fd-lic-1").onclick = ev => { ev.preventDefault(); ir("licencias"); };
 
-// ---------------------------------------------------------------- minijuego "Sumá 10" (récord en la carpeta de datos, vía /api/record)
+// ---------------------------------------------------------------- Freedoom (módulo opcional; partidas en la carpeta de datos, vía /api/freedoom)
+// El motor (doom.wasm, GPL-2.0) y el WAD de Freedoom se bajan aparte y corren acá, en un <canvas>.
+let fdPantalla = () => {}, fdVigilar = () => {};
 (() => {
-  const cv = $("juego"), cx = cv.getContext("2d"), W = cv.width, H = cv.height, A = 44;
-  let x, mio, caen, puntos, vidas, vivo, ult = 0, spawn = 0, record = 0, raf = 0, dir = 0;
-  const azar = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
-  api("/api/record").then(j => { record = j.record; $("j-record").textContent = record; }).catch(() => {});
-  function nuevoMio() { let n; do n = azar(1, 9); while (n === mio); mio = n; }
-  async function guardar() {
-    if (puntos > record) { record = puntos; $("j-record").textContent = record; try { await api("/api/record", {puntos}); } catch (e) {} }
-  }
-  function empezar() { if (vivo) guardar(); x = W / 2 - A / 2; mio = 0; nuevoMio(); caen = []; puntos = 0; vidas = 3; vivo = true; ult = performance.now(); spawn = 0; $("j-ini").textContent = "Reiniciar"; hud(); cancelAnimationFrame(raf); raf = requestAnimationFrame(paso); cv.focus(); }
-  function hud() { $("j-puntos").textContent = puntos; $("j-vidas").textContent = vidas; }
-  async function fin() {
-    vivo = false; $("j-ini").textContent = "Jugar otra vez"; await guardar();
-  }
-  function dibujar() {
-    // Estado legible desde fuera (lectores de pantalla y la prueba automática): el canvas no tiene texto.
-    cv.dataset.mio = mio; cv.dataset.x = Math.round(x); cv.dataset.caen = JSON.stringify(caen.map(c => [c.n, Math.round(c.x), Math.round(c.y)]));
-    cv.setAttribute("aria-label", `Juego Sumá 10. Tu bloque tiene el número ${mio}; atrapá el que sume 10. Movés con las flechas.`);
-    cx.clearRect(0, 0, W, H); cx.font = "700 24px 'Space Grotesk','Segoe UI',sans-serif"; cx.textAlign = "center"; cx.textBaseline = "middle";
-    for (const c of caen) { cx.fillStyle = "#fff"; cx.strokeStyle = "#9ca3af"; cx.beginPath(); cx.roundRect(c.x, c.y, 30, 30, 8); cx.fill(); cx.stroke(); cx.fillStyle = "#1c1f23"; cx.fillText(c.n, c.x + 15, c.y + 16); }
-    cx.fillStyle = "#0F766E"; cx.beginPath(); cx.roundRect(x, H - A - 6, A, A, 10); cx.fill(); cx.fillStyle = "#fff"; cx.fillText(mio, x + A / 2, H - A / 2 - 5);
-    if (!vivo && puntos + (3 - vidas) > 0) { cx.fillStyle = "rgba(255,255,255,.85)"; cx.fillRect(0, H / 2 - 40, W, 80); cx.fillStyle = "#1c1f23"; cx.fillText("Fin: " + puntos + " puntos", W / 2, H / 2); }
-  }
-  function paso(t) {
-    const dt = Math.min(0.05, (t - ult) / 1000); ult = t;
-    x = Math.max(0, Math.min(W - A, x + dir * 260 * dt)); spawn -= dt;
-    if (spawn <= 0) { caen.push({n: azar(1, 9), x: azar(0, W - 30), y: -30}); spawn = Math.max(0.45, 1 - puntos / 400); }
-    const vel = 90 + puntos * 0.6;
-    for (const c of caen) c.y += vel * dt;
-    for (const c of [...caen]) {
-      if (c.y + 30 >= H - A - 6 && c.y <= H - 6 && c.x + 30 > x && c.x < x + A) {
-        caen.splice(caen.indexOf(c), 1);
-        if (c.n + mio === 10) { puntos += 10; nuevoMio(); } else { vidas--; if (vidas <= 0) fin(); }
-        hud();
-      } else if (c.y > H) caen.splice(caen.indexOf(c), 1);
+  const cv = $("fd-canvas"), cx = cv.getContext("2d");
+  let ex = null, mem = null, temporizador = 0, pausado = false, pausaManual = false, acumulado = 0, pausadoDesde = 0, t0 = 0;
+  let imagen = null, anc = 0, alt = 0, bajando = 0;
+  const partidas = new Map(), pulsadas = new Set();
+  const dec = new TextDecoder();
+  const txt = (p, n) => dec.decode(new Uint8Array(mem.buffer, p, n));
+  const reloj = () => BigInt(Math.trunc((pausado ? pausadoDesde : performance.now()) - t0 - acumulado));
+
+  // La tarjeta vive en la vista que se está mirando: "Tu parte" o "Red".
+  fdPantalla = () => {
+    const t = $("fd-tarjeta"), sitio = vistaActual === "red" ? $("fd-slot-red") : $("fd-slot-parte");
+    if (t.parentElement !== sitio) {
+      const veia = ex && !pausado; sitio.append(t);
+      if (veia) pausar("Cambiaste de pantalla: el juego está en pausa.");
     }
-    dibujar();
-    raf = vivo ? requestAnimationFrame(paso) : 0;
+    fdEstado();
+  };
+  async function fdEstado() {
+    if (!$("fd-tarjeta") || $("fd-tarjeta").hidden) return;
+    let j; try { j = await api("/api/freedoom"); } catch (x) { return; }
+    $("fd-instalar").hidden = j.instalado; $("fd-juego").hidden = !j.instalado;
+    const bajandoAhora = j.estado === "bajando";
+    $("fd-bajada").hidden = !bajandoAhora; $("fd-bajar").disabled = bajandoAhora;
+    if (bajandoAhora) {
+      const pct = j.total ? Math.min(100, j.bajados / j.total * 100) : 0;
+      $("fd-prog-b").style.width = pct + "%"; $("fd-prog").setAttribute("aria-valuenow", Math.round(pct));
+      $("fd-prog-texto").textContent = `${(j.bajados / 1e6).toFixed(1).replace(".", ",")} de ${j.tamano_mb} MB`;
+      if (!bajando) bajando = setInterval(fdEstado, 1000);
+    } else if (bajando) { clearInterval(bajando); bajando = 0; }
+    if (j.estado === "error") aviso("msg-fd", j.error, false);
+    else if (j.instalado && !ex) aviso("msg-fd", "", true);
   }
-  x = W / 2 - A / 2; mio = 0; nuevoMio(); caen = []; puntos = 0; vidas = 3; vivo = false; dibujar();
-  const mover = (d) => { dir = d; };
-  cv.addEventListener("keydown", ev => { if (ev.key === "ArrowLeft") { mover(-1); ev.preventDefault(); } if (ev.key === "ArrowRight") { mover(1); ev.preventDefault(); } });
-  cv.addEventListener("keyup", ev => { if (ev.key === "ArrowLeft" || ev.key === "ArrowRight") mover(0); });
-  for (const [id, d] of [["j-izq", -1], ["j-der", 1]]) {
-    const b = $(id); b.onpointerdown = () => mover(d); b.onpointerup = b.onpointerleave = () => mover(0);
-    b.onkeydown = ev => { if (ev.key === "Enter" || ev.key === " ") { x = Math.max(0, Math.min(W - A, (x ?? W / 2) + d * 30)); ev.preventDefault(); } };
+  $("fd-bajar").onclick = async () => {
+    aviso("msg-fd", "", true);
+    try { await api("/api/freedoom/bajar", {}); } catch (x) { aviso("msg-fd", x.message, false); return; }
+    fdEstado();
+  };
+
+  // ¿Esta PC está respondiendo para la red? Lo mira la pausa automática.
+  const sirviendo = () => !!((ultimaRed && ["lista", "degradada"].includes(ultimaRed.estado)) || (ultimo && ultimo.paso === 4) || $("chat-enviar").disabled);
+  const MOTIVO_SIRVIENDO = "Tu PC está respondiendo para la red: el juego está en pausa para no competir.";
+
+  function velar(texto) { const v = $("fd-pausa-vela"); v.hidden = !texto; v.textContent = texto || ""; }
+  function pausar(motivo, manual) {
+    if (!ex) return;
+    if (!pausado) { pausado = true; pausadoDesde = performance.now(); clearInterval(temporizador); temporizador = 0; }
+    pausaManual = !!manual || pausaManual; $("fd-pausa").textContent = "Reanudar";
+    for (const k of pulsadas) ex.reportKeyUp(k); pulsadas.clear();
+    velar(motivo); const a = $("fd-aviso"); a.hidden = !motivo || manual; a.textContent = motivo || "";
+    cv.dataset.pausado = "1";
   }
-  $("j-ini").onclick = empezar;
-  document.addEventListener("visibilitychange", () => { if (document.hidden && vivo) { vivo = false; fin(); } });
+  function reanudar() {
+    if (!ex || !pausado) return;
+    if (sirviendo()) { velar(MOTIVO_SIRVIENDO); return; }
+    acumulado += performance.now() - pausadoDesde; pausado = false; pausaManual = false;
+    $("fd-pausa").textContent = "Pausa"; velar(""); $("fd-aviso").hidden = true; delete cv.dataset.pausado;
+    temporizador = setInterval(tic, 1000 / 35); cv.focus();
+  }
+  fdVigilar = () => { if (ex && !pausado && sirviendo()) pausar(MOTIVO_SIRVIENDO); else if (ex && pausado && !pausaManual && !sirviendo() && $("fd-aviso").textContent === MOTIVO_SIRVIENDO) velar("En pausa. Apretá Reanudar para seguir."); };
+  $("fd-pausa").onclick = () => pausado ? reanudar() : pausar("En pausa. Apretá Reanudar para seguir.", true);
+  $("fd-salir").onclick = salir;
+  function salir() {
+    clearInterval(temporizador); temporizador = 0; ex = null; mem = null; pausado = false; pausaManual = false; partidas.clear(); pulsadas.clear();
+    cx.clearRect(0, 0, cv.width, cv.height); velar(""); $("fd-aviso").hidden = true; $("fd-pausa").textContent = "Pausa"; delete cv.dataset.pausado; delete cv.dataset.vivo;
+    $("fd-salir").textContent = "Salir"; $("fd-pausa").hidden = true; mostrarEntrada();
+  }
+  function mostrarEntrada() {
+    $("fd-pausa").hidden = true; velar("Hacé clic acá para empezar a jugar"); $("fd-pausa-vela").style.cursor = "pointer"; $("fd-pausa-vela").onclick = iniciar;
+  }
+
+  function tic() {
+    try { ex.tickGame(); }
+    catch (x) { aviso("msg-fd", "El juego se detuvo por un error (" + x.message + "). Salí y volvé a empezar.", false); clearInterval(temporizador); temporizador = 0; }
+  }
+  async function pedirBytes(ruta) { const r = await fetch(ruta); if (!r.ok) throw new Error("no se pudo leer " + ruta); return new Uint8Array(await r.arrayBuffer()); }
+  async function iniciar() {
+    if (ex) return;
+    if (sirviendo()) { aviso("msg-fd", MOTIVO_SIRVIENDO, false); return; }
+    $("fd-pausa-vela").onclick = null; velar("Cargando…"); aviso("msg-fd", "", true);
+    try {
+      const [wad, lista] = await Promise.all([pedirBytes("/api/freedoom/freedoom1.wad"), api("/api/freedoom/guardadas")]);
+      partidas.clear();
+      for (const f of lista) partidas.set(f.id, await pedirBytes("/api/freedoom/guardadas/" + f.id));
+      const imports = {
+        loading: {
+          onGameInit: (w, h) => { anc = w; alt = h; cv.width = w; cv.height = h; imagen = cx.createImageData(w, h); },
+          wadSizes: (pn, pb) => { new Uint32Array(mem.buffer, pn, 1)[0] = 1; new Uint32Array(mem.buffer, pb, 1)[0] = wad.length; },
+          readWads: (d, l) => { new Uint8Array(mem.buffer, d, wad.length).set(wad); new Int32Array(mem.buffer, l, 1)[0] = wad.length; },
+        },
+        ui: { drawFrame: p => {
+          const f = new Uint8Array(mem.buffer, p, anc * alt * 4), o = imagen.data;
+          for (let i = 0; i < anc * alt; i++) { o[4 * i] = f[4 * i + 2]; o[4 * i + 1] = f[4 * i + 1]; o[4 * i + 2] = f[4 * i]; o[4 * i + 3] = 255; }
+          cx.putImageData(imagen, 0, 0); cv.dataset.vivo = String((+cv.dataset.vivo || 0) + 1);
+        } },
+        runtimeControl: { timeInMilliseconds: reloj },
+        console: { onInfoMessage: (p, n) => console.log("[Freedoom]", txt(p, n)), onErrorMessage: (p, n) => console.error("[Freedoom]", txt(p, n)) },
+        gameSaving: {
+          sizeOfSaveGame: id => partidas.has(id) ? partidas.get(id).length : 0,
+          readSaveGame: (id, d) => { const b = partidas.get(id); if (!b) return 0; new Uint8Array(mem.buffer, d, b.length).set(b); return b.length; },
+          writeSaveGame: (id, p, n) => {
+            const b = new Uint8Array(mem.buffer, p, n).slice(); partidas.set(id, b);
+            fetch("/api/freedoom/guardadas/" + id, {method: "PUT", body: b})
+              .then(r => aviso("msg-fd", r.ok ? "Partida guardada en tu PC." : "No se pudo guardar la partida.", r.ok))
+              .catch(() => aviso("msg-fd", "No se pudo guardar la partida.", false));
+            return n;
+          },
+        },
+      };
+      const { instance } = await WebAssembly.instantiateStreaming(fetch("/api/freedoom/doom.wasm"), imports);
+      ex = instance.exports; mem = ex.memory;
+      t0 = performance.now(); acumulado = 0; pausado = false; pausaManual = false;
+      ex.initGame(); velar(""); $("fd-pausa").hidden = false; $("fd-pausa").textContent = "Pausa";
+      temporizador = setInterval(tic, 1000 / 35); cv.focus();
+    } catch (x) { ex = null; mem = null; aviso("msg-fd", "No se pudo arrancar Freedoom: " + x.message, false); mostrarEntrada(); }
+  }
+
+  // Teclado: solo con el canvas enfocado (los eventos se escuchan en el canvas, no en la página).
+  const F = k => 0x80 + 0x3b + k;
+  const especiales = () => new Map([["ArrowLeft", ex.KEY_LEFTARROW], ["ArrowRight", ex.KEY_RIGHTARROW], ["ArrowUp", ex.KEY_UPARROW], ["ArrowDown", ex.KEY_DOWNARROW],
+    [",", ex.KEY_STRAFE_L], [".", ex.KEY_STRAFE_R], ["Control", ex.KEY_FIRE], [" ", ex.KEY_USE], ["Shift", ex.KEY_SHIFT], ["Tab", ex.KEY_TAB],
+    ["Escape", ex.KEY_ESCAPE], ["Enter", ex.KEY_ENTER], ["Backspace", ex.KEY_BACKSPACE], ["Alt", ex.KEY_ALT],
+    ...Array.from({length: 10}, (_, i) => ["F" + (i + 1), F(i)]), ["F11", 0x80 + 0x57], ["F12", 0x80 + 0x58]]);
+  let mapa = null;
+  function tecla(ev) {
+    if (!ex || pausado) return null;
+    mapa = mapa || especiales();
+    const k = mapa.has(ev.key) ? mapa.get(ev.key) : ev.key.length === 1 ? ev.key.toLowerCase().charCodeAt(0) : null;
+    if (k !== null) { ev.preventDefault(); ev.stopPropagation(); }
+    return k;
+  }
+  cv.addEventListener("keydown", ev => { const k = tecla(ev); if (k !== null && k < 256) { pulsadas.add(k); ex.reportKeyDown(k); } });
+  cv.addEventListener("keyup", ev => { const k = tecla(ev); if (k !== null && k < 256) { pulsadas.delete(k); ex.reportKeyUp(k); } });
+  cv.addEventListener("blur", () => { if (ex) { for (const k of pulsadas) ex.reportKeyUp(k); pulsadas.clear(); } });
+  cv.addEventListener("mousedown", () => cv.focus());
+  document.addEventListener("visibilitychange", () => { if (document.hidden) pausar("En pausa. Apretá Reanudar para seguir.", true); });
+  mostrarEntrada();
+})();
+
+// ---------------------------------------------------------------- licencias (textos que trae la app)
+(async () => {
+  try {
+    for (const l of await api("/api/licencias")) {
+      const d = document.createElement("div"); d.className = "tarjeta";
+      const h = document.createElement("h2"); h.textContent = `${l.nombre} — ${l.licencia}`;
+      const p = document.createElement("p"); p.className = "nota"; p.textContent = "Código fuente: " + l.codigo;
+      const t = document.createElement("pre"); t.className = "licencia-texto"; t.textContent = l.texto;
+      d.append(h, p, t); $("lic-lista").append(d);
+    }
+  } catch (x) { $("lic-lista").textContent = "No se pudieron leer las licencias."; }
 })();
 
 // ---------------------------------------------------------------- recepcionista (Inicio)
@@ -802,7 +927,7 @@ $("chat-nueva").onclick = () => {
 const ESPERABLES = ["red_preparandose", "red_calentando"];
 async function enviarChat(texto, visible, retomando) {
   texto = (texto ?? $("chat-texto").value).trim(); if (!texto) return;
-  $("chat-enviar").disabled = true; $("chat-continuar").hidden = true; $("chat-retomar").hidden = true;
+  $("chat-enviar").disabled = true; fdVigilar(); $("chat-continuar").hidden = true; $("chat-retomar").hidden = true;
   aviso("msg-chat", "Esperando la respuesta de la red…", true); aviso("msg-chat-aviso", "", true);
   let salida, respuesta = "", razon = null, dei = null, usandoResumen = false, timings = null;
   const original = retomando ? retomando.texto : texto;
@@ -970,7 +1095,7 @@ $("conv-archivo").onchange = async ev => {
   await estado(); await redActualiza(); log();
   const h = location.hash.slice(1).split("/")[0];
   if (VISTAS.includes(h)) desdeHash(); else ir((ultimaRed && ultimaRed.estado !== "sin_red" ? "red" : ultimo && (ultimo.unido || ultimo.paso > 0) ? "parte" : "inicio"));
-  setInterval(() => { estado(); log(); if (vistaActual === "red" || vistaActual === "chat") redActualiza(); }, 3000);
+  setInterval(() => { estado(); log(); if (vistaActual === "red" || vistaActual === "chat" || !$("fd-tarjeta").hidden) redActualiza(); }, 3000);
 })();
 </script>
 </body>

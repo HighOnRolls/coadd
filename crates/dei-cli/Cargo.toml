@@ -19,6 +19,7 @@ dei-carga = { path = "../dei-carga" }
 dei-ggml = { path = "../dei-ggml" }
 dei-red = { path = "../dei-red" }
 memory-stats = "1"
+miniz_oxide = "0.8"
 num_cpus = "1"
 rand = "0.10.4"
 rand_distr = "0.6.0"

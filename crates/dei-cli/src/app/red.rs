@@ -3,7 +3,7 @@
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 //! K5: API local de la UI nueva: catalogo de modelos, estado de la red del anfitrion
-//! (`/api/red`), crear/detener el anfitrion, record del minijuego y muestras de tok/s.
+//! (`/api/red`), crear/detener el anfitrion, muestras de tok/s.
 //! No cambia el protocolo: lee el registro del coordinador y su `/health` en loopback.
 
 use std::process::{Command, Stdio};
@@ -21,8 +21,6 @@ use serde_json::{Value, json};
 use super::{COLA_LOG, Estado, Interno, bloqueo, cola, error, leer_tope, memoria_proceso};
 use crate::catalogo::{CATALOGO, buscar};
 
-const ARCHIVO_RECORD: &str = "record-suma10.json";
-const MAX_RECORD: u64 = 1_000_000;
 const ARCHIVO_LOG_ANFITRION: &str = "dei-anfitrion.log";
 const HORA: Duration = Duration::from_secs(3600);
 /// Tope de muestras de tok/s guardadas (una por pedido): evita crecer sin limite.
@@ -34,7 +32,6 @@ pub(super) fn rutas() -> Router<Estado> {
         .route("/api/red", get(api_red))
         .route("/api/red/crear", post(api_crear))
         .route("/api/red/detener", post(api_detener))
-        .route("/api/record", get(api_record_leer).post(api_record_fijar))
         .route("/api/tok", post(api_tok))
 }
 
@@ -400,49 +397,7 @@ async fn api_detener(State(e): State<Estado>) -> Response {
     Json(json!({ "ok": true })).into_response()
 }
 
-// ---------------------------------------------------------------- record y tok/s
-
-fn leer_record(carpeta: &std::path::Path) -> u64 {
-    std::fs::read_to_string(carpeta.join(ARCHIVO_RECORD))
-        .ok()
-        .and_then(|t| serde_json::from_str::<Value>(&t).ok())
-        .and_then(|j| j["record"].as_u64())
-        .unwrap_or(0)
-        .min(MAX_RECORD)
-}
-
-async fn api_record_leer(State(e): State<Estado>) -> Response {
-    Json(json!({ "record": leer_record(&e.carpeta) })).into_response()
-}
-
-#[derive(Deserialize)]
-struct PedidoRecord {
-    puntos: u64,
-}
-
-/// Guarda `puntos` solo si superan el record guardado; devuelve el record vigente.
-async fn api_record_fijar(State(e): State<Estado>, Json(p): Json<PedidoRecord>) -> Response {
-    if p.puntos > MAX_RECORD {
-        return error(StatusCode::BAD_REQUEST, "puntaje fuera de rango");
-    }
-    let actual = leer_record(&e.carpeta);
-    if p.puntos <= actual {
-        return Json(json!({ "record": actual, "nuevo": false })).into_response();
-    }
-    let guardado = std::fs::create_dir_all(&e.carpeta).and_then(|()| {
-        std::fs::write(
-            e.carpeta.join(ARCHIVO_RECORD),
-            json!({ "record": p.puntos }).to_string(),
-        )
-    });
-    match guardado {
-        Ok(()) => Json(json!({ "record": p.puntos, "nuevo": true })).into_response(),
-        Err(x) => error(
-            StatusCode::INTERNAL_SERVER_ERROR,
-            format!("no se pudo guardar el récord: {x}"),
-        ),
-    }
-}
+// ---------------------------------------------------------------- tok/s
 
 #[derive(Deserialize)]
 struct PedidoTok {

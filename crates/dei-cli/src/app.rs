@@ -29,6 +29,7 @@ use crate::invitacion::{Invitacion, carpeta_datos};
 
 mod anfitrion;
 mod apariencia;
+mod freedoom;
 mod recepcion;
 mod red;
 
@@ -115,6 +116,8 @@ pub struct Interno {
     anfitrion: Mutex<Option<Child>>,
     /// K5: tok/s de las respuestas que esta PC recibio de la red (ultima hora).
     tok_red: Mutex<Vec<(Instant, f64)>>,
+    /// K7: bajada del modulo opcional Freedoom.
+    freedoom: freedoom::Bajada,
 }
 
 type Estado = Arc<Interno>;
@@ -926,6 +929,7 @@ pub fn router(estado: Estado) -> Router {
         .merge(recepcion::rutas())
         .merge(red::rutas())
         .merge(apariencia::rutas())
+        .merge(freedoom::rutas())
         .route("/api/abrir-carpeta", post(api_abrir_carpeta))
         .route("/api/acceso-directo", post(api_acceso_directo))
         .route("/api/encuesta", post(api_encuesta))
@@ -1020,6 +1024,7 @@ pub fn ejecutar(o: OpcionesApp) -> Result<(), String> {
             error_lanzar: Mutex::new(None),
             anfitrion: Mutex::new(None),
             tok_red: Mutex::new(Vec::new()),
+            freedoom: freedoom::Bajada::nueva(),
         });
         estado.recepcionista.arrancar();
         // K6: las conversaciones de K4 (Documentos\Suma) pasan solas a la carpeta de datos.
@@ -1120,6 +1125,7 @@ mod tests {
             error_lanzar: Mutex::new(None),
             anfitrion: Mutex::new(None),
             tok_red: Mutex::new(Vec::new()),
+            freedoom: freedoom::Bajada::nueva(),
         });
         let r = router(e.clone());
         tokio::spawn(async move { axum::serve(l, r).await });
@@ -1731,30 +1737,9 @@ nodo A: capas 4..=9
     }
 
     #[tokio::test(flavor = "multi_thread")]
-    async fn record_solo_sube_y_tok_se_promedia() {
+    async fn tok_se_promedia() {
         let d = tempfile::tempdir().unwrap();
         let (base, _) = levantar(d.path(), Some(16.0)).await;
-        let rec = |p: u64| {
-            pedir(
-                format!("{base}/api/record"),
-                Some(json!({"puntos": p})),
-                None,
-            )
-        };
-        let (_, t) = pedir(format!("{base}/api/record"), None, None).await;
-        assert_eq!(serde_json::from_str::<Value>(&t).unwrap()["record"], 0);
-        let (_, t) = rec(120).await;
-        assert_eq!(serde_json::from_str::<Value>(&t).unwrap()["nuevo"], true);
-        let (_, t) = rec(50).await; // menor: no pisa
-        let j: Value = serde_json::from_str(&t).unwrap();
-        assert_eq!(
-            (j["record"].as_u64(), j["nuevo"].as_bool()),
-            (Some(120), Some(false))
-        );
-        assert_eq!(rec(10_000_000).await.0, 400);
-        let (_, t) = pedir(format!("{base}/api/record"), None, None).await;
-        assert_eq!(serde_json::from_str::<Value>(&t).unwrap()["record"], 120);
-        assert!(d.path().join("record-suma10.json").is_file());
         // tok/s: promedio de lo informado; basura se rechaza.
         for v in [4.0, 6.0] {
             assert_eq!(
@@ -1776,6 +1761,79 @@ nodo A: capas 4..=9
         let (_, t) = pedir(format!("{base}/api/red"), None, None).await;
         let j: Value = serde_json::from_str(&t).unwrap();
         assert!((j["tok_s"].as_f64().unwrap() - 5.0).abs() < 1e-9 && j["muestras"] == 2);
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn freedoom_guarda_partidas_en_la_carpeta_de_datos() {
+        let d = tempfile::tempdir().unwrap();
+        let (base, _) = levantar(d.path(), Some(16.0)).await;
+        let b2 = base.clone();
+        let (cod_put, cod_mal, cod_gran, leido, lista, estado) =
+            tokio::task::spawn_blocking(move || {
+                let ag: ureq::Agent = ureq::Agent::config_builder()
+                    .http_status_as_error(false)
+                    .build()
+                    .into();
+                let put = |id: u32, n: usize| {
+                    ag.put(format!("{b2}/api/freedoom/guardadas/{id}"))
+                        .send(&vec![7u8; n][..])
+                        .unwrap()
+                        .status()
+                        .as_u16()
+                };
+                let cod_put = put(2, 1000);
+                let cod_mal = put(10, 10);
+                let cod_gran = put(3, (2 << 20) + 1);
+                let leido = ag
+                    .get(format!("{b2}/api/freedoom/guardadas/2"))
+                    .call()
+                    .unwrap()
+                    .body_mut()
+                    .read_to_vec()
+                    .unwrap();
+                let lista = ag
+                    .get(format!("{b2}/api/freedoom/guardadas"))
+                    .call()
+                    .unwrap()
+                    .body_mut()
+                    .read_to_string()
+                    .unwrap();
+                let estado = ag
+                    .get(format!("{b2}/api/freedoom"))
+                    .call()
+                    .unwrap()
+                    .body_mut()
+                    .read_to_string()
+                    .unwrap();
+                (cod_put, cod_mal, cod_gran, leido, lista, estado)
+            })
+            .await
+            .unwrap();
+        assert_eq!((cod_put, cod_mal), (200, 400));
+        assert!(cod_gran == 400 || cod_gran == 413);
+        assert_eq!(leido, vec![7u8; 1000]);
+        let lista: Value = serde_json::from_str(&lista).unwrap();
+        assert_eq!(
+            (lista.as_array().unwrap().len(), lista[0]["id"].as_u64()),
+            (1, Some(2))
+        );
+        assert!(
+            d.path()
+                .join("juegos/freedoom/guardadas/partida-2.bin")
+                .is_file()
+        );
+        let estado: Value = serde_json::from_str(&estado).unwrap();
+        assert_eq!(
+            (estado["instalado"].as_bool(), estado["estado"].as_str()),
+            (Some(false), Some("libre"))
+        );
+        // Sin bajar, el motor no se sirve.
+        assert_eq!(
+            pedir(format!("{base}/api/freedoom/doom.wasm"), None, None)
+                .await
+                .0,
+            404
+        );
     }
 
     /// (codigo, cuerpo, Content-Type) de un pedido con cuerpo crudo.

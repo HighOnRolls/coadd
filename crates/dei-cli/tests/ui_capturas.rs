@@ -410,6 +410,38 @@ fn capturas_de_las_cinco_vistas() {
     assert_eq!(c, 200, "{j}");
     foto(PUERTO_APP_MIEMBRO, "parte", "04-parte-esperando.png");
 
+    // K7: con `DEI_K7=1` se juega Freedoom en la app del miembro mientras la red se arma; el
+    // segundo nodo no entra hasta que el juego corre, y la pagina tiene que pausarlo sola cuando
+    // la parte queda lista (`scripts/k7-verificar-freedoom.mjs pausa`).
+    let k7 = std::env::var_os("DEI_K7").map(|_| {
+        let salida = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs/reportes/K7-crudos");
+        std::fs::create_dir_all(&salida).unwrap();
+        let _ = std::fs::remove_file(salida.join("jugando.flag"));
+        let guion =
+            Path::new(env!("CARGO_MANIFEST_DIR")).join("../../scripts/k7-verificar-freedoom.mjs");
+        let navegador = std::env::var("DEI_NAVEGADOR").unwrap_or_else(|_| EDGE.into());
+        let mut hijo = Command::new("node")
+            .arg(&guion)
+            .arg("pausa")
+            .arg(format!("http://127.0.0.1:{PUERTO_APP_MIEMBRO}/"))
+            .arg(&salida)
+            .arg(&navegador)
+            .stdout(Stdio::from(
+                std::fs::File::create(salida.join("pausa-log.txt")).unwrap(),
+            ))
+            .spawn()
+            .unwrap();
+        for _ in 0..240 {
+            if salida.join("jugando.flag").is_file() {
+                return hijo;
+            }
+            std::thread::sleep(Duration::from_millis(500));
+        }
+        let _ = hijo.kill();
+        let _ = hijo.wait();
+        panic!("K7: el juego no arranco en 120 s");
+    });
+
     // El segundo nodo entra y la red se arma.
     let (_nodo_b, _) = lanzar(
         &["unirme", &codigo, "--carpeta", &t(&nodo_b)],
@@ -423,6 +455,13 @@ fn capturas_de_las_cinco_vistas() {
     });
     assert!(j["miembros"].as_array().unwrap().len() >= 2, "{j}");
     esperar_json(PUERTO_APP_MIEMBRO, "/api/estado", 120, |j| j["paso"] == 4);
+    if let Some(mut hijo) = k7 {
+        let estado = hijo.wait().unwrap();
+        assert!(
+            estado.success(),
+            "k7-verificar-freedoom.mjs pausa fallo (ver pausa-log.txt)"
+        );
+    }
 
     // Una charla con la red desde la app del miembro, guardada como conversacion.
     let (c, r) = http(
