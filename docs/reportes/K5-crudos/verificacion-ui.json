@@ -1,0 +1,84 @@
+{
+  "errores_consola": [],
+  "vistas": {
+    "inicio": "inicio",
+    "crear": "crear",
+    "red": "red",
+    "parte": "parte",
+    "chat": "chat"
+  },
+  "juego": {
+    "partidas": [
+      0,
+      10
+    ],
+    "ultimo": {
+      "mio": 2,
+      "x": 216,
+      "caen": [
+        [
+          7,
+          4,
+          226
+        ],
+        [
+          9,
+          103,
+          132
+        ],
+        [
+          1,
+          151,
+          37
+        ]
+      ],
+      "puntos": 10,
+      "vidas": 0
+    },
+    "record_pagina": "10",
+    "record_api": {
+      "record": 10
+    }
+  },
+  "accesibilidad": {
+    "sin_nombre": [],
+    "imagenes_sin_alt": 0,
+    "simbolos_decorativos_aria_hidden": true,
+    "fondo": "rgb(214, 214, 209)",
+    "fondo_chat": "rgb(244, 239, 230)",
+    "simbolos_en_chat": "none",
+    "foco_sin_contorno": []
+  },
+  "chat": {
+    "corte": {
+      "retomar_visible": true,
+      "parcial": "Había una vez"
+    },
+    "retomar_oculto_despues": true,
+    "texto_final": "Había una vez un gato.",
+    "historial_reenviado": [
+      {
+        "role": "assistant",
+        "content": "Había una vez"
+      },
+      {
+        "role": "user",
+        "content": "Continuá exactamente desde donde quedaste, sin repetir lo anterior."
+      }
+    ],
+    "cantidad_de_pedidos": 2,
+    "usar_resumen_en_preparar": false,
+    "ajustes_guardados": {
+      "contexto_max": 8192,
+      "max_tokens": 2048,
+      "pensar": false,
+      "resumen": false
+    },
+    "ajustes_tras_defecto": {
+      "contexto_max": 8192,
+      "max_tokens": 2048,
+      "pensar": false,
+      "resumen": true
+    }
+  }
+}

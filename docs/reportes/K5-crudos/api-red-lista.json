@@ -1,0 +1,48 @@
+{
+  "asignados": 2,
+  "esperando": null,
+  "estado": "lista",
+  "invitacion": "dei1.eyJ2IjoxLCJyZWQiOiJwcnVlYmEtazUiLCJyZWxheSI6Ii9pcDQvMTI3LjAuMC4xL3RjcC80MTg1L3AycC8xMkQzS29vV1BCanhCZktHVTZZRUN1N1BFa0N6a0xaRUw3V2h6VFZFb0ZRNnJ1elNZQ1A4IiwiY29vcmRpbmFkb3IiOiIxMkQzS29vV0g2bW5qWGV1NTRBYnE5U0Z1UHpiTWJlcXR3ZkJRZUhWa0FQSEpQNDE1SERWIiwibW9kZWxvIjp7InVybCI6Imh0dHA6Ly8xMjcuMC4wLjE6NDE4Ni9tb2RlbG8uZ2d1ZiIsInNoYTI1NiI6Ijk0NjVlNjNhMjJhZGQ1MzU0ZDliYjRiOTllOTAxMTcwNDNjNzEyNDAwNzY2NDkwNzI1OWJkMTZkMDQzYmIwMzEiLCJieXRlcyI6NjM5NDQ2Njg4fSwibWFuaWZpZXN0byI6IjI3YTYwYzdmNTZjNjQ4YjZhZjdlZGRkNDk1NWViY2NlZGRkOWIwYTUwMmUzZmMxNjM0YjNmZTE2YWQ3OGRkOTkiLCJjbGF2ZV9yZWQiOiIwOTA5MDkwOTA5MDkwOTA5MDkwOTA5MDkwOTA5MDkwOTA5MDkwOTA5MDkwOTA5MDkwOTA5MDkwOTA5MDkwOTA5In0.0dc88b30",
+  "invitacion_oculta": "dei1.eyJ…••••••••…8b30",
+  "listos": 2,
+  "miembros": [
+    {
+      "capas": [
+        14,
+        14
+      ],
+      "error": null,
+      "estado": "sirviendo",
+      "gb": null,
+      "pc": "gKM6VUb7",
+      "rtt_ms": 0.6394000000000001,
+      "via": "relay"
+    },
+    {
+      "capas": [
+        15,
+        27
+      ],
+      "error": null,
+      "estado": "sirviendo",
+      "gb": null,
+      "pc": "vvjNL7uf",
+      "rtt_ms": 0.5640000000000001,
+      "via": "relay"
+    }
+  ],
+  "muestras": 1,
+  "nombre": "prueba-k5",
+  "presentados": 2,
+  "propia": false,
+  "tok_s": 22.00637807712041,
+  "tu_parte": {
+    "capas": [
+      0,
+      13
+    ],
+    "gb": null,
+    "memoria_gb": null,
+    "paso": 4
+  }
+}
