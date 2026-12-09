@@ -210,6 +210,7 @@ aplicarApariencia(window.__AP);
 
 <main>
 <div class="aviso" id="aviso-migracion" role="status" hidden><span id="aviso-migracion-texto"></span> <button class="boton" id="aviso-migracion-ok">Entendido</button></div>
+<div class="aviso" id="aviso-remoto" role="status" hidden><span id="remoto-texto"></span> <pre id="remoto-notas" style="white-space:pre-wrap;margin:.4rem 0 0"></pre><div class="fila" style="margin-top:.4rem"><button class="boton principal" id="remoto-actualizar" hidden>Actualizar</button><span class="msg" id="msg-remoto" role="status"></span></div></div>
 <section class="tarjeta" id="panel-apar" aria-labelledby="t-apar" hidden>
 <h2 id="t-apar">Apariencia</h2>
 <fieldset style="border:0;padding:0;margin:0"><legend class="nota">Tema</legend>
@@ -376,6 +377,8 @@ aplicarApariencia(window.__AP);
 <div class="panel" id="panel-parte" hidden>
 <label id="inicio-fila" hidden><input type="checkbox" id="inicio-casilla"> Iniciar con Windows (abre Suma al encender la PC, sin abrir esta página)</label>
 <div class="msg" id="msg-inicio"></div>
+<label for="remoto-url">Dirección del aviso de actualizaciones y catálogo (vacío = apagado; también se puede fijar con la variable <code>SUMA_REMOTO_URL</code>) <input type="text" id="remoto-url" placeholder="https://…/suma-remoto.json"></label>
+<div class="fila"><button class="boton" id="remoto-guardar">Guardar y revisar ahora</button><span class="msg" id="msg-remoto-url" role="status"></span></div>
 <label><input type="checkbox" id="solo-ocioso" disabled> Aportar solo cuando no uso la PC <span class="etiqueta ambar">Próximamente</span></label>
 <label for="tope">Memoria máxima que presta esta PC: <b id="tope-val">—</b> GB</label>
 <input type="range" id="tope" min="2" max="16" step="0.5" aria-describedby="msg-tope">
@@ -498,7 +501,7 @@ let catalogo = [], elegido = null;
 async function cargarCatalogo() {
   if (catalogo.length) return;
   try { catalogo = await api("/api/catalogo"); } catch (x) { aviso("msg-crear", x.message, false); return; }
-  elegido = (catalogo.find(m => m.recomendado) || {}).id;
+  elegido = (catalogo.find(m => m.recomendado) || catalogo.find(m => m.disponible) || {}).id;
   const cont = $("lista-modelos"); cont.replaceChildren();
   for (const m of catalogo) {
     const l = document.createElement("label"); l.className = "modelo";
@@ -511,7 +514,7 @@ async function cargarCatalogo() {
     const d = document.createElement("div"); d.className = "nota";
     d.textContent = `${gb(m.tamano_gb)} · ${m.pcs_16gb} PCs de 16 GB · ${m.tok_s} tok/s estimados · ${m.nota}`;
     t.append(n, d);
-    const loc = document.createElement("span"); loc.className = "nota"; loc.textContent = m.local ? "archivo en tu PC" : "";
+    const loc = document.createElement("span"); loc.className = "nota"; loc.textContent = m.local ? "archivo en tu PC" : m.bajable ? "se baja y se verifica" : "";
     l.append(r, t, loc); cont.append(l);
   }
   pintaAvisoModelo();
@@ -521,17 +524,70 @@ function pintaAvisoModelo() {
   $("crear-red").disabled = !(m && m.disponible);
   a.hidden = !m; if (!m) return;
   const n = parseInt(m.pcs_16gb), parte = m.tamano_gb / (n || 1);
-  a.textContent = `Se corta el archivo completo (${gb(m.tamano_gb)}) en tu PC: tiene que estar en ${m.ruta_local}`
-    + ` (si no lo tenés, bajalo de Hugging Face). Tu parte de la red pesaría unos ${gb(parte)} con ${n} PCs; el resto lo guardan los demás.`;
+  a.textContent = `Se corta el archivo completo (${gb(m.tamano_gb)}) en tu PC: ${m.local || !m.bajable ? "tiene que estar en" : "se baja, se verifica (sha256) y queda en"} ${m.ruta_local}`
+    + (m.bajable && !m.local ? "." : " (si no lo tenés, bajalo de Hugging Face).") + ` Tu parte de la red pesaría unos ${gb(parte)} con ${n} PCs; el resto lo guardan los demás.`;
 }
 $("crear-red").onclick = async () => {
   $("crear-red").disabled = true; aviso("msg-crear", "Arrancando la red… la primera vez puede tardar unos minutos.", true);
   const cuerpo = {modelo: elegido};
+  const mod = catalogo.find(x => x.id === elegido);
+  if (mod && mod.bajable && !mod.local) {
+    try { await bajarModelo(mod); mod.local = true; }
+    catch (x) { aviso("msg-crear", x.message, false); pintaAvisoModelo(); return; }
+  }
   if ($("op-nombre").value.trim()) cuerpo.nombre = $("op-nombre").value.trim();
   if ($("op-relay").value.trim()) cuerpo.relay_publico = $("op-relay").value.trim();
   try { await api("/api/red/crear", cuerpo); aviso("msg-crear", "", true); ir("red"); }
   catch (x) { aviso("msg-crear", x.message, false); }
   pintaAvisoModelo();
+};
+
+// Baja el modelo del catalogo remoto (con sha256) mostrando el avance; resuelve cuando quedo verificado.
+async function bajarModelo(m) {
+  await api("/api/modelo/bajar", {id: m.id});
+  for (;;) {
+    await new Promise(r => setTimeout(r, 1000));
+    const b = await api("/api/modelo/bajada");
+    if (b.fase === "error") throw new Error(b.error || "falló la bajada");
+    if (b.fase === "libre") return;
+    aviso("msg-crear", `Bajando ${m.nombre}: ${gb(b.bajados / 1e9)} de ${gb(b.total / 1e9)}…`, true);
+  }
+}
+
+// ---------------------------------------------------------------- avisos remotos (K8)
+let remotoBajando = null;
+async function remotoEstado() {
+  let r; try { r = await api("/api/remoto"); } catch (x) { return r; }
+  const d = r.descarga || {};
+  const caja = $("aviso-remoto"), bt = $("remoto-actualizar");
+  if (document.activeElement !== $("remoto-url")) $("remoto-url").value = r.url || "";
+  $("remoto-url").disabled = r.url_por_variable;
+  caja.hidden = !r.hay_version_nueva;
+  if (r.hay_version_nueva) {
+    $("remoto-texto").textContent = r.actualizar ? `Hay una versión nueva de Suma (${r.version_remota}; tenés la ${r.version_app}).` : `Hay una versión nueva (${r.version_remota}).`;
+    $("remoto-notas").textContent = r.actualizar ? (r.notas || "") : "";
+    bt.hidden = !r.actualizar;
+    bt.disabled = d.fase === "bajando";
+    if (d.fase === "bajando") aviso("msg-remoto", `Bajando… ${gb(d.bajados / 1e9)}${d.total ? " de " + gb(d.total / 1e9) : ""}`, true);
+    else if (d.fase === "error") aviso("msg-remoto", d.error, false);
+    else if (r.bajado) aviso("msg-remoto", "Listo y verificado: " + r.bajado, true);
+    else aviso("msg-remoto", "", true);
+  }
+  return r;
+}
+$("remoto-actualizar").onclick = async () => {
+  try { await api("/api/remoto/actualizar", {}); remotoBajando = setInterval(async () => {
+      const r = await remotoEstado();
+      if (r && r.descarga.fase !== "bajando") { clearInterval(remotoBajando); if (r.bajado) { try { await api("/api/remoto/abrir", {}); } catch (x) { aviso("msg-remoto", x.message, false); } } }
+    }, 1000); remotoEstado(); }
+  catch (x) { aviso("msg-remoto", x.message, false); }
+};
+$("remoto-guardar").onclick = async () => {
+  try { await api("/api/remoto", {url: $("remoto-url").value}); aviso("msg-remoto-url", "Guardado; revisando…", true);
+    try { await api("/api/remoto/revisar", {}); catalogo = []; aviso("msg-remoto-url", $("remoto-url").value.trim() ? "Revisado: la firma es válida." : "Apagado.", true); }
+    catch (x) { aviso("msg-remoto-url", x.message, false); }
+    remotoEstado(); }
+  catch (x) { aviso("msg-remoto-url", x.message, false); }
 };
 
 // ---------------------------------------------------------------- red (anfitrión)
@@ -1092,6 +1148,7 @@ $("conv-archivo").onchange = async ev => {
 // ---------------------------------------------------------------- arranque
 (async () => {
   recEstado(); listarConversaciones(); setInterval(recEstado, 3000);
+  remotoEstado(); setInterval(remotoEstado, 60000);
   await estado(); await redActualiza(); log();
   const h = location.hash.slice(1).split("/")[0];
   if (VISTAS.includes(h)) desdeHash(); else ir((ultimaRed && ultimaRed.estado !== "sin_red" ? "red" : ultimo && (ultimo.unido || ultimo.paso > 0) ? "parte" : "inicio"));

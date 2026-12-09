@@ -19,7 +19,6 @@ use serde::Deserialize;
 use serde_json::{Value, json};
 
 use super::{COLA_LOG, Estado, Interno, bloqueo, cola, error, leer_tope, memoria_proceso};
-use crate::catalogo::{CATALOGO, buscar};
 
 const ARCHIVO_LOG_ANFITRION: &str = "dei-anfitrion.log";
 const HORA: Duration = Duration::from_secs(3600);
@@ -38,10 +37,12 @@ pub(super) fn rutas() -> Router<Estado> {
 // ---------------------------------------------------------------- catalogo
 
 async fn api_catalogo(State(e): State<Estado>) -> Response {
-    let filas: Vec<Value> = CATALOGO
+    let filas: Vec<Value> = e
+        .catalogo()
         .iter()
         .map(|m| {
             let mut j = json!(m);
+            j["bajable"] = json!(m.bajable());
             j["local"] = json!(!m.archivo.is_empty() && m.ruta_local(&e.carpeta).is_file());
             j["ruta_local"] = json!(m.ruta_local(&e.carpeta).display().to_string());
             j
@@ -317,7 +318,8 @@ fn args_crear(
 }
 
 async fn api_crear(State(e): State<Estado>, Json(p): Json<PedidoCrear>) -> Response {
-    let Some(m) = buscar(&p.modelo) else {
+    let catalogo = e.catalogo();
+    let Some(m) = catalogo.iter().find(|m| m.id == p.modelo) else {
         return error(StatusCode::BAD_REQUEST, "modelo desconocido");
     };
     if !m.disponible {
@@ -347,11 +349,16 @@ async fn api_crear(State(e): State<Estado>, Json(p): Json<PedidoCrear>) -> Respo
     }
     let ruta = m.ruta_local(&e.carpeta);
     if !ruta.is_file() || m.url.is_empty() {
-        // shortcut: no se baja el GGUF desde la app (sin sha256 en el catalogo no se puede verificar); se pide a mano.
+        // Con sha256 y bytes en el catalogo remoto la pagina baja el modelo antes de crear (`/api/modelo/bajar`).
         return error(
             StatusCode::CONFLICT,
             format!(
-                "Falta el archivo del modelo: ponelo en {}{}",
+                "Falta el archivo del modelo: {}ponelo en {}{}",
+                if m.bajable() {
+                    "bajalo con el botón de la página o "
+                } else {
+                    ""
+                },
                 ruta.display(),
                 if m.url.is_empty() {
                     String::new()
@@ -361,7 +368,7 @@ async fn api_crear(State(e): State<Estado>, Json(p): Json<PedidoCrear>) -> Respo
             ),
         );
     }
-    let args = args_crear(&e.carpeta, leer_tope(&e.carpeta), &p, &ruta, m.url);
+    let args = args_crear(&e.carpeta, leer_tope(&e.carpeta), &p, &ruta, &m.url);
     let hijo = (|| -> Result<std::process::Child, String> {
         std::fs::create_dir_all(&e.carpeta).map_err(|x| x.to_string())?;
         let log = std::fs::File::create(e.carpeta.join(ARCHIVO_LOG_ANFITRION))

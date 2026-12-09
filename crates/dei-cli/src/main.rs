@@ -281,6 +281,21 @@ enum Comando {
         #[arg(long)]
         sin_navegador: bool,
     },
+    /// Firma un `suma-remoto.json` con la clave privada del proyecto, o genera un par de claves (K8).
+    FirmarRemoto {
+        /// Genera una clave privada nueva en este archivo (no pisa uno existente) e imprime la publica.
+        #[arg(long, conflicts_with_all = ["clave", "entrada"])]
+        generar: Option<PathBuf>,
+        /// Archivo de la clave privada (fuera del repo).
+        #[arg(long, requires = "entrada")]
+        clave: Option<PathBuf>,
+        /// JSON a firmar.
+        #[arg(long)]
+        entrada: Option<PathBuf>,
+        /// Donde escribir el JSON firmado (por defecto, a la salida estandar).
+        #[arg(long)]
+        salida: Option<PathBuf>,
+    },
     /// Se une a una red con un codigo de invitacion: guarda la configuracion y reserva un lugar en el relay (T3.4).
     Unirme {
         /// Codigo `dei1....` (de `dei invitacion crear`).
@@ -748,6 +763,16 @@ fn ejecutar(comando: Comando, verbose: bool) -> Result<(), String> {
             carpeta,
             sin_navegador,
         })?,
+        Comando::FirmarRemoto {
+            generar,
+            clave,
+            entrada,
+            salida,
+        } => match (generar, clave, entrada) {
+            (Some(g), _, _) => println!("{}", app::remoto::generar_clave(&g)?),
+            (None, Some(c), Some(e)) => app::remoto::firmar_archivo(&c, &e, salida.as_deref())?,
+            _ => return Err("uso: --generar <ruta>, o --clave <ruta> --entrada <json>".into()),
+        },
         Comando::Unirme {
             codigo,
             carpeta,

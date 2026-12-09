@@ -1164,6 +1164,7 @@ dependencies = [
  "dei-carga",
  "dei-ggml",
  "dei-red",
+ "ed25519-dalek",
  "memory-stats",
  "miniz_oxide 0.8.9",
  "num_cpus",

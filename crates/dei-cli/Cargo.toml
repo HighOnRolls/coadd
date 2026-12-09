@@ -15,6 +15,7 @@ path = "src/bin/dei-app.rs"
 [dependencies]
 clap = { version = "4", features = ["derive", "env"] }
 base64 = "0.22"
+ed25519-dalek = "3"
 dei-carga = { path = "../dei-carga" }
 dei-ggml = { path = "../dei-ggml" }
 dei-red = { path = "../dei-red" }

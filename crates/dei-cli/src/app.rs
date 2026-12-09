@@ -32,6 +32,7 @@ mod apariencia;
 mod freedoom;
 mod recepcion;
 mod red;
+pub mod remoto;
 
 const PAGINA: &str = include_str!("pagina.html");
 const ARCHIVO_LOG: &str = "dei-nodo.log";
@@ -118,9 +119,18 @@ pub struct Interno {
     tok_red: Mutex<Vec<(Instant, f64)>>,
     /// K7: bajada del modulo opcional Freedoom.
     freedoom: freedoom::Bajada,
+    /// K8: JSON remoto firmado (aviso de version y catalogo de modelos).
+    remoto: remoto::Cliente,
 }
 
 type Estado = Arc<Interno>;
+
+impl Interno {
+    /// Catalogo vigente: el remoto firmado si hay, si no el embebido.
+    fn catalogo(&self) -> Vec<crate::catalogo::Modelo> {
+        self.remoto.catalogo()
+    }
+}
 
 fn bloqueo<T>(m: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
     m.lock().unwrap_or_else(PoisonError::into_inner)
@@ -930,6 +940,7 @@ pub fn router(estado: Estado) -> Router {
         .merge(red::rutas())
         .merge(apariencia::rutas())
         .merge(freedoom::rutas())
+        .merge(remoto::rutas())
         .route("/api/abrir-carpeta", post(api_abrir_carpeta))
         .route("/api/acceso-directo", post(api_acceso_directo))
         .route("/api/encuesta", post(api_encuesta))
@@ -1025,8 +1036,11 @@ pub fn ejecutar(o: OpcionesApp) -> Result<(), String> {
             anfitrion: Mutex::new(None),
             tok_red: Mutex::new(Vec::new()),
             freedoom: freedoom::Bajada::nueva(),
+            remoto: remoto::Cliente::nuevo(remoto::clave_publica()?),
         });
         estado.recepcionista.arrancar();
+        remoto::cargar_cache(&estado);
+        remoto::lanzar_bucle(estado.clone(), remoto::CADA);
         // K6: las conversaciones de K4 (Documentos\Suma) pasan solas a la carpeta de datos.
         if let Some(vieja) = crate::conversaciones::carpeta_antigua() {
             match estado.conversaciones.migrar_desde(&vieja) {
@@ -1092,6 +1106,10 @@ mod tests {
     use super::*;
 
     /// Levanta la app en un puerto libre con una carpeta temporal; devuelve la base de la URL.
+    fn clave_de_prueba() -> ed25519_dalek::SigningKey {
+        ed25519_dalek::SigningKey::from_bytes(&[7u8; 32])
+    }
+
     async fn levantar(carpeta: &Path, ram: Option<f64>) -> (String, u16) {
         let (base, puerto, _) = levantar_con_estado(carpeta, ram).await;
         (base, puerto)
@@ -1126,6 +1144,7 @@ mod tests {
             anfitrion: Mutex::new(None),
             tok_red: Mutex::new(Vec::new()),
             freedoom: freedoom::Bajada::nueva(),
+            remoto: remoto::Cliente::nuevo(clave_de_prueba().verifying_key()),
         });
         let r = router(e.clone());
         tokio::spawn(async move { axum::serve(l, r).await });
@@ -2157,5 +2176,236 @@ nodo A: capas 4..=9
             serde_json::from_str::<Value>(&t).unwrap()["anfitrion_chat"],
             false
         );
+    }
+
+    /// K8: servidor HTTP local con un JSON firmado, uno con la firma rota y uno sin firma.
+    #[tokio::test(flavor = "multi_thread")]
+    async fn remoto_firmado_avisa_trae_catalogo_y_descarta_lo_roto() {
+        let modelo = b"gguf-de-prueba".to_vec();
+        let zip = b"zip-de-prueba".to_vec();
+        let l = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let srv = format!("http://127.0.0.1:{}", l.local_addr().unwrap().port());
+        let doc = |sha_zip: &str, sha_modelo: &str| {
+            json!({ "version": "99.0.0", "url": format!("{srv}/s.zip"), "actualizar": true,
+                "notas": "Novedades de prueba", "sha256": sha_zip, "bytes": zip.len(),
+                "catalogo": [{ "id": "m", "nombre": "Modelo remoto", "url": format!("{srv}/m.gguf"),
+                    "bytes": modelo.len(), "sha256": sha_modelo, "pcs_16gb": "2",
+                    "toks_estimado": "3-4", "nota": "remoto", "licencia": "MIT" }] })
+        };
+        let (sz, sm) = (
+            dei_carga::sha256_bytes(&zip),
+            dei_carga::sha256_bytes(&modelo),
+        );
+        let k = clave_de_prueba();
+        let bueno = remoto::firmar(&doc(&sz, &sm), &k).unwrap().to_string();
+        let mut roto: Value = serde_json::from_str(&bueno).unwrap();
+        roto["notas"] = json!("cambiada en el camino");
+        let sin = doc(&sz, &sm).to_string();
+        let mal_sha = remoto::firmar(&doc(&"0".repeat(64), &"0".repeat(64)), &k)
+            .unwrap()
+            .to_string();
+        let r = Router::new()
+            .route(
+                "/ok",
+                get({
+                    let t = bueno.clone();
+                    move || async move { t }
+                }),
+            )
+            .route(
+                "/roto",
+                get({
+                    let t = roto.to_string();
+                    move || async move { t }
+                }),
+            )
+            .route("/sin", get(move || async move { sin }))
+            .route("/malsha", get(move || async move { mal_sha }))
+            .route(
+                "/s.zip",
+                get({
+                    let z = zip.clone();
+                    move || async move { z }
+                }),
+            )
+            .route(
+                "/m.gguf",
+                get({
+                    let m = modelo.clone();
+                    move || async move { m }
+                }),
+            );
+        tokio::spawn(async move { axum::serve(l, r).await });
+
+        let d = tempfile::tempdir().unwrap();
+        let (base, _, e) = levantar_con_estado(d.path(), Some(16.0)).await;
+        let estado = || async {
+            let (_, t) = pedir(format!("{base}/api/remoto"), None, None).await;
+            serde_json::from_str::<Value>(&t).unwrap()
+        };
+        let revisar = |ruta: &'static str| {
+            let (base, srv) = (base.clone(), srv.clone());
+            async move {
+                pedir(
+                    format!("{base}/api/remoto"),
+                    Some(json!({ "url": format!("{srv}{ruta}") })),
+                    None,
+                )
+                .await;
+                pedir(format!("{base}/api/remoto/revisar"), Some(json!({})), None)
+                    .await
+                    .0
+            }
+        };
+        let esperar = |ruta: &'static str, campo: &'static str| {
+            let base = base.clone();
+            async move {
+                for _ in 0..100 {
+                    let (_, t) = pedir(format!("{base}{ruta}"), None, None).await;
+                    let j: Value = serde_json::from_str(&t).unwrap();
+                    let f = if campo.is_empty() {
+                        &j["fase"]
+                    } else {
+                        &j[campo]["fase"]
+                    };
+                    if f != "bajando" {
+                        return j;
+                    }
+                    tokio::time::sleep(Duration::from_millis(100)).await;
+                }
+                panic!("la bajada no termino");
+            }
+        };
+        // Sin URL: apagado, no hace nada.
+        assert_eq!(
+            pedir(format!("{base}/api/remoto/revisar"), Some(json!({})), None)
+                .await
+                .0,
+            200
+        );
+        assert_eq!(estado().await["hay_version_nueva"], false);
+        // Firma rota o ausente: se ignora, se anota en el log y queda el catalogo embebido.
+        for ruta in ["/roto", "/sin"] {
+            assert_eq!(revisar(ruta).await, 502, "{ruta}");
+            let j = estado().await;
+            assert_eq!(
+                (
+                    j["hay_version_nueva"].as_bool(),
+                    j["catalogo_remoto"].as_bool()
+                ),
+                (Some(false), Some(false)),
+                "{ruta}"
+            );
+            assert!(j["error"].is_string());
+        }
+        let log = std::fs::read_to_string(d.path().join(ARCHIVO_LOG_APP)).unwrap();
+        assert!(
+            log.contains("remoto ignorado")
+                && log.contains("firma invalida")
+                && log.contains("sin firma"),
+            "{log}"
+        );
+        let (_, t) = pedir(format!("{base}/api/catalogo"), None, None).await;
+        assert_eq!(
+            serde_json::from_str::<Value>(&t)
+                .unwrap()
+                .as_array()
+                .unwrap()
+                .len(),
+            3
+        );
+        // Firma valida: aviso con notas y catalogo remoto en lugar del embebido.
+        assert_eq!(revisar("/ok").await, 200);
+        let j = estado().await;
+        assert_eq!(
+            (j["hay_version_nueva"].as_bool(), j["actualizar"].as_bool()),
+            (Some(true), Some(true))
+        );
+        assert_eq!(j["notas"], "Novedades de prueba");
+        assert!(d.path().join("remoto-cache.json").is_file());
+        let (_, t) = pedir(format!("{base}/api/catalogo"), None, None).await;
+        let cat: Value = serde_json::from_str(&t).unwrap();
+        assert_eq!(cat.as_array().unwrap().len(), 1);
+        assert_eq!(
+            (
+                cat[0]["id"].as_str(),
+                cat[0]["bajable"].as_bool(),
+                cat[0]["local"].as_bool()
+            ),
+            (Some("m"), Some(true), Some(false))
+        );
+        // "Crear la red" sin el archivo: el error ofrece bajarlo.
+        let (c, t) = pedir(
+            format!("{base}/api/red/crear"),
+            Some(json!({"modelo": "m"})),
+            None,
+        )
+        .await;
+        assert!(c == 409 && t.contains("bajalo con el botón"), "{c} {t}");
+        // Baja el modelo y lo verifica.
+        pedir(
+            format!("{base}/api/modelo/bajar"),
+            Some(json!({"id": "m"})),
+            None,
+        )
+        .await;
+        let b = esperar("/api/modelo/bajada", "").await;
+        assert_eq!(b["fase"], "libre", "{b}");
+        assert_eq!(
+            std::fs::read(d.path().join("modelos/m.gguf")).unwrap(),
+            b"gguf-de-prueba"
+        );
+        // Baja el instalador (nunca lo ejecuta) y lo verifica.
+        let (c, _) = pedir(
+            format!("{base}/api/remoto/actualizar"),
+            Some(json!({})),
+            None,
+        )
+        .await;
+        assert_eq!(c, 200);
+        let j = esperar("/api/remoto", "descarga").await;
+        assert_eq!(j["descarga"]["fase"], "libre", "{j}");
+        assert_eq!(
+            std::fs::read(d.path().join("actualizaciones/s.zip")).unwrap(),
+            b"zip-de-prueba"
+        );
+        assert!(j["bajado"].is_string());
+        // Huella que no coincide: error y no queda ni el archivo ni el .parte.
+        assert_eq!(revisar("/malsha").await, 200);
+        std::fs::remove_file(d.path().join("modelos/m.gguf")).unwrap();
+        std::fs::remove_file(d.path().join("actualizaciones/s.zip")).unwrap();
+        pedir(
+            format!("{base}/api/modelo/bajar"),
+            Some(json!({"id": "m"})),
+            None,
+        )
+        .await;
+        let b = esperar("/api/modelo/bajada", "").await;
+        assert!(
+            b["fase"] == "error" && b["error"].as_str().unwrap().contains("sha256"),
+            "{b}"
+        );
+        pedir(
+            format!("{base}/api/remoto/actualizar"),
+            Some(json!({})),
+            None,
+        )
+        .await;
+        let j = esperar("/api/remoto", "descarga").await;
+        assert_eq!(j["descarga"]["fase"], "error", "{j}");
+        for f in [
+            "modelos/m.gguf",
+            "modelos/m.gguf.parte",
+            "actualizaciones/s.zip",
+            "actualizaciones/s.zip.parte",
+        ] {
+            assert!(!d.path().join(f).exists(), "{f}");
+        }
+        // El cache firmado se vuelve a leer al arrancar (y se re-verifica).
+        let mut malo: Value = serde_json::from_str(&bueno).unwrap();
+        malo["version"] = json!("1.0.0");
+        std::fs::write(d.path().join("remoto-cache.json"), malo.to_string()).unwrap();
+        remoto::cargar_cache(&e);
+        assert_eq!(estado().await["version_remota"], "99.0.0");
     }
 }
