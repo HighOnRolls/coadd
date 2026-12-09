@@ -11,7 +11,7 @@
 use std::io::{Read, Seek, SeekFrom};
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
@@ -27,6 +27,8 @@ use serde_json::{Value, json};
 
 use crate::invitacion::{Invitacion, carpeta_datos};
 
+mod anfitrion;
+mod apariencia;
 mod recepcion;
 mod red;
 
@@ -107,6 +109,8 @@ pub struct Interno {
     /// K4: modelo chico local (se baja primero) y conversaciones guardadas en esta PC.
     recepcionista: Arc<crate::recepcionista::Recepcionista>,
     conversaciones: Arc<crate::conversaciones::Almacen>,
+    /// K6: conversaciones que se movieron de `Documentos\Suma` a la carpeta de datos al arrancar.
+    migradas: AtomicUsize,
     /// K5: `dei red crear` lanzado desde la pagina (se mata solo por este hijo).
     anfitrion: Mutex<Option<Child>>,
     /// K5: tok/s de las respuestas que esta PC recibio de la red (ultima hora).
@@ -314,8 +318,12 @@ fn reconectar(e: &Interno) -> Result<bool, String> {
 
 // ---------------------------------------------------------------- API
 
-async fn pagina() -> Html<&'static str> {
-    Html(PAGINA)
+/// La pagina con la apariencia guardada ya puesta (sin parpadeo del tema claro al abrir).
+async fn pagina(State(e): State<Estado>) -> Html<String> {
+    let ap = serde_json::to_string(&leer_ajustes(&e.carpeta).apariencia)
+        .unwrap_or_else(|_| "null".into())
+        .replace("</", r"<\/");
+    Html(PAGINA.replace("/*__AP__*/null", &ap))
 }
 
 fn estado_json(e: &Interno) -> Value {
@@ -393,6 +401,8 @@ fn estado_json(e: &Interno) -> Value {
         "tope_guardado": leer_tope(&e.carpeta).is_some(),
         "ram_total_gb": e.ram_total_gb,
         "ruta_conversaciones": e.conversaciones.carpeta().display().to_string(),
+        "conversaciones_migradas": e.migradas.load(Ordering::Relaxed),
+        "anfitrion_chat": anfitrion::puerto_del_anfitrion(e).is_some(),
         "ofrecer_acceso": e.ofrecer_acceso.load(Ordering::Relaxed),
     })
 }
@@ -552,7 +562,7 @@ async fn api_tope(State(e): State<Estado>, Json(p): Json<PedidoTope>) -> Respons
 
 /// K3a: ajustes del chat de la pagina, en `<carpeta>/ajustes.json`. La red los acota a sus
 /// propios topes y la pagina muestra cuales aplico.
-#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 struct Ajustes {
     /// Tokens de entrada (historial incluido).
@@ -562,6 +572,8 @@ struct Ajustes {
     pensar: bool,
     /// K5: usar el resumen de la recepcionista cuando la conversacion no entra en el contexto.
     resumen: bool,
+    /// K6: tema, colores, fuente e imagen de fondo (se cambia por `/api/apariencia`).
+    apariencia: apariencia::Apariencia,
 }
 
 impl Default for Ajustes {
@@ -571,6 +583,7 @@ impl Default for Ajustes {
             max_tokens: 2048,
             pensar: false,
             resumen: true,
+            apariencia: apariencia::Apariencia::default(),
         }
     }
 }
@@ -580,17 +593,28 @@ const MAX_AJUSTE: u32 = 1_000_000;
 
 /// Ajustes guardados; si no hay archivo o esta roto, los de fabrica.
 fn leer_ajustes(carpeta: &Path) -> Ajustes {
-    std::fs::read_to_string(carpeta.join(ARCHIVO_AJUSTES))
+    let mut a: Ajustes = std::fs::read_to_string(carpeta.join(ARCHIVO_AJUSTES))
         .ok()
         .and_then(|t| serde_json::from_str(&t).ok())
-        .unwrap_or_default()
+        .unwrap_or_default();
+    // Un `ajustes.json` editado a mano con un tema o color invalido no rompe la pagina.
+    if apariencia::validar(&a.apariencia).is_err() {
+        a.apariencia = apariencia::Apariencia::default();
+    }
+    a
+}
+
+fn guardar_ajustes(carpeta: &Path, a: &Ajustes) -> Result<(), String> {
+    std::fs::create_dir_all(carpeta)
+        .and_then(|()| std::fs::write(carpeta.join(ARCHIVO_AJUSTES), json!(a).to_string()))
+        .map_err(|x| format!("no se pudieron guardar los ajustes: {x}"))
 }
 
 async fn api_ajustes_leer(State(e): State<Estado>) -> Response {
     Json(leer_ajustes(&e.carpeta)).into_response()
 }
 
-async fn api_ajustes_fijar(State(e): State<Estado>, Json(a): Json<Ajustes>) -> Response {
+async fn api_ajustes_fijar(State(e): State<Estado>, Json(mut a): Json<Ajustes>) -> Response {
     if !(MIN_CONTEXTO..=MAX_AJUSTE).contains(&a.contexto_max) {
         return error(
             StatusCode::BAD_REQUEST,
@@ -605,14 +629,11 @@ async fn api_ajustes_fijar(State(e): State<Estado>, Json(a): Json<Ajustes>) -> R
             format!("la respuesta máxima tiene que estar entre 1 y {MAX_AJUSTE} tokens"),
         );
     }
-    let guardado = std::fs::create_dir_all(&e.carpeta)
-        .and_then(|()| std::fs::write(e.carpeta.join(ARCHIVO_AJUSTES), json!(a).to_string()));
-    match guardado {
+    // La apariencia tiene su propio endpoint: guardar los ajustes del chat no la pisa.
+    a.apariencia = leer_ajustes(&e.carpeta).apariencia;
+    match guardar_ajustes(&e.carpeta, &a) {
         Ok(()) => Json(a).into_response(),
-        Err(x) => error(
-            StatusCode::INTERNAL_SERVER_ERROR,
-            format!("no se pudieron guardar los ajustes: {x}"),
-        ),
+        Err(x) => error(StatusCode::INTERNAL_SERVER_ERROR, x),
     }
 }
 
@@ -904,12 +925,18 @@ pub fn router(estado: Estado) -> Router {
         .route("/api/log", get(api_log))
         .merge(recepcion::rutas())
         .merge(red::rutas())
+        .merge(apariencia::rutas())
         .route("/api/abrir-carpeta", post(api_abrir_carpeta))
         .route("/api/acceso-directo", post(api_acceso_directo))
         .route("/api/encuesta", post(api_encuesta))
         .route("/api/inicio", get(api_inicio_leer).post(api_inicio_fijar))
         .with_state(estado.clone())
-        .merge(api_modelo(&estado))
+        .merge(
+            api_modelo(&estado).layer(axum::middleware::from_fn_with_state(
+                estado.clone(),
+                anfitrion::desvio,
+            )),
+        )
         .layer(axum::middleware::from_fn_with_state(estado, solo_propio))
 }
 
@@ -976,9 +1003,9 @@ pub fn ejecutar(o: OpcionesApp) -> Result<(), String> {
             cliente: Arc::new(crate::usuario::Cliente::nuevo(carpeta.clone())),
             recepcionista: Arc::new(crate::recepcionista::Recepcionista::nueva(carpeta.clone())),
             conversaciones: Arc::new(crate::conversaciones::Almacen::nuevo(
-                crate::conversaciones::carpeta_conversaciones()
-                    .unwrap_or_else(|| carpeta.join("conversaciones")),
+                crate::conversaciones::carpeta_conversaciones(&carpeta),
             )),
+            migradas: AtomicUsize::new(0),
             carpeta,
             puerto: o.puerto,
             exe,
@@ -995,6 +1022,27 @@ pub fn ejecutar(o: OpcionesApp) -> Result<(), String> {
             tok_red: Mutex::new(Vec::new()),
         });
         estado.recepcionista.arrancar();
+        // K6: las conversaciones de K4 (Documentos\Suma) pasan solas a la carpeta de datos.
+        if let Some(vieja) = crate::conversaciones::carpeta_antigua() {
+            match estado.conversaciones.migrar_desde(&vieja) {
+                Ok(0) => {}
+                Ok(n) => {
+                    estado.migradas.store(n, Ordering::Relaxed);
+                    avisar(
+                        &estado.carpeta,
+                        &format!(
+                            "moví {n} conversaciones de {} a {}",
+                            vieja.display(),
+                            estado.conversaciones.carpeta().display()
+                        ),
+                    );
+                }
+                Err(m) => avisar(
+                    &estado.carpeta,
+                    &format!("no pude migrar conversaciones: {m}"),
+                ),
+            }
+        }
         match reconectar(&estado) {
             Ok(true) => avisar(
                 &estado.carpeta,
@@ -1057,6 +1105,7 @@ mod tests {
             conversaciones: Arc::new(crate::conversaciones::Almacen::nuevo(
                 carpeta.join("conversaciones"),
             )),
+            migradas: AtomicUsize::new(0),
             carpeta: carpeta.to_path_buf(),
             puerto,
             exe: PathBuf::from("no-existe"),
@@ -1215,7 +1264,8 @@ nodo A: capas 4..=9
                 contexto_max: 4096,
                 max_tokens: 100,
                 pensar: true,
-                resumen: true
+                resumen: true,
+                apariencia: apariencia::Apariencia::default(),
             }
         );
         for malo in [
@@ -1726,5 +1776,328 @@ nodo A: capas 4..=9
         let (_, t) = pedir(format!("{base}/api/red"), None, None).await;
         let j: Value = serde_json::from_str(&t).unwrap();
         assert!((j["tok_s"].as_f64().unwrap() - 5.0).abs() < 1e-9 && j["muestras"] == 2);
+    }
+
+    /// (codigo, cuerpo, Content-Type) de un pedido con cuerpo crudo.
+    async fn crudo(
+        url: String,
+        cuerpo: Option<(&'static str, Vec<u8>)>,
+    ) -> (u16, Vec<u8>, Option<String>) {
+        tokio::task::spawn_blocking(move || {
+            let ag: ureq::Agent = ureq::Agent::config_builder()
+                .http_status_as_error(false)
+                .build()
+                .into();
+            let mut r = match cuerpo {
+                Some((tipo, b)) => ag.post(&url).header("Content-Type", tipo).send(&b[..]),
+                None => ag.get(&url).call(),
+            }
+            .unwrap();
+            let tipo = r
+                .headers()
+                .get("content-type")
+                .and_then(|v| v.to_str().ok())
+                .map(str::to_string);
+            let c = r.status().as_u16();
+            let b = r
+                .body_mut()
+                .with_config()
+                .limit(1 << 28)
+                .read_to_vec()
+                .unwrap();
+            (c, b, tipo)
+        })
+        .await
+        .unwrap()
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn apariencia_se_guarda_se_valida_y_no_la_pisan_los_ajustes() {
+        let d = tempfile::tempdir().unwrap();
+        let (base, _) = levantar(d.path(), None).await;
+        let (_, t) = pedir(format!("{base}/api/apariencia"), None, None).await;
+        assert_eq!(
+            serde_json::from_str::<Value>(&t).unwrap()["tema"],
+            "claro",
+            "{t}"
+        );
+        let oscuro = json!({"tema": "oscuro", "fondo": "#1C1D21", "acento": "#0F766E",
+            "oscurecer": 40, "fuente": "mono", "tamano": "grande"});
+        let (c, t) = pedir(format!("{base}/api/apariencia"), Some(oscuro), None).await;
+        assert_eq!(c, 200, "{t}");
+        let a = leer_ajustes(d.path()).apariencia;
+        assert_eq!(
+            (a.tema.as_str(), a.fuente.as_str(), a.tamano.as_str()),
+            ("oscuro", "mono", "grande")
+        );
+        // Guardar los ajustes del chat (que no mandan apariencia) no la borra.
+        let chat = json!({"contexto_max": 4096, "max_tokens": 100, "pensar": false});
+        assert_eq!(
+            pedir(format!("{base}/api/ajustes"), Some(chat), None)
+                .await
+                .0,
+            200
+        );
+        assert_eq!(leer_ajustes(d.path()).apariencia.tema, "oscuro");
+        assert_eq!(leer_ajustes(d.path()).contexto_max, 4096);
+        // Valores invalidos: 400 y no se guarda nada.
+        for (campo, valor) in [
+            ("tema", "neon"),
+            ("fondo", "rojo"),
+            ("acento", "#12345"),
+            ("fuente", "Comic Sans"),
+            ("tamano", "gigante"),
+        ] {
+            let mut mala = json!({"tema": "claro", "fondo": "#D6D6D1", "acento": "#0F766E",
+                "oscurecer": 40, "fuente": "sistema", "tamano": "normal"});
+            mala[campo] = json!(valor);
+            let (c, _) = pedir(format!("{base}/api/apariencia"), Some(mala), None).await;
+            assert_eq!(c, 400, "{campo}");
+        }
+        assert_eq!(leer_ajustes(d.path()).apariencia.tema, "oscuro");
+        // La pagina sale con la apariencia guardada ya puesta (sin parpadeo).
+        let (_, t) = pedir(format!("{base}/"), None, None).await;
+        assert!(
+            t.contains(r#"window.__AP = {"tema":"oscuro""#),
+            "no se inyecto"
+        );
+        assert!(!t.contains("/*__AP__*/null"));
+        // Un ajustes.json editado a mano con basura vuelve al tema de fabrica.
+        std::fs::write(
+            d.path().join(ARCHIVO_AJUSTES),
+            r##"{"apariencia":{"tema":"</script>","fondo":"#fff"}}"##,
+        )
+        .unwrap();
+        assert_eq!(
+            leer_ajustes(d.path()).apariencia,
+            apariencia::Apariencia::default()
+        );
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn imagen_de_fondo_se_copia_se_sirve_y_se_quita() {
+        let d = tempfile::tempdir().unwrap();
+        let (base, _) = levantar(d.path(), None).await;
+        let url = format!("{base}/api/apariencia/imagen");
+        assert_eq!(crudo(url.clone(), None).await.0, 404);
+        let mut png = b"\x89PNG\r\n\x1a\n".to_vec();
+        png.extend((0..3000u32).map(|i| (i % 251) as u8));
+        let (c, b, _) = crudo(url.clone(), Some(("image/png", png.clone()))).await;
+        assert_eq!(c, 200, "{}", String::from_utf8_lossy(&b));
+        assert_eq!(
+            std::fs::read(d.path().join("fondo-personal.png")).unwrap(),
+            png
+        );
+        let (c, b, tipo) = crudo(url.clone(), None).await;
+        assert_eq!(
+            (c, b, tipo.as_deref()),
+            (200, png.clone(), Some("image/png"))
+        );
+        let j = leer_ajustes(d.path()).apariencia;
+        assert_eq!(j.imagen, "png");
+        assert!(j.imagen_v > 0);
+        // No es una imagen (ni SVG con scripts): 400 y la anterior sigue.
+        for malo in [&b"<svg onload=alert(1)></svg>"[..], b"MZ\x90\x00", b""] {
+            let (c, _, _) = crudo(url.clone(), Some(("image/png", malo.to_vec()))).await;
+            assert_eq!(c, 400);
+        }
+        assert_eq!(leer_ajustes(d.path()).apariencia.imagen, "png");
+        // Otro formato reemplaza al anterior (no queda basura en la carpeta).
+        let (c, _, _) = crudo(url.clone(), Some(("image/gif", b"GIF89a....".to_vec()))).await;
+        assert_eq!(c, 200);
+        assert!(!d.path().join("fondo-personal.png").exists());
+        assert!(d.path().join("fondo-personal.gif").is_file());
+        // Cambiar el tema no toca la imagen.
+        let tema = json!({"tema": "personalizado", "fondo": "#203040", "acento": "#CC3366",
+            "oscurecer": 55, "fuente": "inter", "tamano": "muy-grande"});
+        assert_eq!(
+            pedir(format!("{base}/api/apariencia"), Some(tema), None)
+                .await
+                .0,
+            200
+        );
+        let a = leer_ajustes(d.path()).apariencia;
+        assert_eq!(
+            (a.imagen.as_str(), a.oscurecer, a.tema.as_str()),
+            ("gif", 55, "personalizado")
+        );
+        // Quitar.
+        assert_eq!(
+            pedir(
+                format!("{base}/api/apariencia/imagen/quitar"),
+                Some(json!({})),
+                None
+            )
+            .await
+            .0,
+            200
+        );
+        assert_eq!(crudo(url, None).await.0, 404);
+        assert!(!d.path().join("fondo-personal.gif").exists());
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn conversaciones_por_markdown_y_aviso_de_migracion() {
+        let d = tempfile::tempdir().unwrap();
+        let (base, _, e) = levantar_con_estado(d.path(), None).await;
+        let a = e
+            .conversaciones
+            .agregar_turno(
+                None,
+                "red",
+                &[],
+                "¿Qué es Suma?",
+                "Una red.\n\n# Detalle\n- uno",
+            )
+            .unwrap();
+        e.conversaciones
+            .agregar_turno(None, "red", &[], "otra", "cosa")
+            .unwrap();
+        let (c, b, tipo) =
+            crudo(format!("{base}/api/conversaciones/{}/markdown", a.id), None).await;
+        let md = String::from_utf8(b).unwrap();
+        assert_eq!(c, 200);
+        assert!(tipo.unwrap().starts_with("text/markdown"));
+        assert!(
+            md.starts_with("# ¿Qué es Suma?\n") && md.contains("\n## Vos\n"),
+            "{md}"
+        );
+        let (_, todas, _) = crudo(format!("{base}/api/conversaciones/markdown"), None).await;
+        assert_eq!(
+            String::from_utf8(todas)
+                .unwrap()
+                .matches("\n## Vos\n")
+                .count(),
+            2
+        );
+        assert_eq!(
+            crudo(
+                format!("{base}/api/conversaciones/no-existe/markdown"),
+                None
+            )
+            .await
+            .0,
+            404
+        );
+        // Ida y vuelta por HTTP: se importa como una conversacion nueva igual a la original.
+        let (c, t) = pedir(
+            format!("{base}/api/conversaciones/importar"),
+            Some(json!({"texto": md})),
+            None,
+        )
+        .await;
+        assert_eq!(c, 200, "{t}");
+        let l = e.conversaciones.listar();
+        assert_eq!(l.len(), 3);
+        let copia = l
+            .iter()
+            .find(|x| x.id != a.id && x.titulo == a.titulo)
+            .unwrap();
+        assert_eq!(copia.turnos, a.turnos);
+        for malo in ["", "hola, esto no es una conversación"] {
+            let (c, t) = pedir(
+                format!("{base}/api/conversaciones/importar"),
+                Some(json!({ "texto": malo })),
+                None,
+            )
+            .await;
+            assert_eq!(c, 400, "{t}");
+        }
+        // El aviso de migracion sale en /api/estado y la ruta mostrada es la nueva.
+        e.migradas.store(3, Ordering::Relaxed);
+        let (_, t) = pedir(format!("{base}/api/estado"), None, None).await;
+        let j: Value = serde_json::from_str(&t).unwrap();
+        assert_eq!(j["conversaciones_migradas"], 3);
+        assert!(
+            j["ruta_conversaciones"]
+                .as_str()
+                .unwrap()
+                .ends_with("conversaciones")
+        );
+        assert!(
+            !j["ruta_conversaciones"]
+                .as_str()
+                .unwrap()
+                .contains("Documents")
+        );
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn el_anfitrion_chatea_con_su_coordinador_sin_unirse() {
+        use axum::body::Body;
+        // Un "coordinador" de mentira en otro puerto: models y un chat que contesta de a trozos.
+        let l = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let puerto_coord = l.local_addr().unwrap().port();
+        let coord = Router::new()
+            .route("/v1/models", get(|| async { "modelos-del-coordinador" }))
+            .route(
+                "/v1/chat/completions",
+                post(|cuerpo: String| async move {
+                    let (tx, rx) = tokio::sync::mpsc::channel::<Result<String, std::io::Error>>(4);
+                    tokio::spawn(async move {
+                        let _ = tx.send(Ok(format!("data: eco {}\n\n", cuerpo.len()))).await;
+                        tokio::time::sleep(Duration::from_millis(300)).await;
+                        let _ = tx.send(Ok("data: [DONE]\n\n".into())).await;
+                    });
+                    let mut r = Response::new(Body::from_stream(
+                        tokio_stream::wrappers::ReceiverStream::new(rx),
+                    ));
+                    r.headers_mut().insert(
+                        header::CONTENT_TYPE,
+                        header::HeaderValue::from_static("text/event-stream"),
+                    );
+                    r
+                }),
+            );
+        tokio::spawn(async move { axum::serve(l, coord).await });
+
+        let d = tempfile::tempdir().unwrap();
+        let red = d.path().join("redes").join("mia");
+        std::fs::create_dir_all(&red).unwrap();
+        std::fs::write(red.join(crate::crear::ARCHIVO_INVITACION), "codigo").unwrap();
+        std::fs::write(
+            red.join(crate::crear::ARCHIVO_PUERTO_API),
+            puerto_coord.to_string(),
+        )
+        .unwrap();
+        let (base, _) = levantar(d.path(), None).await;
+        let (_, t) = pedir(format!("{base}/api/estado"), None, None).await;
+        assert_eq!(
+            serde_json::from_str::<Value>(&t).unwrap()["anfitrion_chat"],
+            true
+        );
+        let (c, b, _) = crudo(format!("{base}/v1/models"), None).await;
+        assert_eq!((c, b), (200, b"modelos-del-coordinador".to_vec()));
+        let pedido = br#"{"messages":[{"role":"user","content":"hola"}],"stream":true}"#.to_vec();
+        let n = pedido.len();
+        let (c, b, tipo) = crudo(
+            format!("{base}/v1/chat/completions"),
+            Some(("application/json", pedido)),
+        )
+        .await;
+        assert_eq!(c, 200);
+        assert_eq!(tipo.as_deref(), Some("text/event-stream"));
+        assert_eq!(
+            String::from_utf8(b).unwrap(),
+            format!("data: eco {n}\n\ndata: [DONE]\n\n")
+        );
+        // Si el coordinador no esta, el error es un 502 con el formato de la API (no un corte).
+        std::fs::write(red.join(crate::crear::ARCHIVO_PUERTO_API), "1").unwrap();
+        let (c, b, _) = crudo(format!("{base}/v1/models"), None).await;
+        let j: Value = serde_json::from_slice(&b).unwrap();
+        assert_eq!(c, 502, "{j}");
+        assert!(
+            j["error"]["message"]
+                .as_str()
+                .unwrap()
+                .contains("coordinador")
+        );
+        // Una app que es miembro de otra red (invitacion.json) no desvia nada.
+        std::fs::write(d.path().join("invitacion.json"), "{}").unwrap();
+        let (_, t) = pedir(format!("{base}/api/estado"), None, None).await;
+        assert_eq!(
+            serde_json::from_str::<Value>(&t).unwrap()["anfitrion_chat"],
+            false
+        );
     }
 }

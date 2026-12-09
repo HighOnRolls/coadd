@@ -7,7 +7,7 @@
 
 use axum::Json;
 use axum::Router;
-use axum::extract::{Path, State};
+use axum::extract::{DefaultBodyLimit, Path, State};
 use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post};
@@ -21,6 +21,8 @@ use crate::conversaciones::{
 use crate::recepcionista::{Fase, PRESENTACION, TAMANO};
 
 const MAX_TEXTO: usize = 20_000;
+/// Tope del Markdown que se importa de una vez (todas las conversaciones juntas).
+const MAX_IMPORTAR: usize = 64 << 20;
 
 pub(super) fn rutas() -> Router<Estado> {
     Router::new()
@@ -31,6 +33,12 @@ pub(super) fn rutas() -> Router<Estado> {
         .route("/api/conversaciones/borrar-todas", post(api_borrar_todas))
         .route("/api/conversaciones/preparar", post(api_preparar))
         .route("/api/conversaciones/turno", post(api_turno))
+        .route("/api/conversaciones/markdown", get(api_markdown_todas))
+        .route("/api/conversaciones/{id}/markdown", get(api_markdown))
+        .route(
+            "/api/conversaciones/importar",
+            post(api_importar).layer(DefaultBodyLimit::max(MAX_IMPORTAR)),
+        )
         .route("/api/conversaciones/{id}", get(api_leer))
 }
 
@@ -243,6 +251,67 @@ async fn api_turno(State(e): State<Estado>, Json(p): Json<PedidoTurno>) -> Respo
     match r {
         Ok(Ok(id)) => Json(json!({"id": id})).into_response(),
         Ok(Err(m)) => error(StatusCode::INTERNAL_SERVER_ERROR, m),
+        Err(x) => error(StatusCode::INTERNAL_SERVER_ERROR, x.to_string()),
+    }
+}
+
+fn markdown_respuesta(texto: String) -> Response {
+    (
+        [(
+            axum::http::header::CONTENT_TYPE,
+            "text/markdown; charset=utf-8",
+        )],
+        texto,
+    )
+        .into_response()
+}
+
+/// K6: una conversacion como Markdown (titulo, fecha, turnos `## Vos` / `## Suma`).
+async fn api_markdown(State(e): State<Estado>, Path(id): Path<String>) -> Response {
+    match tokio::task::spawn_blocking(move || e.conversaciones.leer(&id)).await {
+        Ok(Ok(c)) => markdown_respuesta(crate::conversaciones::a_markdown(&c)),
+        Ok(Err(m)) => error(StatusCode::NOT_FOUND, m),
+        Err(x) => error(StatusCode::INTERNAL_SERVER_ERROR, x.to_string()),
+    }
+}
+
+/// K6: todas, una detras de otra en un solo archivo (la importacion las separa por titulo).
+async fn api_markdown_todas(State(e): State<Estado>) -> Response {
+    let todas = tokio::task::spawn_blocking(move || e.conversaciones.listar())
+        .await
+        .unwrap_or_default();
+    markdown_respuesta(
+        todas
+            .iter()
+            .map(crate::conversaciones::a_markdown)
+            .collect::<Vec<_>>()
+            .join(
+                "
+",
+            ),
+    )
+}
+
+#[derive(Deserialize)]
+struct PedidoImportar {
+    texto: String,
+}
+
+/// K6: importa el Markdown de `a_markdown` (o uno editado a mano); siempre como conversaciones
+/// nuevas, nunca pisa una existente.
+async fn api_importar(State(e): State<Estado>, Json(p): Json<PedidoImportar>) -> Response {
+    let r = tokio::task::spawn_blocking(move || {
+        let convs = crate::conversaciones::desde_markdown(&p.texto);
+        if convs.is_empty() {
+            return Err("no encontré conversaciones en el archivo: busco un título (# …) y turnos                         con `## Vos` y `## Suma`"
+                .to_string());
+        }
+        e.conversaciones.importar(convs)
+    })
+    .await;
+    match r {
+        Ok(Ok(ids)) => Json(json!({"importadas": ids.len(), "ids": ids})).into_response(),
+        Ok(Err(m)) => error(StatusCode::BAD_REQUEST, m),
         Err(x) => error(StatusCode::INTERNAL_SERVER_ERROR, x.to_string()),
     }
 }

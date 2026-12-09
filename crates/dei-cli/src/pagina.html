@@ -8,63 +8,83 @@
 /* Fuentes: Inter (texto) y Space Grotesk (títulos y cifras) si están instaladas; si no, las del sistema.
    No se empaquetaron archivos de fuente ni se pide nada a Google (ver reporte K5). */
 :root{--gris:#D6D6D1;--simbolo:#C4C4BF;--tinta:#1c1f23;--suave:#4b5563;--verde:#0F766E;--verde-oscuro:#0b5a54;--ambar-fondo:#FFF7EB;--ambar:#92400E;--rojo:#9B1C1C;--borde:#d9d9d4;--calido:#F4EFE6;
-  --texto:Inter,"Segoe UI",system-ui,-apple-system,sans-serif;--titulo:"Space Grotesk","Segoe UI Semibold","Segoe UI",system-ui,sans-serif}
+  --tarjeta:#fff;--cabecera:var(--cabecera);--entrada:#fff;--hover:var(--hover);--panel:var(--panel);--tinte:var(--tinte);--codigo:var(--codigo);--etq-fondo:var(--etq-fondo);--deshab:var(--deshab);--barra:var(--barra);
+  --borde-calido:var(--borde-calido);--borde-fuerte:var(--borde-fuerte);--ambar-borde:var(--ambar-borde);--rojo-fondo:var(--rojo-fondo);--rojo-borde:var(--rojo-borde);--foco:#0b5a54;--sobre-acento:#fff;--sobre-fondo:var(--tinta);--chat-fondo:var(--calido);--nota-fondo:var(--suave);
+  --texto:Inter,"Segoe UI",system-ui,-apple-system,sans-serif;--titulo:"Space Grotesk","Segoe UI Semibold","Segoe UI",system-ui,sans-serif;--imagen:none;--oscurecer:0}
+/* K6: tema oscuro (símbolos #2C2E33, tarjetas #26282D, texto #ECECE8, mismo acento #0F766E en los rellenos). */
+html[data-tema=oscuro]{--gris:#1C1D21;--simbolo:#2C2E33;--tinta:#ECECE8;--suave:#B4B7BE;--verde-oscuro:#5EEAD4;--ambar-fondo:#3A2E1A;--ambar:#F6C77E;--rojo:#FCA5A5;--borde:#3A3D44;--calido:#1C1D21;
+  --tarjeta:#26282D;--cabecera:rgba(38,40,45,.94);--entrada:#1C1D21;--hover:#30333A;--panel:#202226;--tinte:#1F3532;--codigo:#1C1D21;--etq-fondo:#1F3532;--deshab:#202226;--barra:#3A3D44;
+  --borde-calido:#3A3D44;--borde-fuerte:#7C818B;--ambar-borde:#5C4A27;--rojo-fondo:#3F1D1D;--rojo-borde:#7A3434;--foco:#5EEAD4;--sobre-fondo:var(--tinta)}
+html[data-fuente=inter]{--texto:Inter,"Segoe UI",system-ui,sans-serif;--titulo:Inter,"Segoe UI",system-ui,sans-serif}
+html[data-fuente=space-grotesk]{--texto:"Space Grotesk","Segoe UI",system-ui,sans-serif;--titulo:"Space Grotesk","Segoe UI",system-ui,sans-serif}
+html[data-fuente=mono]{--texto:ui-monospace,Consolas,"Cascadia Mono",monospace;--titulo:ui-monospace,Consolas,"Cascadia Mono",monospace}
+html[data-fuente=sistema]{--texto:system-ui,"Segoe UI",sans-serif;--titulo:system-ui,"Segoe UI",sans-serif}
+html[data-tamano=grande]{font-size:112.5%}
+html[data-tamano=muy-grande]{font-size:125%}
 *{box-sizing:border-box}
-body{margin:0;font-family:var(--texto);color:var(--tinta);background:var(--gris);min-height:100vh;position:relative;overflow-x:hidden}
-body.v-chat{background:var(--calido)}
+body{margin:0;font-family:var(--texto);color:var(--sobre-fondo);background:var(--gris);min-height:100vh;position:relative;overflow-x:hidden}
+body.v-chat{background:var(--chat-fondo)}
+/* K6: imagen de fondo propia, oscurecida por encima para que el texto se lea. */
+body::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;background:linear-gradient(rgba(0,0,0,var(--oscurecer)),rgba(0,0,0,var(--oscurecer))),var(--imagen) center/cover no-repeat;display:none}
+html[data-imagen=si] body::before{display:block}
+html[data-imagen=si] .simbolos{display:none}
+h1,h2,h3{color:var(--sobre-fondo)}
+.tarjeta h1,.tarjeta h2,.tarjeta h3,.panel h2,.panel h3,.lateral h2,.lateral h3,details.tarjeta>summary{color:var(--tinta)}
+.tarjeta,.lateral,.panel,.burbuja,.estado-chat,.franja,.modelo,.msg-a{color:var(--tinta)}
 .simbolos{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden}
 body.v-chat .simbolos{display:none}
 .simbolos span{position:absolute;color:var(--simbolo);font-family:var(--titulo);font-weight:600;line-height:1;user-select:none}
-header{position:sticky;top:0;z-index:5;background:rgba(255,255,255,.92);border-bottom:1px solid var(--borde);backdrop-filter:blur(6px)}
+header{color:var(--tinta);position:sticky;top:0;z-index:5;background:var(--cabecera);border-bottom:1px solid var(--borde);backdrop-filter:blur(6px)}
 .barra{max-width:68rem;margin:0 auto;padding:.6rem 1rem;display:flex;align-items:center;gap:1rem;flex-wrap:wrap}
 .logo{display:flex;align-items:center;gap:.5rem;font-family:var(--titulo);font-weight:700;font-size:1.25rem}
 .logo svg{width:2rem;height:1.4rem}
 nav{display:flex;gap:.25rem;flex-wrap:wrap;margin-left:auto}
 nav button{background:none;border:0;padding:.5rem .8rem;border-radius:.6rem;font:inherit;font-weight:600;color:var(--suave);cursor:pointer}
-nav button[aria-current=page]{background:var(--verde);color:#fff}
-nav button:hover:not([aria-current=page]){background:#eef2f1;color:var(--tinta)}
+nav button[aria-current=page]{background:var(--verde);color:var(--sobre-acento)}
+nav button:hover:not([aria-current=page]){background:var(--hover);color:var(--tinta)}
 main{position:relative;z-index:1;max-width:68rem;margin:0 auto;padding:1.2rem 1rem 3rem}
 h1,h2,h3{font-family:var(--titulo);margin:.2rem 0 .6rem}
 h1{font-size:1.7rem}h2{font-size:1.2rem}h3{font-size:1rem}
-.tarjeta{background:#fff;border-radius:16px;padding:1.1rem 1.25rem;margin-bottom:1rem;box-shadow:0 1px 2px rgba(0,0,0,.06)}
+.tarjeta{background:var(--tarjeta);border-radius:16px;padding:1.1rem 1.25rem;margin-bottom:1rem;box-shadow:0 1px 2px rgba(0,0,0,.06)}
 .rejilla{display:grid;gap:1rem;grid-template-columns:repeat(auto-fit,minmax(15rem,1fr))}
 .rejilla .tarjeta{margin:0}
 .nota,.msg{color:var(--suave);font-size:.92rem}
+main>section>.nota,main>section>p.nota,#chat-resumen{color:var(--nota-fondo)}
 .msg{min-height:1.2em;margin:.4rem 0}
 .ok{color:var(--verde-oscuro)}.mal{color:var(--rojo)}
 button,input,textarea,select{font:inherit}
-.boton{border:1px solid var(--verde);background:#fff;color:var(--verde-oscuro);border-radius:.7rem;padding:.55rem 1rem;font-weight:600;cursor:pointer}
-.boton.principal{background:var(--verde);color:#fff}
+.boton{border:1px solid var(--verde);background:var(--tarjeta);color:var(--verde-oscuro);border-radius:.7rem;padding:.55rem 1rem;font-weight:600;cursor:pointer}
+.boton.principal{background:var(--verde);color:var(--sobre-acento)}
 .boton.peligro{border-color:var(--rojo);color:var(--rojo)}
-.boton.peligro.lleno{background:var(--rojo);color:#fff}
+.boton.peligro.lleno{background:var(--rojo);color:var(--sobre-acento)}
 .boton:disabled{opacity:.55;cursor:not-allowed}
 .boton:hover:not(:disabled){filter:brightness(.95)}
-:focus-visible{outline:3px solid #0b5a54;outline-offset:2px;border-radius:.4rem}
-input[type=text],input[type=number],textarea{width:100%;border:1px solid #9ca3af;border-radius:.6rem;padding:.55rem .7rem;background:#fff;color:var(--tinta)}
+:focus-visible{outline:3px solid var(--foco);outline-offset:2px;border-radius:.4rem}
+input[type=text],input[type=number],textarea{width:100%;border:1px solid var(--borde-fuerte);border-radius:.6rem;padding:.55rem .7rem;background:var(--tarjeta);color:var(--tinta)}
 label{display:block;margin:.4rem 0}
 .fila{display:flex;gap:.6rem;align-items:center;flex-wrap:wrap}
 .engranaje{border:0;background:none;cursor:pointer;color:var(--suave);padding:.4rem;border-radius:.6rem;display:inline-flex;align-items:center;gap:.4rem;font-weight:600}
-.engranaje:hover{background:#eef2f1}
-.panel{border:1px dashed #9ca3af;border-radius:12px;padding:.8rem 1rem;margin-top:.6rem;background:#fafaf8}
-.burbuja{background:#fff;border-radius:16px 16px 16px 4px;padding:1rem 1.2rem;max-width:44rem;box-shadow:0 1px 2px rgba(0,0,0,.06)}
-.avatar{width:2.4rem;height:2.4rem;border-radius:50%;background:var(--verde);color:#fff;display:grid;place-items:center;font-family:var(--titulo);font-weight:700;flex:none}
+.engranaje:hover{background:var(--hover)}
+.panel{border:1px dashed var(--borde-fuerte);border-radius:12px;padding:.8rem 1rem;margin-top:.6rem;background:var(--panel)}
+.burbuja{background:var(--tarjeta);border-radius:16px 16px 16px 4px;padding:1rem 1.2rem;max-width:44rem;box-shadow:0 1px 2px rgba(0,0,0,.06)}
+.avatar{width:2.4rem;height:2.4rem;border-radius:50%;background:var(--verde);color:var(--sobre-acento);display:grid;place-items:center;font-family:var(--titulo);font-weight:700;flex:none}
 .tarjeta-eleccion{display:flex;flex-direction:column;gap:.5rem;text-align:left;cursor:pointer;border:2px solid transparent;font:inherit;color:inherit}
 .tarjeta-eleccion:hover:not(:disabled){border-color:var(--verde)}
 .tarjeta-eleccion:disabled{cursor:not-allowed;opacity:.8}
-.etiqueta{display:inline-block;border-radius:999px;padding:.1rem .6rem;font-size:.8rem;font-weight:700;background:#e6f2f0;color:var(--verde-oscuro)}
-.etiqueta.ambar{background:var(--ambar-fondo);color:var(--ambar);border:1px solid #f3d9b1}
-.aviso{background:var(--ambar-fondo);color:var(--ambar);border:1px solid #f3d9b1;border-radius:12px;padding:.7rem .9rem;margin:.6rem 0}
-.aviso.error{background:#fdeaea;color:var(--rojo);border-color:#f0b4b4}
+.etiqueta{display:inline-block;border-radius:999px;padding:.1rem .6rem;font-size:.8rem;font-weight:700;background:var(--etq-fondo);color:var(--verde-oscuro)}
+.etiqueta.ambar{background:var(--ambar-fondo);color:var(--ambar);border:1px solid var(--ambar-borde)}
+.aviso{background:var(--ambar-fondo);color:var(--ambar);border:1px solid var(--ambar-borde);border-radius:12px;padding:.7rem .9rem;margin:.6rem 0}
+.aviso.error{background:var(--rojo-fondo);color:var(--rojo);border-color:var(--rojo-borde)}
 details.tarjeta>summary{cursor:pointer;font-weight:700;display:flex;align-items:center;gap:.5rem;font-family:var(--titulo)}
 details.tarjeta ul{margin:.6rem 0 0;padding-left:1.2rem;line-height:1.5}
 .svg-alerta{color:var(--ambar);width:1.4rem;height:1.4rem;flex:none}
-.modelo{display:grid;grid-template-columns:auto 1fr auto;gap:.8rem;align-items:center;padding:.8rem;border:2px solid var(--borde);border-radius:14px;margin:.5rem 0;cursor:pointer;background:#fff}
-.modelo:has(input:checked){border-color:var(--verde);background:#f3faf9}
-.modelo:has(input:disabled){cursor:not-allowed;background:#f6f6f4}
+.modelo{display:grid;grid-template-columns:auto 1fr auto;gap:.8rem;align-items:center;padding:.8rem;border:2px solid var(--borde);border-radius:14px;margin:.5rem 0;cursor:pointer;background:var(--tarjeta)}
+.modelo:has(input:checked){border-color:var(--verde);background:var(--tinte)}
+.modelo:has(input:disabled){cursor:not-allowed;background:var(--deshab)}
 .modelo input{width:1.2rem;height:1.2rem;accent-color:var(--verde)}
 .cifra{font-family:var(--titulo);font-weight:700}
-.franja{border-radius:16px;padding:1.2rem 1.4rem;margin-bottom:1rem;display:flex;align-items:center;gap:1.2rem;flex-wrap:wrap;background:#fff;border-left:10px solid #9ca3af}
-.franja.lista{border-left-color:var(--verde);background:#f3faf9}
+.franja{border-radius:16px;padding:1.2rem 1.4rem;margin-bottom:1rem;display:flex;align-items:center;gap:1.2rem;flex-wrap:wrap;background:var(--tarjeta);border-left:10px solid var(--borde-fuerte)}
+.franja.lista{border-left-color:var(--verde);background:var(--tinte)}
 .franja.espera,.franja.degradada{border-left-color:#d97706;background:var(--ambar-fondo)}
 .franja .grande{font-family:var(--titulo);font-size:1.6rem;font-weight:700}
 .franja>div:first-child{flex:1 1 18rem}
@@ -72,44 +92,44 @@ details.tarjeta ul{margin:.6rem 0 0;padding-left:1.2rem;line-height:1.5}
 .franja .tok .cifra{font-size:1.8rem}
 ol.pasos{list-style:none;padding:0;margin:0}
 ol.pasos li{display:flex;gap:.7rem;align-items:flex-start;padding:.4rem 0;color:var(--suave)}
-ol.pasos li .marca{width:1.5rem;height:1.5rem;border-radius:50%;border:2px solid #9ca3af;display:grid;place-items:center;font-size:.8rem;flex:none;background:#fff}
+ol.pasos li .marca{width:1.5rem;height:1.5rem;border-radius:50%;border:2px solid var(--borde-fuerte);display:grid;place-items:center;font-size:.8rem;flex:none;background:var(--tarjeta)}
 ol.pasos li.curso{color:var(--tinta);font-weight:700}
 ol.pasos li.curso .marca{border-color:var(--verde);color:var(--verde)}
 ol.pasos li.hecho{color:var(--verde-oscuro)}
-ol.pasos li.hecho .marca{background:var(--verde);border-color:var(--verde);color:#fff}
+ol.pasos li.hecho .marca{background:var(--verde);border-color:var(--verde);color:var(--sobre-acento)}
 ol.pasos li.fallo{color:var(--rojo);font-weight:700}
 ol.pasos li.fallo .marca{border-color:var(--rojo);color:var(--rojo)}
 table{width:100%;border-collapse:collapse}
 th,td{text-align:left;padding:.5rem .6rem;border-bottom:1px solid var(--borde);font-size:.93rem}
 th{color:var(--suave);font-weight:600}
-.barra-prog{height:.9rem;background:#e5e7eb;border-radius:999px;overflow:hidden;margin:.5rem 0}
+.barra-prog{height:.9rem;background:var(--barra);border-radius:999px;overflow:hidden;margin:.5rem 0}
 .barra-prog>div{height:100%;background:var(--verde);width:0;transition:width .4s}
-.codigo{font-family:ui-monospace,Consolas,monospace;background:#f3f4f6;border-radius:.6rem;padding:.55rem .7rem;word-break:break-all}
+.codigo{font-family:ui-monospace,Consolas,monospace;background:var(--codigo);border-radius:.6rem;padding:.55rem .7rem;word-break:break-all}
 .dos{display:grid;gap:1rem;grid-template-columns:1fr}
 @media(min-width:56rem){.dos{grid-template-columns:1fr 1fr}.dos.estrecho{grid-template-columns:1.2fr 1fr}.dos.estrecho:has(#parte-izq[hidden]){grid-template-columns:minmax(0,36rem)}}
-.estado-punto{display:inline-block;width:.6rem;height:.6rem;border-radius:50%;margin-right:.4rem;background:#9ca3af}
+.estado-punto{display:inline-block;width:.6rem;height:.6rem;border-radius:50%;margin-right:.4rem;background:var(--borde-fuerte)}
 .estado-punto.sirviendo,.estado-punto.listo{background:var(--verde)}
 .estado-punto.preparando{background:#d97706}
 .estado-punto.caido{background:var(--rojo)}
 /* juego */
 #juego-caja{display:flex;flex-direction:column;align-items:center;gap:.5rem}
-#juego{background:#f3faf9;border:2px solid var(--borde);border-radius:12px;max-width:100%;touch-action:none}
+#juego{background:#F3FAF9;border:2px solid var(--borde);border-radius:12px;max-width:100%;touch-action:none}
 .juego-barra{display:flex;gap:1rem;font-family:var(--titulo);font-weight:700}
 .mando{display:flex;gap:.6rem}
 .mando button{min-width:4rem;height:2.6rem;display:grid;place-items:center;padding-inline:.8rem}
 /* chat */
 .chat-cuerpo{display:grid;gap:1rem;grid-template-columns:1fr}
 @media(min-width:56rem){.chat-cuerpo{grid-template-columns:17rem 1fr}}
-.lateral{background:#fff;border-radius:16px;padding:1rem;align-self:start;border:1px solid #e8e0d0}
+.lateral{background:var(--tarjeta);border-radius:16px;padding:1rem;align-self:start;border:1px solid var(--borde-calido)}
 .lateral ul{list-style:none;margin:.5rem 0;padding:0}
 .lateral li a{display:block;padding:.4rem .5rem;border-radius:.5rem;color:var(--tinta);text-decoration:none;font-size:.92rem}
 .lateral li a:hover,.lateral li a[aria-current=true]{background:var(--calido)}
 .lateral li small{color:var(--suave);display:block}
-.estado-chat{display:flex;align-items:center;gap:.8rem;flex-wrap:wrap;background:#fff;border:1px solid #e8e0d0;border-radius:12px;padding:.5rem .9rem;margin-bottom:1rem}
+.estado-chat{display:flex;align-items:center;gap:.8rem;flex-wrap:wrap;background:var(--tarjeta);border:1px solid var(--borde-calido);border-radius:12px;padding:.5rem .9rem;margin-bottom:1rem}
 #chat{min-height:16rem;max-height:34rem;overflow:auto;display:flex;flex-direction:column;gap:.6rem;padding:.4rem 0}
 .msg-u,.msg-a{max-width:85%;padding:.6rem .9rem;border-radius:14px;white-space:pre-wrap;word-wrap:break-word}
-.msg-u{align-self:flex-end;background:var(--verde);color:#fff;border-bottom-right-radius:4px}
-.msg-a{align-self:flex-start;background:#fff;border:1px solid #e8e0d0;border-bottom-left-radius:4px}
+.msg-u{align-self:flex-end;background:var(--verde);color:var(--sobre-acento);border-bottom-right-radius:4px}
+.msg-a{align-self:flex-start;background:var(--tarjeta);border:1px solid var(--borde-calido);border-bottom-left-radius:4px}
 .compositor{display:flex;gap:.6rem;align-items:flex-end;margin-top:.6rem}
 .compositor textarea{flex:1}
 pre{background:#111;color:#ddd;padding:.6rem;border-radius:.6rem;max-height:18rem;overflow:auto;font-size:.8rem;white-space:pre-wrap;word-break:break-all}
@@ -118,6 +138,46 @@ dt{color:var(--suave)}dd{margin:0}
 .solo-lectores{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 [hidden]{display:none!important}
 </style>
+<script>
+/* K6: apariencia. Va en el <head> para que el tema se vea desde el primer cuadro; el servidor
+   reemplaza el null de abajo por la apariencia guardada en ajustes.json. */
+window.__AP = /*__AP__*/null;
+function _lum(h) { const c = [1, 3, 5].map(i => parseInt(h.substr(i, 2), 16) / 255).map(v => v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4)); return .2126 * c[0] + .7152 * c[1] + .0722 * c[2]; }
+function contraste(a, b) { const x = _lum(a), y = _lum(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); }
+function mezclar(h, destino, p) {
+  const a = [1, 3, 5].map(i => parseInt(h.substr(i, 2), 16)), b = [1, 3, 5].map(i => parseInt(destino.substr(i, 2), 16));
+  return "#" + a.map((v, i) => Math.round(v + (b[i] - v) * p).toString(16).padStart(2, "0")).join("");
+}
+function aplicarApariencia(a) {
+  a = a || {tema: "claro", fuente: "sistema", tamano: "normal"};
+  const r = document.documentElement, st = r.style;
+  r.dataset.tema = a.tema; r.dataset.fuente = a.fuente; r.dataset.tamano = a.tamano;
+  ["--gris", "--simbolo", "--verde", "--sobre-acento", "--verde-oscuro", "--foco", "--sobre-fondo", "--nota-fondo", "--chat-fondo", "--imagen", "--oscurecer"].forEach(k => st.removeProperty(k));
+  const imagen = a.tema === "personalizado" && a.imagen;
+  r.dataset.imagen = imagen ? "si" : "no";
+  if (a.tema !== "personalizado") return;
+  const f = a.fondo, ac = a.acento, ponerTextoSobreFondo = L => { const c = L < .179 ? "#ffffff" : "#000000"; st.setProperty("--sobre-fondo", c); st.setProperty("--nota-fondo", c); };
+  st.setProperty("--gris", f); st.setProperty("--chat-fondo", f); st.setProperty("--verde", ac);
+  st.setProperty("--sobre-acento", contraste(ac, "#ffffff") >= contraste(ac, "#000000") ? "#ffffff" : "#000000");
+  // el acento como texto o borde sobre tarjeta blanca: se oscurece hasta 4,5:1
+  let t = ac; for (let i = 0; i < 20 && contraste(t, "#ffffff") < 4.5; i++) t = mezclar(t, "#000000", .12);
+  st.setProperty("--verde-oscuro", t); st.setProperty("--foco", t);
+  st.setProperty("--simbolo", mezclar(f, _lum(f) > .4 ? "#000000" : "#ffffff", .07));
+  ponerTextoSobreFondo(_lum(f));
+  if (imagen) {
+    const dim = (a.oscurecer || 0) / 100;
+    st.setProperty("--imagen", "url(/api/apariencia/imagen?v=" + a.imagen_v + ")"); st.setProperty("--oscurecer", dim);
+    // luminancia media de la imagen (muestra de 24x24) menos lo que se oscurece: decide el color del texto sobre el fondo
+    const im = new Image();
+    im.onload = () => { try { const c = document.createElement("canvas"); c.width = c.height = 24; const x = c.getContext("2d"); x.drawImage(im, 0, 0, 24, 24);
+      const d = x.getImageData(0, 0, 24, 24).data; let s = 0; for (let i = 0; i < d.length; i += 4) s += _lum("#" + [0, 1, 2].map(k => d[i + k].toString(16).padStart(2, "0")).join(""));
+      ponerTextoSobreFondo(s / 576 * (1 - dim)); } catch (e) { ponerTextoSobreFondo(.05); } };
+    im.src = "/api/apariencia/imagen?v=" + a.imagen_v;
+    ponerTextoSobreFondo(.05);
+  }
+}
+aplicarApariencia(window.__AP);
+</script>
 </head>
 <body>
 <div class="simbolos" aria-hidden="true">
@@ -131,7 +191,7 @@ dt{color:var(--suave)}dd{margin:0}
 
 <header>
 <div class="barra">
-<div class="logo"><svg viewBox="0 0 32 22" aria-hidden="true"><circle cx="11" cy="11" r="10" fill="#0F766E"/><circle cx="21" cy="11" r="10" fill="#14181c" fill-opacity=".92"/></svg><span>Suma</span></div>
+<div class="logo"><svg viewBox="0 0 32 22" aria-hidden="true"><circle cx="11" cy="11" r="10" fill="#0F766E"/><circle cx="21" cy="11" r="10" style="fill:var(--tinta)" fill-opacity=".92"/></svg><span>Suma</span></div>
 <nav aria-label="Secciones">
 <button data-v="inicio">Inicio</button>
 <button data-v="crear">Crear red</button>
@@ -139,10 +199,37 @@ dt{color:var(--suave)}dd{margin:0}
 <button data-v="parte">Tu parte</button>
 <button data-v="chat">Chat</button>
 </nav>
+<button class="engranaje" id="eng-apar" aria-expanded="false" aria-controls="panel-apar" aria-label="Apariencia"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
 </div>
 </header>
 
 <main>
+<div class="aviso" id="aviso-migracion" role="status" hidden><span id="aviso-migracion-texto"></span> <button class="boton" id="aviso-migracion-ok">Entendido</button></div>
+<section class="tarjeta" id="panel-apar" aria-labelledby="t-apar" hidden>
+<h2 id="t-apar">Apariencia</h2>
+<fieldset style="border:0;padding:0;margin:0"><legend class="nota">Tema</legend>
+<div class="fila">
+<label><input type="radio" name="apar-tema" value="claro"> Claro</label>
+<label><input type="radio" name="apar-tema" value="oscuro"> Oscuro</label>
+<label><input type="radio" name="apar-tema" value="personalizado"> Personalizado</label>
+</div></fieldset>
+<div class="panel" id="apar-pers" hidden>
+<div class="fila">
+<label for="apar-fondo">Color de fondo <input type="color" id="apar-fondo"></label>
+<label for="apar-acento">Color de acento <input type="color" id="apar-acento"></label>
+</div>
+<label for="apar-imagen">Imagen de fondo (PNG, JPG, WEBP o GIF; hasta 10 MB; se copia a la carpeta de datos de Suma) <input type="file" id="apar-imagen" accept="image/png,image/jpeg,image/webp,image/gif"></label>
+<div class="fila"><button class="boton" id="apar-quitar" hidden>Quitar la imagen</button></div>
+<label for="apar-oscurecer" id="apar-osc-fila" hidden>Oscurecer la imagen: <b id="apar-osc-val">40</b> % (para que el texto se lea) <input type="range" id="apar-oscurecer" min="0" max="90" step="5"></label>
+</div>
+<div class="fila" style="margin-top:.6rem">
+<label for="apar-fuente">Fuente <select id="apar-fuente"><option value="sistema">Sistema</option><option value="inter">Inter</option><option value="space-grotesk">Space Grotesk</option><option value="mono">Monoespaciada</option></select></label>
+<label for="apar-tamano">Tamaño de texto <select id="apar-tamano"><option value="normal">Normal</option><option value="grande">Grande</option><option value="muy-grande">Muy grande</option></select></label>
+</div>
+<p class="nota">Inter y Space Grotesk se usan si están instaladas en esta PC; si no, la fuente del sistema.</p>
+<div class="fila"><button class="boton" id="apar-defecto">Volver al tema claro</button></div>
+<div class="msg" id="msg-apar" role="status"></div>
+</section>
 <!-- 1. INICIO -->
 <section id="v-inicio" data-vista="inicio" aria-labelledby="t-inicio">
 <h1 id="t-inicio">Bienvenido a Suma</h1>
@@ -298,6 +385,8 @@ dt{color:var(--suave)}dd{margin:0}
 <button class="boton principal" id="chat-nueva" style="width:100%">Nueva conversación</button>
 <ul id="conv-lista"></ul>
 <p class="nota">Se guardan solo en esta PC:<br><code id="conv-ruta" style="word-break:break-all"></code></p>
+<div class="fila" style="margin-bottom:.4rem"><button class="boton" id="conv-exportar">Exportar esta a Markdown</button><button class="boton" id="conv-exportar-todas">Exportar todas</button><button class="boton" id="conv-importar">Importar desde Markdown</button></div>
+<input type="file" id="conv-archivo" accept=".md,.markdown,.txt,text/markdown,text/plain" multiple hidden aria-label="Archivo Markdown a importar">
 <button class="boton" id="conv-borrar">Borrar todas</button><div class="msg" id="msg-conv" role="status"></div>
 </aside>
 <div>
@@ -534,7 +623,8 @@ async function estado() {
     $("acceso").hidden = !e.ofrecer_acceso;
     if (e.ram_total_gb) $("tope").max = Math.floor(e.ram_total_gb * 2) / 2;
     if (document.activeElement !== $("tope")) { $("tope").value = e.tope_gb; $("tope-val").textContent = e.tope_gb.toFixed(1).replace(".", ","); }
-    $("conv-ruta").textContent = e.ruta_conversaciones || ""; $("ruta-priv").textContent = e.ruta_conversaciones || "carpeta de conversaciones";
+    $("conv-ruta").textContent = e.ruta_conversaciones || "";
+    if (e.conversaciones_migradas > 0 && !migracionVista) { $("aviso-migracion-texto").textContent = `Moví ${e.conversaciones_migradas} conversaciones que estaban en Documentos\\Suma a la carpeta de datos de la app (${e.ruta_conversaciones}).`; $("aviso-migracion").hidden = false; } $("ruta-priv").textContent = e.ruta_conversaciones || "carpeta de conversaciones";
     pintaEstadoChat();
   } catch (x) { aviso("msg-log", x.message, false); }
 }
@@ -799,6 +889,77 @@ $("conv-borrar").onclick = async () => {
   try { const j = await api("/api/conversaciones/borrar-todas", {}); convId = null; recId = null; $("chat").textContent = ""; $("rec-chat").textContent = ""; recEstado();
     aviso("msg-conv", `Borradas: ${j.borradas}.`, true); listarConversaciones(); }
   catch (x) { aviso("msg-conv", x.message, false); }
+};
+
+// ---------------------------------------------------------------- K6: apariencia, exportar e importar
+const AP_DEFECTO = {tema: "claro", fondo: "#D6D6D1", acento: "#0F766E", imagen: "", imagen_v: 0, oscurecer: 40, fuente: "sistema", tamano: "normal"};
+let ap = Object.assign({}, AP_DEFECTO, window.__AP || {});
+function mostrarAp() {
+  document.querySelectorAll("input[name=apar-tema]").forEach(r => r.checked = r.value === ap.tema);
+  $("apar-fondo").value = ap.fondo; $("apar-acento").value = ap.acento; $("apar-oscurecer").value = ap.oscurecer; $("apar-osc-val").textContent = ap.oscurecer;
+  $("apar-fuente").value = ap.fuente; $("apar-tamano").value = ap.tamano;
+  $("apar-pers").hidden = ap.tema !== "personalizado"; $("apar-quitar").hidden = !ap.imagen; $("apar-osc-fila").hidden = !ap.imagen;
+}
+function leerAp() {
+  const t = document.querySelector("input[name=apar-tema]:checked");
+  return {tema: t ? t.value : ap.tema, fondo: $("apar-fondo").value, acento: $("apar-acento").value, imagen: ap.imagen, imagen_v: ap.imagen_v,
+    oscurecer: parseInt($("apar-oscurecer").value), fuente: $("apar-fuente").value, tamano: $("apar-tamano").value};
+}
+let apTimer = null;
+function cambiaAp(nuevo) {
+  ap = nuevo || leerAp(); aplicarApariencia(ap); mostrarAp();
+  clearTimeout(apTimer);
+  apTimer = setTimeout(async () => { try { ap = Object.assign(ap, await api("/api/apariencia", ap)); aviso("msg-apar", "Guardado.", true); } catch (x) { aviso("msg-apar", x.message, false); } }, 250);
+}
+mostrarAp();
+document.querySelectorAll("input[name=apar-tema]").forEach(r => r.onchange = () => cambiaAp());
+["apar-fondo", "apar-acento", "apar-oscurecer", "apar-fuente", "apar-tamano"].forEach(id => $(id).oninput = () => cambiaAp());
+$("apar-defecto").onclick = () => cambiaAp(Object.assign({}, AP_DEFECTO, {imagen: ap.imagen, imagen_v: ap.imagen_v}));
+$("eng-apar").onclick = () => { const abre = $("panel-apar").hidden; $("panel-apar").hidden = !abre; $("eng-apar").setAttribute("aria-expanded", abre); if (abre) $("panel-apar").scrollIntoView({block: "nearest"}); };
+$("apar-imagen").onchange = async ev => {
+  const f = ev.target.files[0]; ev.target.value = ""; if (!f) return;
+  if (f.size > 10 << 20) { aviso("msg-apar", "La imagen pesa más de 10 MB.", false); return; }
+  try {
+    const r = await fetch("/api/apariencia/imagen", {method: "POST", headers: {"Content-Type": f.type || "application/octet-stream"}, body: f});
+    const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || ("error " + r.status));
+    ap = Object.assign({}, ap, {imagen: j.imagen, imagen_v: j.imagen_v}); aplicarApariencia(ap); mostrarAp(); aviso("msg-apar", "Imagen guardada en la carpeta de datos.", true);
+  } catch (x) { aviso("msg-apar", x.message, false); }
+};
+$("apar-quitar").onclick = async () => { try { await api("/api/apariencia/imagen/quitar", {}); ap.imagen = ""; aplicarApariencia(ap); mostrarAp(); aviso("msg-apar", "Imagen quitada.", true); } catch (x) { aviso("msg-apar", x.message, false); } };
+$("aviso-migracion-ok").onclick = () => { $("aviso-migracion").hidden = true; migracionVista = true; };
+let migracionVista = false;
+function nombreMd(titulo, id) { return ((titulo || "conversacion").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-zA-Z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "conversacion") + "-" + id + ".md"; }
+async function textoMd(url) { const r = await fetch(url); if (!r.ok) throw new Error(((await r.json().catch(() => ({}))).error) || ("error " + r.status)); return r.text(); }
+function descargar(nombre, texto) {
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([texto], {type: "text/markdown;charset=utf-8"})); a.download = nombre; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+async function exportarMd(todas) {
+  try {
+    if (todas) {
+      const l = await api("/api/conversaciones"); if (!l.length) { aviso("msg-conv", "No hay conversaciones para exportar.", false); return; }
+      if (window.showDirectoryPicker) {
+        const dir = await window.showDirectoryPicker({mode: "readwrite"});
+        for (const c of l) { const fh = await dir.getFileHandle(nombreMd(c.titulo, c.id), {create: true}); const w = await fh.createWritable(); await w.write(await textoMd("/api/conversaciones/" + c.id + "/markdown")); await w.close(); }
+        aviso("msg-conv", `Exportadas ${l.length} conversaciones a la carpeta que elegiste.`, true);
+      } else { descargar("suma-conversaciones.md", await textoMd("/api/conversaciones/markdown")); aviso("msg-conv", `Descargué un solo archivo con ${l.length} conversaciones (este navegador no deja elegir carpeta).`, true); }
+      return;
+    }
+    const id = convId || recId; if (!id) { aviso("msg-conv", "Abrí o empezá una conversación primero.", false); return; }
+    const c = await api("/api/conversaciones/" + id), texto = await textoMd("/api/conversaciones/" + id + "/markdown"), nombre = nombreMd(c.titulo, id);
+    if (window.showSaveFilePicker) {
+      const fh = await window.showSaveFilePicker({suggestedName: nombre, types: [{description: "Markdown", accept: {"text/markdown": [".md"]}}]});
+      const w = await fh.createWritable(); await w.write(texto); await w.close();
+    } else descargar(nombre, texto);
+    aviso("msg-conv", "Conversación exportada.", true);
+  } catch (x) { aviso("msg-conv", x.name === "AbortError" ? "Exportación cancelada." : x.message, x.name === "AbortError"); }
+}
+$("conv-exportar").onclick = () => exportarMd(false);
+$("conv-exportar-todas").onclick = () => exportarMd(true);
+$("conv-importar").onclick = () => $("conv-archivo").click();
+$("conv-archivo").onchange = async ev => {
+  const archivos = [...ev.target.files]; ev.target.value = ""; let n = 0, fallos = [];
+  for (const f of archivos) { try { n += (await api("/api/conversaciones/importar", {texto: await f.text()})).importadas; } catch (x) { fallos.push(f.name + ": " + x.message); } }
+  aviso("msg-conv", (n ? `Importadas: ${n}. ` : "") + fallos.join(" "), !fallos.length); listarConversaciones();
 };
 
 // ---------------------------------------------------------------- arranque
