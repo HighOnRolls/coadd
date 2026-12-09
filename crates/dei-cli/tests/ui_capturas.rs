@@ -468,6 +468,59 @@ fn capturas_de_las_cinco_vistas() {
         serde_json::to_string_pretty(&http(PUERTO_APP_ANFITRION, "/api/red", None).1).unwrap(),
     )
     .unwrap();
+    // K6: el anfitrion chatea con su propia red desde su app, sin unirse como miembro (su carpeta
+    // no tiene `invitacion.json`): `/v1` de la app va al coordinador local. Primero por la API...
+    let (_, e) = http(PUERTO_APP_ANFITRION, "/api/estado", None);
+    assert_eq!(e["anfitrion_chat"], true, "{e}");
+    assert_eq!(e["unido"], false, "el anfitrion no se une: {e}");
+    let (c, r) = http(
+        PUERTO_APP_ANFITRION,
+        "/v1/chat/completions",
+        Some(&json!({
+            "messages": [{"role": "user", "content": "Nombra tres colores."}],
+            "max_tokens": 24, "temperature": 0,
+            "chat_template_kwargs": {"enable_thinking": false}
+        })),
+    );
+    assert_eq!(c, 200, "{r}");
+    let propio = r["choices"][0]["message"]["content"].as_str().unwrap();
+    assert!(!propio.trim().is_empty(), "{r}");
+    eprintln!("chat del anfitrion (sin stream): {propio:?}");
+    // ... el mismo pedido en streaming (SSE trozo a trozo) ...
+    let (c, sse) = http(
+        PUERTO_APP_ANFITRION,
+        "/v1/chat/completions",
+        Some(&json!({
+            "messages": [{"role": "user", "content": "Nombra tres colores."}],
+            "stream": true, "max_tokens": 24, "temperature": 0,
+            "chat_template_kwargs": {"enable_thinking": false}
+        })),
+    );
+    let sse = sse.as_str().unwrap_or_default();
+    assert!(
+        c == 200 && sse.contains("\"content\"") && sse.contains("[DONE]"),
+        "{c} {sse}"
+    );
+    // ... y por la pagina real (Edge por DevTools): chat, tema claro/oscuro/personalizado con
+    // imagen, contraste, exportar e importar Markdown. El script sale con error si algo falla.
+    let k6 = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs/reportes/K6-crudos");
+    std::fs::create_dir_all(&k6).unwrap();
+    let guion = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../scripts/k6-verificar-ui.mjs");
+    let navegador = std::env::var("DEI_NAVEGADOR").unwrap_or_else(|_| EDGE.into());
+    let o = Command::new("node")
+        .arg(&guion)
+        .arg(format!("http://127.0.0.1:{PUERTO_APP_ANFITRION}/"))
+        .arg(&k6)
+        .arg(&navegador)
+        .arg("--chat")
+        .output()
+        .unwrap();
+    std::fs::write(k6.join("verificacion-ui-k6-log.txt"), &o.stderr).unwrap();
+    assert!(
+        o.status.success(),
+        "k6-verificar-ui.mjs: {}",
+        String::from_utf8_lossy(&o.stderr)
+    );
     // `Drop` mata la app pero no a su nodo hijo: se cierra por la API (mata al hijo y termina).
     for puerto in [PUERTO_APP_MIEMBRO, PUERTO_APP_ANFITRION] {
         http(puerto, "/api/salir", Some(&json!({})));

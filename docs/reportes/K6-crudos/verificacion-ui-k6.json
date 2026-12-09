@@ -1,0 +1,489 @@
+{
+  "errores_consola": [],
+  "contraste": {
+    "claro": {
+      "vistas": {
+        "inicio": {
+          "n": 44,
+          "minimo": 5.473250081210842,
+          "minimo_desactivados": 6.670026215469485,
+          "peores": [
+            {
+              "r": 5.47,
+              "id": "BUTTON",
+              "texto": "Inicio",
+              "desactivado": false
+            },
+            {
+              "r": 5.47,
+              "id": "avatar",
+              "texto": "S",
+              "desactivado": false
+            },
+            {
+              "r": 5.47,
+              "id": "rec-enviar",
+              "texto": "Enviar",
+              "desactivado": false
+            },
+            {
+              "r": 6.67,
+              "id": "etiqueta ambar",
+              "texto": "Próximamente",
+              "desactivado": true
+            }
+          ]
+        },
+        "crear": {
+          "n": 28,
+          "minimo": 5.473250081210842,
+          "minimo_desactivados": 99,
+          "peores": [
+            {
+              "r": 5.47,
+              "id": "BUTTON",
+              "texto": "Crear red",
+              "desactivado": false
+            },
+            {
+              "r": 5.47,
+              "id": "crear-red",
+              "texto": "Crear la red",
+              "desactivado": false
+            },
+            {
+              "r": 6.67,
+              "id": "etiqueta ambar",
+              "texto": "Próximamente",
+              "desactivado": false
+            },
+            {
+              "r": 6.67,
+              "id": "aviso-modelo",
+              "texto": "Se corta el archivo completo",
+              "desactivado": false
+            }
+          ]
+        },
+        "red": {
+          "n": 53,
+          "minimo": 5.473250081210842,
+          "minimo_desactivados": 99,
+          "peores": [
+            {
+              "r": 5.47,
+              "id": "BUTTON",
+              "texto": "Red",
+              "desactivado": false
+            },
+            {
+              "r": 5.47,
+              "id": "marca",
+              "texto": "✓",
+              "desactivado": false
+            },
+            {
+              "r": 5.47,
+              "id": "marca",
+              "texto": "✓",
+              "desactivado": false
+            },
+            {
+              "r": 5.47,
+              "id": "marca",
+              "texto": "✓",
+              "desactivado": false
+            }
+          ]
+        },
+        "parte": {
+          "n": 41,
+          "minimo": 5.473250081210842,
+          "minimo_desactivados": 99,
+          "peores": [
+            {
+              "r": 5.47,
+              "id": "BUTTON",
+              "texto": "Tu parte",
+              "desactivado": false
+            },
+            {
+              "r": 5.47,
+              "id": "ir-invitacion",
+              "texto": "Tengo una invitación",
+              "desactivado": false
+            },
+            {
+              "r": 6.67,
+              "id": "etiqueta ambar",
+              "texto": "Próximamente",
+              "desactivado": false
+            },
+            {
+              "r": 7.35,
+              "id": "BUTTON",
+              "texto": "Inicio",
+              "desactivado": false
+            }
+          ]
+        },
+        "chat": {
+          "n": 41,
+          "minimo": 5.473250081210842,
+          "minimo_desactivados": 99,
+          "peores": [
+            {
+              "r": 5.47,
+              "id": "BUTTON",
+              "texto": "Chat",
+              "desactivado": false
+            },
+            {
+              "r": 5.47,
+              "id": "chat-nueva",
+              "texto": "Nueva conversación",
+              "desactivado": false
+            },
+            {
+              "r": 5.47,
+              "id": "chat-enviar",
+              "texto": "Enviar",
+              "desactivado": false
+            },
+            {
+              "r": 5.47,
+              "id": "aj-guardar",
+              "texto": "Guardar ajustes",
+              "desactivado": false
+            }
+          ]
+        }
+      },
+      "minimo": 5.473250081210842,
+      "tema_aplicado": "claro",
+      "fondo_cuerpo": "rgb(244, 239, 230)",
+      "simbolos": "rgb(196, 196, 191)",
+      "tarjeta": "rgb(255, 255, 255)",
+      "fondo_inicio": "rgb(214, 214, 209)"
+    },
+    "oscuro": {
+      "vistas": {
+        "inicio": {
+          "n": 44,
+          "minimo": 5.473250081210842,
+          "minimo_desactivados": 7.933152479455545,
+          "peores": [
+            {
+              "r": 5.47,
+              "id": "BUTTON",
+              "texto": "Inicio",
+              "desactivado": false
+            },
+            {
+              "r": 5.47,
+              "id": "avatar",
+              "texto": "S",
+              "desactivado": false
+            },
+            {
+              "r": 5.47,
+              "id": "rec-enviar",
+              "texto": "Enviar",
+              "desactivado": false
+            },
+            {
+              "r": 7.34,
+              "id": "nota",
+              "texto": "Inter y Space Grotesk se usa",
+              "desactivado": false
+            }
+          ]
+        },
+        "crear": {
+          "n": 28,
+          "minimo": 5.473250081210842,
+          "minimo_desactivados": 99,
+          "peores": [
+            {
+              "r": 5.47,
+              "id": "BUTTON",
+              "texto": "Crear red",
+              "desactivado": false
+            },
+            {
+              "r": 5.47,
+              "id": "crear-red",
+              "texto": "Crear la red",
+              "desactivado": false
+            },
+            {
+              "r": 6.48,
+              "id": "nota",
+              "texto": "18,6 GB · 2 PCs de 16 GB · 5",
+              "desactivado": false
+            },
+            {
+              "r": 7.34,
+              "id": "nota",
+              "texto": "Inter y Space Grotesk se usa",
+              "desactivado": false
+            }
+          ]
+        },
+        "red": {
+          "n": 53,
+          "minimo": 5.473250081210842,
+          "minimo_desactivados": 99,
+          "peores": [
+            {
+              "r": 5.47,
+              "id": "BUTTON",
+              "texto": "Red",
+              "desactivado": false
+            },
+            {
+              "r": 5.47,
+              "id": "marca",
+              "texto": "✓",
+              "desactivado": false
+            },
+            {
+              "r": 5.47,
+              "id": "marca",
+              "texto": "✓",
+              "desactivado": false
+            },
+            {
+              "r": 5.47,
+              "id": "marca",
+              "texto": "✓",
+              "desactivado": false
+            }
+          ]
+        },
+        "parte": {
+          "n": 41,
+          "minimo": 5.473250081210842,
+          "minimo_desactivados": 99,
+          "peores": [
+            {
+              "r": 5.47,
+              "id": "BUTTON",
+              "texto": "Tu parte",
+              "desactivado": false
+            },
+            {
+              "r": 5.47,
+              "id": "ir-invitacion",
+              "texto": "Tengo una invitación",
+              "desactivado": false
+            },
+            {
+              "r": 7.34,
+              "id": "nota",
+              "texto": "Inter y Space Grotesk se usa",
+              "desactivado": false
+            },
+            {
+              "r": 7.34,
+              "id": "eng-parte",
+              "texto": "Ajustes",
+              "desactivado": false
+            }
+          ]
+        },
+        "chat": {
+          "n": 41,
+          "minimo": 5.473250081210842,
+          "minimo_desactivados": 99,
+          "peores": [
+            {
+              "r": 5.47,
+              "id": "BUTTON",
+              "texto": "Chat",
+              "desactivado": false
+            },
+            {
+              "r": 5.47,
+              "id": "chat-nueva",
+              "texto": "Nueva conversación",
+              "desactivado": false
+            },
+            {
+              "r": 5.47,
+              "id": "chat-enviar",
+              "texto": "Enviar",
+              "desactivado": false
+            },
+            {
+              "r": 5.47,
+              "id": "aj-guardar",
+              "texto": "Guardar ajustes",
+              "desactivado": false
+            }
+          ]
+        }
+      },
+      "minimo": 5.473250081210842,
+      "tema_aplicado": "oscuro",
+      "fondo_cuerpo": "rgb(28, 29, 33)",
+      "simbolos": "rgb(44, 46, 51)",
+      "tarjeta": "rgb(38, 40, 45)",
+      "fondo_inicio": "rgb(28, 29, 33)"
+    }
+  },
+  "personalizado": {
+    "solido": {
+      "texto_sobre_fondo": "#ffffff",
+      "vistas": {
+        "inicio": {
+          "n": 47,
+          "minimo": 4.961177273299398,
+          "minimo_desactivados": 6.670026215469485,
+          "peores": [
+            {
+              "r": 4.96,
+              "id": "BUTTON",
+              "texto": "Inicio",
+              "desactivado": false
+            },
+            {
+              "r": 4.96,
+              "id": "apar-defecto",
+              "texto": "Volver al tema claro",
+              "desactivado": false
+            },
+            {
+              "r": 4.96,
+              "id": "avatar",
+              "texto": "S",
+              "desactivado": false
+            },
+            {
+              "r": 4.96,
+              "id": "rec-enviar",
+              "texto": "Enviar",
+              "desactivado": false
+            }
+          ]
+        },
+        "chat": {
+          "n": 36,
+          "minimo": 4.961177273299398,
+          "minimo_desactivados": 99,
+          "peores": [
+            {
+              "r": 4.96,
+              "id": "BUTTON",
+              "texto": "Chat",
+              "desactivado": false
+            },
+            {
+              "r": 4.96,
+              "id": "apar-defecto",
+              "texto": "Volver al tema claro",
+              "desactivado": false
+            },
+            {
+              "r": 4.96,
+              "id": "chat-nueva",
+              "texto": "Nueva conversación",
+              "desactivado": false
+            },
+            {
+              "r": 4.96,
+              "id": "conv-exportar",
+              "texto": "Exportar esta a Markdown",
+              "desactivado": false
+            }
+          ]
+        }
+      }
+    },
+    "subida": {
+      "ok": true,
+      "imagen": "png"
+    },
+    "con_imagen": {
+      "data_imagen": "si",
+      "pseudo_visible": "block",
+      "imagen_css": "url(/api/apariencia/imagen?v=17968061657",
+      "texto_sobre_fondo": "#ffffff",
+      "simbolos": "none",
+      "imagen_cargada": "image/png"
+    }
+  },
+  "controles": {
+    "panel_visible": "true",
+    "aplicado": {
+      "tema": "oscuro",
+      "tamano_html_px": "20px",
+      "fuente": "ui-monospace, Consolas, \"Cascadia Mono\","
+    },
+    "guardado": {
+      "tema": "oscuro",
+      "fondo": "#d6d6d1",
+      "acento": "#0f766e",
+      "imagen": "png",
+      "imagen_v": 1796806165797,
+      "oscurecer": 40,
+      "fuente": "mono",
+      "tamano": "muy-grande"
+    },
+    "tras_recargar": {
+      "tema": "oscuro",
+      "tamano": "muy-grande",
+      "radio": "oscuro"
+    }
+  },
+  "exportar_importar": {
+    "importar": {
+      "aviso": "Importadas: 1. ",
+      "lista": true
+    },
+    "importada": {
+      "turnos": [
+        {
+          "rol": "user",
+          "contenido": "¿Qué llevo en la mochila?"
+        },
+        {
+          "rol": "assistant",
+          "contenido": "Abrigo, protector solar\n\ny agua."
+        }
+      ],
+      "creada": 1795996800
+    },
+    "archivos_descargados": [
+      "Nombra-tres-colores-en-una-sola-linea-1796806139-dc0f.md",
+      "suma-conversaciones.md"
+    ],
+    "contenido_ok": [
+      {
+        "f": "Nombra-tres-colores-en-una-sola-linea-1796806139-dc0f.md",
+        "empieza_con_titulo": true,
+        "turnos": 2
+      },
+      {
+        "f": "suma-conversaciones.md",
+        "empieza_con_titulo": true,
+        "turnos": 4
+      }
+    ],
+    "archivo_invalido": "k6-basura.md: no encontré conversaciones en el archivo: busco un título (# …) y turnos                         con `## Vos` y `## Suma`"
+  },
+  "chat": {
+    "anfitrion_chat": true,
+    "respuesta": "Celeste, violeta y azul.",
+    "aviso": "",
+    "mensajes": 2,
+    "tok": "19,9 tok/s",
+    "conversaciones": [
+      {
+        "titulo": "Nombra tres colores en una sola linea.",
+        "turnos": 2,
+        "origen": "red"
+      }
+    ]
+  }
+}
