@@ -28,6 +28,7 @@ use serde_json::{Value, json};
 use crate::invitacion::{Invitacion, carpeta_datos};
 
 mod recepcion;
+mod red;
 
 const PAGINA: &str = include_str!("pagina.html");
 const ARCHIVO_LOG: &str = "dei-nodo.log";
@@ -106,6 +107,10 @@ pub struct Interno {
     /// K4: modelo chico local (se baja primero) y conversaciones guardadas en esta PC.
     recepcionista: Arc<crate::recepcionista::Recepcionista>,
     conversaciones: Arc<crate::conversaciones::Almacen>,
+    /// K5: `dei red crear` lanzado desde la pagina (se mata solo por este hijo).
+    anfitrion: Mutex<Option<Child>>,
+    /// K5: tok/s de las respuestas que esta PC recibio de la red (ultima hora).
+    tok_red: Mutex<Vec<(Instant, f64)>>,
 }
 
 type Estado = Arc<Interno>;
@@ -387,6 +392,7 @@ fn estado_json(e: &Interno) -> Value {
         "tope_gb": tope,
         "tope_guardado": leer_tope(&e.carpeta).is_some(),
         "ram_total_gb": e.ram_total_gb,
+        "ruta_conversaciones": e.conversaciones.carpeta().display().to_string(),
         "ofrecer_acceso": e.ofrecer_acceso.load(Ordering::Relaxed),
     })
 }
@@ -443,6 +449,10 @@ async fn api_espacio(State(e): State<Estado>, Json(p): Json<PedidoUnirme>) -> Re
 /// coordinador se entera por la conexion cortada.
 async fn api_salir(State(e): State<Estado>) -> Response {
     if let Some(mut h) = bloqueo(&e.hijo).take() {
+        let _ = h.kill();
+        let _ = h.wait();
+    }
+    if let Some(mut h) = bloqueo(&e.anfitrion).take() {
         let _ = h.kill();
         let _ = h.wait();
     }
@@ -890,6 +900,7 @@ pub fn router(estado: Estado) -> Router {
         )
         .route("/api/log", get(api_log))
         .merge(recepcion::rutas())
+        .merge(red::rutas())
         .route("/api/abrir-carpeta", post(api_abrir_carpeta))
         .route("/api/acceso-directo", post(api_acceso_directo))
         .route("/api/encuesta", post(api_encuesta))
@@ -977,6 +988,8 @@ pub fn ejecutar(o: OpcionesApp) -> Result<(), String> {
             desde_listo: Mutex::new(None),
             reconectado_solo: AtomicBool::new(false),
             error_lanzar: Mutex::new(None),
+            anfitrion: Mutex::new(None),
+            tok_red: Mutex::new(Vec::new()),
         });
         estado.recepcionista.arrancar();
         match reconectar(&estado) {
@@ -1007,9 +1020,11 @@ pub fn ejecutar(o: OpcionesApp) -> Result<(), String> {
             _ = tokio::signal::ctrl_c() => Ok(()),
             _ = estado.salir.notified() => Ok(()),
         };
-        if let Some(mut h) = bloqueo(&estado.hijo).take() {
-            let _ = h.kill();
-            let _ = h.wait();
+        for hijo in [&estado.hijo, &estado.anfitrion] {
+            if let Some(mut h) = bloqueo(hijo).take() {
+                let _ = h.kill();
+                let _ = h.wait();
+            }
         }
         r
     })
@@ -1051,6 +1066,8 @@ mod tests {
             desde_listo: Mutex::new(None),
             reconectado_solo: AtomicBool::new(false),
             error_lanzar: Mutex::new(None),
+            anfitrion: Mutex::new(None),
+            tok_red: Mutex::new(Vec::new()),
         });
         let r = router(e.clone());
         tokio::spawn(async move { axum::serve(l, r).await });
@@ -1560,5 +1577,150 @@ nodo A: capas 4..=9
             String::from_utf8_lossy(&o.stdout).trim(),
             exe.to_string_lossy()
         );
+    }
+
+    // ---- K5: UI nueva
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn catalogo_y_crear_rechazan_lo_que_no_se_puede() {
+        let d = tempfile::tempdir().unwrap();
+        let (base, _) = levantar(d.path(), Some(16.0)).await;
+        let (c, t) = pedir(format!("{base}/api/catalogo"), None, None).await;
+        assert_eq!(c, 200, "{t}");
+        let j: Value = serde_json::from_str(&t).unwrap();
+        assert_eq!(j.as_array().unwrap().len(), 3);
+        assert_eq!(
+            (j[0]["recomendado"].as_bool(), j[0]["local"].as_bool()),
+            (Some(true), Some(false))
+        );
+        // Experimental: no se crea. Sin el GGUF local: error claro con la ruta. Desconocido: 400.
+        let crear = |m: &'static str| {
+            pedir(
+                format!("{base}/api/red/crear"),
+                Some(json!({"modelo": m})),
+                None,
+            )
+        };
+        let (c, t) = crear("qwen4-35b-a3b").await;
+        assert!(c == 409 && t.contains("próximamente"), "{c} {t}");
+        let (c, t) = crear("qwen3-30b-a3b").await;
+        assert!(c == 409 && t.contains("Falta el archivo"), "{c} {t}");
+        assert_eq!(crear("otro").await.0, 400);
+        let (c, _) = pedir(
+            format!("{base}/api/red/crear"),
+            Some(json!({"modelo": "qwen3-30b-a3b", "nombre": "../x"})),
+            None,
+        )
+        .await;
+        assert_eq!(c, 400);
+        // Sin anfitrion lanzado por la app no hay nada que detener.
+        assert_eq!(
+            pedir(format!("{base}/api/red/detener"), Some(json!({})), None)
+                .await
+                .0,
+            409
+        );
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn red_sin_red_con_registro_y_con_salud() {
+        let d = tempfile::tempdir().unwrap();
+        let (base, _) = levantar(d.path(), Some(16.0)).await;
+        let leer = || async {
+            let (c, t) = pedir(format!("{base}/api/red"), None, None).await;
+            assert_eq!(c, 200, "{t}");
+            serde_json::from_str::<Value>(&t).unwrap()
+        };
+        assert_eq!(leer().await["estado"], "sin_red");
+        let red = d.path().join("redes").join("mi-red");
+        std::fs::create_dir_all(&red).unwrap();
+        let codigo = format!("dei1.{}", "a".repeat(40));
+        std::fs::write(red.join("invitacion.txt"), format!("{codigo}\n")).unwrap();
+        // Puerto sin nadie escuchando: el estado sale del registro.
+        let libre = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        std::fs::write(
+            red.join("puerto-api.txt"),
+            libre.local_addr().unwrap().port().to_string(),
+        )
+        .unwrap();
+        drop(libre);
+        let j = leer().await;
+        assert_eq!(j["estado"], "esperando");
+        assert!(j["invitacion_oculta"].as_str().unwrap().contains('…'));
+        assert_eq!(j["invitacion"], codigo.as_str());
+        std::fs::write(
+            red.join("estado-red.log"),
+            "nodo A presentado (1 de ?)\nnodo A: capas 4..=9\n",
+        )
+        .unwrap();
+        let j = leer().await;
+        assert_eq!(j["estado"], "preparando");
+        assert_eq!(j["miembros"][0]["estado"], "preparando");
+        // Coordinador sirviendo: /health manda el estado de cada miembro.
+        let l = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        std::fs::write(
+            red.join("puerto-api.txt"),
+            l.local_addr().unwrap().port().to_string(),
+        )
+        .unwrap();
+        let r = Router::new().route("/health", get(|| async {
+            Json(json!({"estado": "ok", "nodos": [
+                {"nodo": "/ip4/1.2.3.4/tcp/4001/p2p/QmAAAA/p2p-circuit/p2p/QmBBBBBBBB (capas 4..=9)", "ok": true, "rtt_ms": 20.0, "error": null}
+            ]}))
+        }));
+        tokio::spawn(async move { axum::serve(l, r).await });
+        let j = leer().await;
+        assert_eq!(j["estado"], "lista");
+        assert_eq!(j["miembros"][0]["via"], "relay");
+        assert_eq!(j["tu_parte"]["capas"], json!([0, 3]));
+        assert_eq!(j["tu_parte"]["paso"], 4);
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn record_solo_sube_y_tok_se_promedia() {
+        let d = tempfile::tempdir().unwrap();
+        let (base, _) = levantar(d.path(), Some(16.0)).await;
+        let rec = |p: u64| {
+            pedir(
+                format!("{base}/api/record"),
+                Some(json!({"puntos": p})),
+                None,
+            )
+        };
+        let (_, t) = pedir(format!("{base}/api/record"), None, None).await;
+        assert_eq!(serde_json::from_str::<Value>(&t).unwrap()["record"], 0);
+        let (_, t) = rec(120).await;
+        assert_eq!(serde_json::from_str::<Value>(&t).unwrap()["nuevo"], true);
+        let (_, t) = rec(50).await; // menor: no pisa
+        let j: Value = serde_json::from_str(&t).unwrap();
+        assert_eq!(
+            (j["record"].as_u64(), j["nuevo"].as_bool()),
+            (Some(120), Some(false))
+        );
+        assert_eq!(rec(10_000_000).await.0, 400);
+        let (_, t) = pedir(format!("{base}/api/record"), None, None).await;
+        assert_eq!(serde_json::from_str::<Value>(&t).unwrap()["record"], 120);
+        assert!(d.path().join("record-suma10.json").is_file());
+        // tok/s: promedio de lo informado; basura se rechaza.
+        for v in [4.0, 6.0] {
+            assert_eq!(
+                pedir(format!("{base}/api/tok"), Some(json!({"tok_s": v})), None)
+                    .await
+                    .0,
+                200
+            );
+        }
+        for v in [0.0, -1.0, 1e9] {
+            assert_eq!(
+                pedir(format!("{base}/api/tok"), Some(json!({"tok_s": v})), None)
+                    .await
+                    .0,
+                400
+            );
+        }
+        // Sin red igual se informa el promedio.
+        let (_, t) = pedir(format!("{base}/api/red"), None, None).await;
+        let j: Value = serde_json::from_str(&t).unwrap();
+        assert!((j["tok_s"].as_f64().unwrap() - 5.0).abs() < 1e-9 && j["muestras"] == 2);
     }
 }

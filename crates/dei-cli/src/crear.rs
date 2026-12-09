@@ -27,6 +27,8 @@ const ARCHIVO_CLAVE_COORD: &str = "coordinador.key";
 pub const ARCHIVO_MANIFIESTO: &str = "manifiesto.toml";
 const ARCHIVO_FUENTE: &str = "modelo-fuente.json";
 pub const ARCHIVO_INVITACION: &str = "invitacion.txt";
+/// Puerto de la API local del coordinador, para que `dei app` lea `/health` (K5).
+pub const ARCHIVO_PUERTO_API: &str = "puerto-api.txt";
 /// Linea que `crear` agrega a `estado-red.log` al arrancar: separa un arranque del siguiente.
 const MARCA_REINICIO: &str = "--- crear arrancado ---";
 
@@ -525,6 +527,8 @@ pub fn correr(motor: &Motor, p: &Preparada) -> Result<(), String> {
         );
     }
     println!("API local: http://127.0.0.1:{}", p.puerto_api);
+    // K5: `dei app` consulta `/health` en este puerto (si no se puede escribir, usa 8080).
+    let _ = std::fs::write(p.dir.join(ARCHIVO_PUERTO_API), p.puerto_api.to_string());
     // El estado se continua entre arranques (lo lee `dei app`); la marca separa uno de otro.
     let _ = std::fs::OpenOptions::new()
         .create(true)
