@@ -169,6 +169,13 @@ struct PedidoPreparar {
     id: Option<String>,
     texto: String,
     contexto_max: usize,
+    /// K5: `false` ignora el resumen guardado (ajuste de la pagina).
+    #[serde(default = "si")]
+    usar_resumen: bool,
+}
+
+fn si() -> bool {
+    true
 }
 
 /// Los mensajes que la pagina manda a la red: la conversacion entera, o resumen + ultimos turnos.
@@ -186,6 +193,10 @@ async fn api_preparar(State(e): State<Estado>, Json(p): Json<PedidoPreparar>) ->
             Some(i) => e.conversaciones.leer(i)?,
             None => Conversacion::vacia(ORIGEN_RED),
         };
+        let mut c = c;
+        if !p.usar_resumen {
+            c.resumen.clear();
+        }
         // 10 % de margen: la estimacion de tokens no es la del tokenizador de la red.
         let pedido = armar_pedido(&c, &texto, p.contexto_max / 10 * 9);
         let mensajes: Vec<Value> = pedido

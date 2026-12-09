@@ -2,8 +2,10 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-//! K5: modelos que la app ofrece al crear una red. Las cifras son las de la spec K5 (tamano de
-//! la descarga, PCs de 16 GB y tok/s estimados); no se miden aca.
+//! K5: modelos que la app ofrece al crear una red. PCs de 16 GB y tok/s son los estimados de la
+//! spec K5 (no se miden aca). `tamano_gb` va en GB decimales (1e9, como el resto de la app): los
+//! 17,3 y 59 de la spec eran GiB; medidos en `D:\dev\modelos` son 18,56 GB y 63,39 GB. El 32,8 de
+//! Qwen4 no se pudo verificar (no hay archivo) y queda como en la spec.
 
 use std::path::{Path, PathBuf};
 
@@ -30,7 +32,7 @@ pub const CATALOGO: [ModeloCatalogo; 3] = [
     ModeloCatalogo {
         id: "qwen3-30b-a3b",
         nombre: "Qwen3-30B-A3B Q4_K_M",
-        tamano_gb: 17.3,
+        tamano_gb: 18.6,
         pcs_16gb: "2",
         tok_s: "5–7",
         nota: "recomendado",
@@ -54,7 +56,7 @@ pub const CATALOGO: [ModeloCatalogo; 3] = [
     ModeloCatalogo {
         id: "gpt-oss-120b",
         nombre: "gpt-oss-120b MXFP4",
-        tamano_gb: 59.0,
+        tamano_gb: 63.4,
         pcs_16gb: "4–5",
         tok_s: "2–3",
         nota: "para redes grandes",

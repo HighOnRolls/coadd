@@ -560,6 +560,8 @@ struct Ajustes {
     /// Tokens de respuesta.
     max_tokens: u32,
     pensar: bool,
+    /// K5: usar el resumen de la recepcionista cuando la conversacion no entra en el contexto.
+    resumen: bool,
 }
 
 impl Default for Ajustes {
@@ -568,6 +570,7 @@ impl Default for Ajustes {
             contexto_max: 8192,
             max_tokens: 2048,
             pensar: false,
+            resumen: true,
         }
     }
 }
@@ -1211,7 +1214,8 @@ nodo A: capas 4..=9
             Ajustes {
                 contexto_max: 4096,
                 max_tokens: 100,
-                pensar: true
+                pensar: true,
+                resumen: true
             }
         );
         for malo in [

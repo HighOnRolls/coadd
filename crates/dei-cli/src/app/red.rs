@@ -286,7 +286,13 @@ fn nombre_red_valido(n: &str) -> bool {
 }
 
 /// Argumentos de `dei red crear` para este pedido (puro: se prueba sin lanzar nada).
-fn args_crear(e: &Interno, p: &PedidoCrear, ruta: &std::path::Path, url: &str) -> Vec<String> {
+fn args_crear(
+    carpeta: &std::path::Path,
+    tope: Option<f64>,
+    p: &PedidoCrear,
+    ruta: &std::path::Path,
+    url: &str,
+) -> Vec<String> {
     let mut v: Vec<String> = vec![
         "red".into(),
         "crear".into(),
@@ -297,7 +303,7 @@ fn args_crear(e: &Interno, p: &PedidoCrear, ruta: &std::path::Path, url: &str) -
         "--nombre".into(),
         p.nombre.clone().unwrap_or_else(|| "suma".into()),
         "--carpeta".into(),
-        e.carpeta.display().to_string(),
+        carpeta.display().to_string(),
     ];
     let mut opcion = |k: &str, x: Option<String>| {
         if let Some(x) = x {
@@ -309,10 +315,7 @@ fn args_crear(e: &Interno, p: &PedidoCrear, ruta: &std::path::Path, url: &str) -
     opcion("--puerto-directo", p.puerto_directo.map(|x| x.to_string()));
     opcion("--puerto-relay", p.puerto_relay.map(|x| x.to_string()));
     opcion("--nodos", p.nodos.map(|x| x.to_string()));
-    opcion(
-        "--tope-ram-gb",
-        leer_tope(&e.carpeta).map(|g| g.to_string()),
-    );
+    opcion("--tope-ram-gb", tope.map(|g| g.to_string()));
     v
 }
 
@@ -361,7 +364,7 @@ async fn api_crear(State(e): State<Estado>, Json(p): Json<PedidoCrear>) -> Respo
             ),
         );
     }
-    let args = args_crear(&e, &p, &ruta, m.url);
+    let args = args_crear(&e.carpeta, leer_tope(&e.carpeta), &p, &ruta, m.url);
     let hijo = (|| -> Result<std::process::Child, String> {
         std::fs::create_dir_all(&e.carpeta).map_err(|x| x.to_string())?;
         let log = std::fs::File::create(e.carpeta.join(ARCHIVO_LOG_ANFITRION))
@@ -481,6 +484,39 @@ mod tests {
         assert_eq!(
             (m["via"].as_str(), m["estado"].as_str()),
             (Some("relay"), Some("sirviendo"))
+        );
+    }
+
+    #[test]
+    fn args_de_crear_llevan_solo_lo_pedido() {
+        let p = PedidoCrear {
+            modelo: "x".into(),
+            nombre: None,
+            relay_publico: Some("casa.example.org:4001".into()),
+            puerto_api: Some(8166),
+            puerto_directo: None,
+            puerto_relay: None,
+            nodos: Some(2),
+        };
+        let v = args_crear(
+            std::path::Path::new("datos"),
+            Some(9.5),
+            &p,
+            std::path::Path::new("m.gguf"),
+            "http://u/m.gguf",
+        );
+        assert_eq!(&v[..2], ["red", "crear"]);
+        let tiene = |k: &str, x: &str| v.windows(2).any(|w| w[0] == k && w[1] == x);
+        assert!(tiene("--nombre", "suma") && tiene("--relay-publico", "casa.example.org:4001"));
+        assert!(
+            tiene("--puerto-api", "8166") && tiene("--nodos", "2") && tiene("--tope-ram-gb", "9.5")
+        );
+        assert!(
+            !v.iter()
+                .any(|a| a == "--puerto-directo" || a == "--puerto-relay")
+        );
+        assert!(
+            nombre_red_valido("mi-red_2") && !nombre_red_valido("../x") && !nombre_red_valido("")
         );
     }
 
