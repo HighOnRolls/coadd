@@ -3,170 +3,332 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>DEI</title>
+<title>Suma</title>
 <style>
-body{font-family:system-ui,sans-serif;margin:0;padding:1rem;max-width:42rem;margin-inline:auto;background:#fafafa;color:#222}
-h1{font-size:1.4rem;margin:.2rem 0 1rem}
-section,details{background:#fff;border:1px solid #ddd;border-radius:.5rem;padding:.8rem 1rem;margin-bottom:1rem}
-h2{font-size:1.05rem;margin:.1rem 0 .6rem}
-summary{cursor:pointer;font-weight:600}
+/* Fuentes: Inter (texto) y Space Grotesk (títulos y cifras) si están instaladas; si no, las del sistema.
+   No se empaquetaron archivos de fuente ni se pide nada a Google (ver reporte K5). */
+:root{--gris:#D6D6D1;--simbolo:#C4C4BF;--tinta:#1c1f23;--suave:#4b5563;--verde:#0F766E;--verde-oscuro:#0b5a54;--ambar-fondo:#FFF7EB;--ambar:#92400E;--rojo:#9B1C1C;--borde:#d9d9d4;--calido:#F4EFE6;
+  --texto:Inter,"Segoe UI",system-ui,-apple-system,sans-serif;--titulo:"Space Grotesk","Segoe UI Semibold","Segoe UI",system-ui,sans-serif}
+*{box-sizing:border-box}
+body{margin:0;font-family:var(--texto);color:var(--tinta);background:var(--gris);min-height:100vh;position:relative;overflow-x:hidden}
+body.v-chat{background:var(--calido)}
+.simbolos{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden}
+body.v-chat .simbolos{display:none}
+.simbolos span{position:absolute;color:var(--simbolo);font-family:var(--titulo);font-weight:600;line-height:1;user-select:none}
+header{position:sticky;top:0;z-index:5;background:rgba(255,255,255,.92);border-bottom:1px solid var(--borde);backdrop-filter:blur(6px)}
+.barra{max-width:68rem;margin:0 auto;padding:.6rem 1rem;display:flex;align-items:center;gap:1rem;flex-wrap:wrap}
+.logo{display:flex;align-items:center;gap:.5rem;font-family:var(--titulo);font-weight:700;font-size:1.25rem}
+.logo svg{width:2rem;height:1.4rem}
+nav{display:flex;gap:.25rem;flex-wrap:wrap;margin-left:auto}
+nav button{background:none;border:0;padding:.5rem .8rem;border-radius:.6rem;font:inherit;font-weight:600;color:var(--suave);cursor:pointer}
+nav button[aria-current=page]{background:var(--verde);color:#fff}
+nav button:hover:not([aria-current=page]){background:#eef2f1;color:var(--tinta)}
+main{position:relative;z-index:1;max-width:68rem;margin:0 auto;padding:1.2rem 1rem 3rem}
+h1,h2,h3{font-family:var(--titulo);margin:.2rem 0 .6rem}
+h1{font-size:1.7rem}h2{font-size:1.2rem}h3{font-size:1rem}
+.tarjeta{background:#fff;border-radius:16px;padding:1.1rem 1.25rem;margin-bottom:1rem;box-shadow:0 1px 2px rgba(0,0,0,.06)}
+.rejilla{display:grid;gap:1rem;grid-template-columns:repeat(auto-fit,minmax(15rem,1fr))}
+.rejilla .tarjeta{margin:0}
+.nota,.msg{color:var(--suave);font-size:.92rem}
+.msg{min-height:1.2em;margin:.4rem 0}
+.ok{color:var(--verde-oscuro)}.mal{color:var(--rojo)}
+button,input,textarea,select{font:inherit}
+.boton{border:1px solid var(--verde);background:#fff;color:var(--verde-oscuro);border-radius:.7rem;padding:.55rem 1rem;font-weight:600;cursor:pointer}
+.boton.principal{background:var(--verde);color:#fff}
+.boton.peligro{border-color:var(--rojo);color:var(--rojo)}
+.boton.peligro.lleno{background:var(--rojo);color:#fff}
+.boton:disabled{opacity:.55;cursor:not-allowed}
+.boton:hover:not(:disabled){filter:brightness(.95)}
+:focus-visible{outline:3px solid #0b5a54;outline-offset:2px;border-radius:.4rem}
+input[type=text],input[type=number],textarea{width:100%;border:1px solid #9ca3af;border-radius:.6rem;padding:.55rem .7rem;background:#fff;color:var(--tinta)}
+label{display:block;margin:.4rem 0}
+.fila{display:flex;gap:.6rem;align-items:center;flex-wrap:wrap}
+.engranaje{border:0;background:none;cursor:pointer;color:var(--suave);padding:.4rem;border-radius:.6rem;display:inline-flex;align-items:center;gap:.4rem;font-weight:600}
+.engranaje:hover{background:#eef2f1}
+.panel{border:1px dashed #9ca3af;border-radius:12px;padding:.8rem 1rem;margin-top:.6rem;background:#fafaf8}
+.burbuja{background:#fff;border-radius:16px 16px 16px 4px;padding:1rem 1.2rem;max-width:44rem;box-shadow:0 1px 2px rgba(0,0,0,.06)}
+.avatar{width:2.4rem;height:2.4rem;border-radius:50%;background:var(--verde);color:#fff;display:grid;place-items:center;font-family:var(--titulo);font-weight:700;flex:none}
+.tarjeta-eleccion{display:flex;flex-direction:column;gap:.5rem;text-align:left;cursor:pointer;border:2px solid transparent;font:inherit;color:inherit}
+.tarjeta-eleccion:hover:not(:disabled){border-color:var(--verde)}
+.tarjeta-eleccion:disabled{cursor:not-allowed;opacity:.8}
+.etiqueta{display:inline-block;border-radius:999px;padding:.1rem .6rem;font-size:.8rem;font-weight:700;background:#e6f2f0;color:var(--verde-oscuro)}
+.etiqueta.ambar{background:var(--ambar-fondo);color:var(--ambar);border:1px solid #f3d9b1}
+.aviso{background:var(--ambar-fondo);color:var(--ambar);border:1px solid #f3d9b1;border-radius:12px;padding:.7rem .9rem;margin:.6rem 0}
+.aviso.error{background:#fdeaea;color:var(--rojo);border-color:#f0b4b4}
+details.tarjeta>summary{cursor:pointer;font-weight:700;display:flex;align-items:center;gap:.5rem;font-family:var(--titulo)}
+details.tarjeta ul{margin:.6rem 0 0;padding-left:1.2rem;line-height:1.5}
+.svg-alerta{color:var(--ambar);width:1.4rem;height:1.4rem;flex:none}
+.modelo{display:grid;grid-template-columns:auto 1fr auto;gap:.8rem;align-items:center;padding:.8rem;border:2px solid var(--borde);border-radius:14px;margin:.5rem 0;cursor:pointer;background:#fff}
+.modelo:has(input:checked){border-color:var(--verde);background:#f3faf9}
+.modelo:has(input:disabled){cursor:not-allowed;background:#f6f6f4}
+.modelo input{width:1.2rem;height:1.2rem;accent-color:var(--verde)}
+.cifra{font-family:var(--titulo);font-weight:700}
+.franja{border-radius:16px;padding:1.2rem 1.4rem;margin-bottom:1rem;display:flex;align-items:center;gap:1.2rem;flex-wrap:wrap;background:#fff;border-left:10px solid #9ca3af}
+.franja.lista{border-left-color:var(--verde);background:#f3faf9}
+.franja.espera,.franja.degradada{border-left-color:#d97706;background:var(--ambar-fondo)}
+.franja .grande{font-family:var(--titulo);font-size:1.6rem;font-weight:700}
+.franja>div:first-child{flex:1 1 18rem}
+.franja .tok{margin-left:auto;text-align:right}
+.franja .tok .cifra{font-size:1.8rem}
+ol.pasos{list-style:none;padding:0;margin:0}
+ol.pasos li{display:flex;gap:.7rem;align-items:flex-start;padding:.4rem 0;color:var(--suave)}
+ol.pasos li .marca{width:1.5rem;height:1.5rem;border-radius:50%;border:2px solid #9ca3af;display:grid;place-items:center;font-size:.8rem;flex:none;background:#fff}
+ol.pasos li.curso{color:var(--tinta);font-weight:700}
+ol.pasos li.curso .marca{border-color:var(--verde);color:var(--verde)}
+ol.pasos li.hecho{color:var(--verde-oscuro)}
+ol.pasos li.hecho .marca{background:var(--verde);border-color:var(--verde);color:#fff}
+ol.pasos li.fallo{color:var(--rojo);font-weight:700}
+ol.pasos li.fallo .marca{border-color:var(--rojo);color:var(--rojo)}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:left;padding:.5rem .6rem;border-bottom:1px solid var(--borde);font-size:.93rem}
+th{color:var(--suave);font-weight:600}
+.barra-prog{height:.9rem;background:#e5e7eb;border-radius:999px;overflow:hidden;margin:.5rem 0}
+.barra-prog>div{height:100%;background:var(--verde);width:0;transition:width .4s}
+.codigo{font-family:ui-monospace,Consolas,monospace;background:#f3f4f6;border-radius:.6rem;padding:.55rem .7rem;word-break:break-all}
+.dos{display:grid;gap:1rem;grid-template-columns:1fr}
+@media(min-width:56rem){.dos{grid-template-columns:1fr 1fr}.dos.estrecho{grid-template-columns:1.2fr 1fr}.dos.estrecho:has(#parte-izq[hidden]){grid-template-columns:minmax(0,36rem)}}
+.estado-punto{display:inline-block;width:.6rem;height:.6rem;border-radius:50%;margin-right:.4rem;background:#9ca3af}
+.estado-punto.sirviendo,.estado-punto.listo{background:var(--verde)}
+.estado-punto.preparando{background:#d97706}
+.estado-punto.caido{background:var(--rojo)}
+/* juego */
+#juego-caja{display:flex;flex-direction:column;align-items:center;gap:.5rem}
+#juego{background:#f3faf9;border:2px solid var(--borde);border-radius:12px;max-width:100%;touch-action:none}
+.juego-barra{display:flex;gap:1rem;font-family:var(--titulo);font-weight:700}
+.mando{display:flex;gap:.6rem}
+.mando button{min-width:4rem;height:2.6rem;display:grid;place-items:center;padding-inline:.8rem}
+/* chat */
+.chat-cuerpo{display:grid;gap:1rem;grid-template-columns:1fr}
+@media(min-width:56rem){.chat-cuerpo{grid-template-columns:17rem 1fr}}
+.lateral{background:#fff;border-radius:16px;padding:1rem;align-self:start;border:1px solid #e8e0d0}
+.lateral ul{list-style:none;margin:.5rem 0;padding:0}
+.lateral li a{display:block;padding:.4rem .5rem;border-radius:.5rem;color:var(--tinta);text-decoration:none;font-size:.92rem}
+.lateral li a:hover,.lateral li a[aria-current=true]{background:var(--calido)}
+.lateral li small{color:var(--suave);display:block}
+.estado-chat{display:flex;align-items:center;gap:.8rem;flex-wrap:wrap;background:#fff;border:1px solid #e8e0d0;border-radius:12px;padding:.5rem .9rem;margin-bottom:1rem}
+#chat{min-height:16rem;max-height:34rem;overflow:auto;display:flex;flex-direction:column;gap:.6rem;padding:.4rem 0}
+.msg-u,.msg-a{max-width:85%;padding:.6rem .9rem;border-radius:14px;white-space:pre-wrap;word-wrap:break-word}
+.msg-u{align-self:flex-end;background:var(--verde);color:#fff;border-bottom-right-radius:4px}
+.msg-a{align-self:flex-start;background:#fff;border:1px solid #e8e0d0;border-bottom-left-radius:4px}
+.compositor{display:flex;gap:.6rem;align-items:flex-end;margin-top:.6rem}
+.compositor textarea{flex:1}
+pre{background:#111;color:#ddd;padding:.6rem;border-radius:.6rem;max-height:18rem;overflow:auto;font-size:.8rem;white-space:pre-wrap;word-break:break-all}
 dl{display:grid;grid-template-columns:max-content 1fr;gap:.25rem .8rem;margin:0}
-dt{color:#666}dd{margin:0}
-input,button,textarea{font:inherit;padding:.5rem;margin:.2rem 0}
-input[type=text],textarea{width:100%;box-sizing:border-box}
-input[type=checkbox]{padding:0;margin:0 .4rem 0 0}
-button{cursor:pointer}
-pre{background:#111;color:#ddd;padding:.6rem;border-radius:.4rem;max-height:18rem;overflow:auto;font-size:.8rem;white-space:pre-wrap;word-break:break-all}
-.msg{margin:.4rem 0;min-height:1.2em}.ok{color:#0a6b2d}.mal{color:#b00020}
-ol{list-style:none;padding:0;margin:0}
-ol li{display:flex;gap:.6rem;padding:.35rem 0;color:#888}
-ol li .marca{width:1.4rem;text-align:center}
-ol li.curso{color:#222;font-weight:600}
-ol li.hecho{color:#0a6b2d}
-ol li.fallo{color:#b00020;font-weight:600}
-.caja{border-radius:.4rem;padding:.6rem .8rem;margin-top:.6rem}
-.caja.reserva{background:#eef4ff;border:1px solid #b6ccf5}
-.caja.error{background:#fdeaea;border:1px solid #f0b4b4}
-label{display:block}
+dt{color:var(--suave)}dd{margin:0}
+.solo-lectores{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+[hidden]{display:none!important}
 </style>
 </head>
 <body>
-<h1>DEI — este equipo</h1>
-
-<section id="que-es">
-<h2>¿Qué es esto?</h2>
-<p>DEI junta varias computadoras comunes para correr un modelo de inteligencia artificial que no entra en ninguna sola.</p>
-<p>Tu PC guarda y calcula un pedacito del modelo mientras esta app está abierta.</p>
-<p>Lo que ganás: además de aportar, podés usar el modelo desde esta misma página, en "Usar el modelo".</p>
-<p class="msg" id="aporte">Todavía no estás aportando.</p>
-</section>
-
-<section id="recepcionista">
-<h2>Recepcionista</h2>
-<p class="msg" id="rec-estado">Preparando la recepcionista…</p>
-<div id="rec-chat-caja" hidden>
-<p class="msg">Charlás con un modelo chico que corre en tu PC, sin internet. Esta charla no sale de tu computadora.</p>
-<div id="rec-chat"></div>
-<textarea id="rec-texto" rows="2" placeholder="Preguntale lo que quieras sobre Suma…"></textarea>
-<button id="rec-enviar">Enviar</button>
-<button id="rec-nueva">Nueva charla</button>
-<div class="msg" id="msg-rec"></div>
+<div class="simbolos" aria-hidden="true">
+<span style="left:4%;top:12%;font-size:56px">∑</span><span style="left:18%;top:70%;font-size:40px">∫</span>
+<span style="left:30%;top:20%;font-size:34px">π</span><span style="left:44%;top:84%;font-size:60px">√</span>
+<span style="left:57%;top:9%;font-size:64px">∞</span><span style="left:68%;top:58%;font-size:36px">+</span>
+<span style="left:80%;top:80%;font-size:48px">≈</span><span style="left:90%;top:18%;font-size:52px">Δ</span>
+<span style="left:8%;top:44%;font-size:32px">÷</span><span style="left:76%;top:36%;font-size:44px">∂</span>
+<span style="left:38%;top:50%;font-size:30px">×</span><span style="left:93%;top:62%;font-size:38px">=</span>
 </div>
-<button id="rec-reintentar" hidden>Reintentar la descarga</button>
-</section>
 
-<section>
-<h2>Progreso</h2>
-<ol id="pasos">
-<li id="paso1"><span class="marca"></span><span class="texto"></span></li>
-<li id="paso2"><span class="marca"></span><span class="texto"></span></li>
-<li id="paso3"><span class="marca"></span><span class="texto"></span></li>
-<li id="paso4"><span class="marca"></span><span class="texto"></span></li>
-</ol>
-<div class="caja reserva" id="caja-reserva" hidden></div>
-<div class="caja error" id="caja-error" hidden></div>
-</section>
+<header>
+<div class="barra">
+<div class="logo"><svg viewBox="0 0 32 22" aria-hidden="true"><circle cx="11" cy="11" r="10" fill="#0F766E"/><circle cx="21" cy="11" r="10" fill="#14181c" fill-opacity=".92"/></svg><span>Suma</span></div>
+<nav aria-label="Secciones">
+<button data-v="inicio">Inicio</button>
+<button data-v="crear">Crear red</button>
+<button data-v="red">Red</button>
+<button data-v="parte">Tu parte</button>
+<button data-v="chat">Chat</button>
+</nav>
+</div>
+</header>
 
-<section id="usar" hidden>
-<h2>Usar el modelo</h2>
-<p class="msg">Lo que escribís lo procesan las computadoras de esta red.</p>
-<div id="chat"></div>
-<textarea id="chat-texto" rows="3" placeholder="Escribí tu pregunta…"></textarea>
-<button id="chat-enviar">Enviar</button>
-<button id="chat-nueva">Nueva conversación</button>
-<button id="chat-continuar" hidden>Continuar</button>
-<div class="msg" id="msg-chat"></div>
-<div class="msg" id="msg-chat-aviso"></div>
-<details id="ajustes">
-<summary>Ajustes</summary>
-<label>Contexto máximo (tokens de entrada, con la conversación): <input type="number" id="aj-contexto" min="256" step="256" style="width:7rem"></label>
-<label>Respuesta máxima (tokens): <input type="number" id="aj-tokens" min="1" step="64" style="width:7rem"></label>
-<label id="aj-pensar-fila"><input type="checkbox" id="aj-pensar">Pensar antes de responder (más lento y gasta más tokens)</label>
-<button id="aj-guardar">Guardar ajustes</button>
-<div class="msg" id="msg-ajustes"></div>
-<div class="msg" id="aj-red"></div>
+<main>
+<!-- 1. INICIO -->
+<section id="v-inicio" data-vista="inicio" aria-labelledby="t-inicio">
+<h1 id="t-inicio">Bienvenido a Suma</h1>
+<div class="fila" style="align-items:flex-start;margin-bottom:1rem">
+<div class="avatar" aria-hidden="true">S</div>
+<div style="flex:1">
+<div class="burbuja" id="rec-chat" aria-live="polite" aria-label="Recepcionista"></div>
+<p class="msg" id="rec-estado"></p>
+<div id="rec-chat-caja" hidden>
+<div class="compositor" style="max-width:44rem">
+<textarea id="rec-texto" rows="2" aria-label="Preguntale a la recepcionista" placeholder="Preguntale lo que quieras sobre Suma…"></textarea>
+<button class="boton principal" id="rec-enviar">Enviar</button>
+</div>
+<div class="fila" style="margin-top:.4rem"><button class="boton" id="rec-nueva">Nueva charla</button><span class="msg" id="msg-rec"></span></div>
+</div>
+<button class="boton" id="rec-reintentar" hidden>Reintentar la descarga</button>
+</div>
+</div>
+
+<div class="rejilla" style="margin-bottom:1rem">
+<button class="tarjeta tarjeta-eleccion" id="c-crear"><h2>Crear una red</h2><span class="nota">Armá una red con tus PCs o las de tus amigos y corré un modelo grande entre todas.</span></button>
+<button class="tarjeta tarjeta-eleccion" id="c-invitacion"><h2>Tengo una invitación</h2><span class="nota">Pegá el código que te pasaron y aportá tu parte.</span></button>
+<button class="tarjeta tarjeta-eleccion" id="c-abiertas" disabled aria-describedby="abiertas-nota"><h2>Buscar redes abiertas</h2><span class="etiqueta ambar">Próximamente</span><span class="nota" id="abiertas-nota">Redes públicas a las que sumarte sin invitación.</span></button>
+</div>
+
+<div class="tarjeta" id="form-invitacion" hidden>
+<h2>Unirme con una invitación</h2>
+<label for="codigo">Código <code>dei1.…</code></label>
+<input type="text" id="codigo" placeholder="dei1.…" autocomplete="off" spellcheck="false">
+<div class="fila"><button class="boton principal" id="unirme">Unirme</button></div>
+<div class="msg" id="msg-espacio"></div>
+<div class="msg" id="msg-unirme"></div>
+</div>
+
+<details class="tarjeta" id="priv" open>
+<summary><svg class="svg-alerta" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></svg>Privacidad y cómo funciona Suma</summary>
+<ul>
+<li>El modelo se corta en <b>bloques de capas</b> y cada PC de la red guarda uno.</li>
+<li>Tu texto entra por la <b>primera PC</b>. Las demás reciben números intermedios, y de esos números se puede reconstruir parte del texto: no mandes en una red lo que no le contarías a quienes la integran.</li>
+<li>Todo viaja <b>cifrado entre PCs</b>.</li>
+<li>Tus conversaciones se guardan <b>solo en tu PC</b> (<code id="ruta-priv">carpeta de conversaciones</code>).</li>
+<li><b>Sin servidores</b> que lean mensajes, sin cuentas y sin publicidad.</li>
+<li>Usa CPU, RAM y red <b>solo mientras aportás</b>.</li>
+</ul>
 </details>
-<p class="msg">Otros programas de esta PC que hablan con OpenAI pueden usar <code id="chat-url"></code> (esas conversaciones no se guardan).</p>
 </section>
 
-<section id="conversaciones">
-<h2>Conversaciones guardadas</h2>
-<p class="msg">Se guardan solo en esta PC (<code>Documentos\Suma\conversaciones</code>). Nada se manda a ningún lado.</p>
-<ul id="conv-lista" style="padding-left:1.2rem;margin:.3rem 0"></ul>
-<button id="conv-borrar">Borrar todas</button>
-<div class="msg" id="msg-conv"></div>
+<!-- 2. CREAR RED -->
+<section id="v-crear" data-vista="crear" hidden aria-labelledby="t-crear">
+<h1 id="t-crear">Crear una red: elegí el modelo</h1>
+<div class="tarjeta">
+<fieldset style="border:0;padding:0;margin:0"><legend class="nota">Modelo (tamaño de la descarga, PCs de 16 GB que hacen falta y velocidad estimada)</legend>
+<div id="lista-modelos"></div></fieldset>
+<div class="aviso" id="aviso-modelo" hidden></div>
+<div class="fila">
+<button class="boton principal" id="crear-red" disabled>Crear la red</button>
+<button class="engranaje" id="eng-crear" aria-expanded="false" aria-controls="panel-crear"><svg class="svg-eng" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Opciones avanzadas</button>
+</div>
+<div class="panel" id="panel-crear" hidden>
+<label for="op-nombre">Nombre de la red <input type="text" id="op-nombre" placeholder="suma" maxlength="40"></label>
+<label for="op-relay">Dirección pública de tu relay (<code>host:puerto</code>; vacío = se detecta la IP pública, que puede cambiar) <input type="text" id="op-relay" placeholder="mi-casa.duckdns.org:4001"></label>
+</div>
+<div class="msg" id="msg-crear" role="status"></div>
+</div>
 </section>
 
-<section id="encuesta" hidden>
+<!-- 3. RED (anfitrión) -->
+<section id="v-red" data-vista="red" hidden aria-labelledby="t-red">
+<h1 id="t-red">Tu red</h1>
+<div id="red-vacia" class="tarjeta" hidden><p>Todavía no creaste ninguna red en esta PC.</p><button class="boton principal" id="ir-crear">Crear una red</button></div>
+<div id="red-datos" hidden>
+<div class="franja" id="franja" role="status">
+<div><div class="grande" id="franja-texto">…</div><div class="nota" id="franja-sub"></div></div>
+<div class="tok"><div class="nota">tok/s de la red (última hora)</div><div class="cifra" id="red-tok">—</div><div class="nota" id="red-tok-nota"></div></div>
+</div>
+<div class="dos">
+<div class="tarjeta"><h2>Tu parte</h2>
+<ol class="pasos" id="red-pasos"><li><span class="marca"></span><span class="texto"></span></li><li><span class="marca"></span><span class="texto"></span></li><li><span class="marca"></span><span class="texto"></span></li><li><span class="marca"></span><span class="texto"></span></li></ol>
+<p class="nota" id="red-ram"></p></div>
+<div class="tarjeta"><h2>Invitación</h2>
+<p class="nota">Con este código se suma gente a la red. Da acceso: no lo publiques.</p>
+<div class="codigo" id="inv-oculta" aria-label="Invitación enmascarada"></div>
+<div class="fila" style="margin-top:.6rem"><button class="boton principal" id="a-copiar">Copiar</button><span class="msg" id="msg-anfitrion" role="status"></span></div></div>
+</div>
+<div class="tarjeta"><h2>Miembros</h2>
+<table><caption class="solo-lectores">Miembros de la red</caption><thead><tr><th scope="col">PC</th><th scope="col">Capas y GB</th><th scope="col">Estado</th><th scope="col">Conexión</th><th scope="col">rtt</th></tr></thead><tbody id="miembros"></tbody></table>
+<p class="nota" id="miembros-vacio" hidden>Todavía no se sumó nadie.</p></div>
+<div class="fila"><button class="boton peligro lleno" id="detener">Detener la red</button><span class="msg" id="msg-detener" role="status"></span></div>
+</div>
+</section>
+
+<!-- 4. MIEMBRO (Tu parte) -->
+<section id="v-parte" data-vista="parte" hidden aria-labelledby="t-parte">
+<h1 id="t-parte">Tu parte</h1>
+<div class="tarjeta" id="parte-sin" hidden><p>Todavía no te sumaste a ninguna red.</p><div class="fila"><button class="boton principal" id="ir-invitacion">Tengo una invitación</button><button class="boton" id="jugar-solo">Jugar “Sumá 10”</button></div></div>
+<div class="dos estrecho" id="parte-datos">
+<div id="parte-izq">
+<div class="tarjeta"><h2>Tu PC en la red</h2>
+<ol class="pasos" id="pasos"><li id="paso1"><span class="marca"></span><span class="texto"></span></li><li id="paso2"><span class="marca"></span><span class="texto"></span></li><li id="paso3"><span class="marca"></span><span class="texto"></span></li><li id="paso4"><span class="marca"></span><span class="texto"></span></li></ol>
+<div id="bloque-bajada" hidden><div class="barra-prog" role="progressbar" aria-label="Descarga de tu parte" aria-valuemin="0" aria-valuemax="100" id="prog"><div id="prog-b"></div></div>
+<p id="prog-texto" class="nota"></p><p class="nota">Esto pasa una sola vez: la próxima vez que abras Suma tu parte ya está en tu PC.</p></div>
+<div class="aviso" id="caja-reserva" hidden></div>
+<div class="aviso error" id="caja-error" hidden role="alert"></div>
+<div class="fila" style="margin-top:.6rem"><button class="boton" id="jugar-ya">Jugar “Sumá 10” mientras tanto</button></div>
+</div>
+<div class="tarjeta"><h2>Tu aporte</h2>
+<dl><dt>Tiempo aportando</dt><dd id="ap-tiempo">—</dd><dt>Tokens servidos</dt><dd id="ap-tokens">todavía no se mide en la parte de miembro</dd><dt>Memoria</dt><dd id="ap-mem">—</dd></dl>
+<p class="msg" id="aporte"></p></div>
+<div class="tarjeta" id="encuesta" hidden>
 <h2>Tres preguntas (30 segundos)</h2>
-<p>Ya estás aportando. Contanos con tus palabras, o salteá. Se guarda solo en esta PC (<code>encuesta.json</code>): no se manda a ningún lado.</p>
+<p class="nota">Se guardan solo en esta PC (<code>encuesta.json</code>): no se mandan a ningún lado.</p>
 <label>¿Qué es este programa, en tus palabras?<textarea id="q-que-es" rows="2"></textarea></label>
 <label>¿Qué está haciendo tu computadora ahora?<textarea id="q-que-hace" rows="2"></textarea></label>
 <label>¿Qué tendrías que hacer mañana para seguir aportando?<textarea id="q-que-haria" rows="2"></textarea></label>
-<button id="encuesta-guardar">Guardar</button>
-<button id="encuesta-saltear">Saltear</button>
-<div class="msg" id="msg-encuesta"></div>
-</section>
-
-<section id="anfitrion" hidden>
-<h2>Anfitrión</h2>
-<p>Red <b id="a-red"></b>. Pasá esta invitación a quien quieras sumar (da acceso a la red: no la publiques).</p>
-<input type="text" id="a-codigo" readonly>
-<button id="a-copiar">Copiar invitación</button>
-<div class="msg" id="msg-anfitrion"></div>
-<p id="a-nodos"></p>
-</section>
-
-<section id="acceso" hidden>
-<h2>Acceso directo</h2>
-<p>¿Querés un acceso directo "DEI" en el Escritorio y en el menú Inicio?</p>
-<button id="crear-acceso">Crear acceso directo</button>
-<div class="msg" id="msg-acceso"></div>
-</section>
-
-<section>
-<h2>Unirme</h2>
-<p>La primera vez, pegá acá el código <code>dei1.…</code> que te pasaron. Las próximas veces DEI se vuelve a unir solo al abrirse.</p>
-<input type="text" id="codigo" placeholder="dei1.…" autocomplete="off" spellcheck="false">
-<button id="unirme">Unirme</button>
-<div class="msg" id="msg-espacio"></div>
-<div class="msg" id="msg-unirme"></div>
-</section>
-
-<section id="inicio" hidden>
-<h2>Iniciar con Windows</h2>
-<label><input type="checkbox" id="inicio-casilla">Abrir DEI al encender la PC (sin abrir esta página; para verla, usá el acceso "DEI")</label>
+<div class="fila"><button class="boton principal" id="encuesta-guardar">Guardar</button><button class="boton" id="encuesta-saltear">Saltear</button></div>
+<div class="msg" id="msg-encuesta"></div></div>
+<div class="tarjeta" id="acceso" hidden><h2>Acceso directo</h2><p>¿Querés un acceso directo “Suma” en el Escritorio y en el menú Inicio?</p>
+<button class="boton" id="crear-acceso">Crear acceso directo</button><div class="msg" id="msg-acceso"></div></div>
+</div>
+<div>
+<div class="tarjeta" id="juego-tarjeta" hidden><h2>Sumá 10</h2>
+<p class="nota">Movés el bloque con ← →. Atrapá los números que sumados al tuyo dan 10. Los demás te sacan una vida (tenés 3).</p>
+<div id="juego-caja">
+<div class="juego-barra" aria-live="polite"><span>Puntos: <span id="j-puntos">0</span></span><span>Vidas: <span id="j-vidas">3</span></span><span>Récord: <span id="j-record">0</span></span></div>
+<canvas id="juego" width="320" height="400" tabindex="0" role="img" aria-label="Juego Sumá 10: movés el bloque con las flechas del teclado"></canvas>
+<div class="mando"><button class="boton" id="j-izq" aria-label="Mover a la izquierda"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><button class="boton principal" id="j-ini">Jugar</button><button class="boton" id="j-der" aria-label="Mover a la derecha"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div>
+</div></div>
+<div class="tarjeta"><div class="fila"><h2 style="margin:0">Opciones</h2><button class="engranaje" id="eng-parte" aria-expanded="false" aria-controls="panel-parte"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Ajustes</button></div>
+<div class="panel" id="panel-parte" hidden>
+<label id="inicio-fila" hidden><input type="checkbox" id="inicio-casilla"> Iniciar con Windows (abre Suma al encender la PC, sin abrir esta página)</label>
 <div class="msg" id="msg-inicio"></div>
+<label><input type="checkbox" id="solo-ocioso" disabled> Aportar solo cuando no uso la PC <span class="etiqueta ambar">Próximamente</span></label>
+<label for="tope">Memoria máxima que presta esta PC: <b id="tope-val">—</b> GB</label>
+<input type="range" id="tope" min="2" max="16" step="0.5" aria-describedby="msg-tope">
+<div class="msg" id="msg-tope" role="status"></div>
+<hr>
+<button class="boton peligro" id="salir">Dejar de aportar y cerrar Suma</button><div class="msg" id="msg-salir"></div>
+</div></div>
+<details class="tarjeta" id="detalles"><summary>Detalles técnicos</summary>
+<dl id="estado" style="margin-top:.6rem"><dt>Cargando…</dt><dd></dd></dl>
+<div class="fila" style="margin:.6rem 0"><button class="boton" id="copiar">Copiar log</button><button class="boton" id="carpeta">Abrir carpeta</button></div>
+<div class="msg" id="msg-log"></div><pre id="log" tabindex="0" aria-label="Log del nodo"></pre></details>
+</div>
+</div>
 </section>
 
-<section>
-<h2>Tope de RAM</h2>
-<label>GB que ofrece este equipo: <input type="number" id="tope" step="0.5" min="2" style="width:6rem"></label>
-<button id="guardar-tope">Guardar</button>
-<div class="msg" id="msg-tope"></div>
+<!-- 5. CHAT -->
+<section id="v-chat" data-vista="chat" hidden aria-labelledby="t-chat">
+<h1 id="t-chat" class="solo-lectores">Chat</h1>
+<div class="estado-chat" role="status"><span class="estado-punto" id="chat-punto"></span><span id="chat-red">Sin red</span><span class="cifra" id="chat-tok" style="margin-left:auto">— tok/s</span></div>
+<div class="chat-cuerpo">
+<aside class="lateral" aria-label="Conversaciones">
+<button class="boton principal" id="chat-nueva" style="width:100%">Nueva conversación</button>
+<ul id="conv-lista"></ul>
+<p class="nota">Se guardan solo en esta PC:<br><code id="conv-ruta" style="word-break:break-all"></code></p>
+<button class="boton" id="conv-borrar">Borrar todas</button><div class="msg" id="msg-conv" role="status"></div>
+</aside>
+<div>
+<p class="nota" id="chat-resumen">Recepcionista: resumen al día (0 tokens)</p>
+<div id="chat" aria-live="polite" aria-label="Mensajes"></div>
+<div class="msg" id="msg-chat" role="status"></div>
+<div class="msg" id="msg-chat-aviso"></div>
+<div class="compositor">
+<textarea id="chat-texto" rows="3" aria-label="Tu mensaje" placeholder="Escribí tu pregunta…"></textarea>
+<div style="display:flex;flex-direction:column;gap:.4rem">
+<button class="boton principal" id="chat-enviar">Enviar</button>
+<button class="boton" id="chat-continuar" hidden>Continuar</button>
+<button class="boton" id="chat-retomar" hidden>Retomar</button>
+</div></div>
+<div class="fila" style="margin-top:.6rem"><button class="engranaje" id="eng-chat" aria-expanded="false" aria-controls="ajustes"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Ajustes</button></div>
+<div class="panel" id="ajustes" hidden>
+<label for="aj-contexto">Contexto máximo (tokens de entrada, con la conversación) <input type="number" id="aj-contexto" min="256" step="256"></label>
+<label for="aj-tokens">Respuesta máxima (tokens) <input type="number" id="aj-tokens" min="1" step="64"></label>
+<label id="aj-pensar-fila"><input type="checkbox" id="aj-pensar"> Pensar antes de responder (más lento y gasta más tokens)</label>
+<label><input type="checkbox" id="aj-resumen"> Resumen de la recepcionista cuando la conversación no entra en el contexto</label>
+<div class="fila"><button class="boton principal" id="aj-guardar">Guardar ajustes</button><button class="boton" id="aj-defecto">Volver a valores por defecto</button></div>
+<div class="msg" id="msg-ajustes" role="status"></div><div class="msg" id="aj-red"></div>
+</div>
+<p class="nota">Otros programas de esta PC que hablan con OpenAI pueden usar <code id="chat-url"></code> (esas conversaciones no se guardan).</p>
+</div></div>
 </section>
-
-<section>
-<h2>Salir</h2>
-<p>Dejás de aportar a la red y se cierra esta página.</p>
-<button id="salir">Salir</button>
-<div class="msg" id="msg-salir"></div>
-</section>
-
-<details id="detalles">
-<summary>Detalles técnicos</summary>
-<h2 style="margin-top:.8rem">Estado</h2>
-<dl id="estado"><dt>Cargando…</dt><dd></dd></dl>
-<h2 style="margin-top:.8rem">Log</h2>
-<button id="copiar">Copiar log</button>
-<button id="carpeta">Abrir carpeta</button>
-<div class="msg" id="msg-log"></div>
-<pre id="log"></pre>
-</details>
+</main>
 
 <script>
 const $ = id => document.getElementById(id);
-const gb = n => n == null ? "—" : n.toFixed(1) + " GB";
+const gb = n => n == null ? "—" : n.toFixed(1).replace(".", ",") + " GB";
 async function api(ruta, cuerpo) {
   const r = await fetch(ruta, cuerpo === undefined ? {} :
     {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(cuerpo)});
@@ -180,7 +342,6 @@ function duracion(s) {
   if (s < 3600) return Math.floor(s / 60) + " min";
   return Math.floor(s / 3600) + " h " + Math.floor(s % 3600 / 60) + " min";
 }
-// Frase llana de qué pasó y qué hacer, a partir del mensaje técnico.
 function frase(m) {
   if (/relay|sin respuesta|inalcanzable|timeout|conectar/i.test(m))
     return "No se pudo conectar con la red: revisá internet y que el anfitrión esté prendido.";
@@ -188,65 +349,193 @@ function frase(m) {
   if (/No alcanza el disco/.test(m)) return m;
   return "Algo falló (" + m + "). Probá de nuevo; si sigue, abrí Detalles técnicos y copiá el log para mandarlo.";
 }
-let falloLocal = null;     // error de "Unirme" en esta página
-let encuestaCerrada = false;
-function pinta(n, clase, marca, texto) {
-  const li = $("paso" + n); li.className = clase;
-  li.children[0].textContent = marca; li.children[1].textContent = texto;
+function alternar(boton, panel) {
+  boton.onclick = () => { const a = panel.hidden; panel.hidden = !a; boton.setAttribute("aria-expanded", String(a)); };
 }
+alternar($("eng-crear"), $("panel-crear")); alternar($("eng-parte"), $("panel-parte")); alternar($("eng-chat"), $("ajustes"));
+
+// ---------------------------------------------------------------- vistas
+const VISTAS = ["inicio", "crear", "red", "parte", "chat"];
+let vistaActual = null, ultimo = null, ultimaRed = null;
+function ir(v, sinHash) {
+  if (!VISTAS.includes(v)) v = "inicio";
+  vistaActual = v;
+  document.querySelectorAll("[data-vista]").forEach(s => s.hidden = s.dataset.vista !== v);
+  document.querySelectorAll("nav button").forEach(b => b.dataset.v === v ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current"));
+  document.body.classList.toggle("v-chat", v === "chat");
+  if (!sinHash && location.hash !== "#" + v) history.replaceState(null, "", "#" + v);
+  if (v === "crear") cargarCatalogo();
+  if (v === "red") redActualiza();
+  if (v === "chat") { listarConversaciones(); pintaEstadoChat(); }
+}
+document.querySelectorAll("nav button").forEach(b => b.onclick = () => ir(b.dataset.v));
+// "#chat/<id>" abre esa conversación guardada.
+function desdeHash() { const [v, id] = location.hash.slice(1).split("/"); ir(v, true); if (v === "chat" && id) abrirConversacion(id); }
+window.onhashchange = desdeHash;
+$("c-crear").onclick = () => ir("crear");
+$("ir-crear").onclick = () => ir("crear");
+$("c-invitacion").onclick = () => { $("form-invitacion").hidden = false; $("codigo").focus(); };
+$("ir-invitacion").onclick = () => { ir("inicio"); $("c-invitacion").click(); };
+
+// ---------------------------------------------------------------- privacidad (preferencia de vista; el récord NO va acá)
+// Primera vez: abierto; desde la segunda, plegado.
+try { if (localStorage.getItem("suma_privacidad_vista")) $("priv").open = false; else localStorage.setItem("suma_privacidad_vista", "1"); } catch (x) {}
+
+// ---------------------------------------------------------------- crear red
+let catalogo = [], elegido = null;
+async function cargarCatalogo() {
+  if (catalogo.length) return;
+  try { catalogo = await api("/api/catalogo"); } catch (x) { aviso("msg-crear", x.message, false); return; }
+  elegido = (catalogo.find(m => m.recomendado) || {}).id;
+  const cont = $("lista-modelos"); cont.replaceChildren();
+  for (const m of catalogo) {
+    const l = document.createElement("label"); l.className = "modelo";
+    const r = document.createElement("input"); r.type = "radio"; r.name = "modelo"; r.value = m.id;
+    r.checked = m.id === elegido; r.disabled = !m.disponible; r.onchange = () => { elegido = m.id; pintaAvisoModelo(); };
+    const t = document.createElement("div");
+    const n = document.createElement("div"); n.className = "cifra"; n.textContent = m.nombre;
+    if (m.recomendado) { const e = document.createElement("span"); e.className = "etiqueta"; e.textContent = "Recomendado"; n.append(" ", e); }
+    if (!m.disponible) { const e = document.createElement("span"); e.className = "etiqueta ambar"; e.textContent = "Próximamente"; n.append(" ", e); }
+    const d = document.createElement("div"); d.className = "nota";
+    d.textContent = `${gb(m.tamano_gb)} · ${m.pcs_16gb} PCs de 16 GB · ${m.tok_s} tok/s estimados · ${m.nota}`;
+    t.append(n, d);
+    const loc = document.createElement("span"); loc.className = "nota"; loc.textContent = m.local ? "archivo en tu PC" : "";
+    l.append(r, t, loc); cont.append(l);
+  }
+  pintaAvisoModelo();
+}
+function pintaAvisoModelo() {
+  const m = catalogo.find(x => x.id === elegido), a = $("aviso-modelo");
+  $("crear-red").disabled = !(m && m.disponible);
+  a.hidden = !m; if (!m) return;
+  const n = parseInt(m.pcs_16gb), parte = m.tamano_gb / (n || 1);
+  a.textContent = `Se corta el archivo completo (${gb(m.tamano_gb)}) en tu PC: tiene que estar en ${m.ruta_local}`
+    + ` (si no lo tenés, bajalo de Hugging Face). Tu parte de la red pesaría unos ${gb(parte)} con ${n} PCs; el resto lo guardan los demás.`;
+}
+$("crear-red").onclick = async () => {
+  $("crear-red").disabled = true; aviso("msg-crear", "Arrancando la red… la primera vez puede tardar unos minutos.", true);
+  const cuerpo = {modelo: elegido};
+  if ($("op-nombre").value.trim()) cuerpo.nombre = $("op-nombre").value.trim();
+  if ($("op-relay").value.trim()) cuerpo.relay_publico = $("op-relay").value.trim();
+  try { await api("/api/red/crear", cuerpo); aviso("msg-crear", "", true); ir("red"); }
+  catch (x) { aviso("msg-crear", x.message, false); }
+  pintaAvisoModelo();
+};
+
+// ---------------------------------------------------------------- red (anfitrión)
+const TEXTO_RED = {
+  esperando: ["Esperando miembros", "Compartí la invitación; la red arranca cuando haya RAM suficiente entre todos.", "espera"],
+  preparando: ["Preparando", "Cada PC corta o baja su parte del modelo.", "espera"],
+  calentando: ["Preparando", "Calentando el modelo (primer arranque).", "espera"],
+  degradada: ["Un miembro no responde", "La red no se puede usar hasta que vuelva o se reemplace.", "degradada"],
+  lista: ["Red lista: ya se puede usar", "Todos los miembros respondieron.", "lista"],
+};
+function pintaPasos(ol, paso, textos, fallo) {
+  [...ol.children].forEach((li, i) => {
+    const n = i + 1, clase = fallo && n === paso ? "fallo" : n < paso || (n === 4 && paso === 4) ? "hecho" : n === paso ? "curso" : "";
+    li.className = clase;
+    li.children[0].textContent = clase === "hecho" ? "✓" : clase === "fallo" ? "!" : clase === "curso" ? "…" : "";
+    li.children[1].textContent = textos[i];
+  });
+}
+async function redActualiza() {
+  let r; try { r = await api("/api/red"); } catch (x) { return; }
+  ultimaRed = r;
+  const hay = r.estado !== "sin_red";
+  $("red-vacia").hidden = hay; $("red-datos").hidden = !hay;
+  pintaEstadoChat();
+  if (!hay) return;
+  const [t, sub, clase] = TEXTO_RED[r.estado] || ["…", "", ""];
+  $("franja").className = "franja " + clase; $("franja-texto").textContent = t;
+  $("franja-sub").textContent = sub + (r.esperando ? " (" + r.esperando + ")" : "");
+  $("red-tok").textContent = r.tok_s != null ? r.tok_s.toFixed(1).replace(".", ",") : "—";
+  $("red-tok-nota").textContent = r.tok_s != null ? `promedio de ${r.muestras} respuestas pedidas desde esta PC` : "todavía no hay respuestas medidas desde esta PC";
+  const p = r.tu_parte, cap = p.capas ? `capas ${p.capas[0]}–${p.capas[1]}` : "";
+  const cargaX = p.gb != null ? ` ${gb(p.gb)}` : "";
+  pintaPasos($("red-pasos"), p.paso, [
+    "Esperando miembros", `Cortando o bajando tu parte${cargaX ? " (" + cargaX.trim() + ")" : ""}`,
+    "Calentando el modelo", p.capas ? `Lista: ${cap}` : "Lista"], r.estado === "degradada");
+  $("red-ram").textContent = (p.memoria_gb != null ? `RAM del anfitrión: ${gb(p.memoria_gb)}. ` : "")
+    + `Pedidos atendidos: ${r.muestras} respuestas medidas desde esta PC (la red no cuenta los de otros miembros).`;
+  $("inv-oculta").textContent = r.invitacion_oculta;
+  const tb = $("miembros"); tb.replaceChildren();
+  $("miembros-vacio").hidden = r.miembros.length > 0;
+  for (const m of r.miembros) {
+    const tr = document.createElement("tr");
+    const celdas = [m.pc, (m.capas ? `capas ${m.capas[0]}–${m.capas[1]}` : "—") + (m.gb != null ? ` · ${gb(m.gb)}` : ""), null,
+      m.via === "relay" ? "relay" : m.via === "directo" ? "directo" : "—", m.rtt_ms != null ? Math.round(m.rtt_ms) + " ms" : "—"];
+    celdas.forEach((c, i) => {
+      const td = document.createElement("td");
+      if (i === 2) { const s = document.createElement("span"); s.className = "estado-punto " + m.estado; td.append(s, m.estado === "caido" ? "caído" : m.estado); }
+      else td.textContent = c;
+      tr.append(td);
+    });
+    tb.append(tr);
+  }
+}
+$("a-copiar").onclick = async () => {
+  try { await navigator.clipboard.writeText(ultimaRed.invitacion); aviso("msg-anfitrion", "Invitación copiada.", true); }
+  catch (x) { aviso("msg-anfitrion", "No se pudo copiar desde acá. Está en la carpeta de la red (invitacion.txt).", false); }
+};
+$("detener").onclick = async () => {
+  if (!confirm("¿Detener la red? Los miembros dejan de poder usar el modelo.")) return;
+  try { await api("/api/red/detener", {}); aviso("msg-detener", "Red detenida.", true); redActualiza(); }
+  catch (x) { aviso("msg-detener", x.message, false); }
+};
+
+// ---------------------------------------------------------------- miembro (Tu parte)
+let falloLocal = null, encuestaCerrada = false, muestraBaj = null;
 function pasos(e) {
-  const fallo = falloLocal || e.fallo;
+  const fallo = falloLocal || e.fallo, paso = e.en_reserva ? 1 : e.paso;
+  const b = e.bajada;
   const txt = [
     e.reconectado_solo ? "Volviendo a conectarte a la red…" : "Conectando con la red",
-    e.bajada ? `Bajando tu parte del modelo (${e.bajada.bajados_gb.toFixed(1)} de ${e.bajada.total_gb != null ? gb(e.bajada.total_gb) : "un total que todavía no se sabe"})`
-      : e.asignado ? "Bajando tu parte del modelo" : "Bajando tu parte del modelo (esperando que la red te asigne una)",
-    "Preparando tu parte",
-    e.bloque ? `Listo: tu PC está aportando a la red (capas ${e.bloque.desde}–${e.bloque.hasta})` : "Listo: tu PC está aportando a la red",
+    b ? `Bajando tu parte del modelo (${gb(b.bajados_gb)} de ${b.total_gb != null ? gb(b.total_gb) : "un total que todavía no se sabe"})` : "Bajando tu parte del modelo",
+    "Armando tu parte",
+    e.bloque ? `Lista: tu PC está aportando (capas ${e.bloque.desde}–${e.bloque.hasta})` : "Lista: tu PC está aportando",
   ];
-  let paso = e.paso;
-  if (e.en_reserva) paso = 1; // conectado, sin parte asignada: pasos 2–4 no corren
-  for (let i = 1; i <= 4; i++) {
-    const clase = i < paso || (i === 4 && paso === 4) ? "hecho" : i === paso ? "curso" : "";
-    const marca = clase === "hecho" ? "✔" : clase === "curso" ? "…" : "○";
-    pinta(i, clase, marca, i === 1 && !e.reconectado_solo && paso === 0 ? "Conectando con la red" : txt[i - 1]);
-  }
-  if (e.en_reserva) pinta(1, "hecho", "✔", "Conectado con la red");
+  pintaPasos($("pasos"), paso || 0, txt, !!(fallo && paso < 4));
   $("caja-reserva").hidden = !e.en_reserva;
   if (e.en_reserva) $("caja-reserva").textContent = "En reserva: la red no necesita tu equipo por ahora. Tu PC queda conectada y entra si hace falta.";
   $("caja-error").hidden = !(fallo && paso < 4);
-  if (fallo && paso < 4) {
-    $("caja-error").textContent = frase(fallo);
-    pinta(1, "fallo", "✖", txt[0]);
-  }
-  $("aporte").textContent = e.aporte_s != null
-    ? `Aportando hace ${duracion(e.aporte_s)}, con las capas ${e.bloque ? e.bloque.desde + "–" + e.bloque.hasta : "—"}. Pedidos atendidos: todavía no se miden acá.`
-    : "Todavía no estás aportando.";
+  if (fallo && paso < 4) $("caja-error").textContent = frase(fallo);
+  // barra de bajada con velocidad y tiempo restante calculados entre muestras
+  $("bloque-bajada").hidden = !b;
+  if (b) {
+    const ahora = performance.now(), tot = b.total_gb, pct = tot ? Math.min(100, b.bajados_gb / tot * 100) : 0;
+    let extra = "";
+    if (muestraBaj && ahora - muestraBaj.t > 1500 && b.bajados_gb >= muestraBaj.gb) {
+      const mbs = (b.bajados_gb - muestraBaj.gb) * 1000 / ((ahora - muestraBaj.t) / 1000);
+      extra = ` · ${mbs.toFixed(1).replace(".", ",")} MB/s` + (tot && mbs > 0.05 ? ` · faltan ~${duracion(Math.round((tot - b.bajados_gb) * 1000 / mbs))}` : "");
+      muestraBaj = {t: ahora, gb: b.bajados_gb, extra};
+    } else if (!muestraBaj) muestraBaj = {t: ahora, gb: b.bajados_gb, extra: ""};
+    else extra = muestraBaj.extra || "";
+    $("prog-b").style.width = pct + "%"; $("prog").setAttribute("aria-valuenow", Math.round(pct));
+    $("prog-texto").textContent = `${b.bajados_gb.toFixed(1).replace(".", ",")} de ${tot != null ? gb(tot) : "?"}${extra}`;
+  } else muestraBaj = null;
+  const jugar = e.unido && paso >= 1 && paso <= 3;
+  if (jugar && $("juego-tarjeta").dataset.auto !== "1") { $("juego-tarjeta").dataset.auto = "1"; $("juego-tarjeta").hidden = false; }
+  $("ap-tiempo").textContent = e.aporte_s != null ? duracion(e.aporte_s) : "todavía no estás aportando";
+  $("ap-mem").textContent = e.memoria_gb != null ? `${gb(e.memoria_gb)} de un tope de ${gb(e.tope_gb)}` : "—";
 }
 async function estado() {
   try {
-    const e = await api("/api/estado");
+    const e = await api("/api/estado"); ultimo = e;
+    $("parte-sin").hidden = e.unido || e.paso > 0; $("parte-izq").hidden = !(e.unido || e.paso > 0);
     pasos(e);
     $("encuesta").hidden = !(e.encuesta_pendiente && !encuestaCerrada);
-    const filas = [
-      ["Rol", e.rol],
-      ["Relay", e.conectado ? "conectado" : "no conectado"],
+    const filas = [["Rol", e.rol], ["Relay", e.conectado ? "conectado" : "no conectado"],
       ["Bloque", e.bloque ? `capas ${e.bloque.desde}–${e.bloque.hasta}` + (e.bloque.gb != null ? ` (${gb(e.bloque.gb)})` : "") : "ninguno"],
-      ["Último pedido", e.tok_s != null ? e.tok_s.toFixed(2) + " tok/s" : "no aplica (este equipo no coordina)"],
-      ["Descarga", e.bajada ? `${e.bajada.bajados_gb.toFixed(1)} GB bajados de ${e.bajada.total_gb != null ? gb(e.bajada.total_gb) : "un total que todavía no se sabe"}` : "ninguna en curso"],
-      ["Memoria del nodo", `${gb(e.memoria_gb)} de un tope de ${gb(e.tope_gb)}`],
-    ];
+      ["Descarga", e.bajada ? `${gb(e.bajada.bajados_gb)} de ${e.bajada.total_gb != null ? gb(e.bajada.total_gb) : "un total que todavía no se sabe"}` : "ninguna en curso"],
+      ["Memoria del nodo", `${gb(e.memoria_gb)} de un tope de ${gb(e.tope_gb)}`]];
     $("estado").replaceChildren(...filas.flatMap(([k, v]) => {
-      const dt = document.createElement("dt"), dd = document.createElement("dd");
-      dt.textContent = k; dd.textContent = v; return [dt, dd];
+      const dt = document.createElement("dt"), dd = document.createElement("dd"); dt.textContent = k; dd.textContent = v; return [dt, dd];
     }));
-    $("usar").hidden = !e.unido;
-    $("anfitrion").hidden = !e.anfitrion;
-    if (e.anfitrion) {
-      $("a-red").textContent = e.anfitrion.red; $("a-codigo").value = e.anfitrion.invitacion;
-      $("a-nodos").textContent = `Nodos: ${e.anfitrion.presentados} presentados, ${e.anfitrion.asignados} asignados, ${e.anfitrion.listos} listos.` + (e.anfitrion.esperando ? " Estado: " + e.anfitrion.esperando + "." : "");
-    }
     $("acceso").hidden = !e.ofrecer_acceso;
-    if (document.activeElement !== $("tope")) $("tope").value = e.tope_gb;
+    if (e.ram_total_gb) $("tope").max = Math.floor(e.ram_total_gb * 2) / 2;
+    if (document.activeElement !== $("tope")) { $("tope").value = e.tope_gb; $("tope-val").textContent = e.tope_gb.toFixed(1).replace(".", ","); }
+    $("conv-ruta").textContent = e.ruta_conversaciones || ""; $("ruta-priv").textContent = e.ruta_conversaciones || "carpeta de conversaciones";
+    pintaEstadoChat();
   } catch (x) { aviso("msg-log", x.message, false); }
 }
 async function log() {
@@ -255,72 +544,186 @@ async function log() {
 }
 let espacioPedido = "";
 async function espacio() {
-  const c = $("codigo").value.trim();
-  if (c === espacioPedido) return;
-  espacioPedido = c;
+  const c = $("codigo").value.trim(); if (c === espacioPedido) return; espacioPedido = c;
   if (!c) { aviso("msg-espacio", "", true); return; }
-  try {
-    const j = await api("/api/espacio", {codigo: c});
-    aviso("msg-espacio", j.aviso || `Disco: el bloque puede ocupar hasta ${gb(j.necesario_gb)} (${j.origen}) y hay ${gb(j.libre_gb)} libres.`, j.alcanza);
+  try { const j = await api("/api/espacio", {codigo: c});
+    aviso("msg-espacio", j.aviso || `Disco: tu parte puede ocupar hasta ${gb(j.necesario_gb)} y hay ${gb(j.libre_gb)} libres.`, j.alcanza);
   } catch (x) { aviso("msg-espacio", x.message, false); }
 }
 $("codigo").oninput = espacio;
-$("salir").onclick = async () => {
-  if (!confirm("¿Seguro? Dejás de aportar a la red")) return;
-  try { await api("/api/salir", {}); aviso("msg-salir", "Listo: DEI se cerró. Ya podés cerrar esta pestaña.", true); $("salir").disabled = true; }
-  catch (x) { aviso("msg-salir", x.message, false); }
-};
 $("unirme").onclick = async () => {
-  aviso("msg-unirme", "Conectando con la red… puede tardar hasta 30 s.", true);
-  falloLocal = null;
-  $("unirme").disabled = true;
-  try { await api("/api/unirme", {codigo: $("codigo").value}); aviso("msg-unirme", "Conectado: ahora la red te asigna tu parte.", true); $("codigo").value = ""; }
+  aviso("msg-unirme", "Conectando con la red… puede tardar hasta 30 s.", true); falloLocal = null; $("unirme").disabled = true;
+  try { await api("/api/unirme", {codigo: $("codigo").value}); aviso("msg-unirme", "Conectado: ahora la red te asigna tu parte.", true); $("codigo").value = ""; ir("parte"); }
   catch (x) { falloLocal = x.message; aviso("msg-unirme", frase(x.message), false); }
   $("unirme").disabled = false; estado(); log();
 };
-// La conversación se guarda en esta PC (/api/conversaciones). Cada pedido manda la conversación
-// entera, o el resumen de la recepcionista + los últimos turnos si no entra en el contexto máximo.
-let convId = null;
-let ajustes = {contexto_max: 8192, max_tokens: 2048, pensar: false};
+$("salir").onclick = async () => {
+  if (!confirm("¿Seguro? Dejás de aportar a la red")) return;
+  try { await api("/api/salir", {}); aviso("msg-salir", "Listo: Suma se cerró. Ya podés cerrar esta pestaña.", true); $("salir").disabled = true; }
+  catch (x) { aviso("msg-salir", x.message, false); }
+};
+let tempoTope = null;
+$("tope").oninput = () => {
+  $("tope-val").textContent = parseFloat($("tope").value).toFixed(1).replace(".", ",");
+  clearTimeout(tempoTope);
+  tempoTope = setTimeout(async () => {
+    try { const j = await api("/api/tope", {gb: parseFloat($("tope").value)}); aviso("msg-tope", j.aviso, true); }
+    catch (x) { aviso("msg-tope", x.message, false); }
+  }, 500);
+};
+$("crear-acceso").onclick = async () => {
+  try { await api("/api/acceso-directo", {}); aviso("msg-acceso", "Listo: creé el acceso directo.", true); setTimeout(estado, 2500); }
+  catch (x) { aviso("msg-acceso", x.message, false); }
+};
+$("copiar").onclick = async () => {
+  try { await navigator.clipboard.writeText($("log").textContent); aviso("msg-log", "Log copiado.", true); }
+  catch (x) { aviso("msg-log", "No se pudo copiar: seleccioná el texto a mano.", false); }
+};
+$("carpeta").onclick = async () => { try { await api("/api/abrir-carpeta", {}); } catch (x) { aviso("msg-log", x.message, false); } };
+async function encuesta(cuerpo) {
+  try { await api("/api/encuesta", cuerpo); encuestaCerrada = true; $("encuesta").hidden = true; } catch (x) { aviso("msg-encuesta", x.message, false); }
+}
+$("encuesta-guardar").onclick = () => encuesta({que_es: $("q-que-es").value, que_hace: $("q-que-hace").value, que_haria: $("q-que-haria").value});
+$("encuesta-saltear").onclick = () => encuesta({omitir: true});
+$("inicio-casilla").onchange = async () => {
+  const c = $("inicio-casilla");
+  try { const j = await api("/api/inicio", {activo: c.checked}); c.checked = j.activo; aviso("msg-inicio", j.activo ? "Listo: Suma se abre al encender la PC." : "Listo: Suma ya no se abre sola.", true); }
+  catch (x) { c.checked = !c.checked; aviso("msg-inicio", x.message, false); }
+};
+api("/api/inicio").then(j => { $("inicio-fila").hidden = !j.disponible; $("inicio-casilla").checked = j.activo; }).catch(() => {});
+$("jugar-solo").onclick = $("jugar-ya").onclick = () => { $("juego-tarjeta").dataset.auto = "1"; $("juego-tarjeta").hidden = !$("juego-tarjeta").hidden; };
+
+// ---------------------------------------------------------------- minijuego "Sumá 10" (récord en la carpeta de datos, vía /api/record)
+(() => {
+  const cv = $("juego"), cx = cv.getContext("2d"), W = cv.width, H = cv.height, A = 44;
+  let x, mio, caen, puntos, vidas, vivo, ult = 0, spawn = 0, record = 0, raf = 0, dir = 0;
+  const azar = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+  api("/api/record").then(j => { record = j.record; $("j-record").textContent = record; }).catch(() => {});
+  function nuevoMio() { let n; do n = azar(1, 9); while (n === mio); mio = n; }
+  async function guardar() {
+    if (puntos > record) { record = puntos; $("j-record").textContent = record; try { await api("/api/record", {puntos}); } catch (e) {} }
+  }
+  function empezar() { if (vivo) guardar(); x = W / 2 - A / 2; mio = 0; nuevoMio(); caen = []; puntos = 0; vidas = 3; vivo = true; ult = performance.now(); spawn = 0; $("j-ini").textContent = "Reiniciar"; hud(); cancelAnimationFrame(raf); raf = requestAnimationFrame(paso); cv.focus(); }
+  function hud() { $("j-puntos").textContent = puntos; $("j-vidas").textContent = vidas; }
+  async function fin() {
+    vivo = false; $("j-ini").textContent = "Jugar otra vez"; await guardar();
+  }
+  function dibujar() {
+    // Estado legible desde fuera (lectores de pantalla y la prueba automática): el canvas no tiene texto.
+    cv.dataset.mio = mio; cv.dataset.x = Math.round(x); cv.dataset.caen = JSON.stringify(caen.map(c => [c.n, Math.round(c.x), Math.round(c.y)]));
+    cv.setAttribute("aria-label", `Juego Sumá 10. Tu bloque tiene el número ${mio}; atrapá el que sume 10. Movés con las flechas.`);
+    cx.clearRect(0, 0, W, H); cx.font = "700 24px 'Space Grotesk','Segoe UI',sans-serif"; cx.textAlign = "center"; cx.textBaseline = "middle";
+    for (const c of caen) { cx.fillStyle = "#fff"; cx.strokeStyle = "#9ca3af"; cx.beginPath(); cx.roundRect(c.x, c.y, 30, 30, 8); cx.fill(); cx.stroke(); cx.fillStyle = "#1c1f23"; cx.fillText(c.n, c.x + 15, c.y + 16); }
+    cx.fillStyle = "#0F766E"; cx.beginPath(); cx.roundRect(x, H - A - 6, A, A, 10); cx.fill(); cx.fillStyle = "#fff"; cx.fillText(mio, x + A / 2, H - A / 2 - 5);
+    if (!vivo && puntos + (3 - vidas) > 0) { cx.fillStyle = "rgba(255,255,255,.85)"; cx.fillRect(0, H / 2 - 40, W, 80); cx.fillStyle = "#1c1f23"; cx.fillText("Fin: " + puntos + " puntos", W / 2, H / 2); }
+  }
+  function paso(t) {
+    const dt = Math.min(0.05, (t - ult) / 1000); ult = t;
+    x = Math.max(0, Math.min(W - A, x + dir * 260 * dt)); spawn -= dt;
+    if (spawn <= 0) { caen.push({n: azar(1, 9), x: azar(0, W - 30), y: -30}); spawn = Math.max(0.45, 1 - puntos / 400); }
+    const vel = 90 + puntos * 0.6;
+    for (const c of caen) c.y += vel * dt;
+    for (const c of [...caen]) {
+      if (c.y + 30 >= H - A - 6 && c.y <= H - 6 && c.x + 30 > x && c.x < x + A) {
+        caen.splice(caen.indexOf(c), 1);
+        if (c.n + mio === 10) { puntos += 10; nuevoMio(); } else { vidas--; if (vidas <= 0) fin(); }
+        hud();
+      } else if (c.y > H) caen.splice(caen.indexOf(c), 1);
+    }
+    dibujar();
+    raf = vivo ? requestAnimationFrame(paso) : 0;
+  }
+  x = W / 2 - A / 2; mio = 0; nuevoMio(); caen = []; puntos = 0; vidas = 3; vivo = false; dibujar();
+  const mover = (d) => { dir = d; };
+  cv.addEventListener("keydown", ev => { if (ev.key === "ArrowLeft") { mover(-1); ev.preventDefault(); } if (ev.key === "ArrowRight") { mover(1); ev.preventDefault(); } });
+  cv.addEventListener("keyup", ev => { if (ev.key === "ArrowLeft" || ev.key === "ArrowRight") mover(0); });
+  for (const [id, d] of [["j-izq", -1], ["j-der", 1]]) {
+    const b = $(id); b.onpointerdown = () => mover(d); b.onpointerup = b.onpointerleave = () => mover(0);
+    b.onkeydown = ev => { if (ev.key === "Enter" || ev.key === " ") { x = Math.max(0, Math.min(W - A, (x ?? W / 2) + d * 30)); ev.preventDefault(); } };
+  }
+  $("j-ini").onclick = empezar;
+  document.addEventListener("visibilitychange", () => { if (document.hidden && vivo) { vivo = false; fin(); } });
+})();
+
+// ---------------------------------------------------------------- recepcionista (Inicio)
+let recId = null, recListo = false;
+function rec(quien, texto) {
+  const p = document.createElement("p"), b = document.createElement("b"), t = document.createElement("span");
+  p.style.margin = ".3rem 0"; b.textContent = quien + ": "; t.textContent = texto; p.append(b, t); $("rec-chat").append(p); return t;
+}
+async function recEstado() {
+  try {
+    const r = await api("/api/recepcionista");
+    recListo = r.fase === "lista";
+    $("rec-chat-caja").hidden = !recListo; $("rec-reintentar").hidden = r.fase !== "fallo";
+    const msg = $("rec-estado");
+    if (r.fase === "bajando" || r.fase === "pendiente") { msg.className = "msg"; msg.textContent = `Bajando la recepcionista, un modelo chico que corre en tu PC (${(r.bajados / 1e6).toFixed(0)} de ${(r.total / 1e6).toFixed(0)} MB). Hasta que termine no podés unirte a una red.`; }
+    else if (r.fase === "fallo") { msg.className = "msg mal"; msg.textContent = "No se pudo bajar la recepcionista: " + r.error; }
+    else { msg.className = "msg"; msg.textContent = ""; }
+    if (recListo && !$("rec-chat").children.length) rec("Recepcionista", r.presentacion);
+  } catch (x) { aviso("msg-rec", x.message, false); }
+}
+$("rec-enviar").onclick = async () => {
+  const texto = $("rec-texto").value.trim(); if (!texto || !recListo) return;
+  $("rec-enviar").disabled = true; $("rec-texto").value = ""; rec("Vos", texto); aviso("msg-rec", "Pensando…", true);
+  try { const j = await api("/api/recepcionista/chat", {id: recId, texto}); recId = j.id; rec("Recepcionista", j.respuesta); aviso("msg-rec", "", true); listarConversaciones(); }
+  catch (x) { aviso("msg-rec", x.message, false); $("rec-texto").value = texto; }
+  $("rec-enviar").disabled = false;
+};
+$("rec-nueva").onclick = () => { recId = null; $("rec-chat").textContent = ""; recEstado(); };
+$("rec-reintentar").onclick = async () => { try { await api("/api/recepcionista/reintentar", {}); recEstado(); } catch (x) { aviso("msg-rec", x.message, false); } };
+
+// ---------------------------------------------------------------- chat con la red
+let convId = null, ajustes = {contexto_max: 8192, max_tokens: 2048, pensar: false, resumen: true}, corte = null;
+const DEFECTO = {contexto_max: 8192, max_tokens: 2048, pensar: false, resumen: true};
 $("chat-url").textContent = location.origin + "/v1/chat/completions";
 function burbuja(quien, texto) {
-  const p = document.createElement("p");
-  const b = document.createElement("b"); b.textContent = quien + ": ";
-  const t = document.createElement("span"); t.textContent = texto;
-  p.append(b, t); $("chat").append(p); return t;
+  const d = document.createElement("div"); d.className = quien === "Vos" ? "msg-u" : "msg-a"; d.textContent = texto;
+  $("chat").append(d); $("chat").scrollTop = $("chat").scrollHeight; return d;
+}
+function pintaEstadoChat() {
+  const e = ultimo, r = ultimaRed;
+  let texto = "Sin red: creá una o unite a una para usar el modelo grande", punto = "";
+  if (r && r.estado === "lista") { texto = `Red “${r.nombre}” lista`; punto = "sirviendo"; }
+  else if (r && r.estado !== "sin_red") { texto = `Red “${r.nombre}”: ${(TEXTO_RED[r.estado] || [""])[0].toLowerCase()}`; punto = "preparando"; }
+  else if (e && e.unido) { texto = e.paso === 4 ? "Conectado a la red" : "Conectando con la red…"; punto = e.paso === 4 ? "sirviendo" : "preparando"; }
+  $("chat-red").textContent = texto; $("chat-punto").className = "estado-punto " + punto;
+  const t = r && r.tok_s != null ? r.tok_s : (window.__tok ?? null);
+  $("chat-tok").textContent = (t != null ? t.toFixed(1).replace(".", ",") : "—") + " tok/s";
 }
 function mostrarAjustes() {
   $("aj-contexto").value = ajustes.contexto_max; $("aj-tokens").value = ajustes.max_tokens;
-  $("aj-pensar").checked = ajustes.pensar;
+  $("aj-pensar").checked = ajustes.pensar; $("aj-resumen").checked = ajustes.resumen !== false;
 }
 async function cargarAjustes() { try { ajustes = await api("/api/ajustes"); } catch (x) {} mostrarAjustes(); }
+async function guardarAjustes(v) {
+  try { ajustes = await api("/api/ajustes", v); mostrarAjustes(); aviso("msg-ajustes", "Guardado.", true); }
+  catch (x) { aviso("msg-ajustes", x.message, false); }
+}
+$("aj-guardar").onclick = () => guardarAjustes({contexto_max: parseInt($("aj-contexto").value), max_tokens: parseInt($("aj-tokens").value), pensar: $("aj-pensar").checked, resumen: $("aj-resumen").checked});
+$("aj-defecto").onclick = () => guardarAjustes(DEFECTO);
 cargarAjustes();
-$("aj-guardar").onclick = async () => {
-  try {
-    ajustes = await api("/api/ajustes", {contexto_max: parseInt($("aj-contexto").value),
-      max_tokens: parseInt($("aj-tokens").value), pensar: $("aj-pensar").checked});
-    mostrarAjustes(); aviso("msg-ajustes", "Guardado.", true);
-  } catch (x) { aviso("msg-ajustes", x.message, false); }
-};
 $("chat-nueva").onclick = () => {
-  convId = null; $("chat").textContent = ""; $("chat-continuar").hidden = true;
-  aviso("msg-chat", "", true); aviso("msg-chat-aviso", "", true);
+  convId = null; $("chat").textContent = ""; $("chat-continuar").hidden = true; $("chat-retomar").hidden = true; corte = null;
+  aviso("msg-chat", "", true); aviso("msg-chat-aviso", "", true); $("chat-resumen").textContent = "Recepcionista: resumen al día (0 tokens)";
 };
-// Errores de "todavía no" (la red se prepara, calienta): se muestran sin alarma ni culpar a internet.
 const ESPERABLES = ["red_preparandose", "red_calentando"];
-async function enviarChat(texto, visible) {
-  texto = (texto ?? $("chat-texto").value).trim();
-  if (!texto) return;
-  $("chat-enviar").disabled = true; $("chat-continuar").hidden = true;
+async function enviarChat(texto, visible, retomando) {
+  texto = (texto ?? $("chat-texto").value).trim(); if (!texto) return;
+  $("chat-enviar").disabled = true; $("chat-continuar").hidden = true; $("chat-retomar").hidden = true;
   aviso("msg-chat", "Esperando la respuesta de la red…", true); aviso("msg-chat-aviso", "", true);
-  burbuja("Vos", visible ?? texto); const previo = $("chat-texto").value; $("chat-texto").value = "";
-  const salida = burbuja("DEI", ""); let respuesta = "", razon = null, dei = null, usandoResumen = false;
+  let salida, respuesta = "", razon = null, dei = null, usandoResumen = false, timings = null;
+  const original = retomando ? retomando.texto : texto;
+  if (retomando) { salida = retomando.salida; respuesta = retomando.parcial; }
+  else { burbuja("Vos", visible ?? texto); salida = burbuja("Suma", ""); }
+  const previo = $("chat-texto").value; if (!retomando) $("chat-texto").value = "";
   try {
-    const prep = await api("/api/conversaciones/preparar", {id: convId, texto, contexto_max: ajustes.contexto_max});
-    const mensajes = prep.mensajes; usandoResumen = prep.usando_resumen;
+    const prep = await api("/api/conversaciones/preparar", {id: convId, texto: original, contexto_max: ajustes.contexto_max, usar_resumen: ajustes.resumen !== false});
+    let mensajes = prep.mensajes; usandoResumen = prep.usando_resumen;
+    // Retomar: lo ya recibido va como historial y se le pide seguir desde ahí.
+    if (retomando) mensajes = [...mensajes, {role: "assistant", content: retomando.parcial}, {role: "user", content: "Continuá exactamente desde donde quedaste, sin repetir lo anterior."}];
     const r = await fetch("/v1/chat/completions", {method: "POST", headers: {"Content-Type": "application/json"},
-      body: JSON.stringify({messages: mensajes, stream: true, max_tokens: ajustes.max_tokens,
-        contexto_max: ajustes.contexto_max, chat_template_kwargs: {enable_thinking: ajustes.pensar}})});
+      body: JSON.stringify({messages: mensajes, stream: true, max_tokens: ajustes.max_tokens, contexto_max: ajustes.contexto_max, chat_template_kwargs: {enable_thinking: ajustes.pensar}})});
     if (!r.ok) { const j = await r.json().catch(() => ({})); const e = new Error(j.error?.message || ("error " + r.status)); e.tipo = j.error?.type; throw e; }
     const lector = r.body.getReader(), deco = new TextDecoder(); let resto = "";
     for (;;) {
@@ -330,21 +733,23 @@ async function enviarChat(texto, visible) {
       for (const p of partes) {
         const d = p.replace(/^data: /, ""); if (d === "[DONE]") continue;
         const j = JSON.parse(d); if (j.error) { const e = new Error(j.error.message); e.tipo = j.error.type; throw e; }
-        respuesta += j.choices?.[0]?.delta?.content || ""; salida.textContent = respuesta;
-        razon = j.choices?.[0]?.finish_reason || razon; dei = j.dei || dei;
+        respuesta += j.choices?.[0]?.delta?.content || ""; salida.textContent = respuesta; $("chat").scrollTop = $("chat").scrollHeight;
+        razon = j.choices?.[0]?.finish_reason || razon; dei = j.dei || dei; timings = j.timings || timings;
       }
     }
-    try { convId = (await api("/api/conversaciones/turno", {id: convId, usuario: texto, asistente: respuesta})).id; listarConversaciones(); }
+    corte = null;
+    if (timings && timings.tok_s > 0) { window.__tok = timings.tok_s; api("/api/tok", {tok_s: timings.tok_s}).catch(() => {}); pintaEstadoChat(); }
+    try { convId = (await api("/api/conversaciones/turno", {id: convId, usuario: original, asistente: respuesta})).id; listarConversaciones(); actualizaResumen(); }
     catch (x) { aviso("msg-chat", "No se pudo guardar la conversación: " + x.message, false); }
     avisosDeRespuesta(razon, dei, usandoResumen);
   } catch (x) {
     salida.textContent = respuesta || "(sin respuesta)";
     if (!respuesta) { $("chat-texto").value = previo || texto; }
-    aviso("msg-chat", x.message, ESPERABLES.includes(x.tipo) ? true : false);
+    else { corte = {texto: original, parcial: respuesta, salida}; $("chat-retomar").hidden = false; }
+    aviso("msg-chat", x.message + (respuesta ? " Podés apretar Retomar para seguir desde lo que ya llegó." : ""), ESPERABLES.includes(x.tipo));
   }
   $("chat-enviar").disabled = false;
 }
-// Avisos al final de una respuesta: recorte de la conversación, corte por límite, máximos de la red.
 function avisosDeRespuesta(razon, dei, usandoResumen) {
   const l = [];
   if (usandoResumen) l.push("Usando resumen de la recepcionista: la conversación no entraba en el contexto máximo, se mandó el resumen y los últimos mensajes.");
@@ -356,105 +761,54 @@ function avisosDeRespuesta(razon, dei, usandoResumen) {
     if (dei.contexto_max > 0 && dei.contexto_max < ajustes.contexto_max) red.push("contexto " + dei.contexto_max + " tokens");
     $("aj-red").textContent = red.length ? "Máximo permitido por esta red: " + red.join(", ") + "." : "";
   }
-  if (razon === "length") {
-    l.push("Respuesta cortada: llegó al límite de " + (dei?.max_tokens || ajustes.max_tokens) + " tokens; podés subirlo en Ajustes.");
-    $("chat-continuar").hidden = false;
-  }
+  if (razon === "length") { l.push("Respuesta cortada: llegó al límite de " + (dei?.max_tokens || ajustes.max_tokens) + " tokens; podés subirlo en Ajustes."); $("chat-continuar").hidden = false; }
   aviso("msg-chat-aviso", l.join(" "), true);
 }
-// ---- recepcionista (chat local) y conversaciones guardadas
-let recId = null, recListo = false;
-async function recEstado() {
-  try {
-    const r = await api("/api/recepcionista");
-    recListo = r.fase === "lista";
-    $("rec-chat-caja").hidden = !recListo; $("rec-reintentar").hidden = r.fase !== "fallo";
-    const msg = $("rec-estado");
-    if (r.fase === "bajando" || r.fase === "pendiente") { msg.className = "msg"; msg.textContent = `Bajando la recepcionista, un modelo chico que corre en tu PC (${(r.bajados / 1e6).toFixed(0)} de ${(r.total / 1e6).toFixed(0)} MB). Hasta que termine no podés unirte a una red.`; }
-    else if (r.fase === "fallo") { msg.className = "msg mal"; msg.textContent = "No se pudo bajar la recepcionista: " + r.error; }
-    else { msg.className = "msg"; msg.textContent = ""; if (!$("rec-chat").children.length) rec("Recepcionista", r.presentacion); }
-  } catch (x) { aviso("msg-rec", x.message, false); }
+async function actualizaResumen() {
+  let n = 0;
+  if (convId) { try { const c = await api("/api/conversaciones/" + convId); n = c.resumen ? Math.ceil([...c.resumen].length / 3) + 8 : 0; } catch (x) {} }
+  $("chat-resumen").textContent = `Recepcionista: resumen al día (${n} tokens)`;
 }
-function rec(quien, texto) {
-  const p = document.createElement("p"), b = document.createElement("b"), t = document.createElement("span");
-  b.textContent = quien + ": "; t.textContent = texto; p.append(b, t); $("rec-chat").append(p); return t;
-}
-$("rec-enviar").onclick = async () => {
-  const texto = $("rec-texto").value.trim(); if (!texto || !recListo) return;
-  $("rec-enviar").disabled = true; $("rec-texto").value = ""; rec("Vos", texto);
-  aviso("msg-rec", "Pensando…", true);
-  try {
-    const j = await api("/api/recepcionista/chat", {id: recId, texto});
-    recId = j.id; rec("Recepcionista", j.respuesta); aviso("msg-rec", "", true); listarConversaciones();
-  } catch (x) { aviso("msg-rec", x.message, false); $("rec-texto").value = texto; }
-  $("rec-enviar").disabled = false;
-};
-$("rec-nueva").onclick = () => { recId = null; $("rec-chat").textContent = ""; recEstado(); };
-$("rec-reintentar").onclick = async () => { try { await api("/api/recepcionista/reintentar", {}); recEstado(); } catch (x) { aviso("msg-rec", x.message, false); } };
+$("chat-enviar").onclick = () => enviarChat();
+$("chat-continuar").onclick = () => enviarChat("Continuá exactamente desde donde quedaste, sin repetir lo anterior.", "(continuar)");
+$("chat-retomar").onclick = () => { if (corte) enviarChat(corte.texto, undefined, corte); };
 async function listarConversaciones() {
   try {
     const l = await api("/api/conversaciones");
     $("conv-lista").replaceChildren(...(l.length ? l.map(c => {
-      const li = document.createElement("li"), a = document.createElement("a");
-      a.href = "#"; a.textContent = (c.origen === "red" ? "[red] " : "[recepcionista] ") + (c.titulo || "(sin título)");
-      a.onclick = ev => { ev.preventDefault(); abrirConversacion(c.id); };
-      li.append(a, " — " + new Date(c.actualizada * 1000).toLocaleString() + ` — ${c.turnos} mensajes` + (c.con_resumen ? " — con resumen" : ""));
-      return li;
-    }) : [Object.assign(document.createElement("li"), {textContent: "Todavía no hay conversaciones."})]));
+      const li = document.createElement("li"), a = document.createElement("a"), s = document.createElement("small");
+      a.href = "#"; a.textContent = c.titulo || "(sin título)"; if (c.id === convId || c.id === recId) a.setAttribute("aria-current", "true");
+      s.textContent = (c.origen === "red" ? "Red" : "Recepcionista") + " · " + new Date(c.actualizada * 1000).toLocaleDateString() + ` · ${c.turnos} mensajes` + (c.con_resumen ? " · con resumen" : "");
+      a.append(s); a.onclick = ev => { ev.preventDefault(); abrirConversacion(c.id); }; li.append(a); return li;
+    }) : [Object.assign(document.createElement("li"), {textContent: "Todavía no hay conversaciones.", className: "nota"})]));
   } catch (x) { aviso("msg-conv", x.message, false); }
 }
 async function abrirConversacion(id) {
   try {
     const c = await api("/api/conversaciones/" + id);
-    const rc = c.origen === "recepcionista";
-    if (rc) { recId = c.id; $("rec-chat").textContent = ""; c.turnos.forEach(t => rec(t.rol === "user" ? "Vos" : "Recepcionista", t.contenido)); }
-    else { convId = c.id; $("chat").textContent = ""; c.turnos.forEach(t => burbuja(t.rol === "user" ? "Vos" : "DEI", t.contenido)); }
-    aviso("msg-conv", `Abierta: ${c.titulo}. Podés seguir escribiendo` + (rc ? "." : " en \"Usar el modelo\" (hace falta estar unido a una red)."), true);
+    if (c.origen === "recepcionista") {
+      recId = c.id; $("rec-chat").textContent = ""; c.turnos.forEach(t => rec(t.rol === "user" ? "Vos" : "Recepcionista", t.contenido)); ir("inicio");
+    } else {
+      convId = c.id; $("chat").textContent = ""; c.turnos.forEach(t => burbuja(t.rol === "user" ? "Vos" : "Suma", t.contenido)); actualizaResumen();
+    }
+    aviso("msg-conv", `Abierta: “${c.titulo}”`, true); listarConversaciones();
   } catch (x) { aviso("msg-conv", x.message, false); }
 }
 $("conv-borrar").onclick = async () => {
   if (!confirm("¿Borrar todas las conversaciones guardadas en esta PC? No se puede deshacer.")) return;
-  try {
-    const j = await api("/api/conversaciones/borrar-todas", {});
-    convId = null; recId = null; $("chat").textContent = ""; $("rec-chat").textContent = ""; recEstado();
-    aviso("msg-conv", `Borradas: ${j.borradas}.`, true); listarConversaciones();
-  } catch (x) { aviso("msg-conv", x.message, false); }
+  try { const j = await api("/api/conversaciones/borrar-todas", {}); convId = null; recId = null; $("chat").textContent = ""; $("rec-chat").textContent = ""; recEstado();
+    aviso("msg-conv", `Borradas: ${j.borradas}.`, true); listarConversaciones(); }
+  catch (x) { aviso("msg-conv", x.message, false); }
 };
-recEstado(); listarConversaciones(); setInterval(recEstado, 3000);
-$("chat-enviar").onclick = () => enviarChat();
-$("chat-continuar").onclick = () => enviarChat("Continuá exactamente desde donde quedaste, sin repetir lo anterior.", "(continuar)");
-$("guardar-tope").onclick = async () => {
-  try { const j = await api("/api/tope", {gb: parseFloat($("tope").value)}); aviso("msg-tope", j.aviso, true); estado(); }
-  catch (x) { aviso("msg-tope", x.message, false); }
-};
-$("crear-acceso").onclick = async () => {
-  try { await api("/api/acceso-directo", {}); aviso("msg-acceso", "Listo: creé el acceso directo DEI.", true); setTimeout(estado, 2500); }
-  catch (x) { aviso("msg-acceso", x.message, false); }
-};
-$("a-copiar").onclick = async () => {
-  try { await navigator.clipboard.writeText($("a-codigo").value); aviso("msg-anfitrion", "Invitación copiada.", true); }
-  catch (x) { $("a-codigo").select(); aviso("msg-anfitrion", "No se pudo copiar: está seleccionada, copiala a mano.", false); }
-};
-$("copiar").onclick = async () => {
-  try { await navigator.clipboard.writeText($("log").textContent); aviso("msg-log", "Log copiado.", true); }
-  catch (x) { aviso("msg-log", "No se pudo copiar: seleccioná el texto a mano.", false); }
-};
-$("carpeta").onclick = async () => {
-  try { await api("/api/abrir-carpeta", {}); } catch (x) { aviso("msg-log", x.message, false); }
-};
-async function encuesta(cuerpo) {
-  try { await api("/api/encuesta", cuerpo); encuestaCerrada = true; $("encuesta").hidden = true; }
-  catch (x) { aviso("msg-encuesta", x.message, false); }
-}
-$("encuesta-guardar").onclick = () => encuesta({que_es: $("q-que-es").value, que_hace: $("q-que-hace").value, que_haria: $("q-que-haria").value});
-$("encuesta-saltear").onclick = () => encuesta({omitir: true});
-$("inicio-casilla").onchange = async () => {
-  const c = $("inicio-casilla");
-  try { const j = await api("/api/inicio", {activo: c.checked}); c.checked = j.activo; aviso("msg-inicio", j.activo ? "Listo: DEI se abre al encender la PC." : "Listo: DEI ya no se abre solo.", true); }
-  catch (x) { c.checked = !c.checked; aviso("msg-inicio", x.message, false); }
-};
-api("/api/inicio").then(j => { $("inicio").hidden = !j.disponible; $("inicio-casilla").checked = j.activo; }).catch(() => {});
-estado(); log(); setInterval(() => { estado(); log(); }, 3000);
+
+// ---------------------------------------------------------------- arranque
+(async () => {
+  recEstado(); listarConversaciones(); setInterval(recEstado, 3000);
+  await estado(); await redActualiza(); log();
+  const h = location.hash.slice(1).split("/")[0];
+  if (VISTAS.includes(h)) desdeHash(); else ir((ultimaRed && ultimaRed.estado !== "sin_red" ? "red" : ultimo && (ultimo.unido || ultimo.paso > 0) ? "parte" : "inicio"));
+  setInterval(() => { estado(); log(); if (vistaActual === "red" || vistaActual === "chat") redActualiza(); }, 3000);
+})();
 </script>
 </body>
 </html>
