@@ -1,0 +1,7 @@
+scripts/prueba-instancia-unica.ps1 -Carpeta D:\Dev\cargo-target-par\debug (2026-12-10)
+1. arranque: ventana visible; procesos del arbol: 3
+2. cerrar ventana: oculta (bandeja), proceso vivo: True
+3. segundo lanzamiento: ventana de la primera instancia visible; el segundo proceso salio (rc=0)
+   puerto del nodo: 8151
+4. /api/salir: 0 procesos del arbol (3 pids: escritorio, dei.exe, WebView2)
+OK
