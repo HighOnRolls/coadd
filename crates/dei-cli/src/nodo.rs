@@ -820,9 +820,11 @@ pub struct OpcionesNodo<'a> {
     pub automatico: Option<crate::automatico::ConfigNodo>,
 }
 
-/// T2.16: vigila la conexion con el relay; si pasa `espera` caida, reconecta y reserva de nuevo
-/// con espera creciente (1, 2, 4, 8, 15 s). Solo vuelve (con error) al agotar `reintentos`.
-async fn vigilar_relay(
+/// T2.16 + K3b: vigila la conexion con el relay; si pasa `espera` caida, o si desaparece una direccion
+/// local (cambio de interfaz, cable a Wi-Fi), reconecta y reserva de nuevo enseguida, con pausas cortas
+/// entre intentos (1, 2, 2... s) para que el coordinador no espere a un ciclo lento. Solo vuelve (con
+/// error) al agotar `reintentos`.
+pub(crate) async fn vigilar_relay(
     red: Arc<Red>,
     relay: Multiaddr,
     espera: Duration,
@@ -832,13 +834,19 @@ async fn vigilar_relay(
         return "el multiaddr del relay no termina en /p2p/<PeerId>".into();
     };
     let mut sin_relay: Option<std::time::Instant> = None;
+    let mut dirs = red.cambios_de_direccion();
     loop {
-        tokio::time::sleep(Duration::from_secs(1)).await;
-        if red.caida(rp).is_none() {
+        tokio::time::sleep(Duration::from_millis(250)).await;
+        let ahora = red.cambios_de_direccion();
+        let cambio = ahora != dirs;
+        dirs = ahora;
+        if red.caida(rp).is_none() && !cambio {
             sin_relay = None;
             continue;
         }
-        if sin_relay
+        if cambio {
+            eprintln!("nodo: cambio de direcciones locales; reservo de nuevo en el relay");
+        } else if sin_relay
             .get_or_insert_with(std::time::Instant::now)
             .elapsed()
             < espera
@@ -863,9 +871,10 @@ async fn vigilar_relay(
                 return format!("no se pudo reconectar al relay tras {intento} intentos");
             }
             tokio::time::sleep(Duration::from_secs(pausa)).await;
-            pausa = (pausa * 2).min(15);
+            pausa = (pausa * 2).min(2);
         }
         sin_relay = None;
+        dirs = red.cambios_de_direccion();
     }
 }
 
@@ -1268,5 +1277,70 @@ mod tests {
         assert!(e.detalle.contains(&real), "{}", e.detalle);
         let e = verificar_bloque(&dir.path().join("no-existe"), &real, false).unwrap_err();
         assert_eq!(e.codigo, "sin_modelo");
+    }
+
+    /// K3b: el relay corta la conexion del nodo (se pierde su reserva); el vigia reserva de nuevo en
+    /// segundos y un cliente nuevo vuelve a llegar al nodo por el circuito. Se imprime el tiempo medido.
+    #[tokio::test]
+    async fn el_vigia_reserva_de_nuevo_tras_cortar_la_conexion_al_relay() {
+        let d = tempfile::tempdir().unwrap();
+        let red = |n: &str, relay: bool| {
+            let k = cargar_o_crear_clave(&d.path().join(n)).unwrap();
+            Arc::new(
+                Red::iniciar_con(
+                    k,
+                    false,
+                    relay.then(dei_red::ConfigRelay::default),
+                    relay,
+                    None,
+                )
+                .unwrap(),
+            )
+        };
+        let relay = red("relay", true);
+        let dir_r = relay
+            .escuchar("/ip4/127.0.0.1/tcp/0".parse().unwrap())
+            .await
+            .unwrap()
+            .with(dei_red::multiaddr::Protocol::P2p(relay.peer_id));
+        let nodo = red("nodo", false);
+        let circuito = nodo.reservar(dir_r.clone()).await.unwrap();
+        let _entrantes = nodo.aceptar().unwrap();
+        let primero = red("cli1", false);
+        assert_eq!(
+            primero.conectar(circuito.clone()).await.unwrap(),
+            nodo.peer_id
+        );
+
+        let vigia = tokio::spawn(vigilar_relay(
+            nodo.clone(),
+            dir_r,
+            Duration::from_millis(500),
+            0,
+        ));
+        let t0 = Instant::now();
+        relay.desconectar(nodo.peer_id).await.unwrap();
+        // Un cliente nuevo por vez: mientras no haya reserva, el relay contesta "no reservation".
+        let mut intento = 0;
+        let vuelta = loop {
+            intento += 1;
+            let c = red(&format!("cli-n{intento}"), false);
+            let r =
+                tokio::time::timeout(Duration::from_secs(3), c.conectar(circuito.clone())).await;
+            if matches!(r, Ok(Ok(p)) if p == nodo.peer_id) {
+                break t0.elapsed();
+            }
+            assert!(
+                t0.elapsed() < Duration::from_secs(20),
+                "el nodo no volvio a reservar"
+            );
+            tokio::time::sleep(Duration::from_millis(250)).await;
+        };
+        eprintln!(
+            "K3b: reserva recuperada en {:.2} s ({intento} intentos de cliente)",
+            vuelta.as_secs_f64()
+        );
+        assert!(vuelta < Duration::from_secs(8), "{vuelta:?}");
+        vigia.abort();
     }
 }

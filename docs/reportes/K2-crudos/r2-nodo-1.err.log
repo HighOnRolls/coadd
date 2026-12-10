@@ -1,0 +1,86 @@
+red: conexion directa con 12D3KooWQDNmD9nARvDJT9iB2f7QD7o2AYuCVdChLCZTUF6Fu3Wd
+escuchando directo en /ip4/192.168.1.85/tcp/59344/p2p/12D3KooWJpqXj5caRYrPe1ojdyvQr5VkpbvErzRCMNtnXCfX5eJr
+red: conexion directa con 12D3KooWQDNmD9nARvDJT9iB2f7QD7o2AYuCVdChLCZTUF6Fu3Wd
+escuchando en /ip4/127.0.0.1/tcp/4175/p2p/12D3KooWQDNmD9nARvDJT9iB2f7QD7o2AYuCVdChLCZTUF6Fu3Wd/p2p-circuit/p2p/12D3KooWJpqXj5caRYrPe1ojdyvQr5VkpbvErzRCMNtnXCfX5eJr
+red: conexion por relay con 12D3KooWSxdNZobtUeNYEpaXwAnqMY22UoL94Nxb9Hax7fw6YZSV
+configuracion: repack=encendido
+configuracion: flash_attn=auto
+red: conexion directa por LAN con 12D3KooWSxdNZobtUeNYEpaXwAnqMY22UoL94Nxb9Hax7fw6YZSV (/ip4/192.168.1.85/tcp/4176)
+red: conexion directa con 12D3KooWSxdNZobtUeNYEpaXwAnqMY22UoL94Nxb9Hax7fw6YZSV
+red: conexion directa con 12D3KooWSxdNZobtUeNYEpaXwAnqMY22UoL94Nxb9Hax7fw6YZSV
+dcutr: conexion directa con 12D3KooWSxdNZobtUeNYEpaXwAnqMY22UoL94Nxb9Hax7fw6YZSV
+presentado al coordinador; esperando la asignacion
+el coordinador me dejo de reserva: la red no necesita tu equipo por ahora
+red: circuito cerrado: sin error (par 12D3KooWSxdNZobtUeNYEpaXwAnqMY22UoL94Nxb9Hax7fw6YZSV)
+red: conexion directa con 12D3KooWQDNmD9nARvDJT9iB2f7QD7o2AYuCVdChLCZTUF6Fu3Wd
+autonat: /ip4/192.168.1.85/tcp/59344 Ok(())
+autonat: /p2p/12D3KooWJpqXj5caRYrPe1ojdyvQr5VkpbvErzRCMNtnXCfX5eJr Err(NoConnection)
+red: conexion directa con 12D3KooWSxdNZobtUeNYEpaXwAnqMY22UoL94Nxb9Hax7fw6YZSV
+autonat: /ip4/127.0.0.1/tcp/59344 Ok(())
+calculo paso 0 38650.4888
+calculo paso 1 184.1299
+calculo paso 2 442.6859
+calculo paso 3 143.6672
+calculo paso 4 438.8569
+calculo paso 5 61.4728
+calculo paso 6 192.0331
+calculo paso 7 429.8357
+calculo paso 8 152.7622
+calculo paso 9 63.8780
+calculo paso 10 330.4081
+calculo paso 11 271.3001
+calculo paso 12 195.7656
+calculo paso 13 79.1292
+calculo paso 14 65.3150
+calculo paso 15 60.3684
+calculo paso 16 140.1553
+calculo paso 17 254.6030
+calculo paso 18 191.7694
+calculo paso 19 284.2004
+calculo paso 20 2675.3028
+calculo paso 21 590.0964
+calculo paso 22 243.7870
+calculo paso 23 394.3911
+calculo paso 24 1057.6264
+calculo paso 25 684.4049
+calculo paso 26 62.6172
+calculo paso 27 1062.9972
+calculo paso 28 63.0533
+calculo paso 29 404.4040
+calculo paso 30 250.7176
+calculo paso 31 196.9530
+calculo paso 32 510.8383
+calculo paso 33 1313.4328
+calculo paso 34 314.7659
+calculo paso 35 470.0038
+calculo paso 36 89.8277
+calculo paso 37 154.3901
+calculo paso 38 129.4315
+calculo paso 39 60.2776
+calculo paso 40 61.6536
+calculo paso 41 59.9311
+calculo paso 42 406.7114
+calculo paso 43 64.1459
+calculo paso 44 94.1958
+calculo paso 45 60.4078
+calculo paso 46 197.8375
+calculo paso 47 454.5898
+calculo paso 48 433.9176
+calculo paso 49 1050.2824
+calculo paso 50 247.7526
+calculo paso 51 1307.6712
+calculo paso 52 464.1643
+calculo paso 53 260.5856
+calculo paso 54 60.2549
+calculo paso 55 62.8775
+calculo paso 56 117.9074
+calculo paso 57 406.0297
+calculo paso 58 144.5300
+calculo paso 59 357.3153
+calculo paso 60 454.7212
+calculo paso 61 59.8579
+calculo paso 62 251.3288
+calculo paso 63 290.0261
+calculo paso 0 19943.7559
+calculo paso 0 507.8334
+calculo paso 1 2166.3686

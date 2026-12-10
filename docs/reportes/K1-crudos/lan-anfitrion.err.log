@@ -1,0 +1,45 @@
+red "dei" en D:\dev\dei-resultados\kit-franco\prueba-local\datos-anfitrion\redes\dei (claves reutilizadas)
+manifiesto vigente: se reutiliza D:\dev\dei-resultados\kit-franco\prueba-local\datos-anfitrion\redes\dei\manifiesto.toml
+la URL sirve el mismo archivo (tamano y sha256 de la cabecera)
+configuracion: repack=encendido
+configuracion: flash_attn=auto
+relay escuchando en el puerto 4175
+AVISO: el codigo da acceso a la red; no publicarlo ni mandarlo por canales abiertos.
+escuchando directo en /ip4/192.168.1.85/tcp/4176/p2p/12D3KooWDdTkf7FRuC34MmuSdRhd4cN6hanTvm7KxRGwFPk8yjra
+red: conexion directa con 12D3KooWQDNmD9nARvDJT9iB2f7QD7o2AYuCVdChLCZTUF6Fu3Wd
+red: conexion directa con 12D3KooWDdTkf7FRuC34MmuSdRhd4cN6hanTvm7KxRGwFPk8yjra
+coordinador escuchando en /ip4/127.0.0.1/tcp/4175/p2p/12D3KooWQDNmD9nARvDJT9iB2f7QD7o2AYuCVdChLCZTUF6Fu3Wd/p2p-circuit/p2p/12D3KooWDdTkf7FRuC34MmuSdRhd4cN6hanTvm7KxRGwFPk8yjra
+esperando nodos (sin limite de tiempo)
+esperando nodos: 0.3 GB de 0.5 GB
+red: conexion directa con 12D3KooWDdTkf7FRuC34MmuSdRhd4cN6hanTvm7KxRGwFPk8yjra
+red: conexion directa con 12D3KooWQDNmD9nARvDJT9iB2f7QD7o2AYuCVdChLCZTUF6Fu3Wd
+autonat: /ip4/127.0.0.1/tcp/4176 Ok(())
+red: conexion directa con 12D3KooWFavQ5RdmFo76m1ohjcbsN2Gdkz9Vg47KEz2Do3MZEhLv
+nodo 12D3KooWFavQ5RdmFo76m1ohjcbsN2Gdkz9Vg47KEz2Do3MZEhLv caido (ConexionCerrada) tras 0 ms sin latido
+red: conexion directa con 12D3KooWFavQ5RdmFo76m1ohjcbsN2Gdkz9Vg47KEz2Do3MZEhLv cerrada (Connection error: I/O error: connection is closed)
+red: conexion directa con 12D3KooWFavQ5RdmFo76m1ohjcbsN2Gdkz9Vg47KEz2Do3MZEhLv
+red: conexion por relay con 12D3KooWFavQ5RdmFo76m1ohjcbsN2Gdkz9Vg47KEz2Do3MZEhLv
+red: sin conexion directa por LAN con 12D3KooWFavQ5RdmFo76m1ohjcbsN2Gdkz9Vg47KEz2Do3MZEhLv (/ip4/192.168.1.85/tcp/49918): Failed to negotiate transport protocol(s): [(/ip4/192.168.1.85/tcp/49918/p2p/12D3KooWFavQ5RdmFo76m1ohjcbsN2Gdkz9Vg47KEz2Do3MZEhLv: : Handshake failed: Handshake failed: Handshake failed: input error)]; sigue por relay
+nodo 12D3KooWFavQ5RdmFo76m1ohjcbsN2Gdkz9Vg47KEz2Do3MZEhLv presentado (1 de ?)
+nodo 12D3KooWFavQ5RdmFo76m1ohjcbsN2Gdkz9Vg47KEz2Do3MZEhLv: DESKTOP-3HOB43F · RAM utilizable 4.00 GB · ya tiene []
+regla 2: 2 de 2 equipos; RAM utilizable sumada 4.3 GB >= pesos 0.5 GB
+regla 3: 28 capas restantes en proporcion a la velocidad entre DESKTOP-3HOB43F, DESKTOP-3HOB43F
+coordinador: capas 0..=13
+red: conexion directa con 12D3KooWFavQ5RdmFo76m1ohjcbsN2Gdkz9Vg47KEz2Do3MZEhLv
+nodo 12D3KooWFavQ5RdmFo76m1ohjcbsN2Gdkz9Vg47KEz2Do3MZEhLv: capas 14..=27
+bajando el bloque 0..=13 de https://huggingface.co/Qwen/Qwen3-0.6B-GGUF/resolve/main/Qwen3-0.6B-Q8_0.gguf
+dcutr: sin conexion directa con 12D3KooWFavQ5RdmFo76m1ohjcbsN2Gdkz9Vg47KEz2Do3MZEhLv (Failed to hole-punch connection: Giving up after 3 dial attempts); sigue por relay
+autonat: /ip4/192.168.1.85/tcp/4175/p2p/12D3KooWQDNmD9nARvDJT9iB2f7QD7o2AYuCVdChLCZTUF6Fu3Wd/p2p-circuit Err(NoConnection)
+red: conexion directa con 12D3KooWFavQ5RdmFo76m1ohjcbsN2Gdkz9Vg47KEz2Do3MZEhLv
+red: conexion directa con 12D3KooWFavQ5RdmFo76m1ohjcbsN2Gdkz9Vg47KEz2Do3MZEhLv
+bloque 0..=13 listo: 249826368 bytes bajados en 19 pedidos (sha256 3632a7cba634e09667c99420e05ec381c759782fe809c52db2cd408143fdf6b2)
+nodo 12D3KooWFavQ5RdmFo76m1ohjcbsN2Gdkz9Vg47KEz2Do3MZEhLv: listo con las capas 14..=27 (sha256 53222e0141a9912d7eedb082d730a986c9d33d403679d3e25faf66783c7f2b90)
+red: circuito cerrado: Connection error: I/O error: connection is closed (par 12D3KooWFavQ5RdmFo76m1ohjcbsN2Gdkz9Vg47KEz2Do3MZEhLv)
+relay: circuito cerrado entre 12D3KooWFavQ5RdmFo76m1ohjcbsN2Gdkz9Vg47KEz2Do3MZEhLv y 12D3KooWDdTkf7FRuC34MmuSdRhd4cN6hanTvm7KxRGwFPk8yjra
+el nodo 0 (/ip4/127.0.0.1/tcp/4175/p2p/12D3KooWQDNmD9nARvDJT9iB2f7QD7o2AYuCVdChLCZTUF6Fu3Wd/p2p-circuit/p2p/12D3KooWFavQ5RdmFo76m1ohjcbsN2Gdkz9Vg47KEz2Do3MZEhLv, capas 14..=27): conexion existente
+el nodo 0 (/ip4/127.0.0.1/tcp/4175/p2p/12D3KooWQDNmD9nARvDJT9iB2f7QD7o2AYuCVdChLCZTUF6Fu3Wd/p2p-circuit/p2p/12D3KooWFavQ5RdmFo76m1ohjcbsN2Gdkz9Vg47KEz2Do3MZEhLv, capas 14..=27): capas 14..=27 cargadas (405344992 bytes, 357 ms)
+sirviendo Qwen3-0.6B-Q8_0 en http://127.0.0.1:4177/v1 (un pedido a la vez; Ctrl+C para terminar)
+calentamiento: 64 tokens en 3.1 s
+listo para pedidos (3.2 s de calentamiento)
+pedido chatcmpl-266b868dadddd6ad atendido
+pedido chatcmpl-266b868dadddd6ad: bytes directa=103186 relay=0 (acumulado: directa=490871 relay=52620)

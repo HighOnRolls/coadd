@@ -27,9 +27,20 @@ use crate::plan::{Plan, Respaldo, respaldo_para};
 /// Cuanto se espera, tras un error de red, a que el latido marque a algun nodo como caido.
 const ESPERA_DETECCION: Duration = Duration::from_secs(2);
 
-/// T3.15: plazo total para que un nodo caido vuelva (proceso nuevo) cuando no hay respaldo, y primera
-/// espera entre intentos (se duplica: 0,5 / 1 / 2 / 4 s).
-const PLAZO_VUELTA: Duration = Duration::from_secs(15);
+/// T3.15 + K3b: plazo total para que un nodo caido vuelva cuando no hay respaldo (60 s por defecto;
+/// `DEI_PLAZO_VUELTA_S` lo cambia), y primera espera entre intentos (se duplica: 0,5 / 1 / 2 / 4 s).
+const PLAZO_VUELTA_DEFECTO_S: u64 = 60;
+/// Tope de cada espera entre intentos: el nodo vuelve rapido (re-reserva), no hay que dormir de mas.
+const ESPERA_VUELTA_MAX: Duration = Duration::from_secs(2);
+
+fn plazo_vuelta() -> Duration {
+    let s = std::env::var("DEI_PLAZO_VUELTA_S")
+        .ok()
+        .and_then(|t| t.trim().parse::<u64>().ok())
+        .filter(|s| *s > 0)
+        .unwrap_or(PLAZO_VUELTA_DEFECTO_S);
+    Duration::from_secs(s)
+}
 const ESPERA_VUELTA_INICIAL: Duration = Duration::from_millis(500);
 
 pub const ENCABEZADO_CSV: &str = "hora_unix_ms,nodo,causa,ms_deteccion,ms_recarga,ms_reproceso,ms_primer_token,respaldo,ms_vuelta";
@@ -317,7 +328,7 @@ impl<'m> Recuperador<'m> {
         Ok((conns, sesion, t_recarga.elapsed().as_secs_f64() * 1000.0))
     }
 
-    /// T3.15: sin respaldo, espera (hasta `PLAZO_VUELTA`) a que los nodos caidos vuelvan, abre sesiones
+    /// T3.15: sin respaldo, espera (hasta `plazo_vuelta()`) a que los nodos caidos vuelvan, abre sesiones
     /// nuevas en todos y reprocesa `entrada` (prompt + tokens ya generados): el nodo reiniciado perdio su KV
     /// y los tokens ya emitidos al cliente no se repiten. Devuelve el token que sigue.
     async fn reconstruir_principal(
@@ -329,7 +340,7 @@ impl<'m> Recuperador<'m> {
     ) -> Result<u32, String> {
         let t0 = Instant::now();
         eprintln!(
-            "nodo(s) caido(s) ({}, {} ms sin latido) y sin respaldo: se espera su vuelta y se reconstruye la sesion",
+            "el nodo se desconecto ({}, {} ms sin latido) y no hay respaldo; reintentando: se espera su vuelta y se reconstruye la sesion",
             caida.causa, caida.ms_deteccion
         );
         resto.clear();
@@ -338,7 +349,8 @@ impl<'m> Recuperador<'m> {
                 .abrir_bloque(self.motor, self.plan.contexto_max, self.hilos, false)
                 .map_err(|e| e.to_string())
         })?;
-        let limite = t0 + PLAZO_VUELTA;
+        let plazo = plazo_vuelta();
+        let limite = t0 + plazo;
         let mut conns = Vec::new();
         for i in 0..self.plan.nodos.len() {
             let mut espera = ESPERA_VUELTA_INICIAL;
@@ -358,18 +370,23 @@ impl<'m> Recuperador<'m> {
                     }
                     Err(e) if Instant::now() >= limite => {
                         return Err(format!(
-                            "{} no volvio en {} s: {e}",
+                            "el nodo {} no volvio a tiempo (en {} s): {e}",
                             nombre_de(&self.plan.nodos, i, false),
-                            PLAZO_VUELTA.as_secs()
+                            plazo.as_secs()
                         ));
                     }
                     Err(e) => {
-                        eprintln!("reconstruccion: {e}; reintento en {espera:?}");
+                        eprintln!(
+                            "el nodo {} se desconecto; reintentando ({} s de {} s): {e}",
+                            nombre_de(&self.plan.nodos, i, false),
+                            t0.elapsed().as_secs(),
+                            plazo.as_secs()
+                        );
                         tokio::time::sleep(
                             espera.min(limite.saturating_duration_since(Instant::now())),
                         )
                         .await;
-                        espera *= 2;
+                        espera = (espera * 2).min(ESPERA_VUELTA_MAX);
                     }
                 }
             }

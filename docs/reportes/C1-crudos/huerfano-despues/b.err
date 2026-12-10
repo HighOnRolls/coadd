@@ -1,0 +1,6 @@
+red "dei" en D:\dev\tmp\c1\h\datos\redes\dei (claves reutilizadas)
+manifiesto vigente: se reutiliza D:\dev\tmp\c1\h\datos\redes\dei\manifiesto.toml
+la URL sirve el mismo archivo (tamano y sha256 de la cabecera)
+configuracion: repack=encendido
+configuracion: flash_attn=auto
+el puerto 4185 ya esta en uso (Solo se permite un uso de cada dirección de socket (protocolo/dirección de red/puerto) (os error 10048)): probablemente quedo otro dei corriendo; cerralo y volve a probar

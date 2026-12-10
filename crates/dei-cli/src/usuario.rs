@@ -22,7 +22,10 @@ use dei_red::{Conexion, ErrorRed, Multiaddr, PeerId, Red};
 use serde_json::{Value, json};
 use tokio::sync::mpsc;
 
-use crate::api::{ErrorApi, Evento, Pedido, Timings, Topes, Trabajo, validar};
+use crate::api::{
+    Aplicado, ErrorApi, Evento, Pedido, TIPO_CALENTANDO, TIPO_PREPARANDO, Timings, Topes, Trabajo,
+    validar,
+};
 
 /// Espera del primer mensaje de un stream recien abierto.
 const ESPERA_PEDIDO: Duration = Duration::from_secs(30);
@@ -34,6 +37,12 @@ const ESPERA_CONEXION: Duration = Duration::from_secs(20);
 
 /// Codigo de `error` para un `ErrorApi` (la `detalle` es el mensaje).
 fn codigo_de(e: &ErrorApi) -> &'static str {
+    // K3a: los dos 503 "todavia no" llevan su propio codigo en el cable.
+    match e.tipo {
+        TIPO_PREPARANDO => return "preparando",
+        TIPO_CALENTANDO => return "calentando",
+        _ => {}
+    }
     match e.estado {
         400 => "pedido_invalido",
         429 => "pedido_en_curso",
@@ -51,6 +60,16 @@ fn error_de(codigo: &str, detalle: String) -> ErrorApi {
             mensaje: detalle,
         },
         "no_disponible" => ErrorApi::nodo_caido(detalle),
+        "preparando" => ErrorApi {
+            estado: 503,
+            tipo: TIPO_PREPARANDO,
+            mensaje: detalle,
+        },
+        "calentando" => ErrorApi {
+            estado: 503,
+            tipo: TIPO_CALENTANDO,
+            mensaje: detalle,
+        },
         _ => ErrorApi::interno(detalle),
     }
 }
@@ -97,11 +116,20 @@ impl Drop for Guardia {
     }
 }
 
+/// Paso de arranque en curso (K3a); vacio = la red ya esta lista. Se acepta el protocolo desde
+/// que arranca el coordinador y, mientras no esta listo, se contesta con un error tipado.
+pub type Preparacion = Arc<Mutex<String>>;
+
+pub fn fijar_paso(p: &Preparacion, paso: &str) {
+    *p.lock().unwrap_or_else(PoisonError::into_inner) = paso.to_string();
+}
+
 /// Empieza a aceptar pedidos de miembros; los `Trabajo` salen por `trabajos`.
 pub fn servir(
     red: &Red,
     trabajos: mpsc::Sender<Trabajo>,
     calentando: Arc<AtomicBool>,
+    preparacion: Preparacion,
     topes: Topes,
 ) -> Result<(), String> {
     let mut entrantes = red.aceptar_usuario().map_err(|e| e.to_string())?;
@@ -113,6 +141,7 @@ pub fn servir(
                 c,
                 trabajos.clone(),
                 calentando.clone(),
+                preparacion.clone(),
                 topes,
                 en_curso.clone(),
             ));
@@ -126,6 +155,7 @@ async fn atender(
     mut c: Conexion,
     trabajos: mpsc::Sender<Trabajo>,
     calentando: Arc<AtomicBool>,
+    preparacion: Preparacion,
     topes: Topes,
     en_curso: Arc<Mutex<HashSet<PeerId>>>,
 ) {
@@ -144,6 +174,7 @@ async fn atender(
         &cuerpo,
         &trabajos,
         &calentando,
+        &preparacion,
         topes,
         &en_curso,
     )
@@ -168,30 +199,22 @@ fn mensaje_error(e: &ErrorApi) -> Mensaje {
     })
 }
 
+#[allow(clippy::too_many_arguments)]
 async fn responder(
     peer: PeerId,
     c: &mut Conexion,
     cuerpo: &str,
     trabajos: &mpsc::Sender<Trabajo>,
     calentando: &AtomicBool,
+    preparacion: &Preparacion,
     topes: Topes,
     en_curso: &Arc<Mutex<HashSet<PeerId>>>,
 ) -> Result<(), ErrorApi> {
     let _guardia = Guardia::tomar(en_curso, peer)?;
-    if calentando.load(Ordering::Relaxed) {
-        return Err(ErrorApi::nodo_caido(
-            "la red está calentando (primer arranque): reintentá en unos segundos",
-        ));
-    }
+    estado_de_arranque(preparacion, calentando)?;
+    // K3a: un `max_tokens` o `contexto_max` sobre el tope no se rechaza: `atender` los acota y
+    // el fin del pedido dice que valores aplico.
     let pedido = validar(cuerpo.as_bytes())?;
-    if let Some(n) = pedido.max_tokens
-        && n > topes.max_tokens
-    {
-        return Err(ErrorApi::pedido_invalido(format!(
-            "max_tokens {n} supera el tope de esta red ({}): pedí {} o menos",
-            topes.max_tokens, topes.max_tokens
-        )));
-    }
     let (tx, mut rx) = mpsc::unbounded_channel();
     let id = format!("usuario-{:016x}", rand::random::<u64>());
     eprintln!("usuario {peer}: pedido {id} en cola");
@@ -216,6 +239,7 @@ async fn responder(
                 n_prompt,
                 n_generados,
                 timings,
+                aplicado,
             }) => {
                 return c
                     .enviar(Mensaje::FinChat(FinChat {
@@ -225,6 +249,10 @@ async fn responder(
                         prompt_ms: timings.prompt_ms,
                         generacion_ms: timings.generacion_ms,
                         tok_s: timings.tok_s,
+                        max_tokens_aplicado: aplicado.max_tokens,
+                        contexto_aplicado: aplicado.contexto_max,
+                        descartados: aplicado.descartados,
+                        soporta_pensar: aplicado.soporta_pensar,
                     }))
                     .await
                     .map_err(|e| por_red(&e));
@@ -233,6 +261,21 @@ async fn responder(
             None => return Err(ErrorApi::interno("la generación se cortó sin terminar")),
         }
     }
+}
+
+/// Error tipado si la red todavia no puede atender (K3a); `Ok` si esta lista.
+fn estado_de_arranque(preparacion: &Preparacion, calentando: &AtomicBool) -> Result<(), ErrorApi> {
+    let paso = preparacion
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner)
+        .clone();
+    if !paso.is_empty() {
+        return Err(ErrorApi::preparando(&paso));
+    }
+    if calentando.load(Ordering::Relaxed) {
+        return Err(ErrorApi::calentando());
+    }
+    Ok(())
 }
 
 // ---------------------------------------------------------------- miembro (dei app)
@@ -298,6 +341,12 @@ impl Cliente {
         let (relays, coord) = self.destino()?;
         let red = self.red().await?;
         let sin_red = |e: String| {
+            // Un anfitrion de una version anterior (o recien arrancando) no registra el protocolo.
+            if e.contains("does not support") {
+                return ErrorApi::preparando(
+                    "el anfitrión todavía no acepta pedidos de usuarios: está arrancando o es de una versión anterior",
+                );
+            }
             ErrorApi::nodo_caido(format!(
                 "no se pudo hablar con el coordinador de la red ({e}): revisá internet y que el anfitrión esté prendido"
             ))
@@ -341,6 +390,7 @@ fn cuerpo_json(p: &Pedido) -> String {
         "stop": p.stop,
         "stream": p.stream,
         "chat_template_kwargs": {"enable_thinking": p.pensar},
+        "contexto_max": p.contexto_max,
     })
     .to_string()
 }
@@ -392,6 +442,12 @@ async fn pedir(cliente: &Cliente, t: &Trabajo) -> Result<(), ErrorApi> {
                         generacion_ms: f.generacion_ms,
                         tok_s: f.tok_s,
                     },
+                    aplicado: Aplicado {
+                        max_tokens: f.max_tokens_aplicado,
+                        contexto_max: f.contexto_aplicado,
+                        descartados: f.descartados,
+                        soporta_pensar: f.soporta_pensar,
+                    },
                 });
                 return Ok(());
             }
@@ -420,7 +476,7 @@ mod tests {
         let original =
             br#"{"messages":[{"role":"system","content":"s"},{"role":"user","content":"hola"}],
             "max_tokens":32,"temperature":0.5,"top_p":0.9,"seed":7,"stop":["x"],"stream":true,
-            "chat_template_kwargs":{"enable_thinking":false}}"#;
+            "chat_template_kwargs":{"enable_thinking":false},"contexto_max":4096}"#;
         let p = validar(original).unwrap();
         assert_eq!(validar(cuerpo_json(&p).as_bytes()).unwrap(), p);
         // Sin campos opcionales tambien vuelve igual (los `null` se leen como ausentes).
@@ -431,14 +487,37 @@ mod tests {
     #[test]
     fn los_errores_ida_y_vuelta_conservan_estado_y_mensaje() {
         for e in [
+            ErrorApi::preparando("paso 2 de 3: cargando el modelo"),
+            ErrorApi::calentando(),
             ErrorApi::pedido_invalido("a"),
             ErrorApi::nodo_caido("b"),
             ErrorApi::interno("c"),
             error_de("pedido_en_curso", "d".into()),
         ] {
             let vuelta = error_de(codigo_de(&e), e.mensaje.clone());
-            assert_eq!((vuelta.estado, vuelta.mensaje), (e.estado, e.mensaje));
+            assert_eq!(
+                (vuelta.estado, vuelta.tipo, vuelta.mensaje),
+                (e.estado, e.tipo, e.mensaje)
+            );
         }
+    }
+
+    #[test]
+    fn mientras_se_prepara_o_calienta_el_error_es_tipado() {
+        let paso: Preparacion = Arc::new(Mutex::new(String::new()));
+        let cal = AtomicBool::new(false);
+        assert!(estado_de_arranque(&paso, &cal).is_ok());
+        fijar_paso(&paso, "paso 2 de 3: cargando el modelo");
+        let e = estado_de_arranque(&paso, &cal).unwrap_err();
+        assert_eq!((e.estado, e.tipo), (503, TIPO_PREPARANDO));
+        assert!(e.mensaje.contains("paso 2 de 3"), "{}", e.mensaje);
+        assert!(!e.mensaje.to_lowercase().contains("internet"));
+        fijar_paso(&paso, "");
+        cal.store(true, Ordering::Relaxed);
+        assert_eq!(
+            estado_de_arranque(&paso, &cal).unwrap_err().tipo,
+            TIPO_CALENTANDO
+        );
     }
 
     #[test]

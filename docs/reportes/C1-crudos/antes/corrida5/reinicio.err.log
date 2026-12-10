@@ -1,0 +1,17 @@
+red "dei" en D:\dev\tmp\c1\antes2\corrida5\datos-anfitrion\redes\dei (claves reutilizadas)
+manifiesto vigente: se reutiliza D:\dev\tmp\c1\antes2\corrida5\datos-anfitrion\redes\dei\manifiesto.toml
+la URL sirve el mismo archivo (tamano y sha256 de la cabecera)
+configuracion: repack=encendido
+configuracion: flash_attn=auto
+relay escuchando en el puerto 4185
+AVISO: el codigo da acceso a la red; no publicarlo ni mandarlo por canales abiertos.
+escuchando directo en /ip4/192.168.1.85/tcp/4186/p2p/12D3KooWHpZg3ZFrStJxiPbUbbnBmJ3x9tUANJGJp6R4DUJ7ooLb
+red: conexion directa con 12D3KooWCDkG5yxgZfsNhaUSonfeUFW6ceJVce1sVp71yqfE8e1k
+red: conexion directa con 12D3KooWHpZg3ZFrStJxiPbUbbnBmJ3x9tUANJGJp6R4DUJ7ooLb
+coordinador escuchando en /ip4/127.0.0.1/tcp/4185/p2p/12D3KooWCDkG5yxgZfsNhaUSonfeUFW6ceJVce1sVp71yqfE8e1k/p2p-circuit/p2p/12D3KooWHpZg3ZFrStJxiPbUbbnBmJ3x9tUANJGJp6R4DUJ7ooLb
+esperando nodos (sin limite de tiempo)
+esperando nodos: 0.3 GB de 0.5 GB
+red: conexion directa con 12D3KooWHpZg3ZFrStJxiPbUbbnBmJ3x9tUANJGJp6R4DUJ7ooLb
+red: conexion directa con 12D3KooWCDkG5yxgZfsNhaUSonfeUFW6ceJVce1sVp71yqfE8e1k
+autonat: /ip4/127.0.0.1/tcp/4186 Ok(())
+red: conexion directa con 12D3KooWKNzHbZ92gmk9NJ6cGqhKTzVhrgJwVq7JYoRa6wELxwGt

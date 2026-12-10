@@ -42,6 +42,9 @@ pub struct Equipo {
     pub usable: u64,
     /// Disco mecanico (sin disco medido se asume rapido, como el estimador).
     pub lento: bool,
+    /// K3b: el dueno puso un tope de RAM al proceso (T3.5): lo que pase el tope no puede leer del
+    /// disco por mmap (el contexto no se crea), asi que se recorta como un disco lento.
+    pub tope_duro: bool,
     pub velocidad: f64,
 }
 
@@ -71,22 +74,53 @@ impl Equipo {
             nombre: j.equipo.clone(),
             usable: tope.map_or(base, |t| base.min(t)),
             lento: j.disco.as_ref().is_some_and(|d| d.clase == "HDD"),
+            tope_duro: tope.is_some(),
             velocidad: j.memoria_gb_s_n_hilos * nuc,
         })
     }
 }
 
+/// Bytes de KV (f16) por token de todas las capas, de los metadatos del GGUF (clave `<arch>.…`).
+/// 0 si faltan: el margen queda en el piso fijo.
+fn kv_por_token(meta: &std::collections::HashMap<String, u64>) -> f64 {
+    let busca = |sufijo: &str| {
+        meta.iter()
+            .find(|(k, _)| k.ends_with(sufijo))
+            .map(|(_, v)| *v as f64)
+    };
+    let (Some(capas), Some(kv), Some(emb), Some(cab)) = (
+        busca(".block_count"),
+        busca(".attention.head_count_kv"),
+        busca(".embedding_length"),
+        busca(".attention.head_count"),
+    ) else {
+        return 0.0;
+    };
+    let dim = busca(".attention.key_length").unwrap_or(emb / cab);
+    let dim_v = busca(".attention.value_length").unwrap_or(dim);
+    capas * kv * (dim + dim_v) * 2.0
+}
+
 /// Bytes por capa y lo que no es capa (salida y normas finales; van en el ultimo bloque).
 /// El embedding no cuenta: por token se lee una fila.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Default)]
 pub struct ModeloBytes {
     pub capas: Vec<f64>,
     pub extra: f64,
+    /// Bytes de KV por token sumando todas las capas (K y V en f16).
+    pub kv_token: f64,
+    /// K3b: lo que cada equipo reserva fuera de los pesos (KV + buffers de computo); `repartir` lo
+    /// resta de la RAM utilizable. 0 = sin margen (planificador sin contexto).
+    pub margen: f64,
 }
+
+/// K3b: buffers de computo de llama.cpp + runtime + deriva del contexto, por equipo. Conservador:
+/// los buffers reales de Qwen3-30B con lote 512 miden unos 0,3-0,5 GB; se reserva 1 GiB.
+pub const MARGEN_FIJO_BYTES: f64 = 1_073_741_824.0;
 
 impl ModeloBytes {
     pub fn desde_gguf(ruta: &Path) -> Result<ModeloBytes, String> {
-        let (tensores, _) = gguf::leer_cabecera(ruta)?;
+        let (tensores, meta) = gguf::leer_cabecera(ruta)?;
         let c = gguf::costos_de_tensores(&tensores)?;
         Ok(ModeloBytes {
             capas: c
@@ -101,7 +135,16 @@ impl ModeloBytes {
                 })
                 .collect(),
             extra: c.salida.bytes + c.otros.bytes,
+            kv_token: kv_por_token(&meta),
+            margen: 0.0,
         })
+    }
+    /// K3b: con el `n_ctx` configurado, margen por equipo = KV de todas las capas + `MARGEN_FIJO_BYTES`.
+    /// shortcut: cada equipo reserva el KV de TODAS las capas (de mas para el que tiene un bloque
+    /// parcial); afinar por cantidad de capas del bloque si sobra RAM de mas.
+    pub fn con_contexto(mut self, n_ctx: u32) -> Self {
+        self.margen = MARGEN_FIJO_BYTES + self.kv_token * f64::from(n_ctx);
+        self
     }
     pub fn pesos(&self) -> f64 {
         self.capas.iter().sum::<f64>() + self.extra
@@ -140,6 +183,15 @@ pub fn repartir(m: &ModeloBytes, eq: &[Equipo]) -> Result<Reparto, String> {
         return Err("hace falta un modelo con capas y al menos un equipo".into());
     }
     let mut reglas = Vec::new();
+    // K3b: cada equipo guarda `margen` para KV y buffers; las capas entran en `usable - margen`.
+    let eq: Vec<Equipo> = eq
+        .iter()
+        .map(|e| Equipo {
+            usable: e.usable.saturating_sub(m.margen as u64),
+            ..e.clone()
+        })
+        .collect();
+    let eq = eq.as_slice();
     let pesos = m.pesos();
     let gb = |b: f64| b / 1e9;
 
@@ -188,7 +240,8 @@ pub fn repartir(m: &ModeloBytes, eq: &[Equipo]) -> Result<Reparto, String> {
     loop {
         let sv: f64 = libres.iter().map(|&j| eq[sel[j]].velocidad).sum();
         let recortar = libres.iter().copied().find(|&j| {
-            eq[sel[j]].lento && restan as f64 * eq[sel[j]].velocidad / sv > tope_capas(j) as f64
+            (eq[sel[j]].lento || eq[sel[j]].tope_duro)
+                && restan as f64 * eq[sel[j]].velocidad / sv > tope_capas(j) as f64
         });
         let Some(j) = recortar else { break };
         let c = tope_capas(j).min(restan);
@@ -196,7 +249,7 @@ pub fn repartir(m: &ModeloBytes, eq: &[Equipo]) -> Result<Reparto, String> {
         restan -= c;
         libres.retain(|&x| x != j);
         reglas.push(format!(
-            "regla 3: {} (disco lento) recortado a {c} capas, las que entran en {:.1} GB",
+            "regla 3: {} (disco lento o tope de RAM) recortado a {c} capas, las que entran en {:.1} GB",
             eq[sel[j]].nombre,
             gb(eq[sel[j]].usable as f64)
         ));
@@ -391,12 +444,14 @@ mod tests {
         ModeloBytes {
             capas: vec![Q6_CAPA; 48],
             extra: Q6_EXTRA,
+            ..Default::default()
         }
     }
     fn gptoss() -> ModeloBytes {
         ModeloBytes {
             capas: vec![GPTOSS_CAPA; 36],
             extra: GPTOSS_EXTRA,
+            ..Default::default()
         }
     }
     const Q6_CAPA: f64 = 512_001_024.0;
@@ -420,6 +475,71 @@ mod tests {
             }
             assert_eq!(b.entra, b.bytes <= e.usable as f64);
         }
+    }
+
+    fn qwen3_30b_meta() -> std::collections::HashMap<String, u64> {
+        [
+            ("qwen3moe.block_count", 48),
+            ("qwen3moe.attention.head_count_kv", 4),
+            ("qwen3moe.attention.head_count", 32),
+            ("qwen3moe.attention.key_length", 128),
+            ("qwen3moe.embedding_length", 2048),
+        ]
+        .into_iter()
+        .map(|(k, v)| (k.to_string(), v))
+        .collect()
+    }
+
+    /// K3b: nodo de tope 9,6 GB y Qwen3-30B Q4_K_M (48 capas ~0,39 GB, dimensiones del GGUF):
+    /// con el margen de contexto (n_ctx 4096) las capas del nodo entran en `tope - margen`.
+    /// Nulo: sin margen (como antes) el nodo recibe capas de mas y pasa `tope - margen`.
+    #[test]
+    fn el_margen_de_contexto_saca_capas_del_nodo_chico() {
+        const CAPA: f64 = 390_000_000.0;
+        let kv = kv_por_token(&qwen3_30b_meta());
+        assert!((kv - 48.0 * 4.0 * 256.0 * 2.0).abs() < 1e-6, "{kv}");
+        let base = ModeloBytes {
+            capas: vec![CAPA; 48],
+            extra: 600_000_000.0,
+            kv_token: kv,
+            margen: 0.0,
+        };
+        let con = base.clone().con_contexto(4096);
+        let esperado = MARGEN_FIJO_BYTES + kv * 4096.0;
+        assert!((con.margen - esperado).abs() < 1e-6);
+        let tope = 9_600_000_000u64;
+        let eq = vec![
+            Equipo {
+                nombre: "pc".into(),
+                usable: 14_000_000_000,
+                lento: false,
+                tope_duro: false,
+                velocidad: 100.0,
+            },
+            Equipo {
+                nombre: "nodo".into(),
+                usable: tope,
+                lento: false,
+                tope_duro: true,
+                velocidad: 100.0,
+            },
+        ];
+        let capas_del_nodo = |m: &ModeloBytes| {
+            let r = repartir(m, &eq).unwrap();
+            let b = r.bloques.iter().find(|b| b.equipo == 1).unwrap().clone();
+            (b.hasta - b.desde + 1, b.bytes)
+        };
+        let (n_sin, bytes_sin) = capas_del_nodo(&base);
+        let (n_con, bytes_con) = capas_del_nodo(&con);
+        assert!(bytes_con + con.margen <= tope as f64, "{bytes_con}");
+        assert!(
+            bytes_sin + con.margen > tope as f64,
+            "el nulo ya entraba: {bytes_sin}"
+        );
+        assert!(
+            n_con < n_sin,
+            "con margen {n_con} capas, sin margen {n_sin}"
+        );
     }
 
     #[test]

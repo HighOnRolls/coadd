@@ -1,0 +1,18 @@
+red "dei" en D:\dev\tmp\c1\h\datos\redes\dei (claves nuevas)
+generando el manifiesto por tensor (lee el GGUF entero una vez)...
+manifiesto por tensor: 0.6 de 0.6 GB (6 s)
+la URL sirve el mismo archivo (tamano y sha256 de la cabecera)
+configuracion: repack=encendido
+configuracion: flash_attn=auto
+relay escuchando en el puerto 4185
+AVISO: el codigo da acceso a la red; no publicarlo ni mandarlo por canales abiertos.
+escuchando directo en /ip4/192.168.1.85/tcp/4186/p2p/12D3KooWE8m7MBhBjGZzdZd4JBrdgAYjDEM3Typg4AXTfokVRFCV
+midiendo el equipo (una sola vez)...
+red: conexion directa con 12D3KooWMZyjmoDQrZTzqHKdfX36Zr5o6LtFjxbDn59pCFWqmTc7
+red: conexion directa con 12D3KooWE8m7MBhBjGZzdZd4JBrdgAYjDEM3Typg4AXTfokVRFCV
+coordinador escuchando en /ip4/127.0.0.1/tcp/4185/p2p/12D3KooWMZyjmoDQrZTzqHKdfX36Zr5o6LtFjxbDn59pCFWqmTc7/p2p-circuit/p2p/12D3KooWE8m7MBhBjGZzdZd4JBrdgAYjDEM3Typg4AXTfokVRFCV
+esperando nodos (sin limite de tiempo)
+esperando nodos: 14.0 GB de 0.5 GB
+red: conexion directa con 12D3KooWE8m7MBhBjGZzdZd4JBrdgAYjDEM3Typg4AXTfokVRFCV
+red: conexion directa con 12D3KooWMZyjmoDQrZTzqHKdfX36Zr5o6LtFjxbDn59pCFWqmTc7
+autonat: /ip4/127.0.0.1/tcp/4186 Ok(())

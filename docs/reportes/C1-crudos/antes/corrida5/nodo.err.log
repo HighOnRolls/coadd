@@ -1,0 +1,106 @@
+red: conexion directa con 12D3KooWCDkG5yxgZfsNhaUSonfeUFW6ceJVce1sVp71yqfE8e1k
+escuchando directo en /ip4/192.168.1.85/tcp/62273/p2p/12D3KooWKNzHbZ92gmk9NJ6cGqhKTzVhrgJwVq7JYoRa6wELxwGt
+red: conexion directa con 12D3KooWCDkG5yxgZfsNhaUSonfeUFW6ceJVce1sVp71yqfE8e1k
+escuchando en /ip4/127.0.0.1/tcp/4185/p2p/12D3KooWCDkG5yxgZfsNhaUSonfeUFW6ceJVce1sVp71yqfE8e1k/p2p-circuit/p2p/12D3KooWKNzHbZ92gmk9NJ6cGqhKTzVhrgJwVq7JYoRa6wELxwGt
+configuracion: repack=encendido
+configuracion: flash_attn=auto
+red: conexion por relay con 12D3KooWHpZg3ZFrStJxiPbUbbnBmJ3x9tUANJGJp6R4DUJ7ooLb
+red: sin conexion directa por LAN con 12D3KooWHpZg3ZFrStJxiPbUbbnBmJ3x9tUANJGJp6R4DUJ7ooLb (/ip4/192.168.1.85/tcp/4186): Failed to negotiate transport protocol(s): [(/ip4/192.168.1.85/tcp/4186/p2p/12D3KooWHpZg3ZFrStJxiPbUbbnBmJ3x9tUANJGJp6R4DUJ7ooLb: : Handshake failed: Handshake failed: Handshake failed: input error)]; sigue por relay
+presentado al coordinador; esperando la asignacion
+asignacion: capas 14..=27
+bajando el bloque 14..=27 de https://huggingface.co/Qwen/Qwen3-0.6B-GGUF/resolve/main/Qwen3-0.6B-Q8_0.gguf
+autonat: /p2p/12D3KooWKNzHbZ92gmk9NJ6cGqhKTzVhrgJwVq7JYoRa6wELxwGt Err(NoConnection)
+red: conexion directa con 12D3KooWCDkG5yxgZfsNhaUSonfeUFW6ceJVce1sVp71yqfE8e1k
+autonat: /ip4/127.0.0.1/tcp/62273 Ok(())
+bloque 14..=27 listo: 415131648 bytes bajados en 28 pedidos (sha256 53222e0141a9912d7eedb082d730a986c9d33d403679d3e25faf66783c7f2b90)
+listo: bloque 14..=27 en su lugar; sirviendo
+red: conexion directa por LAN con 12D3KooWHpZg3ZFrStJxiPbUbbnBmJ3x9tUANJGJp6R4DUJ7ooLb (/ip4/192.168.1.85/tcp/4186)
+red: conexion directa con 12D3KooWHpZg3ZFrStJxiPbUbbnBmJ3x9tUANJGJp6R4DUJ7ooLb
+lote de expertos desactivado: fallo al ejecutar el bloque: D:\dev\tmp\c1\antes2\corrida5\datos-nodo\bloques\Qwen3-0.6B-Q8_0-14-27.gguf no tiene tensores de expertos
+calculo paso 0 87.9034
+calculo paso 1 21.6359
+calculo paso 2 21.3833
+calculo paso 3 21.5587
+calculo paso 4 21.4705
+calculo paso 5 21.6175
+calculo paso 6 24.9312
+calculo paso 7 21.3630
+calculo paso 8 21.5895
+calculo paso 9 21.3569
+calculo paso 10 21.9041
+calculo paso 11 21.4461
+calculo paso 12 21.5371
+calculo paso 13 21.4498
+calculo paso 14 21.4393
+calculo paso 15 22.3518
+calculo paso 16 21.8725
+calculo paso 17 21.4633
+calculo paso 18 21.4479
+calculo paso 19 21.3870
+calculo paso 20 21.4539
+calculo paso 21 21.4290
+calculo paso 22 21.5304
+calculo paso 23 21.4470
+calculo paso 24 21.5749
+calculo paso 25 21.5269
+calculo paso 26 21.4643
+calculo paso 27 21.5861
+calculo paso 28 21.5887
+calculo paso 29 21.5356
+calculo paso 30 22.3112
+calculo paso 31 21.7701
+calculo paso 32 21.7455
+calculo paso 33 21.8066
+calculo paso 34 21.5543
+calculo paso 35 21.5405
+calculo paso 36 21.5516
+calculo paso 37 21.5395
+calculo paso 38 21.5884
+calculo paso 39 21.5777
+calculo paso 40 21.9962
+calculo paso 41 21.5564
+calculo paso 42 21.6874
+calculo paso 43 21.6704
+calculo paso 44 21.6796
+calculo paso 45 21.6436
+calculo paso 46 21.7107
+calculo paso 47 21.7685
+calculo paso 48 21.7577
+calculo paso 49 21.7156
+calculo paso 50 22.8930
+calculo paso 51 21.8099
+calculo paso 52 21.6203
+calculo paso 53 21.6685
+calculo paso 54 21.7487
+calculo paso 55 21.6485
+calculo paso 56 22.7155
+calculo paso 57 21.9019
+calculo paso 58 21.9471
+calculo paso 59 21.7047
+calculo paso 60 21.9970
+calculo paso 61 21.7357
+calculo paso 62 21.7329
+calculo paso 63 21.7284
+red: conexion directa por LAN con 12D3KooWHpZg3ZFrStJxiPbUbbnBmJ3x9tUANJGJp6R4DUJ7ooLb (/ip4/192.168.1.85/tcp/62335)
+red: conexion directa con 12D3KooWHpZg3ZFrStJxiPbUbbnBmJ3x9tUANJGJp6R4DUJ7ooLb
+autonat: /ip4/192.168.1.85/tcp/62273 Ok(())
+red: conexion por relay con 12D3KooWHpZg3ZFrStJxiPbUbbnBmJ3x9tUANJGJp6R4DUJ7ooLb
+red: conexion directa con 12D3KooWHpZg3ZFrStJxiPbUbbnBmJ3x9tUANJGJp6R4DUJ7ooLb
+dcutr: conexion directa con 12D3KooWHpZg3ZFrStJxiPbUbbnBmJ3x9tUANJGJp6R4DUJ7ooLb
+red: conexion por relay con 12D3KooWHpZg3ZFrStJxiPbUbbnBmJ3x9tUANJGJp6R4DUJ7ooLb
+red: conexion directa con 12D3KooWCDkG5yxgZfsNhaUSonfeUFW6ceJVce1sVp71yqfE8e1k cerrada (Connection error: I/O error: decode error: i/o error: Se ha forzado la interrupción de una conexión existente por el host remoto. (os error 10054))
+red: conexion directa con 12D3KooWHpZg3ZFrStJxiPbUbbnBmJ3x9tUANJGJp6R4DUJ7ooLb cerrada (Connection error: I/O error: decode error: i/o error: Se ha forzado la interrupción de una conexión existente por el host remoto. (os error 10054))
+nodo 12D3KooWCDkG5yxgZfsNhaUSonfeUFW6ceJVce1sVp71yqfE8e1k caido (ConexionCerrada) tras 654 ms sin latido
+red: conexion directa con 12D3KooWCDkG5yxgZfsNhaUSonfeUFW6ceJVce1sVp71yqfE8e1k cerrada (Connection error: I/O error: decode error: i/o error: Se ha forzado la interrupción de una conexión existente por el host remoto. (os error 10054))
+red: circuito cerrado: Connection error: I/O error: connection is closed (par 12D3KooWHpZg3ZFrStJxiPbUbbnBmJ3x9tUANJGJp6R4DUJ7ooLb)
+red: circuito cerrado: Connection error: I/O error: connection is closed (par 12D3KooWHpZg3ZFrStJxiPbUbbnBmJ3x9tUANJGJp6R4DUJ7ooLb)
+red: circuito cerrado: Connection error: I/O error: connection is closed (par 12D3KooWHpZg3ZFrStJxiPbUbbnBmJ3x9tUANJGJp6R4DUJ7ooLb)
+red: conexion directa con 12D3KooWHpZg3ZFrStJxiPbUbbnBmJ3x9tUANJGJp6R4DUJ7ooLb cerrada (Connection error: I/O error: decode error: i/o error: Se ha forzado la interrupción de una conexión existente por el host remoto. (os error 10054))
+nodo 12D3KooWHpZg3ZFrStJxiPbUbbnBmJ3x9tUANJGJp6R4DUJ7ooLb caido (ConexionCerrada) tras 50 ms sin latido
+red: conexion directa con 12D3KooWHpZg3ZFrStJxiPbUbbnBmJ3x9tUANJGJp6R4DUJ7ooLb cerrada (Connection error: I/O error: decode error: i/o error: Se ha forzado la interrupción de una conexión existente por el host remoto. (os error 10054))
+nodo: conexion terminada con error: nodo 12D3KooWHpZg3ZFrStJxiPbUbbnBmJ3x9tUANJGJp6R4DUJ7ooLb caido (ConexionCerrada) tras 50 ms sin latido
+nodo: relay perdido; reconectando y reservando (intento 1)
+red: conexion directa con 12D3KooWCDkG5yxgZfsNhaUSonfeUFW6ceJVce1sVp71yqfE8e1k
+nodo: reconectado al relay, escuchando en /ip4/127.0.0.1/tcp/4185/p2p/12D3KooWCDkG5yxgZfsNhaUSonfeUFW6ceJVce1sVp71yqfE8e1k/p2p-circuit/p2p/12D3KooWKNzHbZ92gmk9NJ6cGqhKTzVhrgJwVq7JYoRa6wELxwGt
+nodo 12D3KooWCDkG5yxgZfsNhaUSonfeUFW6ceJVce1sVp71yqfE8e1k caido (ConexionCerrada) tras 375 ms sin latido
+red: conexion directa con 12D3KooWCDkG5yxgZfsNhaUSonfeUFW6ceJVce1sVp71yqfE8e1k cerrada (Connection error: I/O error: decode error: i/o error: Se ha forzado la interrupción de una conexión existente por el host remoto. (os error 10054))

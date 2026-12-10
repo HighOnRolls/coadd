@@ -1,0 +1,104 @@
+red: conexion directa con 12D3KooWGnu5Jr9tZoq4zbgUqaswirZFEj5gN8eKAHtGvRxa2X8k
+escuchando directo en /ip4/192.168.1.85/tcp/61740/p2p/12D3KooWAc62KoqGJV3tME5py3hYUrRrZMdw4FTh4XshmERyiySi
+red: conexion directa con 12D3KooWGnu5Jr9tZoq4zbgUqaswirZFEj5gN8eKAHtGvRxa2X8k
+escuchando en /ip4/127.0.0.1/tcp/4185/p2p/12D3KooWGnu5Jr9tZoq4zbgUqaswirZFEj5gN8eKAHtGvRxa2X8k/p2p-circuit/p2p/12D3KooWAc62KoqGJV3tME5py3hYUrRrZMdw4FTh4XshmERyiySi
+configuracion: repack=encendido
+configuracion: flash_attn=auto
+red: conexion por relay con 12D3KooWMB2A4i89FeE33ysNtMRPcu9JXWHx3sTotVCvWTxSMosL
+red: sin conexion directa por LAN con 12D3KooWMB2A4i89FeE33ysNtMRPcu9JXWHx3sTotVCvWTxSMosL (/ip4/192.168.1.85/tcp/4186): Failed to negotiate transport protocol(s): [(/ip4/192.168.1.85/tcp/4186/p2p/12D3KooWMB2A4i89FeE33ysNtMRPcu9JXWHx3sTotVCvWTxSMosL: : Multiple dial errors occurred:
+ - Solo se permite un uso de cada dirección de socket (protocolo/dirección de red/puerto) (os error 10048): Multiple dial errors occurred:
+ - Solo se permite un uso de cada dirección de socket (protocolo/dirección de red/puerto) (os error 10048): Multiple dial errors occurred:
+ - Solo se permite un uso de cada dirección de socket (protocolo/dirección de red/puerto) (os error 10048): Solo se permite un uso de cada dirección de socket (protocolo/dirección de red/puerto) (os error 10048))]; sigue por relay
+presentado al coordinador; esperando la asignacion
+red: conexion directa por LAN con 12D3KooWMB2A4i89FeE33ysNtMRPcu9JXWHx3sTotVCvWTxSMosL (/ip4/192.168.1.85/tcp/4186)
+red: conexion directa con 12D3KooWMB2A4i89FeE33ysNtMRPcu9JXWHx3sTotVCvWTxSMosL
+asignacion: capas 14..=27
+bajando el bloque 14..=27 de https://huggingface.co/Qwen/Qwen3-0.6B-GGUF/resolve/main/Qwen3-0.6B-Q8_0.gguf
+red: conexion directa con 12D3KooWGnu5Jr9tZoq4zbgUqaswirZFEj5gN8eKAHtGvRxa2X8k
+autonat: /ip4/127.0.0.1/tcp/61740 Ok(())
+autonat: /p2p/12D3KooWAc62KoqGJV3tME5py3hYUrRrZMdw4FTh4XshmERyiySi Err(NoConnection)
+red: conexion directa con 12D3KooWGnu5Jr9tZoq4zbgUqaswirZFEj5gN8eKAHtGvRxa2X8k
+autonat: /ip4/192.168.1.85/tcp/61740 Ok(())
+red: conexion directa con 12D3KooWMB2A4i89FeE33ysNtMRPcu9JXWHx3sTotVCvWTxSMosL
+dcutr: conexion directa con 12D3KooWMB2A4i89FeE33ysNtMRPcu9JXWHx3sTotVCvWTxSMosL
+bloque 14..=27 listo: 415131648 bytes bajados en 28 pedidos (sha256 53222e0141a9912d7eedb082d730a986c9d33d403679d3e25faf66783c7f2b90)
+listo: bloque 14..=27 en su lugar; sirviendo
+red: circuito cerrado: Connection error: I/O error: connection is closed (par 12D3KooWMB2A4i89FeE33ysNtMRPcu9JXWHx3sTotVCvWTxSMosL)
+lote de expertos desactivado: fallo al ejecutar el bloque: D:\dev\tmp\c1\antes2\corrida1\datos-nodo\bloques\Qwen3-0.6B-Q8_0-14-27.gguf no tiene tensores de expertos
+calculo paso 0 90.4625
+calculo paso 1 21.8669
+calculo paso 2 21.3970
+calculo paso 3 21.4822
+calculo paso 4 21.4333
+calculo paso 5 21.3174
+calculo paso 6 21.3702
+calculo paso 7 21.4019
+calculo paso 8 21.5868
+calculo paso 9 21.4336
+calculo paso 10 21.5313
+calculo paso 11 21.3480
+calculo paso 12 21.3979
+calculo paso 13 21.4506
+calculo paso 14 21.3879
+calculo paso 15 21.5595
+calculo paso 16 21.4987
+calculo paso 17 21.4510
+calculo paso 18 21.8438
+calculo paso 19 21.4319
+calculo paso 20 21.4849
+calculo paso 21 21.5034
+calculo paso 22 22.0925
+calculo paso 23 21.6249
+calculo paso 24 21.8016
+calculo paso 25 21.5768
+calculo paso 26 21.4690
+calculo paso 27 22.9332
+calculo paso 28 21.5465
+calculo paso 29 21.8241
+calculo paso 30 22.7352
+calculo paso 31 21.7539
+calculo paso 32 21.6977
+calculo paso 33 21.5802
+calculo paso 34 21.5702
+calculo paso 35 21.5256
+calculo paso 36 21.5402
+calculo paso 37 21.4968
+calculo paso 38 24.2172
+calculo paso 39 21.6429
+calculo paso 40 21.7741
+calculo paso 41 21.6053
+calculo paso 42 21.5649
+calculo paso 43 21.8073
+calculo paso 44 21.5662
+calculo paso 45 21.5814
+calculo paso 46 21.7322
+calculo paso 47 21.6930
+calculo paso 48 21.7147
+calculo paso 49 21.6068
+calculo paso 50 21.6253
+calculo paso 51 22.6573
+calculo paso 52 21.6244
+calculo paso 53 21.6155
+calculo paso 54 21.7664
+calculo paso 55 21.5870
+calculo paso 56 21.9764
+calculo paso 57 21.9063
+calculo paso 58 22.0944
+calculo paso 59 21.9349
+calculo paso 60 21.7061
+calculo paso 61 22.3874
+calculo paso 62 21.8158
+calculo paso 63 21.8872
+red: conexion directa con 12D3KooWGnu5Jr9tZoq4zbgUqaswirZFEj5gN8eKAHtGvRxa2X8k cerrada (Connection error: I/O error: decode error: i/o error: Se ha forzado la interrupción de una conexión existente por el host remoto. (os error 10054))
+red: conexion directa con 12D3KooWGnu5Jr9tZoq4zbgUqaswirZFEj5gN8eKAHtGvRxa2X8k cerrada (Connection error: I/O error: decode error: i/o error: Se ha forzado la interrupción de una conexión existente por el host remoto. (os error 10054))
+red: conexion directa con 12D3KooWMB2A4i89FeE33ysNtMRPcu9JXWHx3sTotVCvWTxSMosL cerrada (Connection error: I/O error: decode error: i/o error: Se ha forzado la interrupción de una conexión existente por el host remoto. (os error 10054))
+nodo 12D3KooWMB2A4i89FeE33ysNtMRPcu9JXWHx3sTotVCvWTxSMosL caido (ConexionCerrada) tras 593 ms sin latido
+red: conexion directa con 12D3KooWMB2A4i89FeE33ysNtMRPcu9JXWHx3sTotVCvWTxSMosL cerrada (Connection error: I/O error: decode error: i/o error: Se ha forzado la interrupción de una conexión existente por el host remoto. (os error 10054))
+nodo 12D3KooWGnu5Jr9tZoq4zbgUqaswirZFEj5gN8eKAHtGvRxa2X8k caido (ConexionCerrada) tras 597 ms sin latido
+red: conexion directa con 12D3KooWGnu5Jr9tZoq4zbgUqaswirZFEj5gN8eKAHtGvRxa2X8k cerrada (Connection error: I/O error: decode error: i/o error: Se ha forzado la interrupción de una conexión existente por el host remoto. (os error 10054))
+nodo: conexion terminada con error: nodo 12D3KooWMB2A4i89FeE33ysNtMRPcu9JXWHx3sTotVCvWTxSMosL caido (ConexionCerrada) tras 593 ms sin latido
+nodo: relay perdido; reconectando y reservando (intento 1)
+red: conexion directa con 12D3KooWGnu5Jr9tZoq4zbgUqaswirZFEj5gN8eKAHtGvRxa2X8k
+nodo: reconectado al relay, escuchando en /ip4/127.0.0.1/tcp/4185/p2p/12D3KooWGnu5Jr9tZoq4zbgUqaswirZFEj5gN8eKAHtGvRxa2X8k/p2p-circuit/p2p/12D3KooWAc62KoqGJV3tME5py3hYUrRrZMdw4FTh4XshmERyiySi
+nodo 12D3KooWGnu5Jr9tZoq4zbgUqaswirZFEj5gN8eKAHtGvRxa2X8k caido (ConexionCerrada) tras 113 ms sin latido
+red: conexion directa con 12D3KooWGnu5Jr9tZoq4zbgUqaswirZFEj5gN8eKAHtGvRxa2X8k cerrada (Connection error: I/O error: decode error: i/o error: Se ha forzado la interrupción de una conexión existente por el host remoto. (os error 10054))

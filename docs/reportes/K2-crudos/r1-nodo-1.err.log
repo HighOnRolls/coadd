@@ -1,0 +1,110 @@
+red: conexion directa con 12D3KooWQDNmD9nARvDJT9iB2f7QD7o2AYuCVdChLCZTUF6Fu3Wd
+escuchando directo en /ip4/192.168.1.85/tcp/52705/p2p/12D3KooWJpqXj5caRYrPe1ojdyvQr5VkpbvErzRCMNtnXCfX5eJr
+red: conexion directa con 12D3KooWQDNmD9nARvDJT9iB2f7QD7o2AYuCVdChLCZTUF6Fu3Wd
+escuchando en /ip4/127.0.0.1/tcp/4175/p2p/12D3KooWQDNmD9nARvDJT9iB2f7QD7o2AYuCVdChLCZTUF6Fu3Wd/p2p-circuit/p2p/12D3KooWJpqXj5caRYrPe1ojdyvQr5VkpbvErzRCMNtnXCfX5eJr
+configuracion: repack=encendido
+configuracion: flash_attn=auto
+red: conexion por relay con 12D3KooWSxdNZobtUeNYEpaXwAnqMY22UoL94Nxb9Hax7fw6YZSV
+red: conexion directa por LAN con 12D3KooWSxdNZobtUeNYEpaXwAnqMY22UoL94Nxb9Hax7fw6YZSV (/ip4/192.168.1.85/tcp/4176)
+presentado al coordinador; esperando la asignacion
+red: conexion directa con 12D3KooWSxdNZobtUeNYEpaXwAnqMY22UoL94Nxb9Hax7fw6YZSV
+red: conexion directa con 12D3KooWSxdNZobtUeNYEpaXwAnqMY22UoL94Nxb9Hax7fw6YZSV
+dcutr: conexion directa con 12D3KooWSxdNZobtUeNYEpaXwAnqMY22UoL94Nxb9Hax7fw6YZSV
+asignacion: capas 24..=47
+bajando el bloque 24..=47 de https://huggingface.co/Qwen/Qwen3-30B-A3B-GGUF/resolve/main/Qwen3-30B-A3B-Q4_K_M.gguf
+autonat: /p2p/12D3KooWJpqXj5caRYrPe1ojdyvQr5VkpbvErzRCMNtnXCfX5eJr Err(NoConnection)
+red: conexion directa por LAN con 12D3KooWSxdNZobtUeNYEpaXwAnqMY22UoL94Nxb9Hax7fw6YZSV (/ip4/192.168.1.85/tcp/52730)
+red: conexion directa con 12D3KooWSxdNZobtUeNYEpaXwAnqMY22UoL94Nxb9Hax7fw6YZSV
+red: conexion directa con 12D3KooWSxdNZobtUeNYEpaXwAnqMY22UoL94Nxb9Hax7fw6YZSV
+autonat: /ip4/192.168.1.85/tcp/52705 Ok(())
+autonat: /ip4/127.0.0.1/tcp/52705 Ok(())
+red: conexion por relay con 12D3KooWSxdNZobtUeNYEpaXwAnqMY22UoL94Nxb9Hax7fw6YZSV
+red: conexion por relay con 12D3KooWSxdNZobtUeNYEpaXwAnqMY22UoL94Nxb9Hax7fw6YZSV
+red: circuito cerrado: Connection error: I/O error: connection is closed (par 12D3KooWSxdNZobtUeNYEpaXwAnqMY22UoL94Nxb9Hax7fw6YZSV)
+red: circuito cerrado: Connection error: I/O error: connection is closed (par 12D3KooWSxdNZobtUeNYEpaXwAnqMY22UoL94Nxb9Hax7fw6YZSV)
+red: circuito cerrado: Connection error: I/O error: connection is closed (par 12D3KooWSxdNZobtUeNYEpaXwAnqMY22UoL94Nxb9Hax7fw6YZSV)
+red: conexion directa con 12D3KooWSxdNZobtUeNYEpaXwAnqMY22UoL94Nxb9Hax7fw6YZSV cerrada (Connection error: I/O error: connection is closed)
+red: conexion directa con 12D3KooWSxdNZobtUeNYEpaXwAnqMY22UoL94Nxb9Hax7fw6YZSV cerrada (Connection error: I/O error: connection is closed)
+red: conexion directa con 12D3KooWSxdNZobtUeNYEpaXwAnqMY22UoL94Nxb9Hax7fw6YZSV cerrada (Connection error: I/O error: connection is closed)
+nodo 12D3KooWSxdNZobtUeNYEpaXwAnqMY22UoL94Nxb9Hax7fw6YZSV caido (ConexionCerrada) tras 521 ms sin latido
+red: conexion directa con 12D3KooWSxdNZobtUeNYEpaXwAnqMY22UoL94Nxb9Hax7fw6YZSV cerrada (Connection error: I/O error: connection is closed)
+nodo 12D3KooWQDNmD9nARvDJT9iB2f7QD7o2AYuCVdChLCZTUF6Fu3Wd caido (ConexionCerrada) tras 210 ms sin latido
+red: conexion directa con 12D3KooWQDNmD9nARvDJT9iB2f7QD7o2AYuCVdChLCZTUF6Fu3Wd cerrada (Connection error: I/O error: decode error: i/o error: Se ha forzado la interrupción de una conexión existente por el host remoto. (os error 10054))
+nodo: relay perdido; reconectando y reservando (intento 1)
+nodo: intento 1 fallo: error de transporte: el listener se cerro
+nodo: relay perdido; reconectando y reservando (intento 2)
+nodo: intento 2 fallo: error de transporte: el listener se cerro
+nodo: relay perdido; reconectando y reservando (intento 3)
+nodo: intento 3 fallo: error de transporte: el listener se cerro
+nodo: relay perdido; reconectando y reservando (intento 4)
+nodo: intento 4 fallo: error de transporte: el listener se cerro
+bloque 24..=47 listo: 9506232320 bytes bajados en 571 pedidos (sha256 8427f14b2252ba7410241c50eeaec3a965d34a3b1a07ed88091f8f1c77f7f241)
+asignacion automatica: me rindo tras reintentar: nodo 12D3KooWSxdNZobtUeNYEpaXwAnqMY22UoL94Nxb9Hax7fw6YZSV caido (ConexionCerrada) tras 521 ms sin latido
+nodo: relay perdido; reconectando y reservando (intento 5)
+nodo: intento 5 fallo: error de transporte: el listener se cerro
+nodo: relay perdido; reconectando y reservando (intento 6)
+nodo: intento 6 fallo: error de transporte: el listener se cerro
+nodo: relay perdido; reconectando y reservando (intento 7)
+nodo: intento 7 fallo: error de transporte: el listener se cerro
+nodo: relay perdido; reconectando y reservando (intento 8)
+nodo: intento 8 fallo: error de transporte: el listener se cerro
+nodo: relay perdido; reconectando y reservando (intento 9)
+nodo: intento 9 fallo: error de transporte: el listener se cerro
+nodo: relay perdido; reconectando y reservando (intento 10)
+nodo: intento 10 fallo: error de transporte: el listener se cerro
+nodo: relay perdido; reconectando y reservando (intento 11)
+nodo: intento 11 fallo: error de transporte: el listener se cerro
+nodo: relay perdido; reconectando y reservando (intento 12)
+nodo: intento 12 fallo: error de transporte: el listener se cerro
+nodo: relay perdido; reconectando y reservando (intento 13)
+nodo: intento 13 fallo: error de transporte: el listener se cerro
+nodo: relay perdido; reconectando y reservando (intento 14)
+nodo: intento 14 fallo: error de transporte: el listener se cerro
+nodo: relay perdido; reconectando y reservando (intento 15)
+nodo: intento 15 fallo: error de transporte: el listener se cerro
+nodo: relay perdido; reconectando y reservando (intento 16)
+nodo: intento 16 fallo: error de transporte: el listener se cerro
+nodo: relay perdido; reconectando y reservando (intento 17)
+nodo: intento 17 fallo: error de transporte: el listener se cerro
+nodo: relay perdido; reconectando y reservando (intento 18)
+nodo: intento 18 fallo: error de transporte: el listener se cerro
+nodo: relay perdido; reconectando y reservando (intento 19)
+nodo: intento 19 fallo: error de transporte: el listener se cerro
+nodo: relay perdido; reconectando y reservando (intento 20)
+nodo: intento 20 fallo: error de transporte: el listener se cerro
+nodo: relay perdido; reconectando y reservando (intento 21)
+nodo: intento 21 fallo: error de transporte: el listener se cerro
+nodo: relay perdido; reconectando y reservando (intento 22)
+nodo: intento 22 fallo: error de transporte: el listener se cerro
+nodo: relay perdido; reconectando y reservando (intento 23)
+nodo: intento 23 fallo: error de transporte: el listener se cerro
+nodo: relay perdido; reconectando y reservando (intento 24)
+nodo: intento 24 fallo: error de transporte: el listener se cerro
+nodo: relay perdido; reconectando y reservando (intento 25)
+nodo: intento 25 fallo: error de transporte: el listener se cerro
+nodo: relay perdido; reconectando y reservando (intento 26)
+nodo: intento 26 fallo: error de transporte: el listener se cerro
+nodo: relay perdido; reconectando y reservando (intento 27)
+nodo: intento 27 fallo: error de transporte: el listener se cerro
+nodo: relay perdido; reconectando y reservando (intento 28)
+nodo: intento 28 fallo: error de transporte: el listener se cerro
+nodo: relay perdido; reconectando y reservando (intento 29)
+nodo: intento 29 fallo: error de transporte: el listener se cerro
+nodo: relay perdido; reconectando y reservando (intento 30)
+nodo: intento 30 fallo: error de transporte: el listener se cerro
+nodo: relay perdido; reconectando y reservando (intento 31)
+nodo: intento 31 fallo: error de transporte: el listener se cerro
+nodo: relay perdido; reconectando y reservando (intento 32)
+nodo: intento 32 fallo: error de transporte: el listener se cerro
+nodo: relay perdido; reconectando y reservando (intento 33)
+nodo: intento 33 fallo: error de transporte: el listener se cerro
+nodo: relay perdido; reconectando y reservando (intento 34)
+nodo: intento 34 fallo: error de transporte: el listener se cerro
+nodo: relay perdido; reconectando y reservando (intento 35)
+nodo: intento 35 fallo: error de transporte: el listener se cerro
+nodo: relay perdido; reconectando y reservando (intento 36)
+nodo: intento 36 fallo: error de transporte: el listener se cerro
+nodo: relay perdido; reconectando y reservando (intento 37)
+nodo: intento 37 fallo: error de transporte: el listener se cerro
+nodo: relay perdido; reconectando y reservando (intento 38)
+nodo: intento 38 fallo: error de transporte: el listener se cerro

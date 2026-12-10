@@ -187,28 +187,36 @@ pub fn principal() {
     let args = leer_argumentos(std::env::args().skip(1));
     let carpeta = carpeta_datos(args.carpeta);
     let _ = std::fs::create_dir_all(&carpeta);
-    let Some(_candado) = candado(&carpeta) else {
-        return; // ya hay un DEI abierto con esta carpeta
-    };
-    // T3.15: si dei-escritorio muere a la fuerza, Windows mata al nodo hijo.
-    dei_ggml::tope_ram::matar_hijos_al_morir();
-
     let log = carpeta.join("dei-escritorio.log");
-    let (puerto, hijo) = match puerto_libre()
-        .ok_or_else(|| "no hay un puerto libre entre 8150 y 8159".to_string())
-        .and_then(|p| lanzar_hijo(&carpeta, p, &log).map(|h| (p, h)))
-    {
-        Ok((p, h)) => (p, Some(h)),
-        Err(m) => {
-            let _ = std::fs::write(&log, &m);
-            (0, None)
-        }
-    };
-    let hijo = hijo.map(|h| Arc::new(Mutex::new(h)));
 
     let r = tauri::Builder::default()
+        // M1: un segundo lanzamiento no crea otro nodo: trae al frente la ventana de la primera
+        // instancia (aunque estuviera en la bandeja). El plugin sale antes de `setup`.
+        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
+            mostrar(app);
+        }))
         .plugin(tauri_plugin_dialog::init())
         .setup(move |app| {
+            // Una sola instancia por carpeta de datos (la del plugin cubre el caso normal: mismo ejecutable).
+            let Some(archivo_candado) = candado(&carpeta) else {
+                app.handle().exit(0);
+                return Ok(());
+            };
+            app.manage(archivo_candado);
+            // T3.15: si dei-escritorio muere a la fuerza, Windows mata al nodo hijo.
+            dei_ggml::tope_ram::matar_hijos_al_morir();
+
+            let (puerto, hijo) = match puerto_libre()
+                .ok_or_else(|| "no hay un puerto libre entre 8150 y 8159".to_string())
+                .and_then(|p| lanzar_hijo(&carpeta, p, &log).map(|h| (p, h)))
+            {
+                Ok((p, h)) => (p, Some(h)),
+                Err(m) => {
+                    let _ = std::fs::write(&log, &m);
+                    (0, None)
+                }
+            };
+            let hijo = hijo.map(|h| Arc::new(Mutex::new(h)));
             let v = WebviewWindowBuilder::new(app, ETIQUETA, WebviewUrl::App("index.html".into()))
                 .title("DEI")
                 .inner_size(1000.0, 760.0)

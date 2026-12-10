@@ -1,0 +1,346 @@
+﻿cargo : warning: use of deprecated method `cc::Tool::env`: use `get_envs` instead
+En línea: 1 Carácter: 538
++ ... lyContinue; cargo test -p dei-cli --test ui_capturas -- --ignored --n ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (warning: use of...t_envs` instead:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+   --> vendor\llama-cpp-sys-2\build.rs:669:14
+    |
+669 |             .env()
+    |              ^^^
+    |
+    = note: `#[warn(deprecated)]` on by default
+
+warning: `llama-cpp-sys-2` (build script) generated 1 warning
+warning: unused imports: `CStr` and `CString`
+  --> vendor\llama-cpp-2\src\lib.rs:17:24
+   |
+17 | use std::ffi::{c_char, CStr, CString, NulError};
+   |                        ^^^^  ^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused import: `crate::context::params::LlamaContextParams`
+ --> vendor\llama-cpp-2\src\model\params.rs:3:5
+  |
+3 | use crate::context::params::LlamaContextParams;
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `SamplerAcceptError`
+  --> vendor\llama-cpp-2\src\sampling.rs:16:27
+   |
+16 | use crate::{GrammarError, SamplerAcceptError};
+   |                           ^^^^^^^^^^^^^^^^^^
+
+warning: variant `Mtmd` is never constructed
+  --> vendor\llama-cpp-2\src\log.rs:75:5
+   |
+71 | pub(super) enum Module {
+   |                 ------ variant in this enum
+...
+75 |     Mtmd,
+   |     ^^^^
+   |
+   = note: `Module` has a derived impl for the trait `Clone`, but this is intentionally ignored during dead code 
+analysis
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: associated function `sanitize_trigger_words` is never used
+   --> vendor\llama-cpp-2\src\sampling.rs:523:8
+    |
+ 53 | impl LlamaSampler {
+    | ----------------- associated function in this implementation
+...
+523 |     fn sanitize_trigger_words(
+    |        ^^^^^^^^^^^^^^^^^^^^^^
+
+warning: `llama-cpp-2` (lib) generated 5 warnings (run `cargo fix --lib -p llama-cpp-2` to apply 3 suggestions)
+warning: unreachable call
+   --> vendor\libp2p-stream\src\behaviour.rs:132:9
+    |
+132 |         libp2p_core::util::unreachable(event);
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ ----- any code following this expression is unreachable
+    |         |
+    |         unreachable call
+    |
+    = note: `#[warn(unreachable_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: unreachable call
+  --> vendor\libp2p-stream\src\handler.rs:91:9
+   |
+91 |         libp2p_core::util::unreachable(event)
+   |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ ----- any code following this expression is unreachable
+   |         |
+   |         unreachable call
+
+warning: unreachable call
+   --> vendor\libp2p-stream\src\handler.rs:133:60
+    |
+133 |                     swarm::StreamUpgradeError::Apply(v) => libp2p_core::util::unreachable(v),
+    |                                                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ - any code following 
+this expression is unreachable
+    |                                                            |
+    |                                                            unreachable call
+
+warning: `libp2p-stream` (lib) generated 3 warnings
+   Compiling dei-cli v0.0.0 (D:\Dev\dei-par\crates\dei-cli)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 8.68s
+     Running tests\ui_capturas.rs 
+(D:\dev\cargo-target-par\debug\build\dei-cli/fb56652da357a7c1\out\ui_capturas-fb56652da357a7c1.exe)
+[coord] configuracion: repack=encendido
+[coord] configuracion: flash_attn=auto
+[coord] escuchando directo en /ip4/192.168.1.85/tcp/4187/p2p/12D3KooWH6mnjXeu54Abq9SFuPzbMbeqtwfBQeHVkAPHJP415HDV
+[coord] red: conexion directa con 12D3KooWPBjxBfKGU6YECu7PEkCzkLZEL7WhzTVEoFQ6ruzSYCP8
+red: conexion directa con 12D3KooWH6mnjXeu54Abq9SFuPzbMbeqtwfBQeHVkAPHJP415HDV
+[coord] coordinador escuchando en /ip4/127.0.0.1/tcp/4185/p2p/12D3KooWPBjxBfKGU6YECu7PEkCzkLZEL7WhzTVEoFQ6ruzSYCP8/p2p-
+circuit/p2p/12D3KooWH6mnjXeu54Abq9SFuPzbMbeqtwfBQeHVkAPHJP415HDV
+[coord] esperando nodos (300 s o 2 nodos)
+[coord] esperando nodos: 0.2 GB de 0.5 GB
+[app-anfitrion] pagina local en http://127.0.0.1:8167/ (Ctrl-C para salir)
+[app-miembro] pagina local en http://127.0.0.1:8168/ (Ctrl-C para salir)
+red: conexion directa con 12D3KooWH6mnjXeu54Abq9SFuPzbMbeqtwfBQeHVkAPHJP415HDV
+[coord] red: conexion directa con 12D3KooWPBjxBfKGU6YECu7PEkCzkLZEL7WhzTVEoFQ6ruzSYCP8
+[coord] autonat: /ip4/127.0.0.1/tcp/4187 Ok(())
+captura 01-inicio.png
+captura 02-crear-red.png
+captura 03-red-esperando.png
+red: conexion directa con 12D3KooWCkuJfxsdnjBmuNFKCruJmzyR1dpZHoQRZr9ugKM6VUb7
+nodo 12D3KooWCkuJfxsdnjBmuNFKCruJmzyR1dpZHoQRZr9ugKM6VUb7 caido (ConexionCerrada) tras 1 ms sin latido
+red: conexion directa con 12D3KooWCkuJfxsdnjBmuNFKCruJmzyR1dpZHoQRZr9ugKM6VUb7 cerrada (Connection error: I/O error: 
+connection is closed)
+red: conexion directa con 12D3KooWCkuJfxsdnjBmuNFKCruJmzyR1dpZHoQRZr9ugKM6VUb7
+[coord] red: conexion por relay con 12D3KooWCkuJfxsdnjBmuNFKCruJmzyR1dpZHoQRZr9ugKM6VUb7
+[coord] red: sin conexion directa por LAN con 12D3KooWCkuJfxsdnjBmuNFKCruJmzyR1dpZHoQRZr9ugKM6VUb7 
+(/ip4/192.168.1.85/tcp/52141): Failed to negotiate transport protocol(s): 
+[(/ip4/192.168.1.85/tcp/52141/p2p/12D3KooWCkuJfxsdnjBmuNFKCruJmzyR1dpZHoQRZr9ugKM6VUb7: : Multiple dial errors 
+occurred:
+[coord]  - Solo se permite un uso de cada dirección de socket (protocolo/dirección de red/puerto) (os error 10048): 
+Multiple dial errors occurred:
+[coord]  - Solo se permite un uso de cada dirección de socket (protocolo/dirección de red/puerto) (os error 10048): 
+Multiple dial errors occurred:
+[coord]  - Solo se permite un uso de cada dirección de socket (protocolo/dirección de red/puerto) (os error 10048): 
+Solo se permite un uso de cada dirección de socket (protocolo/dirección de red/puerto) (os error 10048))]; sigue por 
+relay
+[coord] red: conexion directa por LAN con 12D3KooWCkuJfxsdnjBmuNFKCruJmzyR1dpZHoQRZr9ugKM6VUb7 
+(/ip4/192.168.1.85/tcp/52141)
+[coord] red: conexion directa con 12D3KooWCkuJfxsdnjBmuNFKCruJmzyR1dpZHoQRZr9ugKM6VUb7
+[coord] nodo 12D3KooWCkuJfxsdnjBmuNFKCruJmzyR1dpZHoQRZr9ugKM6VUb7 presentado (1 de 2)
+[coord] esperando nodos: 0.4 GB de 0.5 GB
+captura 04-parte-esperando.png
+[nodo-b] red: conexion directa con 12D3KooWPBjxBfKGU6YECu7PEkCzkLZEL7WhzTVEoFQ6ruzSYCP8
+red: conexion directa con 12D3KooWBKbhqg71uVwUgHQn8A5z1XkPripABfeB7bbsvvjNL7uf
+nodo 12D3KooWBKbhqg71uVwUgHQn8A5z1XkPripABfeB7bbsvvjNL7uf caido (ConexionCerrada) tras 1 ms sin latido
+red: conexion directa con 12D3KooWBKbhqg71uVwUgHQn8A5z1XkPripABfeB7bbsvvjNL7uf cerrada (Connection error: I/O error: 
+connection is closed)
+[nodo-b] escuchando directo en /ip4/192.168.1.85/tcp/52165/p2p/12D3KooWBKbhqg71uVwUgHQn8A5z1XkPripABfeB7bbsvvjNL7uf
+[nodo-b] red: conexion directa con 12D3KooWPBjxBfKGU6YECu7PEkCzkLZEL7WhzTVEoFQ6ruzSYCP8
+red: conexion directa con 12D3KooWBKbhqg71uVwUgHQn8A5z1XkPripABfeB7bbsvvjNL7uf
+[nodo-b] escuchando en /ip4/127.0.0.1/tcp/4185/p2p/12D3KooWPBjxBfKGU6YECu7PEkCzkLZEL7WhzTVEoFQ6ruzSYCP8/p2p-circuit/p2p
+/12D3KooWBKbhqg71uVwUgHQn8A5z1XkPripABfeB7bbsvvjNL7uf
+[nodo-b] configuracion: repack=encendido
+[nodo-b] configuracion: flash_attn=auto
+[nodo-b] red: conexion por relay con 12D3KooWH6mnjXeu54Abq9SFuPzbMbeqtwfBQeHVkAPHJP415HDV
+[coord] red: conexion por relay con 12D3KooWBKbhqg71uVwUgHQn8A5z1XkPripABfeB7bbsvvjNL7uf
+[nodo-b] red: conexion directa por LAN con 12D3KooWH6mnjXeu54Abq9SFuPzbMbeqtwfBQeHVkAPHJP415HDV 
+(/ip4/192.168.1.85/tcp/4187)
+[nodo-b] red: conexion directa con 12D3KooWH6mnjXeu54Abq9SFuPzbMbeqtwfBQeHVkAPHJP415HDV
+[coord] red: conexion directa por LAN con 12D3KooWBKbhqg71uVwUgHQn8A5z1XkPripABfeB7bbsvvjNL7uf 
+(/ip4/192.168.1.85/tcp/52165)
+[coord] red: conexion directa con 12D3KooWBKbhqg71uVwUgHQn8A5z1XkPripABfeB7bbsvvjNL7uf
+[coord] autonat: /ip4/127.0.0.1/tcp/4185/p2p/12D3KooWPBjxBfKGU6YECu7PEkCzkLZEL7WhzTVEoFQ6ruzSYCP8/p2p-circuit 
+Err(NoConnection)
+red: conexion directa con 12D3KooWH6mnjXeu54Abq9SFuPzbMbeqtwfBQeHVkAPHJP415HDV
+[coord] red: conexion directa con 12D3KooWPBjxBfKGU6YECu7PEkCzkLZEL7WhzTVEoFQ6ruzSYCP8
+[coord] autonat: /ip4/192.168.1.85/tcp/4187 Ok(())
+[nodo-b] presentado al coordinador; esperando la asignacion
+[coord] nodo 12D3KooWBKbhqg71uVwUgHQn8A5z1XkPripABfeB7bbsvvjNL7uf presentado (2 de 2)
+[coord] nodo 12D3KooWCkuJfxsdnjBmuNFKCruJmzyR1dpZHoQRZr9ugKM6VUb7: DESKTOP-3HOB43F · RAM utilizable 0.20 GB · ya tiene 
+[]
+[coord] nodo 12D3KooWBKbhqg71uVwUgHQn8A5z1XkPripABfeB7bbsvvjNL7uf: DESKTOP-3HOB43F · RAM utilizable 0.20 GB · ya tiene 
+[]
+[coord] regla 2: todos los equipos (3); el modelo (0.5 GB) no entra ni en la RAM sumada (0.0 GB)
+[coord] regla 3: DESKTOP-3HOB43F (disco lento o tope de RAM) recortado a 1 capas, las que entran en 0.0 GB
+[coord] regla 3: 27 capas restantes en proporcion a la velocidad entre DESKTOP-3HOB43F, DESKTOP-3HOB43F
+[coord] coordinador: capas 0..=13
+[coord] nodo 12D3KooWCkuJfxsdnjBmuNFKCruJmzyR1dpZHoQRZr9ugKM6VUb7: capas 14..=14
+[coord] nodo 12D3KooWBKbhqg71uVwUgHQn8A5z1XkPripABfeB7bbsvvjNL7uf: capas 15..=27
+[nodo-b] red: conexion directa con 12D3KooWH6mnjXeu54Abq9SFuPzbMbeqtwfBQeHVkAPHJP415HDV
+[nodo-b] dcutr: conexion directa con 12D3KooWH6mnjXeu54Abq9SFuPzbMbeqtwfBQeHVkAPHJP415HDV
+[nodo-b] asignacion: capas 15..=27
+[coord] red: conexion directa con 12D3KooWBKbhqg71uVwUgHQn8A5z1XkPripABfeB7bbsvvjNL7uf
+[nodo-b] bajando el bloque 15..=27 de http://127.0.0.1:4186/modelo.gguf
+[coord] dcutr: sin conexion directa con 12D3KooWBKbhqg71uVwUgHQn8A5z1XkPripABfeB7bbsvvjNL7uf (Failed to hole-punch 
+connection: Giving up after 3 dial attempts); sigue por relay
+[coord] red: circuito cerrado: Connection error: I/O error: connection is closed (par 
+12D3KooWCkuJfxsdnjBmuNFKCruJmzyR1dpZHoQRZr9ugKM6VUb7)
+relay: circuito cerrado entre 12D3KooWCkuJfxsdnjBmuNFKCruJmzyR1dpZHoQRZr9ugKM6VUb7 y 
+12D3KooWH6mnjXeu54Abq9SFuPzbMbeqtwfBQeHVkAPHJP415HDV
+[coord] nodo 12D3KooWCkuJfxsdnjBmuNFKCruJmzyR1dpZHoQRZr9ugKM6VUb7: listo con las capas 14..=14 (sha256 
+f618231e137957140d3825bd79e66e9e16b51318159884f2ede34b870331afcc)
+[coord] bloque 0..=13 cortado del GGUF local en 2.3 s (sha256 
+3632a7cba634e09667c99420e05ec381c759782fe809c52db2cd408143fdf6b2); no se baja nada
+[coord] red: conexion directa con 12D3KooWCkuJfxsdnjBmuNFKCruJmzyR1dpZHoQRZr9ugKM6VUb7
+red: conexion directa con 12D3KooWCkuJfxsdnjBmuNFKCruJmzyR1dpZHoQRZr9ugKM6VUb7
+[coord] red: conexion directa con 12D3KooWBKbhqg71uVwUgHQn8A5z1XkPripABfeB7bbsvvjNL7uf
+[nodo-b] autonat: /p2p/12D3KooWBKbhqg71uVwUgHQn8A5z1XkPripABfeB7bbsvvjNL7uf Err(NoConnection)
+[nodo-b] red: conexion directa con 12D3KooWH6mnjXeu54Abq9SFuPzbMbeqtwfBQeHVkAPHJP415HDV
+[nodo-b] autonat: /ip4/127.0.0.1/tcp/52165 Ok(())
+[coord] red: conexion directa por LAN con 12D3KooWBKbhqg71uVwUgHQn8A5z1XkPripABfeB7bbsvvjNL7uf 
+(/ip4/192.168.1.85/tcp/52165/p2p/12D3KooWBKbhqg71uVwUgHQn8A5z1XkPripABfeB7bbsvvjNL7uf)
+[coord] red: conexion directa con 12D3KooWBKbhqg71uVwUgHQn8A5z1XkPripABfeB7bbsvvjNL7uf
+[nodo-b] red: conexion directa por LAN con 12D3KooWH6mnjXeu54Abq9SFuPzbMbeqtwfBQeHVkAPHJP415HDV 
+(/ip4/192.168.1.85/tcp/52180)
+[nodo-b] red: conexion directa con 12D3KooWH6mnjXeu54Abq9SFuPzbMbeqtwfBQeHVkAPHJP415HDV
+[nodo-b] autonat: /ip4/192.168.1.85/tcp/52165 Ok(())
+autonat: /ip4/192.168.1.85/tcp/4185 Err(NoConnection)
+[nodo-b] bloque 15..=27 listo: 398410752 bytes bajados en 27 pedidos (sha256 
+9d1b7c2a68d04d6e49b87d068b8bf88ba4e80690f6bcb24871e7e07c8e04e370)
+[nodo-b] listo: bloque 15..=27 en su lugar; sirviendo
+[coord] nodo 12D3KooWBKbhqg71uVwUgHQn8A5z1XkPripABfeB7bbsvvjNL7uf: listo con las capas 15..=27 (sha256 
+9d1b7c2a68d04d6e49b87d068b8bf88ba4e80690f6bcb24871e7e07c8e04e370)
+[coord] red: circuito cerrado: sin error (par 12D3KooWBKbhqg71uVwUgHQn8A5z1XkPripABfeB7bbsvvjNL7uf)
+[nodo-b] red: circuito cerrado: Connection error: I/O error: connection is closed (par 
+12D3KooWH6mnjXeu54Abq9SFuPzbMbeqtwfBQeHVkAPHJP415HDV)
+relay: circuito cerrado entre 12D3KooWBKbhqg71uVwUgHQn8A5z1XkPripABfeB7bbsvvjNL7uf y 
+12D3KooWH6mnjXeu54Abq9SFuPzbMbeqtwfBQeHVkAPHJP415HDV
+[coord] el nodo 0 (/ip4/127.0.0.1/tcp/4185/p2p/12D3KooWPBjxBfKGU6YECu7PEkCzkLZEL7WhzTVEoFQ6ruzSYCP8/p2p-circuit/p2p/12D
+3KooWCkuJfxsdnjBmuNFKCruJmzyR1dpZHoQRZr9ugKM6VUb7, capas 14..=14): conexion existente
+[coord] el nodo 0 (/ip4/127.0.0.1/tcp/4185/p2p/12D3KooWPBjxBfKGU6YECu7PEkCzkLZEL7WhzTVEoFQ6ruzSYCP8/p2p-circuit/p2p/12D
+3KooWCkuJfxsdnjBmuNFKCruJmzyR1dpZHoQRZr9ugKM6VUb7, capas 14..=14): capas 14..=14 cargadas (19463712 bytes, 84 ms)
+[coord] el nodo 1 (/ip4/127.0.0.1/tcp/4185/p2p/12D3KooWPBjxBfKGU6YECu7PEkCzkLZEL7WhzTVEoFQ6ruzSYCP8/p2p-circuit/p2p/12D
+3KooWBKbhqg71uVwUgHQn8A5z1XkPripABfeB7bbsvvjNL7uf, capas 15..=27): conexion existente
+[coord] el nodo 1 (/ip4/127.0.0.1/tcp/4185/p2p/12D3KooWPBjxBfKGU6YECu7PEkCzkLZEL7WhzTVEoFQ6ruzSYCP8/p2p-circuit/p2p/12D
+3KooWBKbhqg71uVwUgHQn8A5z1XkPripABfeB7bbsvvjNL7uf, capas 15..=27): capas 15..=27 cargadas (388623456 bytes, 344 ms)
+[coord] sirviendo Qwen3-0.6B-Q8_0 en http://127.0.0.1:8166/v1 (un pedido a la vez; Ctrl+C para terminar)
+[coord] listo para pedidos (0.0 s de calentamiento)
+[nodo-b] lote de expertos desactivado: fallo al ejecutar el bloque: 
+D:/dev/tmp/dei-k5-13932/nodo-b\bloques\Qwen3-0.6B-Q8_0-15-27.gguf no tiene tensores de expertos
+[app-miembro] red: conexion directa con 12D3KooWPBjxBfKGU6YECu7PEkCzkLZEL7WhzTVEoFQ6ruzSYCP8
+red: conexion directa con 12D3KooWHb7vYo4Yq67XiYmZpjb4RkJg9rWzMmwtGmcxkvtTTLjJ
+[app-miembro] red: conexion por relay con 12D3KooWH6mnjXeu54Abq9SFuPzbMbeqtwfBQeHVkAPHJP415HDV
+[coord] red: conexion por relay con 12D3KooWHb7vYo4Yq67XiYmZpjb4RkJg9rWzMmwtGmcxkvtTTLjJ
+[coord] usuario 12D3KooWHb7vYo4Yq67XiYmZpjb4RkJg9rWzMmwtGmcxkvtTTLjJ: pedido usuario-4769eeedc95b8c1f en cola
+[app-miembro] red: conexion directa por LAN con 12D3KooWH6mnjXeu54Abq9SFuPzbMbeqtwfBQeHVkAPHJP415HDV 
+(/ip4/192.168.1.85/tcp/4187/p2p/12D3KooWH6mnjXeu54Abq9SFuPzbMbeqtwfBQeHVkAPHJP415HDV)
+[app-miembro] red: conexion directa con 12D3KooWH6mnjXeu54Abq9SFuPzbMbeqtwfBQeHVkAPHJP415HDV
+[app-miembro] dcutr: conexion directa con 12D3KooWH6mnjXeu54Abq9SFuPzbMbeqtwfBQeHVkAPHJP415HDV
+[coord] red: conexion directa por LAN con 12D3KooWHb7vYo4Yq67XiYmZpjb4RkJg9rWzMmwtGmcxkvtTTLjJ 
+(/ip4/192.168.1.85/tcp/52187)
+[coord] red: conexion directa con 12D3KooWHb7vYo4Yq67XiYmZpjb4RkJg9rWzMmwtGmcxkvtTTLjJ
+[nodo-b] red: conexion por relay con 12D3KooWCkuJfxsdnjBmuNFKCruJmzyR1dpZHoQRZr9ugKM6VUb7
+[nodo-b] red: sin conexion directa por LAN con 12D3KooWCkuJfxsdnjBmuNFKCruJmzyR1dpZHoQRZr9ugKM6VUb7 
+(/ip4/192.168.1.85/tcp/52141): Failed to negotiate transport protocol(s): 
+[(/ip4/192.168.1.85/tcp/52141/p2p/12D3KooWCkuJfxsdnjBmuNFKCruJmzyR1dpZHoQRZr9ugKM6VUb7: : Multiple dial errors 
+occurred:
+[nodo-b]  - Solo se permite un uso de cada dirección de socket (protocolo/dirección de red/puerto) (os error 10048): 
+Multiple dial errors occurred:
+[nodo-b]  - Solo se permite un uso de cada dirección de socket (protocolo/dirección de red/puerto) (os error 10048): 
+Multiple dial errors occurred:
+[nodo-b]  - Solo se permite un uso de cada dirección de socket (protocolo/dirección de red/puerto) (os error 10048): 
+Solo se permite un uso de cada dirección de socket (protocolo/dirección de red/puerto) (os error 10048))]; sigue por 
+relay
+[nodo-b] red: conexion directa por LAN con 12D3KooWCkuJfxsdnjBmuNFKCruJmzyR1dpZHoQRZr9ugKM6VUb7 
+(/ip4/192.168.1.85/tcp/52141)
+[nodo-b] red: conexion directa con 12D3KooWCkuJfxsdnjBmuNFKCruJmzyR1dpZHoQRZr9ugKM6VUb7
+[nodo-b] red: conexion directa con 12D3KooWCkuJfxsdnjBmuNFKCruJmzyR1dpZHoQRZr9ugKM6VUb7
+[nodo-b] dcutr: sin conexion directa con 12D3KooWCkuJfxsdnjBmuNFKCruJmzyR1dpZHoQRZr9ugKM6VUb7 (Failed to hole-punch 
+connection: Giving up after 3 dial attempts); sigue por relay
+[nodo-b] calculo paso 0 64.8698
+[nodo-b] calculo paso 1 21.8246
+[nodo-b] calculo paso 2 20.8883
+[nodo-b] calculo paso 3 20.8405
+[nodo-b] calculo paso 4 20.9047
+[nodo-b] calculo paso 5 21.0746
+[nodo-b] calculo paso 6 20.9895
+[nodo-b] calculo paso 7 21.1958
+[nodo-b] calculo paso 8 21.9759
+[nodo-b] calculo paso 9 21.6005
+[nodo-b] calculo paso 10 20.9752
+[nodo-b] calculo paso 11 24.5817
+[coord] red: conexion por relay con 12D3KooWBKbhqg71uVwUgHQn8A5z1XkPripABfeB7bbsvvjNL7uf
+[nodo-b] red: conexion por relay con 12D3KooWH6mnjXeu54Abq9SFuPzbMbeqtwfBQeHVkAPHJP415HDV
+[nodo-b] autonat: /ip4/127.0.0.1/tcp/4185/p2p/12D3KooWPBjxBfKGU6YECu7PEkCzkLZEL7WhzTVEoFQ6ruzSYCP8/p2p-circuit Ok(())
+[nodo-b] calculo paso 12 24.5839
+[nodo-b] dcutr: sin conexion directa con 12D3KooWH6mnjXeu54Abq9SFuPzbMbeqtwfBQeHVkAPHJP415HDV (Failed to hole-punch 
+connection: Giving up after 3 dial attempts); sigue por relay
+[nodo-b] calculo paso 13 21.3189
+[nodo-b] calculo paso 14 21.1751
+[coord] usuario 12D3KooWHb7vYo4Yq67XiYmZpjb4RkJg9rWzMmwtGmcxkvtTTLjJ: pedido atendido
+[coord] pedido usuario-4769eeedc95b8c1f atendido
+[coord] pedido usuario-4769eeedc95b8c1f: bytes directa=138733 relay=248 (acumulado: directa=140974 relay=105570)
+[coord] red: circuito cerrado: sin error (par 12D3KooWHb7vYo4Yq67XiYmZpjb4RkJg9rWzMmwtGmcxkvtTTLjJ)
+[app-miembro] red: circuito cerrado: sin error (par 12D3KooWH6mnjXeu54Abq9SFuPzbMbeqtwfBQeHVkAPHJP415HDV)
+relay: circuito cerrado entre 12D3KooWHb7vYo4Yq67XiYmZpjb4RkJg9rWzMmwtGmcxkvtTTLjJ y 
+12D3KooWH6mnjXeu54Abq9SFuPzbMbeqtwfBQeHVkAPHJP415HDV
+[app-miembro] prefetch del mapeo: si (modo Auto, bloque 0.6 GB, disponible 8.8 GB)
+captura 05-red-lista.png
+[coord] autonat: /ip4/192.168.1.85/tcp/4185/p2p/12D3KooWPBjxBfKGU6YECu7PEkCzkLZEL7WhzTVEoFQ6ruzSYCP8/p2p-circuit/p2p/12
+D3KooWH6mnjXeu54Abq9SFuPzbMbeqtwfBQeHVkAPHJP415HDV Err(NoConnection)
+captura 06-parte-lista.png
+[app-miembro] autonat: /p2p/12D3KooWHb7vYo4Yq67XiYmZpjb4RkJg9rWzMmwtGmcxkvtTTLjJ Err(NoConnection)
+[coord] autonat: /p2p/12D3KooWH6mnjXeu54Abq9SFuPzbMbeqtwfBQeHVkAPHJP415HDV Err(NoConnection)
+captura 07-chat.png
+crear sin GGUF: 409 {"error":"Falta el archivo del modelo: ponelo en 
+D:/dev/tmp/dei-k5-13932/anfitrion\\modelos\\Qwen3-30B-A3B-Q4_K_M.gguf (bajalo de 
+https://huggingface.co/Qwen/Qwen3-30B-A3B-GGUF/resolve/main/Qwen3-30B-A3B-Q4_K_M.gguf)"}
+red: conexion directa con 12D3KooWCkuJfxsdnjBmuNFKCruJmzyR1dpZHoQRZr9ugKM6VUb7 cerrada (Connection error: I/O error: 
+decode error: i/o error: Se ha forzado la interrupción de una conexión existente por el host remoto. (os error 10054))
+relay: circuito cerrado: connection aborted entre 12D3KooWCkuJfxsdnjBmuNFKCruJmzyR1dpZHoQRZr9ugKM6VUb7 y 
+12D3KooWBKbhqg71uVwUgHQn8A5z1XkPripABfeB7bbsvvjNL7uf
+[coord] red: conexion directa con 12D3KooWCkuJfxsdnjBmuNFKCruJmzyR1dpZHoQRZr9ugKM6VUb7 cerrada (Connection error: I/O 
+error: decode error: i/o error: Se ha forzado la interrupción de una conexión existente por el host remoto. (os error 
+10054))
+[nodo-b] red: conexion directa con 12D3KooWCkuJfxsdnjBmuNFKCruJmzyR1dpZHoQRZr9ugKM6VUb7 cerrada (Connection error: I/O 
+error: decode error: i/o error: Se ha forzado la interrupción de una conexión existente por el host remoto. (os error 
+10054))
+[coord] nodo 12D3KooWCkuJfxsdnjBmuNFKCruJmzyR1dpZHoQRZr9ugKM6VUb7 caido (ConexionCerrada) tras 763 ms sin latido
+[coord] red: conexion directa con 12D3KooWCkuJfxsdnjBmuNFKCruJmzyR1dpZHoQRZr9ugKM6VUb7 cerrada (Connection error: I/O 
+error: decode error: i/o error: Se ha forzado la interrupción de una conexión existente por el host remoto. (os error 
+10054))
+[nodo-b] red: circuito cerrado: Connection error: I/O error: connection is closed (par 
+12D3KooWCkuJfxsdnjBmuNFKCruJmzyR1dpZHoQRZr9ugKM6VUb7)
+nodo 12D3KooWCkuJfxsdnjBmuNFKCruJmzyR1dpZHoQRZr9ugKM6VUb7 caido (ConexionCerrada) tras 783 ms sin latido
+red: conexion directa con 12D3KooWCkuJfxsdnjBmuNFKCruJmzyR1dpZHoQRZr9ugKM6VUb7 cerrada (Connection error: I/O error: 
+decode error: i/o error: Se ha forzado la interrupción de una conexión existente por el host remoto. (os error 10054))
+[nodo-b] nodo 12D3KooWCkuJfxsdnjBmuNFKCruJmzyR1dpZHoQRZr9ugKM6VUb7 caido (ConexionCerrada) tras 210 ms sin latido
+[nodo-b] red: conexion directa con 12D3KooWCkuJfxsdnjBmuNFKCruJmzyR1dpZHoQRZr9ugKM6VUb7 cerrada (Connection error: I/O 
+error: decode error: i/o error: Se ha forzado la interrupción de una conexión existente por el host remoto. (os error 
+10054))
+[nodo-b] nodo: conexion terminada con error: nodo 12D3KooWCkuJfxsdnjBmuNFKCruJmzyR1dpZHoQRZr9ugKM6VUb7 caido 
+(ConexionCerrada) tras 210 ms sin latido
+nodo 12D3KooWHb7vYo4Yq67XiYmZpjb4RkJg9rWzMmwtGmcxkvtTTLjJ caido (ConexionCerrada) tras 853 ms sin latido
+[coord] nodo 12D3KooWHb7vYo4Yq67XiYmZpjb4RkJg9rWzMmwtGmcxkvtTTLjJ caido (ConexionCerrada) tras 852 ms sin latido
+red: conexion directa con 12D3KooWHb7vYo4Yq67XiYmZpjb4RkJg9rWzMmwtGmcxkvtTTLjJ cerrada (Connection error: I/O error: 
+connection is closed)
+[coord] red: conexion directa con 12D3KooWHb7vYo4Yq67XiYmZpjb4RkJg9rWzMmwtGmcxkvtTTLjJ cerrada (Connection error: I/O 
+error: connection is closed)
+[coord] red: conexion directa con 12D3KooWBKbhqg71uVwUgHQn8A5z1XkPripABfeB7bbsvvjNL7uf cerrada (Connection error: I/O 
+error: decode error: i/o error: Se ha forzado la interrupción de una conexión existente por el host remoto. (os error 
+10054))
+nodo 12D3KooWBKbhqg71uVwUgHQn8A5z1XkPripABfeB7bbsvvjNL7uf caido (ConexionCerrada) tras 777 ms sin latido
+red: conexion directa con 12D3KooWBKbhqg71uVwUgHQn8A5z1XkPripABfeB7bbsvvjNL7uf cerrada (Connection error: I/O error: 
+decode error: i/o error: Se ha forzado la interrupción de una conexión existente por el host remoto. (os error 10054))
+[coord] red: conexion directa con 12D3KooWBKbhqg71uVwUgHQn8A5z1XkPripABfeB7bbsvvjNL7uf cerrada (Connection error: I/O 
+error: decode error: i/o error: Se ha forzado la interrupción de una conexión existente por el host remoto. (os error 
+10054))
+relay: circuito cerrado: connection aborted entre 12D3KooWH6mnjXeu54Abq9SFuPzbMbeqtwfBQeHVkAPHJP415HDV y 
+12D3KooWBKbhqg71uVwUgHQn8A5z1XkPripABfeB7bbsvvjNL7uf
+[coord] red: conexion directa con 12D3KooWBKbhqg71uVwUgHQn8A5z1XkPripABfeB7bbsvvjNL7uf cerrada (Connection error: I/O 
+error: decode error: i/o error: Se ha forzado la interrupción de una conexión existente por el host remoto. (os error 
+10054))
+[coord] red: conexion directa con 12D3KooWBKbhqg71uVwUgHQn8A5z1XkPripABfeB7bbsvvjNL7uf cerrada (Connection error: I/O 
+error: decode error: i/o error: Se ha forzado la interrupción de una conexión existente por el host remoto. (os error 
+10054))
+[coord] nodo 12D3KooWBKbhqg71uVwUgHQn8A5z1XkPripABfeB7bbsvvjNL7uf caido (ConexionCerrada) tras 699 ms sin latido
+[coord] red: circuito cerrado: Connection error: I/O error: connection is closed (par 
+12D3KooWBKbhqg71uVwUgHQn8A5z1XkPripABfeB7bbsvvjNL7uf)
+relay: circuito cerrado entre 12D3KooWH6mnjXeu54Abq9SFuPzbMbeqtwfBQeHVkAPHJP415HDV y 
+12D3KooWBKbhqg71uVwUgHQn8A5z1XkPripABfeB7bbsvvjNL7uf
+red: conexion directa con 12D3KooWH6mnjXeu54Abq9SFuPzbMbeqtwfBQeHVkAPHJP415HDV cerrada (Connection error: I/O error: 
+decode error: i/o error: Se ha forzado la interrupción de una conexión existente por el host remoto. (os error 10054))
+red: conexion directa con 12D3KooWH6mnjXeu54Abq9SFuPzbMbeqtwfBQeHVkAPHJP415HDV cerrada (Connection error: I/O error: 
+decode error: i/o error: Se ha forzado la interrupción de una conexión existente por el host remoto. (os error 10054))
+nodo 12D3KooWH6mnjXeu54Abq9SFuPzbMbeqtwfBQeHVkAPHJP415HDV caido (ConexionCerrada) tras 238 ms sin latido
+red: conexion directa con 12D3KooWH6mnjXeu54Abq9SFuPzbMbeqtwfBQeHVkAPHJP415HDV cerrada (Connection error: I/O error: 
+decode error: i/o error: Se ha forzado la interrupción de una conexión existente por el host remoto. (os error 10054))

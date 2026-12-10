@@ -1,0 +1,4 @@
+red: conexion directa con 12D3KooWQDNmD9nARvDJT9iB2f7QD7o2AYuCVdChLCZTUF6Fu3Wd
+escuchando directo en /ip4/192.168.1.85/tcp/49816/p2p/12D3KooWFavQ5RdmFo76m1ohjcbsN2Gdkz9Vg47KEz2Do3MZEhLv
+nodo: relay /ip4/203.0.113.10/tcp/4175/p2p/12D3KooWQDNmD9nARvDJT9iB2f7QD7o2AYuCVdChLCZTUF6Fu3Wd no sirvio (error de transporte: el listener se cerro); sigo con el siguiente
+ningun relay respondio: no se pudo reservar un lugar

@@ -12,12 +12,26 @@ param(
     # La invitacion exige https:// (http solo hacia 127.0.0.1, invitacion.rs): el modelo se baja de Hugging Face.
     [string]$UrlModelo = 'https://huggingface.co/Qwen/Qwen3-0.6B-GGUF/resolve/main/Qwen3-0.6B-Q8_0.gguf',
     [int]$PuertoApi = 4177,
-    [double]$RamAnfitrionGb = 0.3
+    [double]$RamAnfitrionGb = 0.3,
+    # K1: prueba por internet. Con -IpPublica la invitacion lleva /ip4/<IpPublica>/tcp/<PuertoRelay> en vez de la IP de la LAN.
+    # El puerto directo (4176) no va en la invitacion (el formato solo lleva relays): se anuncia por el relay; el router
+    # tiene que reenviar TCP 4175 y 4176 a la PC.
+    [string]$IpPublica = '',
+    # K1: identidad del relay (relay.key); se copia a la red para que el PeerId, y con el la invitacion, no cambie.
+    [string]$ClaveRelay = '',
+    # 8/12: PeerId del relay (el de -ClaveRelay) para sumar la direccion de la LAN como segundo relay de la invitacion.
+    [string]$PeerIdRelay = '',
+    [string]$IpLanEsperada = '192.168.1.85',
+    # K1: carpeta de trabajo (pids, logs, datos, app). Por defecto la del script; con el kit dentro del repo conviene otra.
+    [string]$Kit = '',
+    # K1: zip del que sale dei.exe. Por defecto el primer DEI-*-windows.zip de la carpeta del kit.
+    [string]$ZipDei = ''
 )
 $ErrorActionPreference = 'Stop'
 try {
-    $kit = $PSScriptRoot
-    $zip = Get-ChildItem (Join-Path $kit 'DEI-*-windows.zip') | Select-Object -First 1
+    $kit = if ($Kit) { $Kit } else { $PSScriptRoot }
+    New-Item -ItemType Directory -Force $kit | Out-Null
+    $zip = if ($ZipDei) { Get-Item $ZipDei } else { Get-ChildItem (Join-Path $kit 'DEI-*-windows.zip') | Select-Object -First 1 }
     if (-not $zip) { throw 'No encuentro DEI-<version>-windows.zip en la carpeta del kit' }
     if (-not (Test-Path $Modelo)) { throw "No encuentro el modelo: $Modelo" }
     if (Test-Path (Join-Path $kit 'pids.txt')) { throw 'Ya hay un pids.txt: corre parar.ps1 antes de arrancar de nuevo' }
@@ -34,6 +48,17 @@ try {
     $ip = (Get-NetIPAddress -InterfaceIndex $ruta.InterfaceIndex -AddressFamily IPv4 | Select-Object -First 1).IPAddress
     if (-not $ip) { throw 'No pude detectar la IP de la LAN' }
     Write-Host "IP de la LAN: $ip"
+    if ($IpPublica) {
+        if ($IpPublica -notmatch '^\d{1,3}(\.\d{1,3}){3}$') { throw "-IpPublica tiene que ser una IPv4 (me pasaron '$IpPublica')" }
+        if ($ClaveRelay -and -not (Test-Path $ClaveRelay)) { throw "No encuentro -ClaveRelay: $ClaveRelay" }
+        if ($ip -ne $IpLanEsperada) {
+            Write-Host ''
+            Write-Host "ATENCION: la IP de esta PC en la LAN ahora es $ip y las reglas del router reenvian a $IpLanEsperada." -ForegroundColor Red
+            Write-Host "Franco NO va a poder entrar hasta que edites las reglas del router (reenvio TCP 4175 y 4176 -> $ip) o reserves la IP." -ForegroundColor Red
+            Write-Host ''
+        }
+    }
+    $direccionRelay = if ($IpPublica) { $IpPublica } else { $ip }
 
     # El dei.exe sale del mismo zip que se le da al probador.
     if (Test-Path $app) { Remove-Item $app -Recurse -Force }
@@ -46,6 +71,8 @@ try {
     $datos = Join-Path $kit 'datos-anfitrion'
     New-Item -ItemType Directory -Force $datos | Out-Null
     $invitacion = Join-Path $kit 'invitacion.txt'
+    # Una invitacion vieja de la carpeta de datos se tomaria como la nueva (K1): se borra antes de arrancar.
+    Remove-Item (Join-Path $datos 'redes\dei\invitacion.txt') -ErrorAction SilentlyContinue
     Remove-Item $invitacion -ErrorAction SilentlyContinue
 
     # Qwen3-0.6B pesa 0.47 GB: con la RAM real del anfitrion entra solo y la red no necesita a nadie. Para que haga falta
@@ -53,15 +80,19 @@ try {
     # No se usa --tope-ram-gb: el runtime pide ~0.64 GiB privados y con un tope menor ni el bloque carga (T3.14).
     $carpetaRed = Join-Path $datos 'redes\dei'
     New-Item -ItemType Directory -Force $carpetaRed | Out-Null
+    if ($ClaveRelay) { Copy-Item $ClaveRelay (Join-Path $carpetaRed 'relay.key') -Force }
     $equipo = (& $dei.FullName equipo medir) -join "`n" | ConvertFrom-Json
     $equipo.ram_total_bytes = $null
     $equipo.ram_libre_bytes = [int64]($RamAnfitrionGb * 1e9)
     $equipo | ConvertTo-Json -Depth 4 | Set-Content (Join-Path $carpetaRed 'equipo.json') -Encoding ascii
 
-    $crear = Start-Process $dei.FullName -ArgumentList @(
-        'red', 'crear', '--modelo', $Modelo, '--url-modelo', $UrlModelo,
-        '--relay-publico', "${ip}:$PuertoRelay", '--puerto-relay', $PuertoRelay, '--carpeta', $datos,
-        '--puerto-api', $PuertoApi, '--puerto-directo', $PuertoDirecto) -PassThru -WindowStyle Hidden `
+    # 8/12 (Opus): con -IpPublica la invitacion lleva primero el relay publico y despues el de la LAN,
+    # para que un nodo de la casa (sin NAT loopback) entre por la LAN y siga por internet si cambia de red.
+    $argsCrear = @('red', 'crear', '--modelo', $Modelo, '--url-modelo', $UrlModelo,
+        '--relay-publico', "${direccionRelay}:$PuertoRelay")
+    if ($IpPublica -and $PeerIdRelay -and $ip -and ($ip -ne $IpPublica)) { $argsCrear += @('--relay-publico', "/ip4/$ip/tcp/$PuertoRelay/p2p/$PeerIdRelay") }
+    $argsCrear += @('--puerto-relay', $PuertoRelay, '--carpeta', $datos, '--puerto-api', $PuertoApi, '--puerto-directo', $PuertoDirecto)
+    $crear = Start-Process $dei.FullName -ArgumentList $argsCrear -PassThru -WindowStyle Hidden `
         -RedirectStandardOutput (Join-Path $logs 'anfitrion.out.log') -RedirectStandardError (Join-Path $logs 'anfitrion.err.log')
     "$($crear.Id) dei" | Set-Content (Join-Path $kit 'pids.txt') -Encoding ascii
 
@@ -88,6 +119,7 @@ try {
     Write-Host ''
     Write-Host '==================== ANFITRION LISTO ====================' -ForegroundColor Green
     Write-Host 'El anfitrion sigue corriendo de fondo aunque cierres esta ventana.'
+    if ($IpPublica) { Write-Host "Invitacion PUBLICA: relay en ${IpPublica}:$PuertoRelay (comprobar que 4175 este abierto: https://portchecker.io)" }
     Write-Host "Codigo de invitacion (tambien en $invitacion):"
     Write-Host ''
     Write-Host $codigo -ForegroundColor Yellow

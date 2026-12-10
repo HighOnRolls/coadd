@@ -135,7 +135,7 @@ pub struct ArgsServir {
     /// Tokens de respuesta si el pedido no trae `max_tokens`.
     #[arg(long, default_value_t = crate::api::MAX_TOKENS_POR_DEFECTO)]
     max_tokens_defecto: u32,
-    /// Tope de `max_tokens` por pedido de otro miembro (T3.17); uno mayor se rechaza.
+    /// Tope de `max_tokens` por pedido de otro miembro (T3.17); uno mayor se acota a este valor (K3a).
     #[arg(long, default_value_t = crate::api::TOPE_TOKENS_POR_DEFECTO)]
     tope_tokens: u32,
     /// Tope del largo del prompt, en tokens, de un pedido de otro miembro (T3.17).
@@ -209,6 +209,7 @@ impl ArgsServir {
                 modelo: self.modelo.ok_or_else(|| falta("--modelo"))?,
                 carpeta: crate::invitacion::carpeta_datos(self.carpeta.as_deref())?,
                 tope_ram_gb,
+                contexto_max: self.tope_prompt.saturating_add(self.tope_tokens),
             })
         } else {
             None

@@ -170,6 +170,7 @@ fn asegurar_bloque(
     ruta_manifiesto: &Path,
     b: &BloqueElegido,
     carpeta: &Path,
+    local: Option<&Path>,
 ) -> Result<(bool, String), String> {
     let destino = carpeta_bloques(carpeta).join(&b.archivo);
     // Un rango fuera del manifiesto no tiene sha256 de referencia: vale el que quedo registrado al
@@ -197,6 +198,13 @@ fn asegurar_bloque(
         return Ok((false, sha));
     }
     std::fs::create_dir_all(carpeta_bloques(carpeta)).map_err(|e| e.to_string())?;
+    // K3b: con el GGUF entero ya verificado en disco el bloque se corta de ahi, sin bajarlo.
+    if let Some(modelo) = local {
+        match cortar_de_local(modelo, b, &destino) {
+            Ok(sha) => return Ok((false, sha)),
+            Err(e) => eprintln!("no se pudo cortar del GGUF local ({e}); se baja"),
+        }
+    }
     eprintln!("bajando el bloque {}..={} de {url}", b.desde, b.hasta);
     let r = crate::bajar::bajar(
         url,
@@ -210,6 +218,44 @@ fn asegurar_bloque(
     );
     dei_carga::registrar_verificado(&destino, &r.sha256_bloque);
     Ok((true, r.sha256_bloque))
+}
+
+/// K3b: corta `b` del GGUF local `modelo` en `destino` y devuelve su sha256. Si el manifiesto trae el
+/// sha256 del corte y no coincide, borra el archivo y falla (el llamador baja el bloque).
+fn cortar_de_local(modelo: &Path, b: &BloqueElegido, destino: &Path) -> Result<String, String> {
+    let t0 = std::time::Instant::now();
+    dei_ggml::cortar_bloque(modelo, b.desde, b.hasta, destino, b.sin_cabeza)
+        .map_err(|e| e.to_string())?;
+    let sha = dei_carga::sha256_archivo(destino).map_err(|e| e.to_string())?;
+    if let Some(esperado) = &b.sha256
+        && !sha.eq_ignore_ascii_case(esperado)
+    {
+        let _ = std::fs::remove_file(destino);
+        return Err(format!(
+            "sha256 del corte {sha} distinto del manifiesto {esperado}"
+        ));
+    }
+    dei_carga::registrar_verificado(destino, &sha);
+    eprintln!(
+        "bloque {}..={} cortado del GGUF local en {:.1} s (sha256 {sha}); no se baja nada",
+        b.desde,
+        b.hasta,
+        t0.elapsed().as_secs_f64()
+    );
+    Ok(sha)
+}
+
+/// K3b: `Some(modelo)` si el GGUF local es el mismo archivo del manifiesto (mismo tamano y sha256;
+/// el sha256 se recuerda en `<modelo>.verificado`, asi que solo se lee entero la primera vez).
+fn modelo_local_valido(modelo: &Path, man: &Manifiesto) -> Option<PathBuf> {
+    let largo = std::fs::metadata(modelo).ok()?.len();
+    if largo != man.modelo.bytes {
+        return None;
+    }
+    dei_carga::verificar_sha256(modelo, &man.modelo.sha256, false)
+        .ok()
+        .filter(|(real, _)| real.eq_ignore_ascii_case(&man.modelo.sha256))
+        .map(|_| modelo.to_path_buf())
 }
 
 fn error_msg(codigo: &str, detalle: impl std::fmt::Display) -> Mensaje {
@@ -369,10 +415,11 @@ async fn una_vuelta(red: &Arc<Red>, cfg: &ConfigNodo, coord: PeerId) -> Result<b
     );
     let elegido = elegir_asignado(&man, &a)?;
     let (url, carpeta) = (cfg.url.clone(), cfg.carpeta.clone());
-    let (_, sha256) =
-        tokio::task::spawn_blocking(move || asegurar_bloque(&url, &ruta_man, &elegido, &carpeta))
-            .await
-            .map_err(|e| e.to_string())??;
+    let (_, sha256) = tokio::task::spawn_blocking(move || {
+        asegurar_bloque(&url, &ruta_man, &elegido, &carpeta, None)
+    })
+    .await
+    .map_err(|e| e.to_string())??;
     c.enviar(Mensaje::Listo(Listo {
         desde: a.desde,
         hasta: a.hasta,
@@ -442,6 +489,8 @@ pub struct OpcionesCoord {
     pub modelo: PathBuf,
     pub carpeta: PathBuf,
     pub tope_ram_gb: Option<f64>,
+    /// Contexto (n_ctx) de todos los bloques: tiene que alcanzar para `tope_prompt + tope_tokens` (K3a).
+    pub contexto_max: u32,
 }
 
 type Presentada = (PeerId, Presentacion, Conexion);
@@ -591,7 +640,7 @@ pub async fn coordinar(red: &Arc<Red>, o: &OpcionesCoord) -> Result<Plan, String
     let texto = std::fs::read_to_string(&o.manifiesto)
         .map_err(|e| format!("{}: {e}", o.manifiesto.display()))?;
     let man = Arc::new(Manifiesto::desde_texto(&texto)?);
-    let modelo = ModeloBytes::desde_gguf(&o.modelo)?;
+    let modelo = ModeloBytes::desde_gguf(&o.modelo)?.con_contexto(o.contexto_max);
     let carpeta = o.carpeta.clone();
     let json_propio = tokio::task::spawn_blocking(move || equipo_local(&carpeta))
         .await
@@ -722,8 +771,11 @@ pub async fn coordinar(red: &Arc<Red>, o: &OpcionesCoord) -> Result<Plan, String
     // Mi bloque y el de los nodos se bajan a la vez.
     let (url, ruta_man, carpeta) = (o.url.clone(), o.manifiesto.clone(), o.carpeta.clone());
     let propio_b = d.propio.clone();
-    let mio =
-        tokio::task::spawn_blocking(move || asegurar_bloque(&url, &ruta_man, &propio_b, &carpeta));
+    let (modelo_ruta, man_local) = (o.modelo.clone(), man.clone());
+    let mio = tokio::task::spawn_blocking(move || {
+        let local = modelo_local_valido(&modelo_ruta, &man_local);
+        asegurar_bloque(&url, &ruta_man, &propio_b, &carpeta, local.as_deref())
+    });
     let esperas: Vec<_> = por_nodo
         .into_iter()
         .zip(&peers)
@@ -762,7 +814,7 @@ pub async fn coordinar(red: &Arc<Red>, o: &OpcionesCoord) -> Result<Plan, String
         .collect();
     let plan = Plan {
         modelo: o.modelo.clone(),
-        contexto_max: crate::plan::contexto_por_defecto(),
+        contexto_max: o.contexto_max,
         primer_bloque: PrimerBloque {
             ruta: carpeta_bloques(&o.carpeta).join(&b0.archivo),
             hasta: b0.hasta,
@@ -779,6 +831,36 @@ pub async fn coordinar(red: &Arc<Red>, o: &OpcionesCoord) -> Result<Plan, String
 mod tests {
     use super::*;
     use crate::manifiesto::{BloqueManifiesto, CabeceraManifiesto, ModeloOrigen, TensorManifiesto};
+
+    /// K3b: corta un bloque del GGUF local y mide el tiempo (`DEI_MODELO_PRUEBA`, `DEI_K3B_HASTA`).
+    #[test]
+    #[ignore = "necesita un modelo real en DEI_MODELO_PRUEBA"]
+    fn cortar_de_local_mide_el_tiempo() {
+        let modelo = PathBuf::from(std::env::var("DEI_MODELO_PRUEBA").unwrap());
+        let hasta = std::env::var("DEI_K3B_HASTA")
+            .ok()
+            .and_then(|t| t.parse().ok())
+            .unwrap_or(21);
+        let dir = tempfile::tempdir_in(std::env::var("TEMP").unwrap()).unwrap();
+        let b = BloqueElegido {
+            archivo: "b.gguf".into(),
+            desde: 0,
+            hasta,
+            sin_cabeza: false,
+            sha256: None,
+        };
+        let t0 = std::time::Instant::now();
+        let sha = cortar_de_local(&modelo, &b, &dir.path().join("b.gguf")).unwrap();
+        eprintln!(
+            "K3b: corte 0..={hasta} en {:.1} s sha {sha}",
+            t0.elapsed().as_secs_f64()
+        );
+        assert_eq!(sha.len(), 64);
+        assert_eq!(
+            dei_carga::sha256_recordado(&dir.path().join("b.gguf")).as_deref(),
+            Some(sha.as_str())
+        );
+    }
 
     const Q6_CAPA: f64 = 512_001_024.0;
     const Q6_EXTRA: f64 = 255_260_672.0;
@@ -804,6 +886,7 @@ mod tests {
         ModeloBytes {
             capas: vec![capa; n],
             extra,
+            ..Default::default()
         }
     }
     fn manifiesto(cortes: &[(u32, u32)]) -> Manifiesto {

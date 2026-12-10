@@ -11,7 +11,10 @@ use windows_sys::Win32::Foundation::CloseHandle;
 use windows_sys::Win32::Storage::FileSystem::GetDiskFreeSpaceExW;
 use windows_sys::Win32::System::ProcessStatus::{GetProcessMemoryInfo, PROCESS_MEMORY_COUNTERS};
 use windows_sys::Win32::System::SystemInformation::{GlobalMemoryStatusEx, MEMORYSTATUSEX};
-use windows_sys::Win32::System::Threading::{OpenProcess, PROCESS_QUERY_LIMITED_INFORMATION};
+use windows_sys::Win32::System::Threading::{
+    GetCurrentThread, OpenProcess, PROCESS_QUERY_LIMITED_INFORMATION, SetThreadPriority,
+    THREAD_PRIORITY_BELOW_NORMAL,
+};
 
 /// (total, disponible) de RAM fisica en bytes.
 pub fn ram_fisica() -> Option<(u64, u64)> {
@@ -54,4 +57,13 @@ pub fn espacio_libre(ruta: &Path) -> Option<u64> {
         )
     };
     (ok != 0).then_some(libre)
+}
+
+/// K4: baja la prioridad del hilo que llama (los hilos de calculo que cree despues la heredan
+/// solo si el SO lo hace; el trabajo del hilo propio queda por debajo del resto de la PC).
+pub fn bajar_prioridad_hilo() {
+    // SAFETY: `GetCurrentThread` devuelve un pseudo-handle del hilo actual, que no se cierra.
+    unsafe {
+        SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_BELOW_NORMAL);
+    }
 }

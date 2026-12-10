@@ -1,0 +1,2 @@
+{"choices":[{"finish_reason":"stop","index":0,"message":{"content":"5","role":"assistant"}}],"created":1796746137,"id":"chatcmpl-cc09dc0a104e1f4d","model":"Qwen3-30B-A3B-Q4_K_M","object":"chat.completion","timings":{"generacion_ms":8062.0308,"prompt_ms":1425.1005,"tok_s":0.12403822619978082},"usage":{"completion_tokens":1,"prompt_tokens":23,"total_tokens":24}}
+http=200 total=58.763692

@@ -1,0 +1,90 @@
+red: conexion directa con 12D3KooWQDNmD9nARvDJT9iB2f7QD7o2AYuCVdChLCZTUF6Fu3Wd
+escuchando directo en /ip4/192.168.1.85/tcp/49918/p2p/12D3KooWFavQ5RdmFo76m1ohjcbsN2Gdkz9Vg47KEz2Do3MZEhLv
+red: conexion directa con 12D3KooWQDNmD9nARvDJT9iB2f7QD7o2AYuCVdChLCZTUF6Fu3Wd
+escuchando en /ip4/127.0.0.1/tcp/4175/p2p/12D3KooWQDNmD9nARvDJT9iB2f7QD7o2AYuCVdChLCZTUF6Fu3Wd/p2p-circuit/p2p/12D3KooWFavQ5RdmFo76m1ohjcbsN2Gdkz9Vg47KEz2Do3MZEhLv
+red: conexion por relay con 12D3KooWDdTkf7FRuC34MmuSdRhd4cN6hanTvm7KxRGwFPk8yjra
+configuracion: repack=encendido
+configuracion: flash_attn=auto
+red: sin conexion directa por LAN con 12D3KooWDdTkf7FRuC34MmuSdRhd4cN6hanTvm7KxRGwFPk8yjra (/ip4/192.168.1.85/tcp/4176): Failed to negotiate transport protocol(s): [(/ip4/192.168.1.85/tcp/4176/p2p/12D3KooWDdTkf7FRuC34MmuSdRhd4cN6hanTvm7KxRGwFPk8yjra: : Handshake failed: Handshake failed: Handshake failed: input error)]; sigue por relay
+presentado al coordinador; esperando la asignacion
+red: conexion directa con 12D3KooWDdTkf7FRuC34MmuSdRhd4cN6hanTvm7KxRGwFPk8yjra
+dcutr: conexion directa con 12D3KooWDdTkf7FRuC34MmuSdRhd4cN6hanTvm7KxRGwFPk8yjra
+asignacion: capas 14..=27
+bajando el bloque 14..=27 de https://huggingface.co/Qwen/Qwen3-0.6B-GGUF/resolve/main/Qwen3-0.6B-Q8_0.gguf
+autonat: /p2p/12D3KooWFavQ5RdmFo76m1ohjcbsN2Gdkz9Vg47KEz2Do3MZEhLv Err(NoConnection)
+red: conexion directa con 12D3KooWDdTkf7FRuC34MmuSdRhd4cN6hanTvm7KxRGwFPk8yjra
+red: conexion directa con 12D3KooWQDNmD9nARvDJT9iB2f7QD7o2AYuCVdChLCZTUF6Fu3Wd
+autonat: /ip4/127.0.0.1/tcp/49918 Ok(())
+autonat: /ip4/192.168.1.85/tcp/49918 Ok(())
+bloque 14..=27 listo: 415131648 bytes bajados en 28 pedidos (sha256 53222e0141a9912d7eedb082d730a986c9d33d403679d3e25faf66783c7f2b90)
+listo: bloque 14..=27 en su lugar; sirviendo
+red: circuito cerrado: sin error (par 12D3KooWDdTkf7FRuC34MmuSdRhd4cN6hanTvm7KxRGwFPk8yjra)
+lote de expertos desactivado: fallo al ejecutar el bloque: D:\dev\dei-resultados\kit-franco\prueba-local\datos-nodo-1\bloques\Qwen3-0.6B-Q8_0-14-27.gguf no tiene tensores de expertos
+calculo paso 0 89.1506
+calculo paso 1 22.4722
+calculo paso 2 22.5004
+calculo paso 3 23.6954
+calculo paso 4 21.7895
+calculo paso 5 22.0244
+calculo paso 6 21.9800
+calculo paso 7 21.7184
+calculo paso 8 21.6784
+calculo paso 9 21.8653
+calculo paso 10 21.7658
+calculo paso 11 22.4763
+calculo paso 12 32.2435
+calculo paso 13 29.8300
+calculo paso 14 33.2616
+calculo paso 15 23.8958
+calculo paso 16 25.7051
+calculo paso 17 23.8585
+calculo paso 18 22.1365
+calculo paso 19 23.1782
+calculo paso 20 21.8836
+calculo paso 21 21.8415
+calculo paso 22 21.7843
+calculo paso 23 22.2825
+calculo paso 24 21.8259
+calculo paso 25 21.9775
+calculo paso 26 21.7636
+calculo paso 27 21.9267
+calculo paso 28 22.1880
+calculo paso 29 21.9148
+calculo paso 30 22.0433
+calculo paso 31 21.8738
+calculo paso 32 21.7985
+calculo paso 33 22.1697
+calculo paso 34 25.1041
+calculo paso 35 23.4541
+calculo paso 36 21.8391
+calculo paso 37 22.3621
+calculo paso 38 22.0373
+calculo paso 39 22.1779
+calculo paso 40 21.8701
+calculo paso 41 22.0948
+calculo paso 42 21.8613
+calculo paso 43 22.0516
+calculo paso 44 22.2078
+calculo paso 45 21.8436
+calculo paso 46 22.0842
+calculo paso 47 21.8854
+calculo paso 48 21.8534
+calculo paso 49 22.0933
+calculo paso 50 22.0148
+calculo paso 51 22.1563
+calculo paso 52 21.8966
+calculo paso 53 21.8904
+calculo paso 54 22.2740
+calculo paso 55 21.9639
+calculo paso 56 21.9132
+calculo paso 57 22.0697
+calculo paso 58 22.4798
+calculo paso 59 22.3063
+calculo paso 60 23.3148
+calculo paso 61 24.3726
+calculo paso 62 23.1719
+calculo paso 63 22.4170
+calculo paso 0 69.8259
+calculo paso 1 22.2423
+calculo paso 2 24.5529
+calculo paso 3 21.6057

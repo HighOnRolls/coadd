@@ -1,0 +1,53 @@
+{
+  "fase": "recuperar",
+  "errores_consola": [],
+  "consola_doom": [
+    "[Freedoom]                            Doom Generic 0.1",
+    "[Freedoom] Z_Init: Init zone memory allocation daemon. ",
+    "[Freedoom] zone memory: 0x56b790, 600000 allocated for zone",
+    "[Freedoom] V_Init: allocate screens.",
+    "[Freedoom] M_LoadDefaults: Load system defaults.",
+    "[Freedoom] saving config in .default.cfg",
+    "[Freedoom] W_Init: Init WADfiles.",
+    "[Freedoom] ===========================================================================",
+    "[Freedoom]                            Freedoom: Phase 1",
+    "[Freedoom] ===========================================================================",
+    "[Freedoom]  Doom Generic is free software, covered by the GNU General Public",
+    "[Freedoom]  License.  There is NO warranty; not even for MERCHANTABILITY or FITNESS",
+    "[Freedoom]  FOR A PARTICULAR PURPOSE. You are welcome to change and distribute",
+    "[Freedoom]  copies under certain conditions. See the source for more information.",
+    "[Freedoom] ===========================================================================",
+    "[Freedoom]  WARNING: You are playing using one of the Freedoom IWAD",
+    "[Freedoom]  files, which might not work in this port. See this page",
+    "[Freedoom]  for more information on how to play using Freedoom:",
+    "[Freedoom]    http://www.chocolate-doom.org/wiki/index.php/Freedoom",
+    "[Freedoom] ===========================================================================",
+    "[Freedoom] I_Init: Setting up machine state.",
+    "[Freedoom] M_Init: Init miscellaneous info.",
+    "[Freedoom] R_Init: Init DOOM refresh daemon - .......................................",
+    "[Freedoom] P_Init: Init Playloop state.",
+    "[Freedoom] S_Init: Setting up sound.",
+    "[Freedoom] D_CheckNetGame: Checking network game status.",
+    "[Freedoom] startskill 2  deathmatch: 0  startmap: 1  startepisode: 1",
+    "[Freedoom] player 1 of 1 (1 nodes)",
+    "[Freedoom] Emulating the behavior of the 'Ultimate Doom' executable.",
+    "[Freedoom] HU_Init: Setting up heads up display.",
+    "[Freedoom] ST_Init: Init status bar.",
+    "[Freedoom] I_InitGraphics: framebuffer: x_res: 640, y_res: 400, x_virtual: 640, y_virtual: 400, bpp: 32",
+    "[Freedoom] I_InitGraphics: framebuffer: RGBA: 8888, red_off: 16, green_off: 8, blue_off: 0, transp_off: 24",
+    "[Freedoom] I_InitGraphics: DOOM screen size: w x h: 320 x 200",
+    "[Freedoom] I_InitGraphics: Auto-scaling factor: 2"
+  ],
+  "pasos": {
+    "instalado_al_empezar": true,
+    "partidas_antes": [
+      {
+        "bytes": 67500,
+        "id": 0,
+        "modificada": 1796807821
+      }
+    ],
+    "arranco": true
+  },
+  "cuadros_al_final": 592
+}

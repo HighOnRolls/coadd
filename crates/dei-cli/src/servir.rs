@@ -31,7 +31,8 @@ use tokio::sync::{Semaphore, mpsc};
 use tokio::task::JoinSet;
 
 use crate::api::{
-    self, ErrorApi, Estado, EstadoNodo, Evento, FiltroStop, Pedido, Timings, Trabajo, Utf8Parcial,
+    self, Aplicado, ErrorApi, Estado, EstadoNodo, Evento, FiltroStop, Pedido, Timings, Trabajo,
+    Utf8Parcial, recortar_historial,
 };
 use crate::generar::{
     Coordinador, abrir_sesiones, cerrar_sesiones, conectar_nodo, conectar_nodos, esperar,
@@ -120,6 +121,7 @@ fn pedido_de_calentamiento(n: u32) -> Option<Pedido> {
         stop: Vec::new(),
         stream: false,
         pensar: None,
+        contexto_max: None,
     })
 }
 
@@ -460,10 +462,12 @@ impl Servidor<'_> {
                         format!(": {e}")
                     };
                     return Err(ErrorApi::nodo_caido(format!(
-                        "{nombre} no responde{detalle} (se reintento durante {segundos:.0} s)"
+                        "{nombre} se desconecto y no volvio a tiempo{detalle} (se reintento durante {segundos:.0} s)"
                     )));
                 }
-                eprintln!("{nombre}: reconexion fallida ({e}); reintento en {espera:?}");
+                eprintln!(
+                    "{nombre} se desconecto; reintentando ({e}); proximo intento en {espera:?}"
+                );
                 tokio::time::sleep(espera.min(restante)).await;
                 espera = (espera * 2).min(ESPERA_MAXIMA);
             }
@@ -686,15 +690,42 @@ impl Servidor<'_> {
     /// Atiende un pedido. Devuelve el evento final; los trozos de texto salen por `eventos`.
     async fn atender(&mut self, t: &Trabajo) -> Result<(), ErrorApi> {
         let p = &t.pedido;
-        let mensajes = con_sistema(p.mensajes.clone(), self.sistema.as_deref());
+        let mut mensajes = con_sistema(p.mensajes.clone(), self.sistema.as_deref());
         let pensar = p.pensar.unwrap_or(self.pensar);
-        let texto = self.entero.plantilla_chat_pensando(&mensajes, pensar).map_err(|e| match e {
-            ErrorGgml::SinPlantilla => ErrorApi::pedido_invalido(
-                "el modelo no trae plantilla de chat (tokenizer.chat_template): no se puede armar el prompt",
+        let armar = |m: &[(String, String)]| -> Result<Vec<i32>, ErrorApi> {
+            let texto = self.entero.plantilla_chat_pensando(m, pensar).map_err(|e| match e {
+                ErrorGgml::SinPlantilla => ErrorApi::pedido_invalido(
+                    "el modelo no trae plantilla de chat (tokenizer.chat_template): no se puede armar el prompt",
+                ),
+                otro => ErrorApi::interno(otro.to_string()),
+            })?;
+            Ok(self.entero.tokenizar_chat(&texto))
+        };
+        let mut prompt = armar(&mensajes)?;
+        // K3a: contexto de entrada que se aplica = el pedido (o el tope de la red si no lo trae)
+        // acotado por el tope de la red y por el contexto del plan. Sin pedido ni tope (API local
+        // del anfitrion) no se recorta.
+        let limite_contexto = match (p.contexto_max, t.topes) {
+            (None, None) => None,
+            (c, tp) => Some(
+                c.unwrap_or(u32::MAX)
+                    .min(tp.map_or(u32::MAX, |x| x.max_prompt))
+                    .min(self.contexto_max.saturating_sub(1)),
             ),
-            otro => ErrorApi::interno(otro.to_string()),
-        })?;
-        let prompt = self.entero.tokenizar_chat(&texto);
+        };
+        let mut descartados = 0;
+        if let Some(lim) = limite_contexto
+            && u32::try_from(prompt.len()).unwrap_or(u32::MAX) > lim
+        {
+            descartados = recortar_historial(&mut mensajes, |m| {
+                armar(m).map_or(true, |x| u32::try_from(x.len()).unwrap_or(u32::MAX) <= lim)
+            });
+            prompt = armar(&mensajes)?;
+            eprintln!(
+                "pedido {}: se descartaron {descartados} mensajes viejos para entrar en {lim} tokens",
+                t.id
+            );
+        }
         if prompt.is_empty() {
             return Err(ErrorApi::pedido_invalido("el prompt no tiene tokens"));
         }
@@ -725,6 +756,12 @@ impl Servidor<'_> {
         if let Some(tp) = t.topes {
             max_tokens = max_tokens.min(tp.max_tokens);
         }
+        let aplicado = Aplicado {
+            max_tokens,
+            contexto_max: limite_contexto.unwrap_or(0),
+            descartados,
+            soporta_pensar: self.entero.plantilla_tiene_pensamiento(),
+        };
 
         let sesion = id_de_sesion();
         let semilla = p
@@ -803,7 +840,7 @@ impl Servidor<'_> {
             };
             r = self
                 .generar(
-                    &mut coord, &mut conns, &mut rec, t, &prompt, max_tokens, n_prompt,
+                    &mut coord, &mut conns, &mut rec, t, &prompt, max_tokens, n_prompt, aplicado,
                 )
                 .await;
             sesion_fin = coord.sesion.clone();
@@ -853,6 +890,7 @@ impl Servidor<'_> {
         prompt: &[i32],
         max_tokens: u32,
         n_prompt: u32,
+        aplicado: Aplicado,
     ) -> Result<(), ErrorApi> {
         let interno = |e: String| ErrorApi::interno(e);
         let inicio = Instant::now();
@@ -912,6 +950,7 @@ impl Servidor<'_> {
             n_prompt,
             n_generados: generados,
             timings: timings(prompt_ms, generacion_ms, decodes),
+            aplicado,
         });
         Ok(())
     }
@@ -983,6 +1022,11 @@ pub fn ejecutar(motor: &Motor, o: &Opciones) -> Result<(), String> {
         .map(|r| dei_red::transporte::cargar_clave_red(r).map_err(|e| e.to_string()))
         .transpose()?;
     let rt = tokio::runtime::Runtime::new().map_err(|e| e.to_string())?;
+    let (tx, mut rx) = mpsc::channel::<Trabajo>(1);
+    // Si hay calentamiento, `/health` y los pedidos lo saben desde antes de aceptar la primera conexion.
+    let calentando = Arc::new(AtomicBool::new(o.calentar > 0));
+    let preparacion: crate::usuario::Preparacion =
+        Arc::new(std::sync::Mutex::new("paso 1 de 3: arrancando".into()));
     let red = rt.block_on(async {
         let clave = cargar_o_crear_clave(&o.clave).map_err(|e| e.to_string())?;
         let red = Arc::new(
@@ -990,6 +1034,15 @@ pub fn ejecutar(motor: &Motor, o: &Opciones) -> Result<(), String> {
                 .map_err(|e| e.to_string())?,
         );
         red.fijar_espera_caida(std::time::Duration::from_secs(o.espera_caida_s));
+        // K3a: el protocolo de usuarios se acepta desde ya; hasta estar listo contesta
+        // "la red se esta preparando (paso X)".
+        crate::usuario::servir(
+            &red,
+            tx.clone(),
+            calentando.clone(),
+            preparacion.clone(),
+            o.topes,
+        )?;
         if o.sin_lan_directa {
             red.fijar_lan_directa(false);
         }
@@ -999,11 +1052,16 @@ pub fn ejecutar(motor: &Motor, o: &Opciones) -> Result<(), String> {
         }
         Ok::<_, String>(red)
     })?;
+    crate::usuario::fijar_paso(
+        &preparacion,
+        "paso 1 de 3: repartiendo el modelo entre los equipos",
+    );
     let plan = Arc::new(match (&o.automatico, &o.plan) {
         (Some(a), _) => rt.block_on(crate::automatico::coordinar(&red, a))?,
         (None, Some(p)) => Plan::leer(p)?,
         (None, None) => return Err("falta --plan (o --automatico)".into()),
     });
+    crate::usuario::fijar_paso(&preparacion, "paso 2 de 3: cargando el modelo");
     let hilos = crate::hilos_efectivos(o.hilos);
     let entero = motor
         .cargar_vocabulario(&plan.modelo)
@@ -1034,15 +1092,12 @@ pub fn ejecutar(motor: &Motor, o: &Opciones) -> Result<(), String> {
     let modelo_id = nombre_modelo(&plan.modelo);
 
     rt.block_on(async {
+        crate::usuario::fijar_paso(&preparacion, "paso 3 de 3: conectando con los equipos");
         let conns = conectar_nodos(&red, &plan).await?;
+        crate::usuario::fijar_paso(&preparacion, "");
         let listener = tokio::net::TcpListener::bind(o.escuchar)
             .await
             .map_err(|e| format!("no se pudo escuchar en {}: {e}", o.escuchar))?;
-        let (tx, mut rx) = mpsc::channel::<Trabajo>(1);
-        // Si hay calentamiento, `/health` y los pedidos lo saben desde antes de aceptar la primera conexion.
-        let calentando = Arc::new(AtomicBool::new(o.calentar > 0));
-        // T3.17: los pedidos de los miembros entran a la misma cola que los de la API local.
-        crate::usuario::servir(&red, tx.clone(), calentando.clone(), o.topes)?;
         let (red_salud, plan_salud) = (red.clone(), plan.clone());
         let publico = !o.escuchar.ip().is_loopback();
         let estado = Estado {
