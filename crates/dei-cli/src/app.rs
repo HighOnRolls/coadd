@@ -40,9 +40,9 @@ const ARCHIVO_TOPE: &str = "tope.json";
 const ARCHIVO_AJUSTES: &str = "ajustes.json";
 /// Donde `dei-app.exe` (sin consola) deja sus avisos (T3.8).
 pub const ARCHIVO_LOG_APP: &str = "dei-app.log";
-const NOMBRE_ACCESO: &str = "DEI";
-/// Nombre provisorio que se ve en pantalla (D1): la pagina trae `{{NOMBRE}}` y se reemplaza al servirla.
-const NOMBRE_PANTALLA: &str = "Suma";
+const NOMBRE_ACCESO: &str = "Coadd";
+/// Nombre que se ve en pantalla (D1): la pagina trae `{{NOMBRE}}` y se reemplaza al servirla.
+const NOMBRE_PANTALLA: &str = "Coadd";
 /// `CREATE_NO_WINDOW`: el proceso hijo no abre ventana de consola.
 #[cfg(windows)]
 const SIN_VENTANA: u32 = 0x0800_0000;
@@ -92,7 +92,7 @@ pub fn avisar(carpeta: &Path, mensaje: &str) {
 pub struct Interno {
     carpeta: PathBuf,
     puerto: u16,
-    /// S1: token de la sesion; `/api/*` exige `X-Suma-Token` en todo lo que cambia algo.
+    /// S1: token de la sesion; `/api/*` exige `X-Coadd-Token` en todo lo que cambia algo.
     token: String,
     exe: PathBuf,
     /// Ejecutable de esta app (al que apunta el acceso directo).
@@ -115,7 +115,7 @@ pub struct Interno {
     /// K4: modelo chico local (se baja primero) y conversaciones guardadas en esta PC.
     recepcionista: Arc<crate::recepcionista::Recepcionista>,
     conversaciones: Arc<crate::conversaciones::Almacen>,
-    /// K6: conversaciones que se movieron de `Documentos\Suma` a la carpeta de datos al arrancar.
+    /// K6: conversaciones que se movieron de `Documentos\Coadd` a la carpeta de datos al arrancar.
     migradas: AtomicUsize,
     /// K5: `dei red crear` lanzado desde la pagina (se mata solo por este hijo).
     anfitrion: Mutex<Option<Child>>,
@@ -736,7 +736,7 @@ fn carpetas_acceso() -> Result<Vec<PathBuf>, String> {
     }
 }
 
-/// Crea "DEI" apuntando a `exe` en `destinos` (o en el Escritorio y el menu Inicio si es `None`).
+/// Crea "Coadd" apuntando a `exe` en `destinos` (o en el Escritorio y el menu Inicio si es `None`).
 pub fn crear_acceso(exe: &Path, destinos: Option<&[PathBuf]>) -> Result<(), String> {
     let destinos = match destinos {
         Some(d) => d.to_vec(),
@@ -761,7 +761,7 @@ pub fn crear_acceso(exe: &Path, destinos: Option<&[PathBuf]>) -> Result<(), Stri
     }
 }
 
-/// Hay un `DEI.lnk` en el Escritorio o en el menu Inicio.
+/// Hay un `Coadd.lnk` en el Escritorio o en el menu Inicio.
 fn hay_acceso() -> bool {
     carpetas_acceso()
         .map(|v| {
@@ -849,7 +849,7 @@ fn inicio_activo(clave: &str) -> bool {
 }
 
 /// Agrega o quita `dei-app.exe` del inicio. Arranca con `--sin-navegador`: al prender la PC no se
-/// abre una pagina sola; el nodo se vuelve a unir solo y el acceso "DEI" abre la pagina cuando se quiera.
+/// abre una pagina sola; el nodo se vuelve a unir solo y el acceso "Coadd" abre la pagina cuando se quiera.
 fn fijar_inicio(e: &Interno, activo: bool) -> Result<(), String> {
     let k = format!(r"HKCU\{}", e.clave_inicio);
     let o = if activo {
@@ -945,7 +945,7 @@ async fn solo_propio(State(e): State<Estado>, req: Request, next: Next) -> Respo
     if exige_token(&req) {
         let ok = req
             .headers()
-            .get("x-suma-token")
+            .get("x-coadd-token")
             .is_some_and(|v| crate::api::iguales_ct(v.as_bytes(), e.token.as_bytes()));
         if !ok {
             return error(
@@ -1090,7 +1090,7 @@ pub fn ejecutar(o: OpcionesApp) -> Result<(), String> {
         estado.recepcionista.arrancar();
         remoto::cargar_cache(&estado);
         remoto::lanzar_bucle(estado.clone(), remoto::CADA);
-        // K6: las conversaciones de K4 (Documentos\Suma) pasan solas a la carpeta de datos.
+        // K6: las conversaciones de K4 (Documentos\Coadd) pasan solas a la carpeta de datos.
         if let Some(vieja) = crate::conversaciones::carpeta_antigua() {
             match estado.conversaciones.migrar_desde(&vieja) {
                 Ok(0) => {}
@@ -1235,7 +1235,7 @@ mod tests {
                             p = p.header("Origin", o);
                         }
                         if let Some(k) = token {
-                            p = p.header("X-Suma-Token", k);
+                            p = p.header("X-Coadd-Token", k);
                         }
                         p.header("Content-Type", "application/json")
                             .send(c.to_string())
@@ -1635,10 +1635,10 @@ nodo A: capas 4..=9
         let s = script_acceso(
             Path::new("C:/it's/dei-app.exe"),
             &[PathBuf::from("C:/tmp")],
-            "DEI",
+            "Coadd",
         );
         assert!(s.contains("it''s"), "{s}");
-        assert!(s.contains("DEI.lnk"), "{s}");
+        assert!(s.contains("Coadd.lnk"), "{s}");
         assert!(s.contains("TargetPath"), "{s}");
     }
 
@@ -1780,7 +1780,7 @@ nodo A: capas 4..=9
         let c = tempfile::tempdir().unwrap();
         let exe = c.path().join("dei-app.exe");
         crear_acceso(&exe, Some(&[c.path().to_path_buf()])).unwrap();
-        let lnk = c.path().join("DEI.lnk");
+        let lnk = c.path().join("Coadd.lnk");
         assert!(lnk.is_file());
         let o = Command::new("powershell")
             .args(["-NoProfile", "-Command"])
@@ -1933,7 +1933,7 @@ nodo A: capas 4..=9
                     .into();
                 let put = |id: u32, n: usize| {
                     ag.put(format!("{b2}/api/freedoom/guardadas/{id}"))
-                        .header("X-Suma-Token", TOKEN_PRUEBA)
+                        .header("X-Coadd-Token", TOKEN_PRUEBA)
                         .send(&vec![7u8; n][..])
                         .unwrap()
                         .status()
@@ -2007,7 +2007,7 @@ nodo A: capas 4..=9
             let mut r = match cuerpo {
                 Some((tipo, b)) => ag
                     .post(&url)
-                    .header("X-Suma-Token", TOKEN_PRUEBA)
+                    .header("X-Coadd-Token", TOKEN_PRUEBA)
                     .header("Content-Type", tipo)
                     .send(&b[..]),
                 None => ag.get(&url).call(),
@@ -2082,7 +2082,7 @@ nodo A: capas 4..=9
             "no se inyecto"
         );
         assert!(!t.contains("/*__AP__*/null"));
-        assert!(!t.contains("{{NOMBRE}}") && t.contains("<title>Suma</title>"));
+        assert!(!t.contains("{{NOMBRE}}") && t.contains("<title>Coadd</title>"));
         // Un ajustes.json editado a mano con basura vuelve al tema de fabrica.
         std::fs::write(
             d.path().join(ARCHIVO_AJUSTES),
@@ -2167,7 +2167,7 @@ nodo A: capas 4..=9
                 None,
                 "red",
                 &[],
-                "¿Qué es Suma?",
+                "¿Qué es Coadd?",
                 "Una red.\n\n# Detalle\n- uno",
             )
             .unwrap();
@@ -2180,7 +2180,7 @@ nodo A: capas 4..=9
         assert_eq!(c, 200);
         assert!(tipo.unwrap().starts_with("text/markdown"));
         assert!(
-            md.starts_with("# ¿Qué es Suma?\n") && md.contains("\n## Vos\n"),
+            md.starts_with("# ¿Qué es Coadd?\n") && md.contains("\n## Vos\n"),
             "{md}"
         );
         let (_, todas, _) = crudo(format!("{base}/api/conversaciones/markdown"), None).await;

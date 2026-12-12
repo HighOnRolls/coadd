@@ -47,7 +47,7 @@ pub const CATALOGO: [ModeloCatalogo; 3] = [
         tamano_gb: 32.8,
         pcs_16gb: "3",
         tok_s: "1–2",
-        nota: "experimental: todavía no corre repartido en Suma (próximamente)",
+        nota: "experimental: todavía no corre repartido en Coadd (próximamente)",
         recomendado: false,
         disponible: false,
         archivo: "",
@@ -123,7 +123,7 @@ pub fn embebido() -> Vec<Modelo> {
     CATALOGO.iter().map(Modelo::from).collect()
 }
 
-/// Entrada del catalogo del JSON remoto firmado (`suma-remoto.json`).
+/// Entrada del catalogo del JSON remoto firmado (`coadd-remoto.json`).
 #[derive(Debug, Clone, Deserialize)]
 pub struct ModeloRemoto {
     pub id: String,

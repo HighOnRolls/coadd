@@ -617,7 +617,7 @@ fn un_miembro_usa_el_modelo_desde_su_app() {
     let api_app = |ruta: &str, cuerpo: &Value| -> Value {
         let mut r = ag
             .post(format!("http://127.0.0.1:{PUERTO_APP_A}{ruta}"))
-            .header("X-Suma-Token", comun::token_app(PUERTO_APP_A))
+            .header("X-Coadd-Token", comun::token_app(PUERTO_APP_A))
             .header("Content-Type", "application/json")
             .send(cuerpo.to_string())
             .unwrap();

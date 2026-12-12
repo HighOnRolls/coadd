@@ -41,7 +41,7 @@ Copy-Item $entrada (Join-Path $web 'sin.json')
 $http = Start-Process python -ArgumentList '-I', '-m', 'http.server', $puertoHttp, '--bind', '127.0.0.1', '--directory', $web -WindowStyle Hidden -PassThru
 $resultado = [ordered]@{}
 function Probar-App([string]$archivo, [string]$nombre) {
-    $env:SUMA_REMOTO_URL = "$base/$archivo"
+    $env:COADD_REMOTO_URL = "$base/$archivo"
     $env:DEI_RECEPCIONISTA_RUTA = 'no-se-usa'   # que la app no baje el modelo de la recepcionista
     $app = Start-Process $Dei -ArgumentList 'app', '--puerto', $puertoApp, '--carpeta', $datos, '--sin-navegador' -WindowStyle Hidden -PassThru
     try {
@@ -76,6 +76,6 @@ try {
     Probar-App 'sin.json' 'sin_firma'
 } finally {
     Stop-Process -Id $http.Id -Force
-    Remove-Item Env:\SUMA_REMOTO_URL, Env:\DEI_RECEPCIONISTA_RUTA -ErrorAction SilentlyContinue
+    Remove-Item Env:\COADD_REMOTO_URL, Env:\DEI_RECEPCIONISTA_RUTA -ErrorAction SilentlyContinue
 }
 $resultado | ConvertTo-Json -Depth 5 | Tee-Object (Join-Path $Salida 'resultado.json')

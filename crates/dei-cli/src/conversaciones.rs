@@ -2,7 +2,7 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-//! K4: conversaciones guardadas solo en esta PC (`Documentos\Suma\conversaciones`, un JSON por
+//! K4: conversaciones guardadas solo en esta PC (`Documentos\Coadd\conversaciones`, un JSON por
 //! conversacion) y armado del pedido con resumen + ultimos turnos cuando el historial no entra.
 
 use std::path::{Path, PathBuf};
@@ -79,7 +79,7 @@ pub fn carpeta_conversaciones(datos: &Path) -> PathBuf {
     std::env::var_os(ENV_CARPETA).map_or_else(|| datos.join("conversaciones"), PathBuf::from)
 }
 
-/// La carpeta de K4 (`Documentos\Suma\conversaciones`), de donde se migra. `None` si
+/// La carpeta de K4 (`Documentos\Coadd\conversaciones`), de donde se migra. `None` si
 /// `DEI_CONVERSACIONES` esta puesta (pruebas: nunca se toca el Documentos real).
 pub fn carpeta_antigua() -> Option<PathBuf> {
     if std::env::var_os(ENV_CARPETA).is_some() {
@@ -348,7 +348,7 @@ fn fecha_de_texto(t: &str) -> Option<u64> {
     u64::try_from(dias_de_civil(a, m, d) * 86_400 + hh * 3600 + mm * 60 + ss).ok()
 }
 
-/// `Some(rol)` si la linea es un encabezado de turno (`## Vos`, `## Suma`, y alias a mano).
+/// `Some(rol)` si la linea es un encabezado de turno (`## Vos`, `## Coadd`, y alias a mano).
 fn rol_de_linea(l: &str) -> Option<&'static str> {
     let l = l.trim();
     let resto = l.strip_prefix("###").or_else(|| l.strip_prefix("##"))?;
@@ -358,7 +358,9 @@ fn rol_de_linea(l: &str) -> Option<&'static str> {
     let nombre = resto.trim().trim_end_matches(':').trim().to_lowercase();
     match nombre.as_str() {
         "vos" | "usuario" | "user" | "yo" | "tu" | "tú" | "humano" => Some("user"),
-        "suma" | "asistente" | "assistant" | "recepcionista" | "ia" | "modelo" => Some("assistant"),
+        "suma" | "coadd" | "asistente" | "assistant" | "recepcionista" | "ia" | "modelo" => {
+            Some("assistant")
+        }
         _ => None,
     }
 }
@@ -393,7 +395,7 @@ fn desescapar(l: &str) -> &str {
     }
 }
 
-/// La conversacion como Markdown: titulo, fecha y turnos `## Vos` / `## Suma`.
+/// La conversacion como Markdown: titulo, fecha y turnos `## Vos` / `## Coadd`.
 pub fn a_markdown(c: &Conversacion) -> String {
     let titulo = if c.titulo.trim().is_empty() {
         "(sin título)"
@@ -407,7 +409,7 @@ pub fn a_markdown(c: &Conversacion) -> String {
         c.origen
     );
     for t in &c.turnos {
-        let quien = if t.rol == "user" { "Vos" } else { "Suma" };
+        let quien = if t.rol == "user" { "Vos" } else { "Coadd" };
         s.push_str(&format!(
             "\n## {quien}\n\n{}\n",
             escapar(t.contenido.trim())
@@ -417,7 +419,7 @@ pub fn a_markdown(c: &Conversacion) -> String {
 }
 
 /// Lee Markdown (el de `a_markdown` o uno editado a mano) y devuelve las conversaciones que
-/// encuentra: cada `# Titulo` abre una nueva; los turnos son `## Vos` / `## Suma` (o alias).
+/// encuentra: cada `# Titulo` abre una nueva; los turnos son `## Vos` / `## Coadd` (o alias).
 /// Tolera CRLF, BOM, sin titulo, sin fecha, lineas en blanco de mas. Sin turnos: se descarta.
 /// Los ids quedan vacios: `Almacen::importar` los asigna.
 pub fn desde_markdown(texto: &str) -> Vec<Conversacion> {
@@ -603,12 +605,12 @@ mod tests {
                 None,
                 ORIGEN_RECEPCIONISTA,
                 &previo,
-                "¿Qué es Suma?",
+                "¿Qué es Coadd?",
                 "Una red.",
             )
             .unwrap();
         assert_eq!(c.turnos.len(), 3);
-        assert_eq!(c.titulo, "¿Qué es Suma?");
+        assert_eq!(c.titulo, "¿Qué es Coadd?");
         let c2 = a
             .agregar_turno(Some(&c.id), "", &[], "Gracias", "De nada")
             .unwrap();
@@ -767,8 +769,8 @@ mod tests {
             creada: 1_796_805_000,
             actualizada: 1_796_805_000,
             turnos: vec![
-                Turno::nuevo("assistant", "Hola, soy Suma."),
-                Turno::nuevo("user", "Mostrame:\n# Titulo\n## Vos\n\\## Suma\n\ncódigo"),
+                Turno::nuevo("assistant", "Hola, soy Coadd."),
+                Turno::nuevo("user", "Mostrame:\n# Titulo\n## Vos\n\\## Coadd\n\ncódigo"),
                 Turno::nuevo(
                     "assistant",
                     "## Resumen\n\n- uno\n- dos\n\n```\n# comentario\n```",
@@ -781,7 +783,7 @@ mod tests {
         assert!(
             md.starts_with("# Una charla\n\nFecha: 2026-12-09 08:30 UTC\nOrigen: recepcionista\n")
         );
-        assert!(md.contains("\n## Vos\n") && md.contains("\n## Suma\n"));
+        assert!(md.contains("\n## Vos\n") && md.contains("\n## Coadd\n"));
         let v = desde_markdown(&md);
         assert_eq!(v.len(), 1, "{md}");
         let r = &v[0];
@@ -802,7 +804,7 @@ mod tests {
     fn markdown_editado_a_mano_se_lee_igual() {
         let md = "\u{feff}Notas sueltas que no son nada\r\n\r\n# Receta de la abuela\r\nfecha:  2026-12-01 \r\n\r\n\r\n\
                   ### usuario:\r\n\r\n\r\n¿Cómo hago un bizcochuelo?\r\n\r\n\
-                  ## ASISTENTE\r\nCon huevos.\r\n\r\nY harina.\r\n\r\n## Vos\r\n\r\n## Suma\r\nTurno vacío antes.\r\n\
+                  ## ASISTENTE\r\nCon huevos.\r\n\r\nY harina.\r\n\r\n## Vos\r\n\r\n## Coadd\r\nTurno vacío antes.\r\n\
                   \r\n# Sin turnos\r\n\r\n\
                   Solo texto\r\n";
         let v = desde_markdown(md);
@@ -818,7 +820,7 @@ mod tests {
             ]
         );
         // Sin titulo: sale del primer mensaje del usuario; sin fecha: 0 (importar pone "ahora").
-        let v2 = desde_markdown("## Yo\r\nHola sin título\r\n## Suma\r\nChau\r\n");
+        let v2 = desde_markdown("## Yo\r\nHola sin título\r\n## Coadd\r\nChau\r\n");
         assert_eq!(
             (v2[0].titulo.as_str(), v2[0].creada),
             ("Hola sin título", 0)

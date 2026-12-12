@@ -28,7 +28,7 @@ const PUERTOS: std::ops::RangeInclusive<u16> = 8150..=8159;
 const ESPERA_ARRANQUE: Duration = Duration::from_secs(20);
 const ETIQUETA: &str = "main";
 const AVISO_BANDEJA: &str =
-    "DEI sigue aportando en segundo plano. Para salir, usá Salir en el ícono junto al reloj.";
+    "Coadd sigue aportando en segundo plano. Para salir, usá Salir en el ícono junto al reloj.";
 
 #[derive(Debug, Default, PartialEq)]
 struct Argumentos {
@@ -57,7 +57,13 @@ fn leer_argumentos(mut it: impl Iterator<Item = String>) -> Argumentos {
 fn carpeta_datos(c: Option<PathBuf>) -> PathBuf {
     c.unwrap_or_else(|| {
         let base = std::env::var_os("LOCALAPPDATA").map_or_else(std::env::temp_dir, PathBuf::from);
-        base.join("DEI")
+        // N1: igual que `dei_cli::invitacion::carpeta_datos_en` (este crate no depende de dei-cli).
+        let nueva = base.join("Coadd");
+        let vieja = base.join("DEI");
+        if !nueva.exists() && vieja.is_dir() && std::fs::rename(&vieja, &nueva).is_err() {
+            return vieja;
+        }
+        nueva
     })
 }
 
@@ -76,7 +82,7 @@ fn pedir(puerto: u16, metodo: &str, ruta: &str) -> Option<String> {
         let pagina = pedir_con(puerto, "GET", "/", "")?;
         let ini = pagina.find("window.__TOKEN = \"")? + "window.__TOKEN = \"".len();
         let fin = ini + pagina.get(ini..)?.find('"')?;
-        format!("X-Suma-Token: {}\r\n", pagina.get(ini..fin)?)
+        format!("X-Coadd-Token: {}\r\n", pagina.get(ini..fin)?)
     };
     pedir_con(puerto, metodo, ruta, &extra)
 }
@@ -231,7 +237,7 @@ pub fn principal() {
             };
             let hijo = hijo.map(|h| Arc::new(Mutex::new(h)));
             let v = WebviewWindowBuilder::new(app, ETIQUETA, WebviewUrl::App("index.html".into()))
-                .title("DEI")
+                .title("Coadd")
                 .inner_size(1000.0, 760.0)
                 .visible(!args.oculto)
                 .build()?;
@@ -248,7 +254,7 @@ pub fn principal() {
                         let _ = std::fs::write(&aviso_visto, "1");
                         app2.dialog()
                             .message(AVISO_BANDEJA)
-                            .title("DEI")
+                            .title("Coadd")
                             .show(|_| {});
                     }
                 }
@@ -260,7 +266,7 @@ pub fn principal() {
             let menu = Menu::with_items(app, &[&abrir, &estado, &salir_item])?;
             let hijo_menu = hijo.clone();
             let mut bandeja = TrayIconBuilder::new()
-                .tooltip("DEI")
+                .tooltip("Coadd")
                 .menu(&menu)
                 .show_menu_on_left_click(false)
                 .on_menu_event(move |app, ev| match ev.id().as_ref() {
@@ -287,7 +293,10 @@ pub fn principal() {
             let _bandeja = bandeja.build(app)?;
 
             let Some(hijo) = hijo else {
-                mostrar_error(&v, &format!("DEI no pudo arrancar.\n\n{}", cola_log(&log)));
+                mostrar_error(
+                    &v,
+                    &format!("Coadd no pudo arrancar.\n\n{}", cola_log(&log)),
+                );
                 return Ok(());
             };
             // Espera a que la pagina responda; despues vigila al hijo y el texto de la bandeja.
@@ -314,7 +323,7 @@ pub fn principal() {
                     mostrar_error(
                         &v,
                         &format!(
-                            "DEI no arrancó en 20 s.\n\nLog ({}):\n{}",
+                            "Coadd no arrancó en 20 s.\n\nLog ({}):\n{}",
                             log.display(),
                             cola_log(&log)
                         ),
@@ -396,7 +405,7 @@ mod tests {
         let vistos = h.join().unwrap();
         assert!(vistos[1].starts_with("POST /api/salir"));
         assert!(
-            vistos[1].contains("X-Suma-Token: abc123\r\n"),
+            vistos[1].contains("X-Coadd-Token: abc123\r\n"),
             "{}",
             vistos[1]
         );

@@ -11,7 +11,7 @@ doble clic en el archivo o con `powershell -NoProfile -ExecutionPolicy Bypass -F
 | `arrancar-anfitrion.ps1` | Descomprime el zip en `app-anfitrion\`, detecta la IP de la LAN y arranca el anfitrión (`dei red crear`: relay + coordinador). El modelo lo bajan los nodos de Hugging Face (la invitación exige `https://`; `http` solo se acepta hacia `127.0.0.1`), así que el probador necesita internet. Escribe `invitacion.txt` y `pids.txt`. |
 | `parar.ps1` | Mata **solo** los PIDs de `pids.txt` (verifica el nombre del proceso antes). Corré esto al terminar. |
 | `segunda-app.ps1` | Abre una segunda copia de `dei-app` (puerto 8141) para ver "En reserva". |
-| `sumar-nodo.ps1` | Suma un nodo extra de esta misma PC (sin página). Solo si hace falta un nodo más para pruebas. |
+| `sumar-nodo.ps1` | Coadd un nodo extra de esta misma PC (sin página). Solo si hace falta un nodo más para pruebas. |
 | `vhd-chico.txt` / `quitar-vhd-chico.txt` | Disco virtual de 100 MB para el aviso de disco (ver abajo). |
 
 Puertos (de la spec): relay 4175, API del anfitrión 4177 (solo 127.0.0.1), páginas de `dei-app` 8140 y 8141.

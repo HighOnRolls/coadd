@@ -134,12 +134,12 @@ $tg = [pscustomobject]@{
         pesos_generado_comparados = $_.generado_pesos_comparados; pesos_generado_iguales = $_.generado_pesos_iguales; peso_generado_dif_abs_max = $_.generado_peso_dif_abs_max } })
     detalle = $det
 }
-function Suma($campo) { ($cmp | Measure-Object $campo -Sum).Sum }
+function Coadd($campo) { ($cmp | Measure-Object $campo -Sum).Sum }
 $totales = [pscustomobject]@{
-    pares_prompt = Suma 'prompt_pares'; prompt_conjunto_distinto = Suma 'prompt_conjunto_distinto'; prompt_solo_orden_distinto = Suma 'prompt_solo_orden_distinto'
-    pares_generado = Suma 'generado_pares'; generado_conjunto_distinto = Suma 'generado_conjunto_distinto'; generado_solo_orden_distinto = Suma 'generado_solo_orden_distinto'
-    pesos_prompt = Suma 'prompt_pesos_comparados'; pesos_prompt_iguales = Suma 'prompt_pesos_iguales'; pesos_generado = Suma 'generado_pesos_comparados'; pesos_generado_iguales = Suma 'generado_pesos_iguales'
-    tokens_generados_comparados = [int]((Suma 'generado_pares') / 16) }
+    pares_prompt = Coadd 'prompt_pares'; prompt_conjunto_distinto = Coadd 'prompt_conjunto_distinto'; prompt_solo_orden_distinto = Coadd 'prompt_solo_orden_distinto'
+    pares_generado = Coadd 'generado_pares'; generado_conjunto_distinto = Coadd 'generado_conjunto_distinto'; generado_solo_orden_distinto = Coadd 'generado_solo_orden_distinto'
+    pesos_prompt = Coadd 'prompt_pesos_comparados'; pesos_prompt_iguales = Coadd 'prompt_pesos_iguales'; pesos_generado = Coadd 'generado_pesos_comparados'; pesos_generado_iguales = Coadd 'generado_pesos_iguales'
+    tokens_generados_comparados = [int]((Coadd 'generado_pares') / 16) }
 $tg | Add-Member -NotePropertyName totales -NotePropertyValue $totales
 
 # ---------- sobrecarga de la traza

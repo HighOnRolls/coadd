@@ -2,7 +2,7 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-//! K8: `suma-remoto.json`, el JSON firmado que publica la pagina intermedia: version nueva
+//! K8: `coadd-remoto.json`, el JSON firmado que publica la pagina intermedia: version nueva
 //! (aviso + boton Actualizar) y catalogo de modelos con sus huellas. La app lo baja al arrancar y
 //! cada 6 h desde una URL configurable (vacia = apagado) y lo **descarta** si la firma ed25519 no
 //! es valida. Nunca ejecuta nada: "Actualizar" solo baja el archivo, lo verifica y abre la carpeta.
@@ -38,7 +38,7 @@ const CLAVE_PUBLICA_B64: &str = "yJwwp5CFiMwVHp+UOqpt/FgDsvueXhNRL+uMbN4qZEM=";
 pub const CADA: Duration = Duration::from_secs(6 * 3600);
 const ARCHIVO_URL: &str = "remoto.json";
 const ARCHIVO_CACHE: &str = "remoto-cache.json";
-const VARIABLE_URL: &str = "SUMA_REMOTO_URL";
+const VARIABLE_URL: &str = "COADD_REMOTO_URL";
 /// El JSON remoto no pasa de esto (el real pesa unos KB).
 const MAX_JSON: u64 = 1 << 20;
 /// Tope del instalador si el JSON no dice cuantos bytes mide.
@@ -463,7 +463,7 @@ fn nombre_instalador(url: &str) -> String {
     {
         n.into()
     } else {
-        "suma-actualizacion.bin".into()
+        "coadd-actualizacion.bin".into()
     }
 }
 
@@ -755,13 +755,13 @@ mod tests {
     #[test]
     fn nombre_del_instalador() {
         assert_eq!(
-            nombre_instalador("https://h/d/Suma-1.2.zip?x=1"),
-            "Suma-1.2.zip"
+            nombre_instalador("https://h/d/Coadd-1.2.zip?x=1"),
+            "Coadd-1.2.zip"
         );
-        assert_eq!(nombre_instalador("https://h/"), "suma-actualizacion.bin");
+        assert_eq!(nombre_instalador("https://h/"), "coadd-actualizacion.bin");
         assert_eq!(
             nombre_instalador("https://h/..%2Fx"),
-            "suma-actualizacion.bin"
+            "coadd-actualizacion.bin"
         );
     }
 }

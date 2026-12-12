@@ -15,7 +15,7 @@ public static class Ventanas {
     var r = new List<IntPtr>();
     EnumWindows((h, p) => { uint q; GetWindowThreadProcessId(h, out q);
       var t = new StringBuilder(64); GetWindowText(h, t, 64);
-      if (q == pid && t.ToString() == "DEI" && (!soloVisibles || IsWindowVisible(h))) r.Add(h); return true; }, IntPtr.Zero);
+      if (q == pid && t.ToString() == "Coadd" && (!soloVisibles || IsWindowVisible(h))) r.Add(h); return true; }, IntPtr.Zero);
     return r;
   }
 }
@@ -54,7 +54,7 @@ try {
     $puerto = (Get-NetTCPConnection -State Listen -OwningProcess ($arbol) -ErrorAction SilentlyContinue | Where-Object { $_.LocalPort -ge 8150 -and $_.LocalPort -le 8159 } | Select-Object -First 1).LocalPort
     "   puerto del nodo: $puerto"
     $tokenSesion = [regex]::Match((Invoke-WebRequest -UseBasicParsing "http://127.0.0.1:$puerto/").Content, 'window\.__TOKEN = "([0-9a-f]+)"').Groups[1].Value
-    Invoke-WebRequest -UseBasicParsing -Method Post -Headers @{ 'X-Suma-Token' = $tokenSesion } -Uri "http://127.0.0.1:$puerto/api/salir" -ContentType 'application/json' -Body '{}' | Out-Null
+    Invoke-WebRequest -UseBasicParsing -Method Post -Headers @{ 'X-Coadd-Token' = $tokenSesion } -Uri "http://127.0.0.1:$puerto/api/salir" -ContentType 'application/json' -Body '{}' | Out-Null
     Esperar { @($arbol | Where-Object { Get-Process -Id $_ -ErrorAction SilentlyContinue }).Count -eq 0 } 20 'todos los procesos terminados'
     "4. /api/salir: 0 procesos del arbol ($($arbol.Count) pids: escritorio, dei.exe, WebView2)"
     'OK'

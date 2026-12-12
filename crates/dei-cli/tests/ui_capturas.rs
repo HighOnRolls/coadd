@@ -144,7 +144,7 @@ fn http(puerto: u16, ruta: &str, cuerpo: Option<&Value>) -> (u16, Value) {
     let mut r = match cuerpo {
         Some(c) => ag
             .post(url)
-            .header("X-Suma-Token", comun::token_app(puerto))
+            .header("X-Coadd-Token", comun::token_app(puerto))
             .header("Content-Type", "application/json")
             .send(c.to_string())
             .unwrap(),

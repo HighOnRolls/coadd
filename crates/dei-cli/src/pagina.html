@@ -156,7 +156,7 @@ window.__AP = /*__AP__*/null;
 /* S1: token de esta sesion (lo inyecta el servidor); todo pedido a la propia pagina lo lleva, y sin el
    la API rechaza lo que cambia algo. */
 window.__TOKEN = "/*__TOKEN__*/";
-(() => { const f = window.fetch; window.fetch = (u, o) => { o = Object.assign({}, o); const h = new Headers(o.headers); h.set("X-Suma-Token", window.__TOKEN); o.headers = h; return f.call(window, u, o); }; })();
+(() => { const f = window.fetch; window.fetch = (u, o) => { o = Object.assign({}, o); const h = new Headers(o.headers); h.set("X-Coadd-Token", window.__TOKEN); o.headers = h; return f.call(window, u, o); }; })();
 function _lum(h) { const c = [1, 3, 5].map(i => parseInt(h.substr(i, 2), 16) / 255).map(v => v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4)); return .2126 * c[0] + .7152 * c[1] + .0722 * c[2]; }
 function contraste(a, b) { const x = _lum(a), y = _lum(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); }
 function mezclar(h, destino, p) {
@@ -305,7 +305,7 @@ aplicarApariencia(window.__AP);
 <button class="engranaje" id="eng-crear" aria-expanded="false" aria-controls="panel-crear"><svg class="svg-eng" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Opciones avanzadas</button>
 </div>
 <div class="panel" id="panel-crear" hidden>
-<label for="op-nombre">Nombre de la red <input type="text" id="op-nombre" placeholder="suma" maxlength="40"></label>
+<label for="op-nombre">Nombre de la red <input type="text" id="op-nombre" placeholder="coadd" maxlength="40"></label>
 <label for="op-relay">Dirección pública de tu relay (<code>host:puerto</code>; vacío = se detecta la IP pública, que puede cambiar) <input type="text" id="op-relay" placeholder="mi-casa.duckdns.org:4001"></label>
 </div>
 <div class="msg" id="msg-crear" role="status"></div>
@@ -387,7 +387,7 @@ aplicarApariencia(window.__AP);
 <div class="panel" id="panel-parte" hidden>
 <label id="inicio-fila" hidden><input type="checkbox" id="inicio-casilla"> Iniciar con Windows (abre {{NOMBRE}} al encender la PC, sin abrir esta página)</label>
 <div class="msg" id="msg-inicio"></div>
-<label for="remoto-url">Dirección del aviso de actualizaciones y catálogo (vacío = apagado; también se puede fijar con la variable <code>SUMA_REMOTO_URL</code>) <input type="text" id="remoto-url" placeholder="https://…/suma-remoto.json"></label>
+<label for="remoto-url">Dirección del aviso de actualizaciones y catálogo (vacío = apagado; también se puede fijar con la variable <code>COADD_REMOTO_URL</code>) <input type="text" id="remoto-url" placeholder="https://…/coadd-remoto.json"></label>
 <div class="fila"><button class="boton" id="remoto-guardar">Guardar y revisar ahora</button><span class="msg" id="msg-remoto-url" role="status"></span></div>
 <label><input type="checkbox" id="solo-ocioso" disabled> Aportar solo cuando no uso la PC <span class="etiqueta ambar">Próximamente</span></label>
 <label for="tope">Memoria máxima que presta esta PC: <b id="tope-val">—</b> GB</label>
@@ -504,7 +504,7 @@ $("ir-invitacion").onclick = () => { ir("inicio"); $("c-invitacion").click(); };
 
 // ---------------------------------------------------------------- privacidad (preferencia de vista; el récord NO va acá)
 // Primera vez: abierto; desde la segunda, plegado.
-try { if (localStorage.getItem("suma_privacidad_vista")) $("priv").open = false; else localStorage.setItem("suma_privacidad_vista", "1"); } catch (x) {}
+try { if (localStorage.getItem("coadd_privacidad_vista")) $("priv").open = false; else localStorage.setItem("coadd_privacidad_vista", "1"); } catch (x) {}
 
 // ---------------------------------------------------------------- crear red
 let catalogo = [], elegido = null;
@@ -1134,7 +1134,7 @@ async function exportarMd(todas) {
         const dir = await window.showDirectoryPicker({mode: "readwrite"});
         for (const c of l) { const fh = await dir.getFileHandle(nombreMd(c.titulo, c.id), {create: true}); const w = await fh.createWritable(); await w.write(await textoMd("/api/conversaciones/" + c.id + "/markdown")); await w.close(); }
         aviso("msg-conv", `Exportadas ${l.length} conversaciones a la carpeta que elegiste.`, true);
-      } else { descargar("suma-conversaciones.md", await textoMd("/api/conversaciones/markdown")); aviso("msg-conv", `Descargué un solo archivo con ${l.length} conversaciones (este navegador no deja elegir carpeta).`, true); }
+      } else { descargar("coadd-conversaciones.md", await textoMd("/api/conversaciones/markdown")); aviso("msg-conv", `Descargué un solo archivo con ${l.length} conversaciones (este navegador no deja elegir carpeta).`, true); }
       return;
     }
     const id = convId || recId; if (!id) { aviso("msg-conv", "Abrí o empezá una conversación primero.", false); return; }

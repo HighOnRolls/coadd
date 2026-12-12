@@ -6,7 +6,7 @@
 //! `<datos>/juegos/freedoom/` (el WAD de Freedoom y el motor Doom compilado a wasm, dos programas
 //! aparte con su propia licencia). Aca: la bajada verificada (sha256 fijado), servir esos archivos
 //! a la pagina, las partidas guardadas en `<datos>/juegos/freedoom/guardadas/` y los textos de
-//! licencia de la pantalla "Licencias". El motor corre en el WebView, nunca enlazado a Suma.
+//! licencia de la pantalla "Licencias". El motor corre en el WebView, nunca enlazado a Coadd.
 
 use std::io::Read;
 use std::path::{Path as Ruta, PathBuf};

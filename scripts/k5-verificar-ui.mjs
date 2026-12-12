@@ -4,7 +4,7 @@
 
 // K5: verifica la pagina de `dei app` en un Edge headless por el protocolo DevTools (sin
 // dependencias: Node 22+ trae WebSocket y fetch). Revisa errores de consola en las cinco vistas,
-// nombres accesibles, foco visible con el teclado y juega "Suma 10" con las flechas hasta perder
+// nombres accesibles, foco visible con el teclado y juega "Coadd 10" con las flechas hasta perder
 // (el record tiene que quedar guardado en la carpeta de datos). Escribe capturas y un resumen JSON.
 // Uso: node scripts/k5-verificar-ui.mjs <url-base> <carpeta-salida> [<msedge.exe>]
 // El puerto de DevTools es el 4189 (rango de K5). Solo mata el Edge que lanzo (por PID).
@@ -84,7 +84,7 @@ try {
   resumen.accesibilidad.foco_sin_contorno = sinContorno.filter(x => x !== "BODY");
   await foto("a11y-foco.png");
 
-  // 4. "Suma 10": se juega con las flechas hasta perder las 3 vidas; el record queda guardado.
+  // 4. "Coadd 10": se juega con las flechas hasta perder las 3 vidas; el record queda guardado.
   await ir("parte");
   await evaluar(`document.getElementById("juego-tarjeta").hidden = false; document.getElementById("j-ini").click()`);
   const tecla = (tipo, key) => cdp("Input.dispatchKeyEvent", { type: tipo, key, code: key, windowsVirtualKeyCode: key === "ArrowLeft" ? 37 : 39 });

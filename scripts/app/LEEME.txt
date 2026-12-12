@@ -1,4 +1,4 @@
-DEI - instrucciones
+Coadd - instrucciones
 1. Descomprimi el .zip (clic derecho > Extraer todo) en una carpeta que vayas a conservar, por ejemplo Documentos.
 2. Doble clic en dei-app.exe: se abre una pagina en tu navegador (no aparece ninguna ventana negra).
 3. Pega ahi el codigo dei1... que te pasaron y toca Unirme.

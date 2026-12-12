@@ -299,7 +299,7 @@ fn args_crear(
         "--url-modelo".into(),
         url.into(),
         "--nombre".into(),
-        p.nombre.clone().unwrap_or_else(|| "suma".into()),
+        p.nombre.clone().unwrap_or_else(|| "coadd".into()),
         "--carpeta".into(),
         carpeta.display().to_string(),
     ];
@@ -326,7 +326,7 @@ async fn api_crear(State(e): State<Estado>, Json(p): Json<PedidoCrear>) -> Respo
         return error(
             StatusCode::CONFLICT,
             format!(
-                "{} todavía no corre repartido en Suma (próximamente)",
+                "{} todavía no corre repartido en Coadd (próximamente)",
                 m.nombre
             ),
         );
@@ -469,7 +469,7 @@ mod tests {
         );
         assert_eq!(&v[..2], ["red", "crear"]);
         let tiene = |k: &str, x: &str| v.windows(2).any(|w| w[0] == k && w[1] == x);
-        assert!(tiene("--nombre", "suma") && tiene("--relay-publico", "casa.example.org:4001"));
+        assert!(tiene("--nombre", "coadd") && tiene("--relay-publico", "casa.example.org:4001"));
         assert!(
             tiene("--puerto-api", "8166") && tiene("--nodos", "2") && tiene("--tope-ram-gb", "9.5")
         );

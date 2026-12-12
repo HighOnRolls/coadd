@@ -1,5 +1,5 @@
 {
-  "productName": "DEI",
+  "productName": "Coadd",
   "version": "0.0.0",
   "identifier": "ar.dei.escritorio",
   "build": { "frontendDist": "frontend" },
