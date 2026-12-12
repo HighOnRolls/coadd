@@ -41,6 +41,7 @@ fn get(ruta: &str) -> Value {
 fn post(ruta: &str, cuerpo: &Value) -> Value {
     let mut r = agente()
         .post(format!("http://127.0.0.1:{PUERTO}{ruta}"))
+        .header("X-Suma-Token", comun::token_app(PUERTO))
         .header("Content-Type", "application/json")
         .send(cuerpo.to_string())
         .unwrap();

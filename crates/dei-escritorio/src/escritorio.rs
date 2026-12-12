@@ -68,14 +68,27 @@ fn puerto_libre() -> Option<u16> {
 }
 
 /// Pedido HTTP/1.1 a la pagina local; devuelve el cuerpo si la respuesta fue 200.
+/// Lo que cambia algo en la app lleva el token de sesion (S1), que viene dentro de la pagina.
 fn pedir(puerto: u16, metodo: &str, ruta: &str) -> Option<String> {
+    let extra = if metodo == "GET" {
+        String::new()
+    } else {
+        let pagina = pedir_con(puerto, "GET", "/", "")?;
+        let ini = pagina.find("window.__TOKEN = \"")? + "window.__TOKEN = \"".len();
+        let fin = ini + pagina.get(ini..)?.find('"')?;
+        format!("X-Suma-Token: {}\r\n", pagina.get(ini..fin)?)
+    };
+    pedir_con(puerto, metodo, ruta, &extra)
+}
+
+fn pedir_con(puerto: u16, metodo: &str, ruta: &str, extra: &str) -> Option<String> {
     let dir = SocketAddr::from((Ipv4Addr::LOCALHOST, puerto));
     let mut s = TcpStream::connect_timeout(&dir, Duration::from_secs(1)).ok()?;
     s.set_read_timeout(Some(Duration::from_secs(3))).ok()?;
     s.set_write_timeout(Some(Duration::from_secs(3))).ok()?;
     write!(
         s,
-        "{metodo} {ruta} HTTP/1.1\r\nHost: 127.0.0.1:{puerto}\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
+        "{metodo} {ruta} HTTP/1.1\r\nHost: 127.0.0.1:{puerto}\r\n{extra}Content-Length: 0\r\nConnection: close\r\n\r\n"
     )
     .ok()?;
     let mut t = String::new();
@@ -346,6 +359,47 @@ mod tests {
 
     fn args(v: &[&str]) -> Argumentos {
         leer_argumentos(v.iter().map(|s| s.to_string()))
+    }
+
+    /// S1: el POST a la app lleva el token que viene dentro de la pagina; el GET no hace falta.
+    #[test]
+    fn el_post_lleva_el_token_de_la_pagina() {
+        let l = TcpListener::bind("127.0.0.1:0").unwrap();
+        let puerto = l.local_addr().unwrap().port();
+        let h = std::thread::spawn(move || {
+            let mut vistos = Vec::new();
+            for _ in 0..2 {
+                let (mut s, _) = l.accept().unwrap();
+                // El pedido llega en varios trozos: se lee hasta el final de la cabecera.
+                let mut pedido = String::new();
+                while !pedido.contains("\r\n\r\n") {
+                    let mut b = [0u8; 512];
+                    let n = s.read(&mut b).unwrap();
+                    pedido.push_str(&String::from_utf8_lossy(&b[..n]));
+                }
+                let cuerpo = if pedido.starts_with("GET /") {
+                    "<script>window.__TOKEN = \"abc123\";</script>"
+                } else {
+                    "ok"
+                };
+                write!(
+                    s,
+                    "HTTP/1.1 200 OK\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{cuerpo}",
+                    cuerpo.len()
+                )
+                .unwrap();
+                vistos.push(pedido);
+            }
+            vistos
+        });
+        assert_eq!(pedir(puerto, "POST", "/api/salir").as_deref(), Some("ok"));
+        let vistos = h.join().unwrap();
+        assert!(vistos[1].starts_with("POST /api/salir"));
+        assert!(
+            vistos[1].contains("X-Suma-Token: abc123\r\n"),
+            "{}",
+            vistos[1]
+        );
     }
 
     #[test]

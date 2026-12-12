@@ -12,6 +12,16 @@ use std::process::{Child, Command, Stdio};
 use std::sync::mpsc;
 use std::time::Duration;
 
+/// S1: token de sesion de una app (`dei app`): lo lleva la pagina servida en `GET /`.
+pub fn token_app(puerto: u16) -> String {
+    let mut r = ureq::get(format!("http://127.0.0.1:{puerto}/"))
+        .call()
+        .unwrap();
+    let t = r.body_mut().read_to_string().unwrap();
+    let ini = t.find("window.__TOKEN = \"").unwrap() + "window.__TOKEN = \"".len();
+    t[ini..ini + t[ini..].find('"').unwrap()].to_string()
+}
+
 const DEI: &str = env!("CARGO_BIN_EXE_dei");
 
 pub struct Proceso(Child);
