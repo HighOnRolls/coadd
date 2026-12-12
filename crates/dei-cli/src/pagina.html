@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Suma</title>
+<title>{{NOMBRE}}</title>
 <style>
 /* Fuentes: Inter (texto) y Space Grotesk (títulos y cifras) si están instaladas; si no, las del sistema.
    No se empaquetaron archivos de fuente ni se pide nada a Google (ver reporte K5). */
@@ -22,7 +22,7 @@ html[data-fuente=sistema]{--texto:system-ui,"Segoe UI",sans-serif;--titulo:syste
 html[data-tamano=grande]{font-size:112.5%}
 html[data-tamano=muy-grande]{font-size:125%}
 *{box-sizing:border-box}
-body{margin:0;font-family:var(--texto);color:var(--sobre-fondo);background:var(--gris);min-height:100vh;position:relative;overflow-x:hidden}
+body{margin:0;line-height:1.5;-webkit-font-smoothing:antialiased;font-family:var(--texto);color:var(--sobre-fondo);background:var(--gris);min-height:100vh;position:relative;overflow-x:hidden}
 body.v-chat{background:var(--chat-fondo)}
 /* K6: imagen de fondo propia, oscurecida por encima para que el texto se lea. */
 body::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;background:linear-gradient(rgba(0,0,0,var(--oscurecer)),rgba(0,0,0,var(--oscurecer))),var(--imagen) center/cover no-repeat;display:none}
@@ -39,30 +39,35 @@ header{color:var(--tinta);position:sticky;top:0;z-index:5;background:var(--cabec
 .logo{display:flex;align-items:center;gap:.5rem;font-family:var(--titulo);font-weight:700;font-size:1.25rem}
 .logo svg{width:2rem;height:1.4rem}
 nav{display:flex;gap:.25rem;flex-wrap:wrap;margin-left:auto}
-nav button{background:none;border:0;padding:.5rem .8rem;border-radius:.6rem;font:inherit;font-weight:600;color:var(--suave);cursor:pointer}
+nav button{transition:background .12s,color .12s;background:none;border:0;padding:.5rem .8rem;border-radius:.6rem;font:inherit;font-weight:600;color:var(--suave);cursor:pointer}
 nav button[aria-current=page]{background:var(--verde);color:var(--sobre-acento)}
 nav button:hover:not([aria-current=page]){background:var(--hover);color:var(--tinta)}
 main{position:relative;z-index:1;max-width:68rem;margin:0 auto;padding:1.2rem 1rem 3rem}
 h1,h2,h3{font-family:var(--titulo);margin:.2rem 0 .6rem}
-h1{font-size:1.7rem}h2{font-size:1.2rem}h3{font-size:1rem}
-.tarjeta{background:var(--tarjeta);border-radius:16px;padding:1.1rem 1.25rem;margin-bottom:1rem;box-shadow:0 1px 2px rgba(0,0,0,.06)}
+h1{font-size:1.9rem;line-height:1.2;letter-spacing:-.015em;margin:.6rem 0 1rem}h2{font-size:1.15rem;line-height:1.3;letter-spacing:-.005em}h3{font-size:1rem}
+.fila+.fila,main section>.fila{margin-top:.75rem}
+.tarjeta{background:var(--tarjeta);border-radius:16px;padding:1.2rem 1.4rem;margin-bottom:1rem;border:1px solid var(--borde);box-shadow:0 1px 2px rgba(0,0,0,.05),0 4px 12px rgba(0,0,0,.04)}
 .rejilla{display:grid;gap:1rem;grid-template-columns:repeat(auto-fit,minmax(15rem,1fr))}
 .rejilla .tarjeta{margin:0}
-.nota,.msg{color:var(--nota-fondo);font-size:.92rem}
+.nota,.msg{color:var(--nota-fondo);font-size:.92rem;line-height:1.45}
 .tarjeta :is(.nota,.msg),.lateral :is(.nota,.msg),.panel :is(.nota,.msg),.burbuja :is(.nota,.msg),.estado-chat :is(.nota,.msg),.franja :is(.nota,.msg),.tarjeta.nota{color:var(--suave)}
 .msg{min-height:1.2em;margin:.4rem 0}
 .ok,.msg.ok{color:var(--verde-oscuro)}.mal,.msg.mal{color:var(--rojo)}
 button,input,textarea,select{font:inherit}
 input[type=range],input[type=radio],input[type=checkbox]{accent-color:var(--verde)}
-.boton{border:1px solid var(--verde);background:var(--tarjeta);color:var(--verde-oscuro);border-radius:.7rem;padding:.55rem 1rem;font-weight:600;cursor:pointer}
+.boton{border:1px solid var(--verde);background:var(--tarjeta);color:var(--verde-oscuro);border-radius:.7rem;padding:.55rem 1.1rem;min-height:2.5rem;font-weight:600;cursor:pointer;transition:transform .12s,box-shadow .12s,filter .12s}
+.boton:active:not(:disabled){transform:translateY(1px)}
+@media(prefers-reduced-motion:reduce){.boton,nav button,.tarjeta-eleccion{transition:none}.boton:hover:not(:disabled){transform:none}}
 .boton.principal{background:var(--verde);color:var(--sobre-acento)}
 .boton.peligro{border-color:var(--rojo);color:var(--rojo)}
 .boton.peligro.lleno{background:#9B1C1C;border-color:#9B1C1C;color:#fff}
 .boton:disabled{opacity:.55;cursor:not-allowed}
-.boton:hover:not(:disabled){filter:brightness(.95)}
+.boton:hover:not(:disabled){filter:brightness(.95);transform:translateY(-1px);box-shadow:0 2px 6px rgba(0,0,0,.12)}
 :focus-visible{outline:3px solid var(--foco);outline-offset:2px;border-radius:.4rem}
+select{border:1px solid var(--borde-fuerte);border-radius:.6rem;padding:.4rem .6rem;background:var(--tarjeta);color:var(--tinta);margin-left:.3rem}
 input[type=text],input[type=number],textarea{width:100%;border:1px solid var(--borde-fuerte);border-radius:.6rem;padding:.55rem .7rem;background:var(--tarjeta);color:var(--tinta)}
 label{display:block;margin:.4rem 0}
+.fila label{margin:0}
 .fila{display:flex;gap:.6rem;align-items:center;flex-wrap:wrap}
 .engranaje{border:0;background:none;cursor:pointer;color:var(--nota-fondo);padding:.4rem;border-radius:.6rem;display:inline-flex;align-items:center;gap:.4rem;font-weight:600}
 .tarjeta .engranaje,header .engranaje,.panel .engranaje{color:var(--suave)}
@@ -71,7 +76,8 @@ label{display:block;margin:.4rem 0}
 .burbuja{background:var(--tarjeta);border-radius:16px 16px 16px 4px;padding:1rem 1.2rem;max-width:44rem;box-shadow:0 1px 2px rgba(0,0,0,.06)}
 .avatar{width:2.4rem;height:2.4rem;border-radius:50%;background:var(--verde);color:var(--sobre-acento);display:grid;place-items:center;font-family:var(--titulo);font-weight:700;flex:none}
 .tarjeta-eleccion{display:flex;flex-direction:column;gap:.5rem;text-align:left;cursor:pointer;border:2px solid transparent;font:inherit;color:inherit}
-.tarjeta-eleccion:hover:not(:disabled){border-color:var(--verde)}
+.tarjeta-eleccion{transition:border-color .12s,transform .12s}
+.tarjeta-eleccion:hover:not(:disabled){border-color:var(--verde);transform:translateY(-2px)}
 .tarjeta-eleccion:disabled{cursor:not-allowed;background:var(--deshab)}
 .etiqueta{display:inline-block;border-radius:999px;padding:.1rem .6rem;font-size:.8rem;font-weight:700;background:var(--etq-fondo);color:var(--verde-oscuro)}
 .etiqueta.ambar{background:var(--ambar-fondo);color:var(--ambar);border:1px solid var(--ambar-borde)}
@@ -103,7 +109,7 @@ ol.pasos li.fallo{color:var(--rojo);font-weight:700}
 ol.pasos li.fallo .marca{border-color:var(--rojo);color:var(--rojo)}
 table{width:100%;border-collapse:collapse}
 th,td{text-align:left;padding:.5rem .6rem;border-bottom:1px solid var(--borde);font-size:.93rem}
-th{color:var(--suave);font-weight:600}
+th{color:var(--suave);font-weight:600;font-size:.82rem;text-transform:uppercase;letter-spacing:.04em}
 .barra-prog{height:.9rem;background:var(--barra);border-radius:999px;overflow:hidden;margin:.5rem 0}
 .barra-prog>div{height:100%;background:var(--verde);width:0;transition:width .4s}
 .codigo{font-family:ui-monospace,Consolas,monospace;background:var(--codigo);border-radius:.6rem;padding:.55rem .7rem;word-break:break-all}
@@ -200,7 +206,7 @@ aplicarApariencia(window.__AP);
 
 <header>
 <div class="barra">
-<div class="logo"><svg viewBox="0 0 32 22" aria-hidden="true"><circle cx="11" cy="11" r="10" fill="#0F766E"/><circle cx="21" cy="11" r="10" style="fill:var(--tinta)" fill-opacity=".92"/></svg><span>Suma</span></div>
+<div class="logo"><svg viewBox="0 0 32 22" aria-hidden="true"><circle cx="11" cy="11" r="10" fill="#0F766E"/><circle cx="21" cy="11" r="10" style="fill:var(--tinta)" fill-opacity=".92"/></svg><span>{{NOMBRE}}</span></div>
 <nav aria-label="Secciones">
 <button data-v="inicio">Inicio</button>
 <button data-v="crear">Crear red</button>
@@ -228,7 +234,7 @@ aplicarApariencia(window.__AP);
 <label for="apar-fondo">Color de fondo <input type="color" id="apar-fondo"></label>
 <label for="apar-acento">Color de acento <input type="color" id="apar-acento"></label>
 </div>
-<label for="apar-imagen">Imagen de fondo (PNG, JPG, WEBP o GIF; hasta 10 MB; se copia a la carpeta de datos de Suma) <input type="file" id="apar-imagen" accept="image/png,image/jpeg,image/webp,image/gif"></label>
+<label for="apar-imagen">Imagen de fondo (PNG, JPG, WEBP o GIF; hasta 10 MB; se copia a la carpeta de datos de {{NOMBRE}}) <input type="file" id="apar-imagen" accept="image/png,image/jpeg,image/webp,image/gif"></label>
 <div class="fila"><button class="boton" id="apar-quitar" hidden>Quitar la imagen</button></div>
 <label for="apar-oscurecer" id="apar-osc-fila" hidden>Oscurecer la imagen: <b id="apar-osc-val">40</b> % (para que el texto se lea) <input type="range" id="apar-oscurecer" min="0" max="90" step="5"></label>
 </div>
@@ -242,7 +248,7 @@ aplicarApariencia(window.__AP);
 </section>
 <!-- 1. INICIO -->
 <section id="v-inicio" data-vista="inicio" aria-labelledby="t-inicio">
-<h1 id="t-inicio">Bienvenido a Suma</h1>
+<h1 id="t-inicio">Bienvenido a {{NOMBRE}}</h1>
 <div class="fila" style="align-items:flex-start;margin-bottom:1rem">
 <div class="avatar" aria-hidden="true">S</div>
 <div style="flex:1">
@@ -250,7 +256,7 @@ aplicarApariencia(window.__AP);
 <p class="msg" id="rec-estado"></p>
 <div id="rec-chat-caja" hidden>
 <div class="compositor" style="max-width:44rem">
-<textarea id="rec-texto" rows="2" aria-label="Preguntale a la recepcionista" placeholder="Preguntale lo que quieras sobre Suma…"></textarea>
+<textarea id="rec-texto" rows="2" aria-label="Preguntale a la recepcionista" placeholder="Preguntale lo que quieras sobre {{NOMBRE}}…"></textarea>
 <button class="boton principal" id="rec-enviar">Enviar</button>
 </div>
 <div class="fila" style="margin-top:.4rem"><button class="boton" id="rec-nueva">Nueva charla</button><span class="msg" id="msg-rec"></span></div>
@@ -275,7 +281,7 @@ aplicarApariencia(window.__AP);
 </div>
 
 <details class="tarjeta" id="priv" open>
-<summary><svg class="svg-alerta" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></svg>Privacidad y cómo funciona Suma</summary>
+<summary><svg class="svg-alerta" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></svg>Privacidad y cómo funciona {{NOMBRE}}</summary>
 <ul>
 <li>El modelo se corta en <b>bloques de capas</b> y cada PC de la red guarda uno.</li>
 <li>Tu texto entra por la <b>primera PC</b>. Las demás reciben números intermedios, y de esos números se puede reconstruir parte del texto: no mandes en una red lo que no le contarías a quienes la integran.</li>
@@ -342,7 +348,7 @@ aplicarApariencia(window.__AP);
 <div class="tarjeta"><h2>Tu PC en la red</h2>
 <ol class="pasos" id="pasos"><li id="paso1"><span class="marca"></span><span class="texto"></span></li><li id="paso2"><span class="marca"></span><span class="texto"></span></li><li id="paso3"><span class="marca"></span><span class="texto"></span></li><li id="paso4"><span class="marca"></span><span class="texto"></span></li></ol>
 <div id="bloque-bajada" hidden><div class="barra-prog" role="progressbar" aria-label="Descarga de tu parte" aria-valuemin="0" aria-valuemax="100" id="prog"><div id="prog-b"></div></div>
-<p id="prog-texto" class="nota"></p><p class="nota">Esto pasa una sola vez: la próxima vez que abras Suma tu parte ya está en tu PC.</p></div>
+<p id="prog-texto" class="nota"></p><p class="nota">Esto pasa una sola vez: la próxima vez que abras {{NOMBRE}} tu parte ya está en tu PC.</p></div>
 <div class="aviso" id="caja-reserva" hidden></div>
 <div class="aviso error" id="caja-error" hidden role="alert"></div>
 <div class="fila" style="margin-top:.6rem"><button class="boton" id="jugar-ya">Jugar Freedoom mientras tanto</button></div>
@@ -358,13 +364,13 @@ aplicarApariencia(window.__AP);
 <label>¿Qué tendrías que hacer mañana para seguir aportando?<textarea id="q-que-haria" rows="2"></textarea></label>
 <div class="fila"><button class="boton principal" id="encuesta-guardar">Guardar</button><button class="boton" id="encuesta-saltear">Saltear</button></div>
 <div class="msg" id="msg-encuesta"></div></div>
-<div class="tarjeta" id="acceso" hidden><h2>Acceso directo</h2><p>¿Querés un acceso directo “Suma” en el Escritorio y en el menú Inicio?</p>
+<div class="tarjeta" id="acceso" hidden><h2>Acceso directo</h2><p>¿Querés un acceso directo “{{NOMBRE}}” en el Escritorio y en el menú Inicio?</p>
 <button class="boton" id="crear-acceso">Crear acceso directo</button><div class="msg" id="msg-acceso"></div></div>
 </div>
 <div>
 <div id="fd-slot-parte"><div class="tarjeta" id="fd-tarjeta" hidden><h2>Freedoom mientras esperás</h2>
 <div id="fd-instalar">
-<p class="nota">Módulo opcional: no viene con Suma. Se baja una sola vez a tu carpeta de datos (<code>juegos/freedoom</code>): el juego Freedoom (licencia BSD-3) y un motor Doom en WebAssembly (programa aparte, GPL-2.0). <a href="#licencias" id="fd-lic-1">Licencias</a></p>
+<p class="nota">Módulo opcional: no viene con {{NOMBRE}}. Se baja una sola vez a tu carpeta de datos (<code>juegos/freedoom</code>): el juego Freedoom (licencia BSD-3) y un motor Doom en WebAssembly (programa aparte, GPL-2.0). <a href="#licencias" id="fd-lic-1">Licencias</a></p>
 <div class="fila"><button class="boton principal" id="fd-bajar">Jugar Freedoom mientras esperás (se baja una vez, ~30 MB)</button></div>
 <div id="fd-bajada" hidden><div class="barra-prog" role="progressbar" aria-label="Descarga de Freedoom" aria-valuemin="0" aria-valuemax="100" id="fd-prog"><div id="fd-prog-b"></div></div><p class="nota" id="fd-prog-texto"></p></div>
 </div>
@@ -372,14 +378,14 @@ aplicarApariencia(window.__AP);
 <div id="fd-lienzo"><canvas id="fd-canvas" width="640" height="400" tabindex="0" aria-label="Freedoom. Hacé clic para jugar: flechas para moverte, Ctrl para disparar, espacio para abrir, Esc para el menú."></canvas><div id="fd-pausa-vela" hidden></div></div>
 <div class="mando"><button class="boton" id="fd-pausa">Pausa</button><button class="boton" id="fd-salir">Salir</button></div>
 </div>
-<p class="nota">Hacé clic en la imagen para jugar. Flechas: moverte · Ctrl: disparar · Espacio: abrir · Shift: correr · Esc: menú. <b>Para guardar: Esc → Save Game</b> (o F2); para volver a una partida: Esc → Load Game (o F3). Se guardan en tu PC y siguen ahí al reiniciar Suma. Sin sonido (este motor no lo trae). Si tu PC empieza a responder para la red, el juego se pausa solo.</p>
+<p class="nota">Hacé clic en la imagen para jugar. Flechas: moverte · Ctrl: disparar · Espacio: abrir · Shift: correr · Esc: menú. <b>Para guardar: Esc → Save Game</b> (o F2); para volver a una partida: Esc → Load Game (o F3). Se guardan en tu PC y siguen ahí al reiniciar {{NOMBRE}}. Sin sonido (este motor no lo trae). Si tu PC empieza a responder para la red, el juego se pausa solo.</p>
 <p class="aviso" id="fd-aviso" hidden role="status"></p>
 </div>
 <div class="msg" id="msg-fd" role="alert"></div>
 </div></div>
 <div class="tarjeta"><div class="fila"><h2 style="margin:0">Opciones</h2><button class="engranaje" id="eng-parte" aria-expanded="false" aria-controls="panel-parte"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Ajustes</button></div>
 <div class="panel" id="panel-parte" hidden>
-<label id="inicio-fila" hidden><input type="checkbox" id="inicio-casilla"> Iniciar con Windows (abre Suma al encender la PC, sin abrir esta página)</label>
+<label id="inicio-fila" hidden><input type="checkbox" id="inicio-casilla"> Iniciar con Windows (abre {{NOMBRE}} al encender la PC, sin abrir esta página)</label>
 <div class="msg" id="msg-inicio"></div>
 <label for="remoto-url">Dirección del aviso de actualizaciones y catálogo (vacío = apagado; también se puede fijar con la variable <code>SUMA_REMOTO_URL</code>) <input type="text" id="remoto-url" placeholder="https://…/suma-remoto.json"></label>
 <div class="fila"><button class="boton" id="remoto-guardar">Guardar y revisar ahora</button><span class="msg" id="msg-remoto-url" role="status"></span></div>
@@ -388,7 +394,7 @@ aplicarApariencia(window.__AP);
 <input type="range" id="tope" min="2" max="16" step="0.5" aria-describedby="msg-tope">
 <div class="msg" id="msg-tope" role="status"></div>
 <hr>
-<button class="boton peligro" id="salir">Dejar de aportar y cerrar Suma</button><div class="msg" id="msg-salir"></div>
+<button class="boton peligro" id="salir">Dejar de aportar y cerrar {{NOMBRE}}</button><div class="msg" id="msg-salir"></div>
 </div></div>
 <details class="tarjeta" id="detalles"><summary>Detalles técnicos</summary>
 <dl id="estado" style="margin-top:.6rem"><dt>Cargando…</dt><dd></dd></dl>
@@ -400,7 +406,7 @@ aplicarApariencia(window.__AP);
 
 <section id="v-licencias" data-vista="licencias" hidden aria-labelledby="t-licencias">
 <h1 id="t-licencias">Licencias</h1>
-<p class="nota">Suma es software libre (MPL-2.0). El juego opcional Freedoom se baja aparte, no viene dentro de Suma, y se usa tal cual con estas licencias:</p>
+<p class="nota">{{NOMBRE}} es software libre (MPL-2.0). El juego opcional Freedoom se baja aparte, no viene dentro de {{NOMBRE}}, y se usa tal cual con estas licencias:</p>
 <div id="lic-lista"></div>
 </section>
 
@@ -568,7 +574,7 @@ async function remotoEstado() {
   $("remoto-url").disabled = r.url_por_variable;
   caja.hidden = !r.hay_version_nueva;
   if (r.hay_version_nueva) {
-    $("remoto-texto").textContent = r.actualizar ? `Hay una versión nueva de Suma (${r.version_remota}; tenés la ${r.version_app}).` : `Hay una versión nueva (${r.version_remota}).`;
+    $("remoto-texto").textContent = r.actualizar ? `Hay una versión nueva de {{NOMBRE}} (${r.version_remota}; tenés la ${r.version_app}).` : `Hay una versión nueva (${r.version_remota}).`;
     $("remoto-notas").textContent = r.actualizar ? (r.notas || "") : "";
     bt.hidden = !r.actualizar;
     bt.disabled = d.fase === "bajando";
@@ -707,7 +713,7 @@ async function estado() {
     if (e.ram_total_gb) $("tope").max = Math.floor(e.ram_total_gb * 2) / 2;
     if (document.activeElement !== $("tope")) { $("tope").value = e.tope_gb; $("tope-val").textContent = e.tope_gb.toFixed(1).replace(".", ","); }
     $("conv-ruta").textContent = e.ruta_conversaciones || "";
-    if (e.conversaciones_migradas > 0 && !migracionVista) { $("aviso-migracion-texto").textContent = `Moví ${e.conversaciones_migradas} conversaciones que estaban en Documentos\\Suma a la carpeta de datos de la app (${e.ruta_conversaciones}).`; $("aviso-migracion").hidden = false; } $("ruta-priv").textContent = e.ruta_conversaciones || "carpeta de conversaciones";
+    if (e.conversaciones_migradas > 0 && !migracionVista) { $("aviso-migracion-texto").textContent = `Moví ${e.conversaciones_migradas} conversaciones que estaban en Documentos\\{{NOMBRE}} a la carpeta de datos de la app (${e.ruta_conversaciones}).`; $("aviso-migracion").hidden = false; } $("ruta-priv").textContent = e.ruta_conversaciones || "carpeta de conversaciones";
     pintaEstadoChat();
   } catch (x) { aviso("msg-log", x.message, false); }
 }
@@ -732,7 +738,7 @@ $("unirme").onclick = async () => {
 };
 $("salir").onclick = async () => {
   if (!confirm("¿Seguro? Dejás de aportar a la red")) return;
-  try { await api("/api/salir", {}); aviso("msg-salir", "Listo: Suma se cerró. Ya podés cerrar esta pestaña.", true); $("salir").disabled = true; }
+  try { await api("/api/salir", {}); aviso("msg-salir", "Listo: {{NOMBRE}} se cerró. Ya podés cerrar esta pestaña.", true); $("salir").disabled = true; }
   catch (x) { aviso("msg-salir", x.message, false); }
 };
 let tempoTope = null;
@@ -760,7 +766,7 @@ $("encuesta-guardar").onclick = () => encuesta({que_es: $("q-que-es").value, que
 $("encuesta-saltear").onclick = () => encuesta({omitir: true});
 $("inicio-casilla").onchange = async () => {
   const c = $("inicio-casilla");
-  try { const j = await api("/api/inicio", {activo: c.checked}); c.checked = j.activo; aviso("msg-inicio", j.activo ? "Listo: Suma se abre al encender la PC." : "Listo: Suma ya no se abre sola.", true); }
+  try { const j = await api("/api/inicio", {activo: c.checked}); c.checked = j.activo; aviso("msg-inicio", j.activo ? "Listo: {{NOMBRE}} se abre al encender la PC." : "Listo: {{NOMBRE}} ya no se abre sola.", true); }
   catch (x) { c.checked = !c.checked; aviso("msg-inicio", x.message, false); }
 };
 api("/api/inicio").then(j => { $("inicio-fila").hidden = !j.disponible; $("inicio-casilla").checked = j.activo; }).catch(() => {});
@@ -992,7 +998,7 @@ async function enviarChat(texto, visible, retomando) {
   let salida, respuesta = "", razon = null, dei = null, usandoResumen = false, timings = null;
   const original = retomando ? retomando.texto : texto;
   if (retomando) { salida = retomando.salida; respuesta = retomando.parcial; }
-  else { burbuja("Vos", visible ?? texto); salida = burbuja("Suma", ""); }
+  else { burbuja("Vos", visible ?? texto); salida = burbuja("{{NOMBRE}}", ""); }
   const previo = $("chat-texto").value; if (!retomando) $("chat-texto").value = "";
   try {
     const prep = await api("/api/conversaciones/preparar", {id: convId, texto: original, contexto_max: ajustes.contexto_max, usar_resumen: ajustes.resumen !== false});
@@ -1057,7 +1063,7 @@ async function listarConversaciones() {
       a.href = "#"; a.textContent = c.titulo || "(sin título)"; if (c.id === convId || c.id === recId) a.setAttribute("aria-current", "true");
       s.textContent = (c.origen === "red" ? "Red" : "Recepcionista") + " · " + new Date(c.actualizada * 1000).toLocaleDateString() + ` · ${c.turnos} mensajes` + (c.con_resumen ? " · con resumen" : "");
       a.append(s); a.onclick = ev => { ev.preventDefault(); abrirConversacion(c.id); }; li.append(a); return li;
-    }) : [Object.assign(document.createElement("li"), {textContent: "Todavía no hay conversaciones.", className: "nota"})]));
+    }) : [Object.assign(document.createElement("li"), {textContent: "Todavía no hay conversaciones. Cada charla que tengas queda guardada acá, solo en tu PC.", className: "nota"})]));
   } catch (x) { aviso("msg-conv", x.message, false); }
 }
 async function abrirConversacion(id) {
@@ -1066,7 +1072,7 @@ async function abrirConversacion(id) {
     if (c.origen === "recepcionista") {
       recId = c.id; $("rec-chat").textContent = ""; c.turnos.forEach(t => rec(t.rol === "user" ? "Vos" : "Recepcionista", t.contenido)); ir("inicio");
     } else {
-      convId = c.id; $("chat").textContent = ""; c.turnos.forEach(t => burbuja(t.rol === "user" ? "Vos" : "Suma", t.contenido)); actualizaResumen();
+      convId = c.id; $("chat").textContent = ""; c.turnos.forEach(t => burbuja(t.rol === "user" ? "Vos" : "{{NOMBRE}}", t.contenido)); actualizaResumen();
     }
     aviso("msg-conv", `Abierta: “${c.titulo}”`, true); listarConversaciones();
   } catch (x) { aviso("msg-conv", x.message, false); }

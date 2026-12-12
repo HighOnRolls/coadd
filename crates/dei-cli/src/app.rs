@@ -41,6 +41,8 @@ const ARCHIVO_AJUSTES: &str = "ajustes.json";
 /// Donde `dei-app.exe` (sin consola) deja sus avisos (T3.8).
 pub const ARCHIVO_LOG_APP: &str = "dei-app.log";
 const NOMBRE_ACCESO: &str = "DEI";
+/// Nombre provisorio que se ve en pantalla (D1): la pagina trae `{{NOMBRE}}` y se reemplaza al servirla.
+const NOMBRE_PANTALLA: &str = "Suma";
 /// `CREATE_NO_WINDOW`: el proceso hijo no abre ventana de consola.
 #[cfg(windows)]
 const SIN_VENTANA: u32 = 0x0800_0000;
@@ -344,7 +346,8 @@ async fn pagina(State(e): State<Estado>) -> Response {
         .replace("</", r"<\/");
     let cuerpo = PAGINA
         .replace("/*__AP__*/null", &ap)
-        .replace("/*__TOKEN__*/", &e.token);
+        .replace("/*__TOKEN__*/", &e.token)
+        .replace("{{NOMBRE}}", NOMBRE_PANTALLA);
     (
         [
             (header::CONTENT_SECURITY_POLICY, CSP),
@@ -2079,6 +2082,7 @@ nodo A: capas 4..=9
             "no se inyecto"
         );
         assert!(!t.contains("/*__AP__*/null"));
+        assert!(!t.contains("{{NOMBRE}}") && t.contains("<title>Suma</title>"));
         // Un ajustes.json editado a mano con basura vuelve al tema de fabrica.
         std::fs::write(
             d.path().join(ARCHIVO_AJUSTES),
