@@ -234,7 +234,12 @@ fn extraer_wad(zip: &[u8]) -> Result<Vec<u8>, String> {
             + u16_le(zip, local + 26).ok_or_else(malo)?
             + u16_le(zip, local + 28).ok_or_else(malo)?;
         let datos = zip.get(ini..ini + comprimido).ok_or_else(malo)?;
+        // El nombre del zip solo se usa para elegir la entrada: nunca arma una ruta (el WAD se
+        // guarda siempre como `NOMBRE_WAD` en la carpeta del juego), asi que `../` no escribe fuera.
         return match metodo {
+            0 if datos.len() > MAX_WAD => {
+                Err(format!("{NOMBRE_WAD} pasa del tope de {MAX_WAD} bytes"))
+            }
             0 => Ok(datos.to_vec()),
             8 => miniz_oxide::inflate::decompress_to_vec_with_limit(datos, MAX_WAD)
                 .map_err(|x| format!("no se pudo descomprimir {NOMBRE_WAD}: {x:?}")),
@@ -381,6 +386,26 @@ mod tests {
         assert!(extraer_wad(&zip_de("freedoom-0.13.0/otro.wad", b"x")).is_err());
         assert!(extraer_wad(&z[..z.len() - 10]).is_err());
         assert!(extraer_wad(b"no es un zip").is_err());
+    }
+
+    /// S1: un nombre con `../` solo elige la entrada (en memoria); y una entrada que se expande de
+    /// mas (zip bomba) se corta en `MAX_WAD`.
+    #[test]
+    fn zip_con_ruta_peligrosa_y_zip_bomba() {
+        let z = zip_de("../../../Windows/freedoom1.wad", b"IWAD");
+        assert_eq!(extraer_wad(&z).unwrap(), b"IWAD");
+        let mut z = zip_de(
+            "a/freedoom1.wad",
+            &miniz_oxide::deflate::compress_to_vec(&vec![0u8; MAX_WAD + 1], 1),
+        );
+        // metodo 8 (deflate) en el directorio central; el encabezado local lo ignora `extraer_wad`
+        let cd = z.windows(4).position(|w| w == [0x50, 0x4b, 1, 2]).unwrap();
+        z[cd + 10] = 8;
+        assert!(
+            extraer_wad(&z)
+                .unwrap_err()
+                .contains("no se pudo descomprimir")
+        );
     }
 
     #[test]

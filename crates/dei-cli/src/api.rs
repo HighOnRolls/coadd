@@ -452,12 +452,51 @@ pub fn router(estado: Estado) -> Router {
 }
 
 /// Igualdad sin cortar en el primer byte distinto (T3.1); el largo si se filtra, no es el secreto.
-fn iguales_ct(a: &[u8], b: &[u8]) -> bool {
+pub(crate) fn iguales_ct(a: &[u8], b: &[u8]) -> bool {
     let mut d = u8::from(a.len() != b.len());
     for i in 0..a.len().max(b.len()) {
         d |= a.get(i).copied().unwrap_or(0) ^ b.get(i).copied().unwrap_or(0);
     }
     d == 0
+}
+
+/// `host` (con o sin `:puerto`) es esta misma PC.
+fn host_local(host: &str) -> bool {
+    let h = host
+        .rsplit_once(':')
+        .filter(|(_, p)| p.bytes().all(|b| b.is_ascii_digit()));
+    let h = if host.starts_with('[') {
+        host.split(']').next().map(|x| format!("{x}]"))
+    } else {
+        None
+    }
+    .unwrap_or_else(|| h.map_or(host, |(n, _)| n).to_string());
+    matches!(h.as_str(), "127.0.0.1" | "localhost" | "[::1]")
+}
+
+/// S1: con el servidor en loopback, rechaza lo que viene de una pagina web: `Host` que no es local
+/// (DNS rebinding) u `Origin` que no es local (otra pagina haciendo pedidos desde el navegador).
+/// Los clientes locales sin navegador (curl, otras apps) no mandan `Origin` y pasan.
+pub fn solo_local(router: Router) -> Router {
+    router.layer(axum::middleware::from_fn(
+        |pedido: axum::extract::Request, siguiente: axum::middleware::Next| async move {
+            let ok = {
+                let texto = |k| pedido.headers().get(k).and_then(|v| v.to_str().ok());
+                texto(header::HOST).is_none_or(host_local)
+                    && texto(header::ORIGIN)
+                        .is_none_or(|o| o.strip_prefix("http://").is_some_and(host_local))
+            };
+            if ok {
+                return siguiente.run(pedido).await;
+            }
+            ErrorApi {
+                estado: 403,
+                tipo: "invalid_request_error",
+                mensaje: "pedido rechazado: Host u Origin que no son de este equipo".into(),
+            }
+            .into_response()
+        },
+    ))
 }
 
 /// Con `clave`, toda ruta `/v1/*` exige `Authorization: Bearer <clave>` (401 al estilo OpenAI);
@@ -989,6 +1028,72 @@ mod tests {
         let (e, c) = http(dir, "POST", "/v1/chat/completions", "{").await;
         assert_eq!(e, 400);
         assert!(c.contains("cuerpo invalido"), "{c}");
+    }
+
+    #[test]
+    fn hosts_locales() {
+        for h in [
+            "127.0.0.1",
+            "127.0.0.1:8080",
+            "localhost:1",
+            "[::1]:80",
+            "[::1]",
+        ] {
+            assert!(host_local(h), "{h}");
+        }
+        for h in [
+            "evil.com",
+            "127.0.0.1.evil.com:80",
+            "10.0.0.5:80",
+            "localhost.evil.com",
+            "",
+        ] {
+            assert!(!host_local(h), "{h}");
+        }
+    }
+
+    #[tokio::test]
+    async fn solo_local_rechaza_host_y_origen_ajenos() {
+        let (dir, _) = levantar(vec![]).await;
+        let l = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let d2 = l.local_addr().unwrap();
+        let _ = dir;
+        let (tx, _rx) = mpsc::channel::<Trabajo>(1);
+        let estado = Estado {
+            trabajos: tx,
+            libre: Arc::new(Semaphore::new(1)),
+            calentando: Arc::new(std::sync::atomic::AtomicBool::new(false)),
+            modelo: "olmoe".into(),
+            salud: Arc::new(|| Box::pin(async { Vec::new() })),
+        };
+        tokio::spawn(async move { axum::serve(l, solo_local(router(estado))).await });
+        let pedir = |host: &'static str, origen: &'static str| async move {
+            let mut s = TcpStream::connect(d2).await.unwrap();
+            let o = if origen.is_empty() {
+                String::new()
+            } else {
+                format!(
+                    "Origin: {origen}
+"
+                )
+            };
+            let req = format!(
+                "GET /v1/models HTTP/1.1
+Host: {host}
+{o}Connection: close
+
+"
+            );
+            s.write_all(req.as_bytes()).await.unwrap();
+            let mut sal = String::new();
+            s.read_to_string(&mut sal).await.unwrap();
+            sal[9..12].parse::<u16>().unwrap()
+        };
+        assert_eq!(pedir("127.0.0.1:1", "").await, 200); // cliente local sin navegador
+        assert_eq!(pedir("localhost:1", "http://localhost:3000").await, 200);
+        assert_eq!(pedir("evil.com", "").await, 403); // DNS rebinding
+        assert_eq!(pedir("127.0.0.1:1", "http://evil.com").await, 403); // otra pagina
+        assert_eq!(pedir("127.0.0.1:1", "null").await, 403);
     }
 
     #[tokio::test]

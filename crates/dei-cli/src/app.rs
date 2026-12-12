@@ -90,6 +90,8 @@ pub fn avisar(carpeta: &Path, mensaje: &str) {
 pub struct Interno {
     carpeta: PathBuf,
     puerto: u16,
+    /// S1: token de la sesion; `/api/*` exige `X-Suma-Token` en todo lo que cambia algo.
+    token: String,
     exe: PathBuf,
     /// Ejecutable de esta app (al que apunta el acceso directo).
     exe_app: PathBuf,
@@ -332,11 +334,26 @@ fn reconectar(e: &Interno) -> Result<bool, String> {
 // ---------------------------------------------------------------- API
 
 /// La pagina con la apariencia guardada ya puesta (sin parpadeo del tema claro al abrir).
-async fn pagina(State(e): State<Estado>) -> Html<String> {
+/// CSP de la pagina (S1): todo es del mismo origen; el unico script es el inline de la pagina
+/// (shortcut: `unsafe-inline` en vez de nonce; la pagina no inserta HTML de fuera, sin innerHTML).
+const CSP: &str = "default-src 'none'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
+
+async fn pagina(State(e): State<Estado>) -> Response {
     let ap = serde_json::to_string(&leer_ajustes(&e.carpeta).apariencia)
         .unwrap_or_else(|_| "null".into())
         .replace("</", r"<\/");
-    Html(PAGINA.replace("/*__AP__*/null", &ap))
+    let cuerpo = PAGINA
+        .replace("/*__AP__*/null", &ap)
+        .replace("/*__TOKEN__*/", &e.token);
+    (
+        [
+            (header::CONTENT_SECURITY_POLICY, CSP),
+            (header::X_CONTENT_TYPE_OPTIONS, "nosniff"),
+            (header::CACHE_CONTROL, "no-store"),
+        ],
+        Html(cuerpo),
+    )
+        .into_response()
 }
 
 fn estado_json(e: &Interno) -> Value {
@@ -898,6 +915,22 @@ fn es_propio(h: &axum::http::HeaderMap, puerto: u16) -> bool {
     host_ok && origen_ok
 }
 
+/// 256 bits del generador del sistema (ChaCha sembrado por el SO), en hexadecimal.
+fn token_nuevo() -> String {
+    let b: [u8; 32] = rand::random();
+    b.iter().map(|x| format!("{x:02x}")).collect()
+}
+
+/// El pedido cambia algo de `/api/*` y por eso necesita el token (`/v1` es para clientes locales
+/// sin pagina: lo cubren `Host` y `Origin`).
+fn exige_token(req: &Request) -> bool {
+    req.uri().path().starts_with("/api/")
+        && !matches!(
+            *req.method(),
+            axum::http::Method::GET | axum::http::Method::HEAD
+        )
+}
+
 /// Corta CSRF desde otras webs y DNS rebinding.
 async fn solo_propio(State(e): State<Estado>, req: Request, next: Next) -> Response {
     if !es_propio(req.headers(), e.puerto) {
@@ -905,6 +938,18 @@ async fn solo_propio(State(e): State<Estado>, req: Request, next: Next) -> Respo
             StatusCode::FORBIDDEN,
             "pedido rechazado: origen distinto de la pagina local",
         );
+    }
+    if exige_token(&req) {
+        let ok = req
+            .headers()
+            .get("x-suma-token")
+            .is_some_and(|v| crate::api::iguales_ct(v.as_bytes(), e.token.as_bytes()));
+        if !ok {
+            return error(
+                StatusCode::FORBIDDEN,
+                "pedido rechazado: falta el token de sesion",
+            );
+        }
     }
     next.run(req).await
 }
@@ -1023,6 +1068,7 @@ pub fn ejecutar(o: OpcionesApp) -> Result<(), String> {
             migradas: AtomicUsize::new(0),
             carpeta,
             puerto: o.puerto,
+            token: token_nuevo(),
             exe,
             exe_app,
             ofrecer_acceso: AtomicBool::new(ofrecer_acceso),
@@ -1110,6 +1156,8 @@ mod tests {
         ed25519_dalek::SigningKey::from_bytes(&[7u8; 32])
     }
 
+    const TOKEN_PRUEBA: &str = "token-de-prueba";
+
     async fn levantar(carpeta: &Path, ram: Option<f64>) -> (String, u16) {
         let (base, puerto, _) = levantar_con_estado(carpeta, ram).await;
         (base, puerto)
@@ -1131,6 +1179,7 @@ mod tests {
             migradas: AtomicUsize::new(0),
             carpeta: carpeta.to_path_buf(),
             puerto,
+            token: TOKEN_PRUEBA.into(),
             exe: PathBuf::from("no-existe"),
             exe_app: PathBuf::from("no-existe"),
             ofrecer_acceso: AtomicBool::new(false),
@@ -1157,6 +1206,15 @@ mod tests {
         cuerpo: Option<Value>,
         origen: Option<&'static str>,
     ) -> (u16, String) {
+        pedir_con(url, cuerpo, origen, Some(TOKEN_PRUEBA)).await
+    }
+
+    async fn pedir_con(
+        url: String,
+        cuerpo: Option<Value>,
+        origen: Option<&'static str>,
+        token: Option<&'static str>,
+    ) -> (u16, String) {
         tokio::task::spawn_blocking(move || {
             let ag: ureq::Agent = ureq::Agent::config_builder()
                 .http_status_as_error(false)
@@ -1172,6 +1230,9 @@ mod tests {
                         let mut p = ag.post(&url);
                         if let Some(o) = origen {
                             p = p.header("Origin", o);
+                        }
+                        if let Some(k) = token {
+                            p = p.header("X-Suma-Token", k);
                         }
                         p.header("Content-Type", "application/json")
                             .send(c.to_string())
@@ -1228,6 +1289,80 @@ nodo A: capas 4..=9
             ),
             (Some(1), Some(1), Some(0))
         );
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn sin_token_o_con_origen_ajeno_se_rechaza() {
+        let d = tempfile::tempdir().unwrap();
+        let (base, _) = levantar(d.path(), Some(16.0)).await;
+        let url = format!("{base}/api/tope");
+        let c = Some(json!({"gb": 7.5}));
+        // sin token, con token malo y con origen ajeno: 403 y no se guarda nada
+        for (o, k) in [
+            (None, None),
+            (None, Some("otro")),
+            (Some("http://malo.example"), Some(TOKEN_PRUEBA)),
+        ] {
+            let (cod, t) = pedir_con(url.clone(), c.clone(), o, k).await;
+            assert_eq!(cod, 403, "{t}");
+        }
+        assert_eq!(leer_tope(d.path()), None);
+        // con token y sin Origin (cliente local) pasa; la lectura no necesita token
+        let (cod, _) = pedir_con(url, c, None, Some(TOKEN_PRUEBA)).await;
+        assert_eq!(cod, 200);
+        let (cod, _) = pedir_con(format!("{base}/api/estado"), None, None, None).await;
+        assert_eq!(cod, 200);
+        // la pagina lleva el token de la sesion y la CSP
+        let (_, t) = pedir(format!("{base}/"), None, None).await;
+        assert!(t.contains(&format!("window.__TOKEN = \"{TOKEN_PRUEBA}\"")));
+    }
+
+    /// S1: un aviso firmado pero mas viejo que el ultimo aceptado se descarta.
+    #[tokio::test(flavor = "multi_thread")]
+    async fn aviso_viejo_se_rechaza() {
+        let k = clave_de_prueba();
+        let doc = |emitido: u64| {
+            remoto::firmar(
+                &json!({ "version": "99.0.0", "url": "https://x/s.zip", "actualizar": false,
+                    "emitido": emitido }),
+                &k,
+            )
+            .unwrap()
+            .to_string()
+        };
+        let (nuevo, viejo) = (doc(200), doc(100));
+        let l = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let srv = format!("http://127.0.0.1:{}", l.local_addr().unwrap().port());
+        let r = Router::new()
+            .route("/n", get(move || async move { nuevo }))
+            .route("/v", get(move || async move { viejo }));
+        tokio::spawn(async move { axum::serve(l, r).await });
+        let d = tempfile::tempdir().unwrap();
+        let (base, _, e) = levantar_con_estado(d.path(), Some(16.0)).await;
+        let revisar = |ruta: &'static str| {
+            let (base, srv) = (base.clone(), srv.clone());
+            async move {
+                pedir(
+                    format!("{base}/api/remoto"),
+                    Some(json!({"url": format!("{srv}{ruta}")})),
+                    None,
+                )
+                .await;
+                pedir(format!("{base}/api/remoto/revisar"), Some(json!({})), None)
+                    .await
+                    .0
+            }
+        };
+        assert_eq!(revisar("/n").await, 200);
+        assert_eq!(revisar("/v").await, 502);
+        assert_eq!(remoto::bloqueo_emitido(&e), 200);
+        assert_eq!(revisar("/n").await, 200); // el mismo (no mas viejo) pasa
+    }
+
+    #[test]
+    fn token_de_sesion_es_largo_y_distinto() {
+        let (a, b) = (token_nuevo(), token_nuevo());
+        assert!(a.len() == 64 && a != b);
     }
 
     #[tokio::test(flavor = "multi_thread")]
@@ -1795,6 +1930,7 @@ nodo A: capas 4..=9
                     .into();
                 let put = |id: u32, n: usize| {
                     ag.put(format!("{b2}/api/freedoom/guardadas/{id}"))
+                        .header("X-Suma-Token", TOKEN_PRUEBA)
                         .send(&vec![7u8; n][..])
                         .unwrap()
                         .status()
@@ -1866,7 +2002,11 @@ nodo A: capas 4..=9
                 .build()
                 .into();
             let mut r = match cuerpo {
-                Some((tipo, b)) => ag.post(&url).header("Content-Type", tipo).send(&b[..]),
+                Some((tipo, b)) => ag
+                    .post(&url)
+                    .header("X-Suma-Token", TOKEN_PRUEBA)
+                    .header("Content-Type", tipo)
+                    .send(&b[..]),
                 None => ag.get(&url).call(),
             }
             .unwrap();

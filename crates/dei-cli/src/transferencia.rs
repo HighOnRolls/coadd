@@ -55,7 +55,10 @@ pub fn responder_pedido(origen: &Path, sha256: &str, p: &PedirBloque) -> Mensaje
             total,
             datos,
         }),
-        Err(e) => Mensaje::Error(error("sin_modelo", format!("{}: {e}", origen.display()))),
+        Err(e) => Mensaje::Error(error(
+            "sin_modelo",
+            format!("no se pudo leer el bloque: {e}"),
+        )),
     }
 }
 
