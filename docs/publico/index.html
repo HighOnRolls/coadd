@@ -17,7 +17,7 @@
 </head>
 <body>
 <h1>Coadd</h1>
-<p><small>Última actualización / Last updated: 2026-12-12</small></p>
+<p><small>Última actualización / Last updated: 2026-12-13</small></p>
 <nav><a href="#es">Español</a><a href="#en">English</a></nav>
 
 <h2 id="es" lang="es">Política de privacidad</h2>
@@ -33,10 +33,10 @@
 <h3>Qué sale de tu PC</h3>
 <p>Coadd solo se comunica por internet para lo que vos pedís:</p>
 <ol>
-<li><b>Participar en una red de equipos.</b> Al unirte a una red o crear una, tu PC se conecta con las otras PC de esa red (directamente o a través de un relay que la red elige). Lo que viaja entre PC va <b>cifrado</b>.</li>
+<li><b>Participar en una red de equipos.</b> Al unirte a una red o crear una, tu PC se conecta con las otras PC de esa red (directamente o a través de un relay). Lo que viaja entre PC va <b>cifrado</b>. <b>Relay compartido de Coadd:</b> por defecto, para que nadie abra puertos en su router, las PC se encuentran a través de un relay compartido que corre el proyecto (servidor en Hetzner, <code>2.29.186.152</code>). Ese relay <b>ve las direcciones IP</b> de las PC que lo usan y <b>el tamaño y el momento del tráfico cifrado</b>; <b>no puede leer el contenido</b> y no guarda conversaciones. Cada red sigue protegida por su clave: una PC que no la tiene no puede pedir nada a la red aunque pase por el mismo relay. Quien crea una red puede usar su propio relay como opción avanzada.</li>
 <li><b>Descargar un modelo.</b> Los modelos se bajan desde el sitio de origen del modelo (por ejemplo Hugging Face). Ese sitio ve tu dirección IP, como en cualquier descarga.</li>
-<li><b>Crear una red.</b> Si no indicás la dirección pública de tu relay, Coadd consulta <code>api.ipify.org</code> para saber tu IP pública. Ese servicio ve tu IP.</li>
-<li><b>Avisos de actualización:</b> apagados por defecto. Solo se activan si vos escribís una dirección en Ajustes.</li>
+<li><b>Crear una red.</b> Con el relay compartido (lo normal) Coadd no consulta tu IP pública. Solo si elegís usar tu propio relay sin indicar su dirección, Coadd consulta <code>api.ipify.org</code> para saber tu IP pública, y ese servicio ve tu IP.</li>
+<li><b>Avisos de actualización y lista de relays:</b> Coadd baja de vez en cuando un archivo firmado (<code>coadd-remoto.json</code>, en <code>fastersing.github.io</code>) con la versión nueva, el catálogo de modelos y la lista de relays compartidos. Ese sitio ve tu dirección IP, como en cualquier descarga. Se puede apagar escribiendo una dirección vacía en Ajustes.</li>
 <li><b>Juego opcional (Freedoom):</b> si elegís jugarlo, se descarga desde GitHub.</li>
 </ol>
 
@@ -68,10 +68,10 @@
 <h3>What leaves your PC</h3>
 <p>Coadd only uses the internet for what you ask it to do:</p>
 <ol>
-<li><b>Taking part in a network of computers.</b> When you join or create a network, your PC connects to the other PCs in it (directly or through a relay the network chooses). Traffic between PCs is <b>encrypted</b>.</li>
+<li><b>Taking part in a network of computers.</b> When you join or create a network, your PC connects to the other PCs in it (directly or through a relay). Traffic between PCs is <b>encrypted</b>. <b>Coadd shared relay:</b> by default, so nobody has to open ports on their router, PCs find each other through a shared relay run by the project (a Hetzner server, <code>2.29.186.152</code>). That relay <b>sees the IP addresses</b> of the PCs that use it and <b>the size and timing of the encrypted traffic</b>; it <b>cannot read the content</b> and stores no conversations. Each network is still protected by its key: a PC without the key cannot request anything from the network even through the same relay. Whoever creates a network can use their own relay as an advanced option.</li>
 <li><b>Downloading a model.</b> Models are downloaded from the model's source site (for example Hugging Face). That site sees your IP address, as with any download.</li>
-<li><b>Creating a network.</b> If you don't give your relay's public address, Coadd queries <code>api.ipify.org</code> to learn your public IP. That service sees your IP.</li>
-<li><b>Update notices:</b> off by default. They only turn on if you enter an address in Settings.</li>
+<li><b>Creating a network.</b> With the shared relay (the normal case) Coadd does not look up your public IP. Only if you choose to use your own relay without giving its address does Coadd query <code>api.ipify.org</code>, and that service sees your IP.</li>
+<li><b>Update notices and relay list:</b> from time to time Coadd downloads a signed file (<code>coadd-remoto.json</code>, from <code>fastersing.github.io</code>) with the new version, the model catalog and the list of shared relays. That site sees your IP address, as with any download. You can turn it off by entering an empty address in Settings.</li>
 <li><b>Optional game (Freedoom):</b> if you choose to play it, it is downloaded from GitHub.</li>
 </ol>
 
@@ -91,6 +91,6 @@
 <p>If this policy changes, the new version is published here with a new date.</p>
 
 <hr>
-<p>Contacto / Contact: <a href="mailto:CONTACTO_PENDIENTE@coadd">CONTACTO_PENDIENTE@coadd</a></p>
+<p>Contacto / Contact: <a href="mailto:coadd.fastersing@gmail.com">coadd.fastersing@gmail.com</a></p>
 </body>
 </html>
