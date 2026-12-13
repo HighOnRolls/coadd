@@ -34,6 +34,10 @@ pub struct Invitacion {
     /// Relays alternativos (T3.19), en orden, despues de `relay`. Una invitacion vieja no lo trae.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub relays: Vec<String>,
+    /// R1: cuales de los relays son abiertos (sin clave de red: no se les hace pnet y no son
+    /// miembros). Una invitacion vieja no lo trae: sus relays se tratan como hasta ahora.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub abiertos: Vec<String>,
     pub coordinador: String,
     pub modelo: ModeloInvitacion,
     pub manifiesto: String,
@@ -125,6 +129,11 @@ impl Invitacion {
                 return Err(format!("el relay {r} esta repetido en la invitacion"));
             }
         }
+        if let Some(a) = self.abiertos.iter().find(|a| !todos.contains(a)) {
+            return Err(format!(
+                "el relay abierto {a} no esta entre los relays de la invitacion"
+            ));
+        }
         self.coordinador
             .parse::<PeerId>()
             .map_err(|e| format!("el coordinador no es un PeerId valido: {e}"))?;
@@ -189,6 +198,8 @@ impl Invitacion {
 
 /// `dei invitacion crear`: imprime el codigo (o lo escribe en `salida`). `relays` en orden de
 /// preferencia: el primero es `relay` de la invitacion y el resto va en `relays` (T3.19).
+// shortcut: 8 argumentos; agrupar en una struct si se suma otro.
+#[allow(clippy::too_many_arguments)]
 pub fn crear(
     red: &str,
     relays: &[String],
@@ -197,6 +208,7 @@ pub fn crear(
     manifiesto: &Path,
     clave_red: &Path,
     salida: Option<&Path>,
+    abiertos: &[String],
 ) -> Result<(), String> {
     let texto = std::fs::read_to_string(manifiesto)
         .map_err(|e| format!("no se pudo leer {}: {e}", manifiesto.display()))?;
@@ -213,6 +225,7 @@ pub fn crear(
         red: red.to_string(),
         relay: relays.first().cloned().ok_or("falta al menos un relay")?,
         relays: relays.iter().skip(1).cloned().collect(),
+        abiertos: abiertos.to_vec(),
         coordinador: coordinador.to_string(),
         modelo: ModeloInvitacion {
             url: url_modelo.to_string(),
@@ -341,6 +354,9 @@ pub fn unirme(o: OpcionesUnirme<'_>) -> Result<(), String> {
         return Err("--espera-conexion-relay-s tiene que ser un numero > 0".into());
     }
     let relays_inv = inv.todos_los_relays();
+    // R1: los relays que la invitacion marca como abiertos se marcan sin pnet.
+    let abiertos: Vec<Multiaddr> = inv.abiertos.iter().filter_map(|a| a.parse().ok()).collect();
+    dei_red::transporte::fijar_relays_abiertos(&abiertos);
     let relays = relays_inv
         .iter()
         .map(|r| parsear_relay(r))
@@ -465,6 +481,7 @@ mod tests {
             red: "prueba".into(),
             relay: format!("/dns4/relay.ejemplo.org/tcp/4001/p2p/{}", PeerId::random()),
             relays: Vec::new(),
+            abiertos: Vec::new(),
             coordinador: PeerId::random().to_string(),
             modelo: ModeloInvitacion {
                 url: "https://huggingface.co/x/y/resolve/main/m.gguf".into(),

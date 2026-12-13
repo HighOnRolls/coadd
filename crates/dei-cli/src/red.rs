@@ -81,6 +81,9 @@ pub struct ArgsServir {
     /// Relay (multiaddr con /p2p/<id>) donde el coordinador reserva su lugar; se puede repetir (T3.19).
     #[arg(long)]
     relay: Vec<String>,
+    /// R1: cuales de los `--relay` son abiertos (sin clave de red; el compartido de Coadd ya viene compilado).
+    #[arg(long)]
+    relay_abierto: Vec<String>,
     /// Carpeta de datos del coordinador (bloques, equipo.json).
     #[arg(long)]
     carpeta: Option<PathBuf>,
@@ -178,6 +181,15 @@ pub struct ArgsServir {
 
 impl ArgsServir {
     pub fn into_opciones(self) -> Result<crate::servir::Opciones, String> {
+        let abiertos = self
+            .relay_abierto
+            .iter()
+            .map(|t| {
+                crate::invitacion::parsear_relay(t.trim())
+                    .map_err(|e| format!("--relay-abierto: {e}"))
+            })
+            .collect::<Result<Vec<_>, _>>()?;
+        dei_red::transporte::fijar_relays_abiertos(&abiertos);
         let sistema = match &self.sistema {
             Some(ruta) => Some(
                 std::fs::read_to_string(ruta)

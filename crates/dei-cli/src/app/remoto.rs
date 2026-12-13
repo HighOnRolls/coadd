@@ -39,6 +39,8 @@ pub const CADA: Duration = Duration::from_secs(6 * 3600);
 const ARCHIVO_URL: &str = "remoto.json";
 const ARCHIVO_CACHE: &str = "remoto-cache.json";
 const VARIABLE_URL: &str = "COADD_REMOTO_URL";
+/// R1: URL del JSON remoto cuando no hay variable ni `remoto.json` (un `remoto.json` con url vacia lo apaga).
+const URL_POR_DEFECTO: &str = "https://fastersing.github.io/coadd/coadd-remoto.json";
 /// El JSON remoto no pasa de esto (el real pesa unos KB).
 const MAX_JSON: u64 = 1 << 20;
 /// Tope del instalador si el JSON no dice cuantos bytes mide.
@@ -112,6 +114,9 @@ pub struct Remoto {
     pub bytes: Option<u64>,
     #[serde(default)]
     pub catalogo: Vec<ModeloRemoto>,
+    /// R1: relays abiertos (multiaddr con /p2p/<id>, sin clave de red) que se suman a los compilados.
+    #[serde(default)]
+    pub relays: Vec<String>,
 }
 
 /// Verifica la firma y recien despues interpreta el contenido.
@@ -267,6 +272,15 @@ impl Cliente {
             }
         }
         u.catalogo = cat;
+        // R1: una direccion mal escrita se ignora y se anota; no tumba el resto del aviso.
+        let mut relays = Vec::new();
+        for t in &r.relays {
+            match crate::invitacion::parsear_relay(t.trim()) {
+                Ok(d) => relays.push(d),
+                Err(x) => u.error = Some(format!("relay del aviso ignorado: {x}")),
+            }
+        }
+        dei_red::transporte::fijar_relays_abiertos(&relays);
         u.remoto = Some(r);
     }
 }
@@ -286,7 +300,7 @@ pub fn url_configurada(carpeta: &Path) -> String {
         .ok()
         .and_then(|t| serde_json::from_str::<Value>(&t).ok())
         .and_then(|v| v["url"].as_str().map(|s| s.trim().to_string()))
-        .unwrap_or_default()
+        .unwrap_or_else(|| URL_POR_DEFECTO.to_string())
 }
 
 fn descargar_texto(url: &str) -> Result<String, String> {
@@ -670,12 +684,36 @@ mod tests {
     }
 
     #[test]
+    fn url_por_defecto_y_remoto_json_vacio_la_apaga() {
+        if std::env::var(VARIABLE_URL).is_ok_and(|v| !v.trim().is_empty()) {
+            return;
+        }
+        let t = tempfile::tempdir().unwrap();
+        assert_eq!(url_configurada(t.path()), URL_POR_DEFECTO);
+        std::fs::write(archivo_url(t.path()), r#"{"url":""}"#).unwrap();
+        assert_eq!(url_configurada(t.path()), "");
+    }
+
+    #[test]
     fn firma_valida_rota_y_ausente() {
         let k = clave_de_prueba();
         let pk = k.verifying_key();
         let firmado = firmar(&doc(), &k).unwrap();
         let r = verificar(&firmado.to_string(), &pk).unwrap();
         assert_eq!((r.version.as_str(), r.catalogo.len()), ("9.9.9", 1));
+        assert!(r.relays.is_empty());
+        // R1: `relays` va dentro de lo firmado.
+        let mut con = doc();
+        con["relays"] = json!([
+            "/ip4/127.0.0.1/tcp/4001/p2p/12D3KooWD5dLnotw5yvVUSNgsBQ6kkDmdcbrudEiiJ3ziE2LBrpW"
+        ]);
+        let c = firmar(&con, &k).unwrap();
+        assert_eq!(verificar(&c.to_string(), &pk).unwrap().relays.len(), 1);
+        let mut manipulado = c.clone();
+        manipulado["relays"] = json!([
+            "/ip4/6.6.6.6/tcp/4001/p2p/12D3KooWD5dLnotw5yvVUSNgsBQ6kkDmdcbrudEiiJ3ziE2LBrpW"
+        ]);
+        assert!(verificar(&manipulado.to_string(), &pk).is_err());
         // el orden de las claves y los espacios no cambian la firma
         let pretty = serde_json::to_string_pretty(&firmado).unwrap();
         assert!(verificar(&pretty, &pk).is_ok());

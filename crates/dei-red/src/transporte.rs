@@ -710,24 +710,26 @@ impl Red {
                                     let (m, tx, mut ctl) = (membresia_tarea.clone(), tx_fallo.clone(), control_tarea.clone());
                                     let (otro, iniciador) = (*peer_id, endpoint.is_dialer());
                                     tokio::spawn(async move {
-                                        let r = tokio::time::timeout(miembro::PLAZO, async {
-                                            if iniciador {
+                                        if iniciador {
+                                            let r = tokio::time::timeout(miembro::PLAZO, async {
                                                 let mut s = ctl.open_stream(otro, PROTOCOLO_MIEMBRO).await
                                                     .map_err(|e| format!("el par no habla /dei/miembro/1 ({e})"))?;
                                                 let r = miembro::desafiar(&mut s, &clave, &yo_id, &otro, true).await;
                                                 let _ = s.close().await;
                                                 r
-                                            } else {
-                                                // Responde la tarea que acepta `/dei/miembro/1`; aca solo se vigila el plazo.
+                                            }).await;
+                                            resolver_desafio(&m, &tx, otro, r.map_err(|_| "sin respuesta en 5 s".to_string()).and_then(|x| x));
+                                        } else {
+                                            // Responde la tarea que acepta `/dei/miembro/1` (y deja su propio log);
+                                            // aca solo se vigila que el par llegue a iniciar el desafio.
+                                            let r = tokio::time::timeout(miembro::PLAZO, async {
                                                 while estado_miembro(&m, &otro) == Some(false) {
                                                     tokio::time::sleep(Duration::from_millis(20)).await;
                                                 }
-                                                Err("el par no inicio el desafio".to_string())
+                                            }).await;
+                                            if r.is_err() {
+                                                resolver_desafio(&m, &tx, otro, Err("el par no inicio el desafio en 5 s".into()));
                                             }
-                                        }).await;
-                                        // El responder que ya fue marcado miembro por la otra tarea no es un fallo.
-                                        if iniciador || estado_miembro(&m, &otro) != Some(true) {
-                                            resolver_desafio(&m, &tx, otro, r.map_err(|_| "sin respuesta en 5 s".to_string()).and_then(|x| x));
                                         }
                                     });
                                 }

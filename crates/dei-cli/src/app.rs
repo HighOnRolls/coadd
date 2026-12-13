@@ -1494,6 +1494,7 @@ nodo A: capas 4..=9
                 dei_red::PeerId::random()
             ),
             relays: Vec::new(),
+            abiertos: Vec::new(),
             coordinador: dei_red::PeerId::random().to_string(),
             modelo: ModeloInvitacion {
                 url: "https://ejemplo.org/m.gguf".into(),
@@ -2420,7 +2421,13 @@ nodo A: capas 4..=9
                 panic!("la bajada no termino");
             }
         };
-        // Sin URL: apagado, no hace nada.
+        // R1: sin `remoto.json` rige la URL por defecto; una URL vacia guardada lo apaga y no hace nada.
+        pedir(
+            format!("{base}/api/remoto"),
+            Some(json!({ "url": "" })),
+            None,
+        )
+        .await;
         assert_eq!(
             pedir(format!("{base}/api/remoto/revisar"), Some(json!({})), None)
                 .await
