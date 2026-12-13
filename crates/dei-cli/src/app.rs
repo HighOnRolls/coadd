@@ -830,62 +830,48 @@ async fn api_encuesta(State(e): State<Estado>, Json(p): Json<PedidoEncuesta>) ->
     }
 }
 
-/// `reg.exe` sin ventana. shortcut: lanza un proceso por llamada; pasar a la API de registro si molesta.
-fn reg(args: &[&str]) -> Result<std::process::Output, String> {
-    if !cfg!(windows) {
-        return Err("Iniciar con Windows solo existe en Windows".into());
-    }
-    let mut c = Command::new("reg");
-    c.args(args).stdin(Stdio::null());
-    #[cfg(windows)]
-    std::os::windows::process::CommandExt::creation_flags(&mut c, SIN_VENTANA);
-    c.output()
-        .map_err(|x| format!("no se pudo correr reg: {x}"))
+/// R1: valor de inicio con Windows (API de registro, sin lanzar `reg.exe`).
+#[cfg(windows)]
+fn inicio_leer(clave: &str) -> Option<String> {
+    dei_ggml::sistema_windows::hkcu_leer(clave, NOMBRE_ACCESO)
+}
+#[cfg(not(windows))]
+fn inicio_leer(_clave: &str) -> Option<String> {
+    None
 }
 
 fn inicio_activo(clave: &str) -> bool {
-    reg(&["query", &format!(r"HKCU\{clave}"), "/v", NOMBRE_ACCESO])
-        .is_ok_and(|o| o.status.success())
+    inicio_leer(clave).is_some()
 }
 
 /// Agrega o quita `dei-app.exe` del inicio. Arranca con `--sin-navegador`: al prender la PC no se
 /// abre una pagina sola; el nodo se vuelve a unir solo y el acceso "Coadd" abre la pagina cuando se quiera.
 fn fijar_inicio(e: &Interno, activo: bool) -> Result<(), String> {
-    let k = format!(r"HKCU\{}", e.clave_inicio);
-    let o = if activo {
-        let orden = format!(
-            "\"{}\" --carpeta \"{}\" --puerto {} --sin-navegador",
-            // T4.1: dei-escritorio lanza `dei app` y avisa su propio exe para que el inicio lo abra a el.
-            std::env::var_os("DEI_EXE_INICIO")
-                .map_or_else(|| e.exe_app.clone(), PathBuf::from)
-                .display(),
-            e.carpeta.display(),
-            e.puerto
-        );
-        reg(&[
-            "add",
-            &k,
-            "/v",
-            NOMBRE_ACCESO,
-            "/t",
-            "REG_SZ",
-            "/d",
-            &orden,
-            "/f",
-        ])?
-    } else if inicio_activo(&e.clave_inicio) {
-        reg(&["delete", &k, "/v", NOMBRE_ACCESO, "/f"])?
-    } else {
-        return Ok(());
-    };
-    if o.status.success() {
-        Ok(())
-    } else {
-        Err(format!(
-            "no se pudo cambiar el inicio con Windows: {}",
-            String::from_utf8_lossy(&o.stderr).trim()
-        ))
+    if !cfg!(windows) {
+        return Err("Iniciar con Windows solo existe en Windows".into());
     }
+    #[cfg(windows)]
+    {
+        use dei_ggml::sistema_windows::{hkcu_borrar_valor, hkcu_escribir};
+        if activo {
+            let orden = format!(
+                "\"{}\" --carpeta \"{}\" --puerto {} --sin-navegador",
+                // T4.1: dei-escritorio lanza `dei app` y avisa su propio exe para que el inicio lo abra a el.
+                std::env::var_os("DEI_EXE_INICIO")
+                    .map_or_else(|| e.exe_app.clone(), PathBuf::from)
+                    .display(),
+                e.carpeta.display(),
+                e.puerto
+            );
+            hkcu_escribir(&e.clave_inicio, NOMBRE_ACCESO, &orden)
+                .map_err(|x| format!("no se pudo cambiar el inicio con Windows: {x}"))?;
+        } else {
+            hkcu_borrar_valor(&e.clave_inicio, NOMBRE_ACCESO)
+                .map_err(|x| format!("no se pudo cambiar el inicio con Windows: {x}"))?;
+        }
+    }
+    let _ = (e, activo);
+    Ok(())
 }
 
 async fn api_inicio_leer(State(e): State<Estado>) -> Response {
@@ -1756,14 +1742,7 @@ nodo A: capas 4..=9
         let (c, t) = pedir(u.clone(), Some(json!({"activo": true})), None).await;
         assert_eq!(c, 200, "{t}");
         assert!(activo(&pedir(u.clone(), None, None).await.1));
-        let o = reg(&[
-            "query",
-            &format!(r"HKCU\{}", e.clave_inicio),
-            "/v",
-            NOMBRE_ACCESO,
-        ])
-        .unwrap();
-        let v = String::from_utf8_lossy(&o.stdout).into_owned();
+        let v = inicio_leer(&e.clave_inicio).unwrap();
         assert!(
             v.contains("--sin-navegador") && v.contains("--carpeta"),
             "{v}"
@@ -1772,7 +1751,7 @@ nodo A: capas 4..=9
         assert_eq!(c, 200);
         assert!(!activo(&pedir(u.clone(), None, None).await.1));
         // Limpia la clave de prueba.
-        let _ = reg(&["delete", &format!(r"HKCU\{}", e.clave_inicio), "/f"]);
+        dei_ggml::sistema_windows::hkcu_borrar_clave(&e.clave_inicio);
     }
 
     #[cfg(windows)]

@@ -7,9 +7,13 @@
 
 use std::path::Path;
 
-use windows_sys::Win32::Foundation::CloseHandle;
+use windows_sys::Win32::Foundation::{CloseHandle, ERROR_FILE_NOT_FOUND, ERROR_SUCCESS};
 use windows_sys::Win32::Storage::FileSystem::GetDiskFreeSpaceExW;
 use windows_sys::Win32::System::ProcessStatus::{GetProcessMemoryInfo, PROCESS_MEMORY_COUNTERS};
+use windows_sys::Win32::System::Registry::{
+    HKEY_CURRENT_USER, REG_SZ, RRF_RT_REG_SZ, RegDeleteKeyValueW, RegDeleteTreeW, RegGetValueW,
+    RegSetKeyValueW,
+};
 use windows_sys::Win32::System::SystemInformation::{GlobalMemoryStatusEx, MEMORYSTATUSEX};
 use windows_sys::Win32::System::Threading::{
     GetCurrentThread, OpenProcess, PROCESS_QUERY_LIMITED_INFORMATION, SetThreadPriority,
@@ -65,5 +69,112 @@ pub fn bajar_prioridad_hilo() {
     // SAFETY: `GetCurrentThread` devuelve un pseudo-handle del hilo actual, que no se cierra.
     unsafe {
         SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_BELOW_NORMAL);
+    }
+}
+
+fn ancha(s: &str) -> Vec<u16> {
+    s.encode_utf16().chain(Some(0)).collect()
+}
+
+/// R1: valor de texto `nombre` de `HKCU\subclave`, o `None` si no existe (reemplaza `reg query`).
+pub fn hkcu_leer(subclave: &str, nombre: &str) -> Option<String> {
+    let (sub, nom) = (ancha(subclave), ancha(nombre));
+    let mut bytes = 0u32;
+    // SAFETY: `sub` y `nom` terminan en 0 y viven durante la llamada; con `pvdata` nulo solo se
+    // escribe `bytes` (el tamano necesario).
+    let r = unsafe {
+        RegGetValueW(
+            HKEY_CURRENT_USER,
+            sub.as_ptr(),
+            nom.as_ptr(),
+            RRF_RT_REG_SZ,
+            std::ptr::null_mut(),
+            std::ptr::null_mut(),
+            &mut bytes,
+        )
+    };
+    if r != ERROR_SUCCESS {
+        return None;
+    }
+    let mut buf = vec![0u16; (bytes as usize).div_ceil(2) + 1];
+    let mut cap = (buf.len() * 2) as u32;
+    // SAFETY: `buf` tiene `cap` bytes reales; RegGetValueW escribe como mucho `cap` y actualiza `cap`.
+    let r = unsafe {
+        RegGetValueW(
+            HKEY_CURRENT_USER,
+            sub.as_ptr(),
+            nom.as_ptr(),
+            RRF_RT_REG_SZ,
+            std::ptr::null_mut(),
+            buf.as_mut_ptr().cast(),
+            &mut cap,
+        )
+    };
+    if r != ERROR_SUCCESS {
+        return None;
+    }
+    let n = buf.iter().position(|c| *c == 0).unwrap_or(buf.len());
+    Some(String::from_utf16_lossy(&buf[..n]))
+}
+
+/// R1: escribe el valor de texto `nombre` en `HKCU\subclave` (la crea si falta; reemplaza `reg add`).
+pub fn hkcu_escribir(subclave: &str, nombre: &str, valor: &str) -> Result<(), String> {
+    let (sub, nom, val) = (ancha(subclave), ancha(nombre), ancha(valor));
+    // SAFETY: las tres cadenas terminan en 0 y viven durante la llamada; `cbdata` es el largo en
+    // bytes de `val` con su terminador, como pide REG_SZ.
+    let r = unsafe {
+        RegSetKeyValueW(
+            HKEY_CURRENT_USER,
+            sub.as_ptr(),
+            nom.as_ptr(),
+            REG_SZ,
+            val.as_ptr().cast(),
+            (val.len() * 2) as u32,
+        )
+    };
+    if r == ERROR_SUCCESS {
+        Ok(())
+    } else {
+        Err(format!("registro de Windows: error {r}"))
+    }
+}
+
+/// R1: borra el valor `nombre` de `HKCU\subclave`; que no exista no es error (reemplaza `reg delete /v`).
+pub fn hkcu_borrar_valor(subclave: &str, nombre: &str) -> Result<(), String> {
+    let (sub, nom) = (ancha(subclave), ancha(nombre));
+    // SAFETY: las dos cadenas terminan en 0 y viven durante la llamada.
+    let r = unsafe { RegDeleteKeyValueW(HKEY_CURRENT_USER, sub.as_ptr(), nom.as_ptr()) };
+    if r == ERROR_SUCCESS || r == ERROR_FILE_NOT_FOUND {
+        Ok(())
+    } else {
+        Err(format!("registro de Windows: error {r}"))
+    }
+}
+
+/// R1: borra la subclave `HKCU\subclave` con todo lo que tiene (limpieza de pruebas).
+pub fn hkcu_borrar_clave(subclave: &str) {
+    let sub = ancha(subclave);
+    // SAFETY: `sub` termina en 0 y vive durante la llamada.
+    unsafe {
+        RegDeleteTreeW(HKEY_CURRENT_USER, sub.as_ptr());
+    }
+}
+
+#[cfg(test)]
+#[allow(clippy::unwrap_used)]
+mod pruebas_registro {
+    use super::*;
+
+    #[test]
+    fn registro_escribe_lee_y_borra() {
+        let k = format!(r"Software\Coadd-prueba-r1-{}", std::process::id());
+        let orden = r#""C:\a b\x.exe" --puerto 1 ñ"#;
+        assert_eq!(hkcu_leer(&k, "v"), None);
+        hkcu_escribir(&k, "v", orden).unwrap();
+        assert_eq!(hkcu_leer(&k, "v").as_deref(), Some(orden));
+        hkcu_borrar_valor(&k, "v").unwrap();
+        assert_eq!(hkcu_leer(&k, "v"), None);
+        hkcu_borrar_valor(&k, "v").unwrap();
+        hkcu_borrar_clave(&k);
     }
 }
