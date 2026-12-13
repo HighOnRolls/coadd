@@ -41,6 +41,7 @@ fn get(ruta: &str) -> Value {
 fn post(ruta: &str, cuerpo: &Value) -> Value {
     let mut r = agente()
         .post(format!("http://127.0.0.1:{PUERTO}{ruta}"))
+        .header("X-Coadd-Token", comun::token_app(PUERTO))
         .header("Content-Type", "application/json")
         .send(cuerpo.to_string())
         .unwrap();
@@ -132,15 +133,15 @@ fn la_recepcionista_chatea_guarda_y_resume() {
     // 1. Lista sin red, con presentacion; no se baja nada.
     let e = get("/api/recepcionista");
     assert_eq!(e["fase"], "lista", "{e}");
-    assert!(e["presentacion"].as_str().unwrap().contains("Suma"));
+    assert!(e["presentacion"].as_str().unwrap().contains("Coadd"));
     let ram_antes = e["memoria_app_mb"].as_u64().unwrap();
 
-    // 2. "¿Qué es Suma?" en el chat local.
+    // 2. "¿Qué es Coadd?" en el chat local.
     let c0 = cpu_ms(pid);
     let t0 = Instant::now();
     let j = post(
         "/api/recepcionista/chat",
-        &json!({"texto": "¿Qué es Suma?"}),
+        &json!({"texto": "¿Qué es Coadd?"}),
     );
     let seg = t0.elapsed().as_secs_f64();
     let c1 = cpu_ms(pid);
@@ -152,7 +153,7 @@ fn la_recepcionista_chatea_guarda_y_resume() {
         ["computadora", "pc", "red", "modelo", "equipo", "ordenador"]
             .iter()
             .any(|p| bajo.contains(p)),
-        "no explica qué es Suma: {respuesta}"
+        "no explica qué es Coadd: {respuesta}"
     );
     let ram_despues = get("/api/recepcionista")["memoria_app_mb"]
         .as_u64()
@@ -179,7 +180,7 @@ fn la_recepcionista_chatea_guarda_y_resume() {
     let c = get(&format!("/api/conversaciones/{id}"));
     assert_eq!(c["turnos"].as_array().unwrap().len(), 5, "{c}");
     assert_eq!(c["origen"], "recepcionista");
-    assert_eq!(c["turnos"][1]["contenido"], "¿Qué es Suma?");
+    assert_eq!(c["turnos"][1]["contenido"], "¿Qué es Coadd?");
 
     // 4. Resumen: un dato del primer turno tiene que sobrevivir y usarse con contexto bajo.
     let dato = "Me llamo Zoilo Peralta y mi perro se llama Mostaza.";

@@ -144,6 +144,7 @@ fn http(puerto: u16, ruta: &str, cuerpo: Option<&Value>) -> (u16, Value) {
     let mut r = match cuerpo {
         Some(c) => ag
             .post(url)
+            .header("X-Coadd-Token", comun::token_app(puerto))
             .header("Content-Type", "application/json")
             .send(c.to_string())
             .unwrap(),
@@ -171,12 +172,14 @@ fn esperar_json(puerto: u16, ruta: &str, segundos: u64, ok: impl Fn(&Value) -> b
 fn capturar(url: &str, destino: &Path, perfil: &Path) {
     let navegador = std::env::var("DEI_NAVEGADOR").unwrap_or_else(|_| EDGE.into());
     let _ = std::fs::remove_file(destino);
+    // N1: `DEI_CAPTURAS_TAM=1920,1080` para las capturas de la Store.
+    let tam = std::env::var("DEI_CAPTURAS_TAM").unwrap_or_else(|_| "1280,1500".into());
     let o = Command::new(&navegador)
         .args([
             "--headless=new",
             "--disable-gpu",
             "--hide-scrollbars",
-            "--window-size=1280,1500",
+            &format!("--window-size={tam}"),
             "--virtual-time-budget=8000",
         ])
         .arg(format!("--user-data-dir={}", perfil.display()))
@@ -199,7 +202,11 @@ fn capturas_de_las_cinco_vistas() {
         PathBuf::from(std::env::var("DEI_MODELO_PLANTILLA").expect("falta DEI_MODELO_PLANTILLA"));
     let base = std::env::temp_dir().join(format!("dei-k5-{}", std::process::id()));
     std::fs::create_dir_all(&base).unwrap();
-    let crudos = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs/reportes/K5-crudos");
+    // N1: `DEI_CAPTURAS_SALIDA` redirige las capturas (por ejemplo a `docs/publico/capturas`).
+    let crudos = std::env::var_os("DEI_CAPTURAS_SALIDA").map_or_else(
+        || Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs/reportes/K5-crudos"),
+        PathBuf::from,
+    );
     std::fs::create_dir_all(&crudos).unwrap();
     let t = texto_ruta;
     servidor_rango(modelo.clone());

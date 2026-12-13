@@ -213,7 +213,7 @@ try {
   await evaluar(`document.getElementById("conv-exportar-todas").click()`); await pausa(1500);
   const bajados = readdirSync(descargas);
   resumen.exportar_importar.archivos_descargados = bajados;
-  resumen.exportar_importar.contenido_ok = bajados.map(f => { const t = readFileSync(join(descargas, f), "utf8"); return { f, empieza_con_titulo: t.startsWith("# "), turnos: (t.match(/\n## (Vos|Suma)\n/g) || []).length }; });
+  resumen.exportar_importar.contenido_ok = bajados.map(f => { const t = readFileSync(join(descargas, f), "utf8"); return { f, empieza_con_titulo: t.startsWith("# "), turnos: (t.match(/\n## (Vos|Coadd)\n/g) || []).length }; });
   // Un archivo que no es una conversacion: el aviso lo dice.
   const basura = join(descargas, "..", "k6-basura.md"); writeFileSync(basura, "esto no tiene titulo ni turnos");
   await cdp("DOM.setFileInputFiles", { files: [basura], nodeId: nodo.result.nodeId }); await pausa(1200);

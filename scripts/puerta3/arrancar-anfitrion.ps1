@@ -32,7 +32,7 @@ try {
     $kit = if ($Kit) { $Kit } else { $PSScriptRoot }
     New-Item -ItemType Directory -Force $kit | Out-Null
     $zip = if ($ZipDei) { Get-Item $ZipDei } else { Get-ChildItem (Join-Path $kit 'DEI-*-windows.zip') | Select-Object -First 1 }
-    if (-not $zip) { throw 'No encuentro DEI-<version>-windows.zip en la carpeta del kit' }
+    if (-not $zip) { throw 'No encuentro Coadd-<version>-windows.zip en la carpeta del kit' }
     if (-not (Test-Path $Modelo)) { throw "No encuentro el modelo: $Modelo" }
     if (Test-Path (Join-Path $kit 'pids.txt')) { throw 'Ya hay un pids.txt: corre parar.ps1 antes de arrancar de nuevo' }
 

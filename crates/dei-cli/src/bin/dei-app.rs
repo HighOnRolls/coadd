@@ -13,7 +13,7 @@ use dei_cli::app::{OpcionesApp, avisar, crear_acceso, ejecutar};
 use dei_cli::invitacion::carpeta_datos;
 
 #[derive(Parser)]
-#[command(name = "dei-app", about = "DEI: pagina local, sin consola")]
+#[command(name = "dei-app", about = "Coadd: pagina local, sin consola")]
 struct Opciones {
     /// Puerto de la pagina.
     #[arg(long, default_value_t = 8140)]
@@ -24,7 +24,7 @@ struct Opciones {
     /// No abrir el navegador (para pruebas).
     #[arg(long)]
     sin_navegador: bool,
-    /// Crea el acceso directo "DEI" en el Escritorio y el menu Inicio, y sale.
+    /// Crea el acceso directo "Coadd" en el Escritorio y el menu Inicio, y sale.
     #[arg(long)]
     crear_acceso: bool,
 }

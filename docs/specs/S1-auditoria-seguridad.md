@@ -1,0 +1,24 @@
+# S1 — Auditoría de seguridad antes de publicar (herramientas + revisión dirigida + arreglos críticos)
+
+**Modelo: Sonnet 5.5. Tope: 2 h 30 min. Hora de corte: 23:00.** Solo la PC; MELINA no. Worktree `D:\dev\dei-par`, target `D:\dev\cargo-target-par`. Puertos 4185–4189 / 8166–8169. Arrancá desde `origin/main` (`26b712e`). Matar solo por PID propio. Reporte breve (5 líneas) + `docs/reportes/S1-hallazgos.md` (tabla).
+
+## Objetivo
+Que publicar Suma (repo público + app en la Store) no nos deje vulnerables: ni a quien la usa, ni al anfitrión, ni al proyecto. Encontrar, clasificar (crítico / alto / medio / bajo) y **arreglar lo crítico y lo alto** dentro del tope; lo demás queda listado con propuesta.
+
+## 1. Herramientas (instalarlas en D:, carpeta propia `D:\dev\herramientas-seg\`; nada en C:)
+- **cargo-audit** (RustSec) y **cargo-deny** (advisories + licencias + fuentes): `cargo install --locked cargo-audit cargo-deny`. Correr sobre el workspace. Agregar `deny.toml` mínimo (licencias permitidas compatibles con MPL-2.0; avisar GPL fuera de los módulos opcionales).
+- **gitleaks** (binario oficial de su release en GitHub, verificar el checksum publicado) sobre **todo el historial** del repo (`git fetch --unshallow` si hace falta en un clon aparte en `D:\dev\tmp\s1-historial`). Antes de hacer público el repo no puede quedar ningún secreto (claves, tokens, `.key`, rutas con datos personales sensibles). Si aparece algo en el historial: **no reescribas el historial**; listalo con commit y archivo y proponé el plan (rotar el secreto + decisión del usuario/Opus sobre reescribir).
+- **semgrep** (OSS, `pip install semgrep` en un venv en D:) con reglas de Rust/JS/HTML generales (`p/rust`, `p/javascript`, `p/xss`) sobre `crates/` y la página embebida. Solo como ayuda: cada hallazgo se verifica a mano.
+- Si una herramienta no instala en ≤ 15 min, anotalo y seguí con el resto.
+
+## 2. Revisión dirigida (leer el código, no solo herramientas)
+1. **API HTTP local de la app y del coordinador (lo más importante):** cualquier página web que el usuario abra en su navegador puede mandar pedidos a `http://127.0.0.1:<puerto>` (CSRF) y, con DNS rebinding, leer respuestas. Revisar `/api/*` (unirme, salir, red/crear, red/detener, apariencia/imagen, importar Markdown, freedoom, actualizar, ajustes) y `/v1/*`. **Arreglo esperado:** escuchar solo en loopback; validar el encabezado `Host` (solo `127.0.0.1:<puerto>`/`localhost:<puerto>`); validar `Origin` en todo lo que cambia estado; exigir un **token por sesión** (generado al arrancar, inyectado en la página servida, enviado en un encabezado propio) en todo `/api/*` que cambie algo; CORS cerrado. Para `/v1` (usado por otras apps del usuario): mantenerlo usable por clientes locales sin navegador pero rechazar pedidos con `Origin` de navegador ajeno; documentarlo.
+2. **Archivos:** lector de zip propio de Freedoom (path traversal `../`, zip bomb, tamaño), imagen de fondo (tipo real, tamaño, nombre), importar Markdown (tamaño máximo, sin rutas), exportación, migración de conversaciones, `puerto-api.txt`, carpeta de datos: que ninguna entrada del usuario o de la red pueda escribir fuera de `<datos>`.
+3. **Descargas:** actualizaciones (`suma-remoto.json` firmado: verificación antes de usar, sin ejecutar nada; agregá el campo **`emitido`** firmado y rechazá uno más viejo que el guardado), modelos y recepcionista (sha256 antes de usar), Freedoom (sha256), HTTPS obligatorio.
+4. **Red (libp2p):** clave de red (PSK) siempre exigida en redes privadas; mensajes de la red con límites de tamaño (sin `unwrap` que tire abajo el proceso con datos de un nodo malicioso); invitaciones (parseo robusto, CRC no es seguridad: anotarlo); relay con topes; que un nodo no pueda pedir archivos arbitrarios al anfitrión.
+5. **Procesos:** argumentos al lanzar `dei red crear`/`dei.exe` (sin interpolar texto del usuario en una línea de comandos de shell), Job Object.
+6. **Datos personales:** logs (que no guarden el texto de los pedidos), conversaciones en AppData, encuesta; coherencia con la política de privacidad (nivel A).
+7. **WebView/página:** XSS por contenido del modelo o de otros nodos en el chat (todo texto se inserta como texto, nunca `innerHTML` con datos externos), CSP en la página servida.
+
+## Terminado
+`docs/reportes/S1-hallazgos.md` con tabla (id, severidad, dónde, qué, explotación posible, arreglado sí/no, commit). Críticos y altos arreglados con tests (incluido un test que un pedido sin token o con `Host`/`Origin` ajeno a `/api/*` sea rechazado, y uno de path traversal en el zip). La app sigue andando: la prueba de punta a punta con Qwen3-0.6B (2 procesos) y la verificación de UI de K6 pasan. fmt, clippy `-D warnings`, `cargo test --workspace` verdes. Commits con `-s`. Sin push ni PR. Nada corriendo al terminar. **Nunca** subas a ningún lado claves, salidas de gitleaks con secretos completos ni datos personales (enmascarar en el reporte).

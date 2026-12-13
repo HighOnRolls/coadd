@@ -64,7 +64,8 @@ $null = $p.CloseMainWindow()
 Start-Sleep -Seconds 2
 $p.Refresh()
 "A6 tras cerrar la ventana: escritorio vivo=$(Get-Vivo $p.Id) hijo vivo=$(Get-Vivo $hijos[0].ProcessId) visible(handle)=$($p.MainWindowHandle)"
-$s = Invoke-WebRequest -UseBasicParsing -Method Post -Headers @{ Host = "127.0.0.1:$puerto" } "http://127.0.0.1:$puerto/api/salir"
+$tokenSesion = [regex]::Match((Invoke-WebRequest -UseBasicParsing "http://127.0.0.1:$puerto/").Content, 'window\.__TOKEN = "([0-9a-f]+)"').Groups[1].Value
+$s = Invoke-WebRequest -UseBasicParsing -Method Post -Headers @{ Host = "127.0.0.1:$puerto"; 'X-Coadd-Token' = $tokenSesion } "http://127.0.0.1:$puerto/api/salir"
 "A7 POST /api/salir: $($s.StatusCode)"
 $fin = (Get-Date).AddSeconds(10)
 while ((Get-Date) -lt $fin -and ((Get-Vivo $p.Id) -or (Get-Vivo $hijos[0].ProcessId))) { Start-Sleep -Milliseconds 200 }

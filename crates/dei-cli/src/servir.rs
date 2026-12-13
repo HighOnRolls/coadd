@@ -1110,9 +1110,12 @@ pub fn ejecutar(motor: &Motor, o: &Opciones) -> Result<(), String> {
                 Box::pin(sondear(r, p, PING_MAX, publico))
             }),
         };
-        let http = tokio::spawn(
-            axum::serve(listener, api::proteger(api::router(estado), clave_api)).into_future(),
-        );
+        let mut router = api::router(estado);
+        if o.escuchar.ip().is_loopback() {
+            router = api::solo_local(router); // S1: ninguna pagina web habla con el modelo
+        }
+        let http =
+            tokio::spawn(axum::serve(listener, api::proteger(router, clave_api)).into_future());
         // Linea que esperan los scripts y las pruebas, igual que `dei nodo`.
         eprintln!(
             "sirviendo {modelo_id} en http://{}/v1 (un pedido a la vez; Ctrl+C para terminar)",

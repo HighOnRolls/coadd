@@ -2,7 +2,7 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-//! K8: `suma-remoto.json`, el JSON firmado que publica la pagina intermedia: version nueva
+//! K8: `coadd-remoto.json`, el JSON firmado que publica la pagina intermedia: version nueva
 //! (aviso + boton Actualizar) y catalogo de modelos con sus huellas. La app lo baja al arrancar y
 //! cada 6 h desde una URL configurable (vacia = apagado) y lo **descarta** si la firma ed25519 no
 //! es valida. Nunca ejecuta nada: "Actualizar" solo baja el archivo, lo verifica y abre la carpeta.
@@ -38,7 +38,7 @@ const CLAVE_PUBLICA_B64: &str = "yJwwp5CFiMwVHp+UOqpt/FgDsvueXhNRL+uMbN4qZEM=";
 pub const CADA: Duration = Duration::from_secs(6 * 3600);
 const ARCHIVO_URL: &str = "remoto.json";
 const ARCHIVO_CACHE: &str = "remoto-cache.json";
-const VARIABLE_URL: &str = "SUMA_REMOTO_URL";
+const VARIABLE_URL: &str = "COADD_REMOTO_URL";
 /// El JSON remoto no pasa de esto (el real pesa unos KB).
 const MAX_JSON: u64 = 1 << 20;
 /// Tope del instalador si el JSON no dice cuantos bytes mide.
@@ -101,6 +101,10 @@ pub struct Remoto {
     pub actualizar: bool,
     #[serde(default)]
     pub notas: String,
+    /// S1: segundos Unix en que se firmo el aviso (va dentro de lo firmado). Un aviso con `emitido`
+    /// menor que el ultimo aceptado se descarta (anti-reenvio de avisos viejos); sin el campo vale 0.
+    #[serde(default)]
+    pub emitido: u64,
     /// Del archivo de `url`, si el JSON los trae (se verifican al bajar).
     #[serde(default)]
     pub sha256: Option<String>,
@@ -286,7 +290,11 @@ pub fn url_configurada(carpeta: &Path) -> String {
 }
 
 fn descargar_texto(url: &str) -> Result<String, String> {
+    if !crate::catalogo::url_permitida(url) {
+        return Err("la dirección tiene que ser https://".into());
+    }
     let ag: ureq::Agent = ureq::Agent::config_builder()
+        .https_only(!crate::catalogo::es_loopback(url))
         .timeout_global(Some(Duration::from_secs(20)))
         .build()
         .into();
@@ -308,7 +316,21 @@ pub fn revisar(e: &Interno) -> Result<(), String> {
     if url.is_empty() {
         return Ok(());
     }
-    let r = descargar_texto(&url).and_then(|t| verificar(&t, &e.remoto.clave).map(|r| (t, r)));
+    let r = descargar_texto(&url)
+        .and_then(|t| verificar(&t, &e.remoto.clave).map(|r| (t, r)))
+        .and_then(|(t, r)| {
+            let guardado = bloqueo(&e.remoto.ultimo)
+                .remoto
+                .as_ref()
+                .map_or(0, |g| g.emitido);
+            if r.emitido < guardado {
+                return Err(format!(
+                    "aviso más viejo que el guardado (emitido {} < {guardado})",
+                    r.emitido
+                ));
+            }
+            Ok((t, r))
+        });
     match r {
         Ok((texto, r)) => {
             // Cache firmado: sin red, el proximo arranque conserva el catalogo (se re-verifica al leerlo).
@@ -323,6 +345,14 @@ pub fn revisar(e: &Interno) -> Result<(), String> {
             Err(x)
         }
     }
+}
+
+#[cfg(test)]
+pub(super) fn bloqueo_emitido(e: &Interno) -> u64 {
+    bloqueo(&e.remoto.ultimo)
+        .remoto
+        .as_ref()
+        .map_or(0, |g| g.emitido)
 }
 
 /// Al arrancar: lo ultimo que se bajo bien, re-verificado.
@@ -360,11 +390,15 @@ fn bajar_archivo(
         .map_or_else(String::new, |n| n.to_string_lossy().into_owned());
     let parte = destino.with_file_name(format!("{nombre}.parte"));
     let r = (|| {
+        if !crate::catalogo::url_permitida(url) {
+            return Err("la dirección de bajada tiene que ser https://".to_string());
+        }
         if let Some(d) = destino.parent() {
             std::fs::create_dir_all(d)
                 .map_err(|x| format!("no se pudo crear {}: {x}", d.display()))?;
         }
         let ag: ureq::Agent = ureq::Agent::config_builder()
+            .https_only(!crate::catalogo::es_loopback(url))
             .timeout_connect(Some(Duration::from_secs(20)))
             .timeout_recv_response(Some(Duration::from_secs(60)))
             .build()
@@ -429,7 +463,7 @@ fn nombre_instalador(url: &str) -> String {
     {
         n.into()
     } else {
-        "suma-actualizacion.bin".into()
+        "coadd-actualizacion.bin".into()
     }
 }
 
@@ -482,10 +516,10 @@ struct PedidoUrl {
 
 async fn api_fijar(State(e): State<Estado>, Json(p): Json<PedidoUrl>) -> Response {
     let url = p.url.trim();
-    if !url.is_empty() && !(url.starts_with("https://") || url.starts_with("http://")) {
+    if !url.is_empty() && !crate::catalogo::url_permitida(url) {
         return error(
             StatusCode::BAD_REQUEST,
-            "la dirección tiene que empezar con http:// o https://",
+            "la dirección tiene que empezar con https://",
         );
     }
     let r = std::fs::create_dir_all(&e.carpeta)
@@ -516,13 +550,16 @@ async fn api_actualizar(State(e): State<Estado>) -> Response {
     else {
         return error(StatusCode::CONFLICT, "no hay una actualización para bajar");
     };
-    if let Some(s) = &r.sha256
-        && (s.len() != 64 || !s.bytes().all(|b| b.is_ascii_hexdigit()))
+    // S1: sin huella no se baja nada (el instalador no se ejecuta, pero tampoco se baja sin verificar).
+    if !r
+        .sha256
+        .as_ref()
+        .is_some_and(|s| s.len() == 64 && s.bytes().all(|b| b.is_ascii_hexdigit()))
     {
-        return error(StatusCode::CONFLICT, "el sha256 del aviso es inválido");
+        return error(StatusCode::CONFLICT, "el aviso no trae un sha256 válido");
     }
-    if !(r.url.starts_with("https://") || r.url.starts_with("http://")) {
-        return error(StatusCode::CONFLICT, "el enlace del aviso no es http(s)");
+    if !crate::catalogo::url_permitida(&r.url) {
+        return error(StatusCode::CONFLICT, "el enlace del aviso no es https");
     }
     if !e.remoto.actualizacion.empezar(r.bytes.unwrap_or(0)) {
         return Json(json!({ "ok": true })).into_response();
@@ -626,8 +663,8 @@ mod tests {
     }
 
     fn doc() -> Value {
-        json!({ "version": "9.9.9", "url": "http://x/s.zip", "actualizar": true, "notas": "n",
-                "catalogo": [{ "id": "m", "nombre": "M", "url": "http://x/m.gguf", "bytes": 4,
+        json!({ "version": "9.9.9", "url": "https://x/s.zip", "actualizar": true, "notas": "n",
+                "catalogo": [{ "id": "m", "nombre": "M", "url": "https://x/m.gguf", "bytes": 4,
                     "sha256": "a".repeat(64), "pcs_16gb": "2", "toks_estimado": "5",
                     "nota": "", "licencia": "MIT" }] })
     }
@@ -718,13 +755,13 @@ mod tests {
     #[test]
     fn nombre_del_instalador() {
         assert_eq!(
-            nombre_instalador("https://h/d/Suma-1.2.zip?x=1"),
-            "Suma-1.2.zip"
+            nombre_instalador("https://h/d/Coadd-1.2.zip?x=1"),
+            "Coadd-1.2.zip"
         );
-        assert_eq!(nombre_instalador("https://h/"), "suma-actualizacion.bin");
+        assert_eq!(nombre_instalador("https://h/"), "coadd-actualizacion.bin");
         assert_eq!(
             nombre_instalador("https://h/..%2Fx"),
-            "suma-actualizacion.bin"
+            "coadd-actualizacion.bin"
         );
     }
 }

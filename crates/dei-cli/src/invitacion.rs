@@ -235,13 +235,24 @@ pub fn crear(
     Ok(())
 }
 
-/// Carpeta de datos: la forzada, `%LOCALAPPDATA%\DEI` o `~/.local/share/dei`.
+/// N1: `<base>\Coadd`; si solo existe la carpeta vieja `<base>\DEI`, la mueve una vez (renombre
+/// atomico). Si no se puede mover (algo la tiene abierta), sigue usando la vieja: no se pierden datos.
+pub fn carpeta_datos_en(base: &Path) -> PathBuf {
+    let nueva = base.join("Coadd");
+    let vieja = base.join("DEI");
+    if !nueva.exists() && vieja.is_dir() && std::fs::rename(&vieja, &nueva).is_err() {
+        return vieja;
+    }
+    nueva
+}
+
+/// Carpeta de datos: la forzada, `%LOCALAPPDATA%\Coadd` o `~/.local/share/dei`.
 pub fn carpeta_datos(forzada: Option<&Path>) -> Result<PathBuf, String> {
     if let Some(c) = forzada {
         return Ok(c.to_path_buf());
     }
     if let Some(l) = std::env::var_os("LOCALAPPDATA") {
-        return Ok(PathBuf::from(l).join("DEI"));
+        return Ok(carpeta_datos_en(Path::new(&l)));
     }
     std::env::var_os("HOME")
         .map(|h| PathBuf::from(h).join(".local").join("share").join("dei"))
@@ -429,6 +440,24 @@ pub fn unirme(o: OpcionesUnirme<'_>) -> Result<(), String> {
 #[allow(clippy::unwrap_used)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn la_carpeta_vieja_dei_se_mueve_una_sola_vez_a_coadd() {
+        let t = tempfile::tempdir().unwrap();
+        std::fs::create_dir(t.path().join("DEI")).unwrap();
+        std::fs::write(t.path().join("DEI").join("red.psk"), "x").unwrap();
+        let c = carpeta_datos_en(t.path());
+        assert_eq!(c, t.path().join("Coadd"));
+        assert_eq!(std::fs::read_to_string(c.join("red.psk")).unwrap(), "x");
+        assert!(!t.path().join("DEI").exists());
+        // Segunda vez: ya existe Coadd, no se toca; con una DEI nueva tampoco se pisa.
+        std::fs::create_dir(t.path().join("DEI")).unwrap();
+        assert_eq!(carpeta_datos_en(t.path()), c);
+        assert!(t.path().join("DEI").exists());
+        // Instalacion limpia: ni una ni otra, devuelve la nueva sin crearla.
+        let v = tempfile::tempdir().unwrap();
+        assert_eq!(carpeta_datos_en(v.path()), v.path().join("Coadd"));
+    }
 
     fn ejemplo() -> Invitacion {
         Invitacion {

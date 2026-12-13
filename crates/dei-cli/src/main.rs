@@ -281,7 +281,7 @@ enum Comando {
         #[arg(long)]
         sin_navegador: bool,
     },
-    /// Firma un `suma-remoto.json` con la clave privada del proyecto, o genera un par de claves (K8).
+    /// Firma un `coadd-remoto.json` con la clave privada del proyecto, o genera un par de claves (K8).
     FirmarRemoto {
         /// Genera una clave privada nueva en este archivo (no pisa uno existente) e imprime la publica.
         #[arg(long, conflicts_with_all = ["clave", "entrada"])]

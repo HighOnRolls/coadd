@@ -1,4 +1,4 @@
-# Arma DEI-<version>-windows.zip (T3.8): dei.exe, dei-app.exe, LEEME.txt, THIRD_PARTY.md y LICENSE.
+# Arma Coadd-<version>-windows.zip (T3.8): dei.exe, dei-app.exe, LEEME.txt, THIRD_PARTY.md y LICENSE.
 # Compila en release con el runtime de C estatico (crt-static) para no pedir el Visual C++ Redistributable.
 # Sin modelos ni claves. El .zip y los .exe no van al repo.
 # Uso: .\scripts\empaquetar-app.ps1 [-Salida <carpeta>] [-SinCompilar]
@@ -29,7 +29,7 @@ foreach ($e in 'dei.exe', 'dei-app.exe') {
 }
 
 New-Item -ItemType Directory -Force $Salida | Out-Null
-$zip = Join-Path $Salida "DEI-$version-windows.zip"
+$zip = Join-Path $Salida "Coadd-$version-windows.zip"
 $stage = Join-Path $env:TEMP ('dei-app-' + [guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory $stage | Out-Null
 try {

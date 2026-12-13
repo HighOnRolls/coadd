@@ -47,7 +47,7 @@ pub const CATALOGO: [ModeloCatalogo; 3] = [
         tamano_gb: 32.8,
         pcs_16gb: "3",
         tok_s: "1–2",
-        nota: "experimental: todavía no corre repartido en Suma (próximamente)",
+        nota: "experimental: todavía no corre repartido en Coadd (próximamente)",
         recomendado: false,
         disponible: false,
         archivo: "",
@@ -123,7 +123,7 @@ pub fn embebido() -> Vec<Modelo> {
     CATALOGO.iter().map(Modelo::from).collect()
 }
 
-/// Entrada del catalogo del JSON remoto firmado (`suma-remoto.json`).
+/// Entrada del catalogo del JSON remoto firmado (`coadd-remoto.json`).
 #[derive(Debug, Clone, Deserialize)]
 pub struct ModeloRemoto {
     pub id: String,
@@ -155,8 +155,8 @@ impl ModeloRemoto {
         if !nombre_archivo_valido(&self.id) {
             return Err(mal("id invalido"));
         }
-        if !(self.url.starts_with("https://") || self.url.starts_with("http://")) {
-            return Err(mal("la url tiene que ser http(s)"));
+        if !url_permitida(&self.url) {
+            return Err(mal("la url tiene que ser https"));
         }
         if self.bytes == 0
             || self.sha256.len() != 64
@@ -241,5 +241,34 @@ mod tests {
             .a_modelo()
             .unwrap();
         assert_eq!(m.archivo, "m.gguf");
+    }
+}
+
+/// `http://` hacia esta misma PC (pruebas y servidores locales).
+pub fn es_loopback(url: &str) -> bool {
+    ["127.0.0.1", "localhost", "[::1]"].iter().any(|h| {
+        url.strip_prefix("http://")
+            .and_then(|r| r.strip_prefix(h))
+            .is_some_and(|r| r.is_empty() || r.starts_with([':', '/']))
+    })
+}
+
+/// S1: las bajadas son por HTTPS; `http` solo hacia loopback.
+pub fn url_permitida(url: &str) -> bool {
+    url.starts_with("https://") || es_loopback(url)
+}
+
+#[cfg(test)]
+mod pruebas_url {
+    use super::*;
+
+    #[test]
+    fn solo_https_o_loopback() {
+        assert!(url_permitida("https://huggingface.co/x.gguf"));
+        assert!(url_permitida("http://127.0.0.1:8080/m.gguf"));
+        assert!(url_permitida("http://localhost/m"));
+        assert!(!url_permitida("http://example.com/m.gguf"));
+        assert!(!url_permitida("http://127.0.0.1.malo.com/m"));
+        assert!(!url_permitida("ftp://x/y"));
     }
 }

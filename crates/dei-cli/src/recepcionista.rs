@@ -28,8 +28,8 @@ const ENV_RUTA: &str = "DEI_RECEPCIONISTA_RUTA";
 /// Prompt de sistema del chat local (incluido en el binario).
 pub const PROMPT: &str = include_str!("recepcionista_prompt.md");
 /// Primer mensaje de la recepcionista en el chat local.
-pub const PRESENTACION: &str = "¡Hola! Soy la recepcionista de Suma. Corro en tu propia PC, \
-sin internet, y estoy para explicarte cómo funciona esto. Suma junta computadoras comunes para \
+pub const PRESENTACION: &str = "¡Hola! Soy la recepcionista de Coadd. Corro en tu propia PC, \
+sin internet, y estoy para explicarte cómo funciona esto. Coadd junta computadoras comunes para \
 correr entre todas un modelo de IA grande: cada una guarda y calcula un pedacito. Cuando el \
 modelo grande termine de bajar vas a poder usarlo desde esta página; mientras tanto, preguntame \
 lo que quieras.";
@@ -613,7 +613,7 @@ mod tests {
         }
         let m = mensajes_de_chat(&t);
         assert_eq!(m[0].0, "system");
-        assert!(m[0].1.contains("Suma"));
+        assert!(m[0].1.contains("Coadd"));
         assert!(m.len() < 60, "{}", m.len());
         assert_eq!(m[1].0, "user");
         assert!(m.last().unwrap().1.starts_with("199 "));

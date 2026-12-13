@@ -1,0 +1,44 @@
+# S1: cargo-deny minimo. Correr: cargo deny check  (advisories, licencias, fuentes).
+# Licencias permitidas: las compatibles con publicar el proyecto bajo MPL-2.0.
+# Copyleft fuerte (GPL/AGPL) no esta permitido; el unico GPL del arbol es el motor doom.wasm,
+# que no es una dependencia de Cargo (se baja aparte, ver docs/ y src/licencias).
+
+[graph]
+# Solo lo que entra en Windows y Linux (lo que publicamos).
+targets = ["x86_64-pc-windows-msvc", "x86_64-unknown-linux-gnu"]
+
+[advisories]
+version = 2
+yanked = "warn"
+# Los "sin mantenimiento" de dependencias transitivas (paste, chrono, zvariant...) no cortan: se listan en S1-hallazgos.
+unmaintained = "workspace"
+
+[licenses]
+version = 2
+confidence-threshold = 0.9
+allow = [
+    "MPL-2.0",
+    "MIT",
+    "Apache-2.0",
+    "Apache-2.0 WITH LLVM-exception",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "ISC",
+    "Unicode-3.0",
+    "Unicode-DFS-2016",
+    "Zlib",
+    "CC0-1.0",
+    "0BSD",
+    "BSL-1.0",
+    "CDLA-Permissive-2.0",
+    "OpenSSL",
+]
+
+[bans]
+multiple-versions = "allow"
+wildcards = "allow"
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]

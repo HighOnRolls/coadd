@@ -266,7 +266,7 @@ fn markdown_respuesta(texto: String) -> Response {
         .into_response()
 }
 
-/// K6: una conversacion como Markdown (titulo, fecha, turnos `## Vos` / `## Suma`).
+/// K6: una conversacion como Markdown (titulo, fecha, turnos `## Vos` / `## Coadd`).
 async fn api_markdown(State(e): State<Estado>, Path(id): Path<String>) -> Response {
     match tokio::task::spawn_blocking(move || e.conversaciones.leer(&id)).await {
         Ok(Ok(c)) => markdown_respuesta(crate::conversaciones::a_markdown(&c)),
@@ -303,7 +303,7 @@ async fn api_importar(State(e): State<Estado>, Json(p): Json<PedidoImportar>) ->
     let r = tokio::task::spawn_blocking(move || {
         let convs = crate::conversaciones::desde_markdown(&p.texto);
         if convs.is_empty() {
-            return Err("no encontré conversaciones en el archivo: busco un título (# …) y turnos                         con `## Vos` y `## Suma`"
+            return Err("no encontré conversaciones en el archivo: busco un título (# …) y turnos                         con `## Vos` y `## Coadd`"
                 .to_string());
         }
         e.conversaciones.importar(convs)

@@ -1,4 +1,4 @@
-# Arma DEI-escritorio-<version>-windows.zip (T4.1): dei-escritorio.exe, dei.exe, vcomp140.dll, LICENSE y THIRD_PARTY.
+# Arma Coadd-escritorio-<version>-windows.zip (T4.1): dei-escritorio.exe, dei.exe, vcomp140.dll, LICENSE y THIRD_PARTY.
 # Compila dei-escritorio en release (Tauri). dei.exe y vcomp140.dll salen del build release que ya dejo
 # empaquetar-app.ps1 (crt-static): este script NO recompila el motor; si falta, corre antes empaquetar-app.ps1.
 # Sin instalador (el MSIX es T4.2). El .zip y los .exe no van al repo.
@@ -27,7 +27,7 @@ foreach ($e in 'dei.exe', 'dei-escritorio.exe') {
 }
 
 New-Item -ItemType Directory -Force $Salida | Out-Null
-$zip = Join-Path $Salida "DEI-escritorio-$version-windows.zip"
+$zip = Join-Path $Salida "Coadd-escritorio-$version-windows.zip"
 $stage = Join-Path $env:TEMP ('dei-escritorio-' + [guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory $stage | Out-Null
 try {
