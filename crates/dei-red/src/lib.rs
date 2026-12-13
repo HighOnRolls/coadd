@@ -10,6 +10,7 @@ pub mod eco;
 pub mod error;
 pub mod latido;
 pub mod mensajes;
+pub mod miembro;
 pub mod transporte;
 
 pub use error::ErrorRed;
