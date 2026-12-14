@@ -49,6 +49,14 @@ pub struct ArgsCrear {
     /// la IP publica, que puede cambiar.
     #[arg(long)]
     relay_publico: Vec<String>,
+    /// R1: usar el relay de este equipo (opcion avanzada; hace falta abrir el puerto). Sin esto, y con
+    /// relays abiertos conocidos (el compartido de Coadd), la invitacion lleva esos y no se abre ningun
+    /// puerto. Un `--relay-publico host:puerto` tambien pide el relay propio.
+    #[arg(long)]
+    relay_propio: bool,
+    /// R1: un relay abierto mas (multiaddr con /p2p/<id>, sin clave de red); se suma a los conocidos.
+    #[arg(long)]
+    relay_abierto: Vec<String>,
     /// Puerto donde escucha el relay (por defecto, el de --relay-publico o 4001).
     #[arg(long)]
     puerto_relay: Option<u16>,
@@ -308,6 +316,8 @@ pub struct Preparada {
     pub manifiesto: PathBuf,
     /// Relays de la invitacion, en orden (el primero es el preferido).
     pub relays: Vec<RelayPedido>,
+    /// R1: cuales de `relays` (como van en la invitacion) son abiertos.
+    pub abiertos: Vec<String>,
     pub aviso_ip: bool,
     pub puerto_relay: u16,
     pub puerto_api: u16,
@@ -342,10 +352,29 @@ pub fn preparar(a: &ArgsCrear) -> Result<Preparada, String> {
     )?;
     verificar_url(&a.url_modelo, &m)?;
     eprintln!("la URL sirve el mismo archivo (tamano y sha256 de la cabecera)");
-    let (mut relays, puerto_propio) = relays_pedidos(&a.relay_publico)?;
-    let (puerto_pub, aviso_ip) = match (puerto_propio, relays.is_empty()) {
+    let (pedidos, puerto_propio) = relays_pedidos(&a.relay_publico)?;
+    // R1: los relays abiertos conocidos van primero en la invitacion.
+    let extra = a
+        .relay_abierto
+        .iter()
+        .map(|t| {
+            crate::invitacion::parsear_relay(t.trim()).map_err(|e| format!("--relay-abierto: {e}"))
+        })
+        .collect::<Result<Vec<_>, _>>()?;
+    dei_red::transporte::fijar_relays_abiertos(&extra);
+    let abiertos: Vec<String> = dei_red::transporte::relays_abiertos()
+        .iter()
+        .map(ToString::to_string)
+        .collect();
+    let mut relays: Vec<RelayPedido> = abiertos.iter().cloned().map(RelayPedido::Ajeno).collect();
+    for p in pedidos {
+        if !relays.contains(&p) {
+            relays.push(p);
+        }
+    }
+    let (puerto_pub, aviso_ip) = match (puerto_propio, a.relay_propio || relays.is_empty()) {
         (Some(p), _) => (p, false),
-        // Solo relays ajenos: el relay de este equipo no se anuncia.
+        // Solo relays ajenos o abiertos: el relay de este equipo no se anuncia.
         (None, false) => (a.puerto_relay.unwrap_or(PUERTO_RELAY_POR_DEFECTO), false),
         (None, true) => {
             let ip = ip_publica().map_err(|e| {
@@ -368,6 +397,7 @@ pub fn preparar(a: &ArgsCrear) -> Result<Preparada, String> {
         claves,
         manifiesto,
         relays,
+        abiertos,
         aviso_ip,
         puerto_relay: a.puerto_relay.unwrap_or(puerto_pub),
         puerto_api: a.puerto_api,
@@ -511,6 +541,11 @@ pub fn correr(motor: &Motor, p: &Preparada) -> Result<(), String> {
         &p.manifiesto,
         &p.claves.psk,
         Some(&salida),
+        &p.abiertos
+            .iter()
+            .filter(|a| para_invitacion.contains(a))
+            .cloned()
+            .collect::<Vec<_>>(),
     )?;
     let codigo = std::fs::read_to_string(&salida).map_err(|e| e.to_string())?;
     println!(

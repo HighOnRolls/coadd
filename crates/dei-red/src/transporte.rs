@@ -16,6 +16,7 @@ use std::sync::{Arc, Mutex, Weak};
 use std::task::{Context, Poll};
 use std::time::{Duration, Instant};
 
+use libp2p::core::ConnectedPoint;
 use libp2p::core::transport::Transport;
 use libp2p::core::upgrade::Version;
 use libp2p::dns;
@@ -36,10 +37,125 @@ use crate::cuadro::{LIMITE_POR_DEFECTO, escribir_cuadro, leer_cuadro};
 use crate::error::ErrorRed;
 use crate::latido::{ESPERA_CAIDA_POR_DEFECTO, INTERVALO, Salud};
 use crate::mensajes::{Mensaje, Sobre, VERSION_MAYOR};
+use crate::miembro::{self, PROTOCOLO_MIEMBRO};
 
 pub const PROTOCOLO: StreamProtocol = StreamProtocol::new("/dei/pipeline/0");
 /// T3.17: pedidos de chat de un miembro al coordinador (PROTOCOLO.md seccion 5.7).
 pub const PROTOCOLO_USUARIO: StreamProtocol = StreamProtocol::new("/dei/pedido-usuario/1");
+
+/// R1: relay abierto compilado (Hetzner, sin clave de red: lo comparten todas las redes).
+pub const RELAYS_ABIERTOS: &[&str] =
+    &["/ip4/2.29.186.152/tcp/4001/p2p/12D3KooWD5dLnotw5yvVUSNgsBQ6kkDmdcbrudEiiJ3ziE2LBrpW"];
+
+/// R1: relays abiertos que se suman a los compilados (remoto firmado, invitacion, pruebas).
+/// shortcut: global del proceso (los 5 puntos que crean una `Red` lo leen sin cambiar firma);
+/// pasarlo a parametro si un mismo proceso necesita dos listas distintas.
+static REGISTRADOS: Mutex<Vec<Multiaddr>> = Mutex::new(Vec::new());
+
+/// R1: agrega relays abiertos (con `/p2p/<id>`) a los que usan las `Red` que se creen despues.
+pub fn fijar_relays_abiertos(nuevos: &[Multiaddr]) {
+    if let Ok(mut v) = REGISTRADOS.lock() {
+        for n in nuevos {
+            if !v.contains(n) {
+                v.push(n.clone());
+            }
+        }
+    }
+}
+
+/// R1: relays abiertos conocidos: los compilados y los agregados con `fijar_relays_abiertos`.
+pub fn relays_abiertos() -> Vec<Multiaddr> {
+    let mut v: Vec<Multiaddr> = RELAYS_ABIERTOS
+        .iter()
+        .filter_map(|t| t.parse().ok())
+        .collect();
+    if let Ok(r) = REGISTRADOS.lock() {
+        for d in r.iter() {
+            if !v.contains(d) {
+                v.push(d.clone());
+            }
+        }
+    }
+    v
+}
+
+fn peer_de_dir(m: &Multiaddr) -> Option<PeerId> {
+    m.iter().find_map(|p| match p {
+        multiaddr::Protocol::P2p(id) => Some(id),
+        _ => None,
+    })
+}
+
+/// `dir` (direccion marcada) es la de alguno de los `abiertos`: mismo PeerId si ambas lo traen,
+/// si no mismo host y puerto.
+fn es_abierta(dir: &Multiaddr, abiertos: &[Multiaddr]) -> bool {
+    fn base(m: &Multiaddr) -> Vec<multiaddr::Protocol<'_>> {
+        m.iter().take(2).collect()
+    }
+    abiertos
+        .iter()
+        .any(|a| match (peer_de_dir(dir), peer_de_dir(a)) {
+            (Some(x), Some(y)) => x == y,
+            _ => base(dir) == base(a),
+        })
+}
+
+/// R1: estado de membresia por par: `true` = miembro; `false` = desafio en curso; ausente = ninguno.
+type Membresia = Arc<Mutex<HashMap<PeerId, bool>>>;
+
+fn estado_miembro(m: &Membresia, peer: &PeerId) -> Option<bool> {
+    m.lock().ok().and_then(|g| g.get(peer).copied())
+}
+
+/// Espera (hasta el plazo del desafio) a que se resuelva el desafio pendiente de `peer`.
+/// `Some(true)` miembro, `None` sin estado (no conectado o cortado), `Some(false)` plazo vencido.
+async fn esperar_miembro(m: &Membresia, peer: &PeerId) -> Option<bool> {
+    let fin = tokio::time::Instant::now() + miembro::PLAZO;
+    loop {
+        match estado_miembro(m, peer) {
+            Some(false) if tokio::time::Instant::now() < fin => {
+                tokio::time::sleep(Duration::from_millis(20)).await;
+            }
+            r => return r,
+        }
+    }
+}
+
+/// Cierra un desafio: miembro si salio bien; si no, log claro y aviso al swarm para cortar.
+fn resolver_desafio(
+    m: &Membresia,
+    tx: &mpsc::UnboundedSender<PeerId>,
+    peer: PeerId,
+    r: Result<(), String>,
+) {
+    match r {
+        Ok(()) => {
+            if let Ok(mut g) = m.lock() {
+                g.insert(peer, true);
+            }
+        }
+        Err(e) => {
+            eprintln!(
+                "red: {peer} queda afuera: no paso el desafio de membresia ({e}); {MSG_CLAVE_RED}"
+            );
+            let _ = tx.send(peer);
+        }
+    }
+}
+
+/// 32 bytes de una clave de red (el formato de texto de pnet termina en la linea hexadecimal).
+fn bytes_de_clave(c: &ClaveRed) -> [u8; 32] {
+    let t = c.to_string();
+    let hex = t.lines().last().unwrap_or_default().trim();
+    let mut r = [0u8; 32];
+    for (i, b) in r.iter_mut().enumerate() {
+        *b = hex
+            .get(2 * i..2 * i + 2)
+            .and_then(|h| u8::from_str_radix(h, 16).ok())
+            .unwrap_or(0);
+    }
+    r
+}
 
 #[derive(NetworkBehaviour)]
 struct Comportamiento {
@@ -330,6 +446,9 @@ pub struct Red {
     lan: Arc<AtomicBool>,
     /// K3b: direcciones locales que desaparecieron (cambio de interfaz); el vigia del relay lo mira.
     cambios_dir: Arc<AtomicU64>,
+    /// R1: con clave de red, quien llega sin pnet (circuito por relay) debe pasar el desafio.
+    clave_miembro: Option<[u8; 32]>,
+    membresia: Membresia,
 }
 
 impl Red {
@@ -348,6 +467,32 @@ impl Red {
         solo_relay: bool,
         clave_red: Option<ClaveRed>,
     ) -> Result<Self, ErrorRed> {
+        Self::iniciar_con_abiertos(
+            clave,
+            con_mdns,
+            relay,
+            solo_relay,
+            clave_red,
+            relays_abiertos(),
+        )
+    }
+
+    /// Como `iniciar_con`, con la lista explicita de relays abiertos (R1). Al marcar a uno de ellos no
+    /// se hace pnet (no tienen clave: los comparten todas las redes) y quedan exentos del desafio de
+    /// membresia; toda otra conexion sin pnet (circuito por relay) debe pasar `/dei/miembro/1`.
+    pub fn iniciar_con_abiertos(
+        clave: identity::Keypair,
+        con_mdns: bool,
+        relay: Option<ConfigRelay>,
+        solo_relay: bool,
+        clave_red: Option<ClaveRed>,
+        abiertos: Vec<Multiaddr>,
+    ) -> Result<Self, ErrorRed> {
+        let clave_miembro = clave_red.as_ref().map(bytes_de_clave);
+        let exentos: Arc<HashSet<PeerId>> =
+            Arc::new(abiertos.iter().filter_map(peer_de_dir).collect());
+        let abiertos: Arc<Vec<Multiaddr>> = Arc::new(abiertos);
+        let abiertos_transporte = abiertos.clone();
         let peer_id = clave.public().to_peer_id();
         let falla = |e: &dyn std::fmt::Display| ErrorRed::Transporte(e.to_string());
         let mut swarm = libp2p::SwarmBuilder::with_existing_identity(clave)
@@ -360,13 +505,20 @@ impl Red {
                 // `/dns4/..` y `/dns6/..` se resuelven antes del TCP (T3.4: relays por nombre).
                 let tcp = dns::tokio::Transport::system(tcp::tokio::Transport::new(cfg))?;
                 Ok::<_, Box<dyn std::error::Error + Send + Sync>>(
-                    tcp.and_then(move |socket, _| async move {
-                        match clave_red {
-                            Some(psk) => PnetConfig::new(psk)
-                                .handshake(socket)
-                                .await
-                                .map(Either::Left),
-                            None => Ok(Either::Right(socket)),
+                    tcp.and_then(move |socket, punto| {
+                        // R1: a un relay abierto se lo marca sin pnet (no tiene clave).
+                        let psk = clave_red.filter(|_| {
+                            !matches!(&punto, ConnectedPoint::Dialer { address, .. }
+                                if es_abierta(address, &abiertos_transporte))
+                        });
+                        async move {
+                            match psk {
+                                Some(psk) => PnetConfig::new(psk)
+                                    .handshake(socket)
+                                    .await
+                                    .map(Either::Left),
+                                None => Ok(Either::Right(socket)),
+                            }
                         }
                     })
                     .upgrade(Version::V1Lazy)
@@ -438,6 +590,39 @@ impl Red {
         let lan_tarea = lan.clone();
         let cambios_dir = Arc::new(AtomicU64::new(0));
         let cambios_tarea = cambios_dir.clone();
+        // R1: membresia. `tx_fallo` avisa al swarm que corte a un par que no paso el desafio.
+        let yo_id = peer_id;
+        let membresia: Membresia = Arc::default();
+        let membresia_tarea = membresia.clone();
+        let (tx_fallo, mut rx_fallo) = mpsc::unbounded_channel::<PeerId>();
+        let control_tarea = control.clone();
+        if let Some(clave) = clave_miembro {
+            let mut entrantes = control
+                .clone()
+                .accept(PROTOCOLO_MIEMBRO)
+                .map_err(|e| ErrorRed::Transporte(e.to_string()))?;
+            let (m, tx) = (membresia.clone(), tx_fallo.clone());
+            tokio::spawn(async move {
+                while let Some((otro, mut s)) = entrantes.next().await {
+                    let (m, tx) = (m.clone(), tx.clone());
+                    tokio::spawn(async move {
+                        let r = tokio::time::timeout(
+                            miembro::PLAZO,
+                            miembro::desafiar(&mut s, &clave, &peer_id, &otro, false),
+                        )
+                        .await;
+                        resolver_desafio(
+                            &m,
+                            &tx,
+                            otro,
+                            r.map_err(|_| "sin respuesta en 5 s".to_string())
+                                .and_then(|x| x),
+                        );
+                        let _ = s.close().await;
+                    });
+                }
+            });
+        }
 
         tokio::spawn(async move {
             let mut escuchas: HashMap<_, oneshot::Sender<Result<Multiaddr, String>>> =
@@ -465,6 +650,13 @@ impl Red {
                             for id in rels { swarm.close_connection(id); }
                             false
                         });
+                    }
+                    Some(peer) = rx_fallo.recv() => {
+                        // R1: no paso el desafio de membresia (o no lo pidio): se corta la conexion.
+                        if estado_miembro(&membresia_tarea, &peer) != Some(true) {
+                            if let Ok(mut g) = membresia_tarea.lock() { g.remove(&peer); }
+                            let _ = swarm.disconnect_peer_id(peer);
+                        }
                     }
                     orden = rx.recv() => match orden {
                         None => return,
@@ -506,6 +698,42 @@ impl Red {
                     match &evento {
                         SwarmEvent::ConnectionEstablished { peer_id, connection_id, endpoint, .. } => {
                             let relayed = endpoint.is_relayed();
+                            // R1: sin pnet = circuito por relay o marcado a una direccion de relay abierto.
+                            if let Some(clave) = clave_miembro {
+                                let sin_pnet = relayed || matches!(endpoint, ConnectedPoint::Dialer { address, .. }
+                                    if es_abierta(address, &abiertos));
+                                let ya = estado_miembro(&membresia_tarea, peer_id);
+                                if exentos.contains(peer_id) || !sin_pnet {
+                                    if let Ok(mut g) = membresia_tarea.lock() { g.insert(*peer_id, true); }
+                                } else if ya.is_none() {
+                                    if let Ok(mut g) = membresia_tarea.lock() { g.insert(*peer_id, false); }
+                                    let (m, tx, mut ctl) = (membresia_tarea.clone(), tx_fallo.clone(), control_tarea.clone());
+                                    let (otro, iniciador) = (*peer_id, endpoint.is_dialer());
+                                    tokio::spawn(async move {
+                                        if iniciador {
+                                            let r = tokio::time::timeout(miembro::PLAZO, async {
+                                                let mut s = ctl.open_stream(otro, PROTOCOLO_MIEMBRO).await
+                                                    .map_err(|e| format!("el par no habla /dei/miembro/1 ({e})"))?;
+                                                let r = miembro::desafiar(&mut s, &clave, &yo_id, &otro, true).await;
+                                                let _ = s.close().await;
+                                                r
+                                            }).await;
+                                            resolver_desafio(&m, &tx, otro, r.map_err(|_| "sin respuesta en 5 s".to_string()).and_then(|x| x));
+                                        } else {
+                                            // Responde la tarea que acepta `/dei/miembro/1` (y deja su propio log);
+                                            // aca solo se vigila que el par llegue a iniciar el desafio.
+                                            let r = tokio::time::timeout(miembro::PLAZO, async {
+                                                while estado_miembro(&m, &otro) == Some(false) {
+                                                    tokio::time::sleep(Duration::from_millis(20)).await;
+                                                }
+                                            }).await;
+                                            if r.is_err() {
+                                                resolver_desafio(&m, &tx, otro, Err("el par no inicio el desafio en 5 s".into()));
+                                            }
+                                        }
+                                    });
+                                }
+                            }
                             let tenia_relay = conns.get(peer_id).is_some_and(|v| v.iter().any(|(_, r)| *r));
                             conns.entry(*peer_id).or_default().push((*connection_id, relayed));
                             if !relayed {
@@ -530,6 +758,7 @@ impl Red {
                         SwarmEvent::ConnectionClosed { peer_id, connection_id, .. } => {
                             let resto = conns.entry(*peer_id).or_default();
                             resto.retain(|(id, _)| id != connection_id);
+                            if resto.is_empty() && let Ok(mut g) = membresia_tarea.lock() { g.remove(peer_id); }
                             if !resto.iter().any(|(_, rel)| !rel)
                                 && let Ok(mut v) = vias_tarea.lock()
                             {
@@ -696,6 +925,8 @@ impl Red {
             vivos,
             lan,
             cambios_dir,
+            clave_miembro,
+            membresia,
         })
     }
 
@@ -720,6 +951,12 @@ impl Red {
             self.bytes.directa.load(Ordering::Relaxed),
             self.bytes.relay.load(Ordering::Relaxed),
         )
+    }
+
+    /// R1: `peer` es miembro (paso pnet o el desafio `/dei/miembro/1`, o es un relay abierto).
+    /// Sin clave de red no hay membresia y vale todo par.
+    pub fn es_miembro(&self, peer: PeerId) -> bool {
+        self.clave_miembro.is_none() || estado_miembro(&self.membresia, &peer) == Some(true)
     }
 
     /// T3.18: hay una conexion que no es de relay con `peer`.
@@ -837,6 +1074,14 @@ impl Red {
         peer: PeerId,
         protocolo: StreamProtocol,
     ) -> Result<Conexion, ErrorRed> {
+        // R1: antes de cualquier protocolo de DEI el par tiene que ser miembro.
+        if self.clave_miembro.is_some()
+            && esperar_miembro(&self.membresia, &peer).await == Some(false)
+        {
+            return Err(ErrorRed::Transporte(format!(
+                "{peer} no completo el desafio de membresia: {MSG_CLAVE_RED}"
+            )));
+        }
         let s = self
             .control
             .clone()
@@ -876,8 +1121,16 @@ impl Red {
         let cortados = self.cortados.clone();
         let salud = self.salud.clone();
         let (vias, bytes, vivos) = (self.vias.clone(), self.bytes.clone(), self.vivos.clone());
+        let (con_clave, membresia) = (self.clave_miembro.is_some(), self.membresia.clone());
         tokio::spawn(async move {
             while let Some((peer, s)) = entrantes.next().await {
+                // R1: un par que no es miembro no puede pedir nada: el stream se descarta.
+                if con_clave && esperar_miembro(&membresia, &peer).await != Some(true) {
+                    eprintln!(
+                        "red: stream de {peer} descartado: no es miembro de la red ({MSG_CLAVE_RED})"
+                    );
+                    continue;
+                }
                 let s = Contado {
                     s,
                     peer,
@@ -1191,6 +1444,86 @@ mod tests {
         // Sin la clave no se llega ni al relay.
         let intruso = red_con(d.path(), "intruso", None, false);
         assert!(intruso.reservar(dir_r).await.is_err());
+    }
+
+    /// R1: red con `psk` que conoce `abiertos` como relays sin clave.
+    fn red_abierta(dir: &Path, nombre: &str, psk: Option<[u8; 32]>, abiertos: &[Multiaddr]) -> Red {
+        let k = cargar_o_crear_clave(&dir.join(nombre)).unwrap();
+        Red::iniciar_con_abiertos(
+            k,
+            false,
+            None,
+            true,
+            psk.map(PreSharedKey::new),
+            abiertos.to_vec(),
+        )
+        .unwrap()
+    }
+
+    /// R1: relay abierto (sin clave) + anfitrion y miembro con clave: el pedido completo pasa por el
+    /// relay. Un tercero con clave distinta llega por el mismo relay, no pasa el desafio, queda
+    /// afuera y no puede pedir nada; uno sin clave tambien.
+    #[tokio::test]
+    async fn relay_abierto_con_membresia_deja_pasar_al_miembro_y_corta_al_intruso() {
+        let d = tempfile::tempdir().unwrap();
+        let relay = red_con(d.path(), "relay", None, true);
+        let dir_r = escucha(&relay).await;
+        let abiertos = [dir_r.clone()];
+        let k = Some([7u8; 32]);
+        let host = red_abierta(d.path(), "host", k, &abiertos);
+        let circuito = host.reservar(dir_r.clone()).await.unwrap();
+        let mut pedidos = host.aceptar_usuario().unwrap();
+        tokio::spawn(eco::servir(host.aceptar().unwrap()));
+
+        // Miembro: conecta por el relay y el eco completo anda.
+        let miembro = red_abierta(d.path(), "miembro", k, &abiertos);
+        assert_eq!(
+            miembro.conectar(circuito.clone()).await.unwrap(),
+            host.peer_id
+        );
+        assert!(
+            host.es_miembro(miembro.peer_id) || {
+                tokio::time::sleep(Duration::from_millis(300)).await;
+                host.es_miembro(miembro.peer_id)
+            }
+        );
+        let informe = eco::cliente(&miembro, host.peer_id, 20, 1024, 1)
+            .await
+            .unwrap();
+        assert!(informe.pasos > 0 && informe.errores == 0);
+        assert!(miembro.es_miembro(host.peer_id));
+
+        // Intrusos: clave distinta y sin clave.
+        for (n, psk) in [("mala", Some([8u8; 32])), ("sin", None)] {
+            let intruso = red_abierta(d.path(), n, psk, &abiertos);
+            // Llega al host por el circuito (el relay no tiene como saberlo)...
+            intruso.conectar(circuito.clone()).await.unwrap();
+            // ... pero no puede pedir nada: ni pedido de usuario ni bloques.
+            let e =
+                tokio::time::timeout(Duration::from_secs(8), intruso.abrir_usuario(host.peer_id))
+                    .await;
+            if let Ok(Ok(mut c)) = e {
+                // `sin clave` no espera el desafio: el stream abre pero el host lo descarta.
+                let _ = c.enviar(eco::hola(&["terminal"])).await;
+                let r = tokio::time::timeout(Duration::from_secs(2), c.recibir()).await;
+                assert!(
+                    !matches!(r, Ok(Ok(Some(_)))),
+                    "{n}: el host contesto a un intruso"
+                );
+            }
+            assert!(!host.es_miembro(intruso.peer_id), "{n}: quedo como miembro");
+            assert!(
+                tokio::time::timeout(Duration::from_millis(300), pedidos.recv())
+                    .await
+                    .is_err(),
+                "{n}: llego un pedido de un intruso"
+            );
+        }
+        // El miembro sigue andando despues de los cortes.
+        let informe = eco::cliente(&miembro, host.peer_id, 5, 1024, 2)
+            .await
+            .unwrap();
+        assert!(informe.errores == 0);
     }
 
     /// T3.4: una direccion `/dns4/localhost/...` se resuelve y conecta (con y sin clave de red).

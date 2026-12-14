@@ -266,6 +266,9 @@ struct PedidoCrear {
     /// `host:puerto` publico del relay propio (sin esto `dei red crear` detecta la IP publica).
     #[serde(default)]
     relay_publico: Option<String>,
+    /// R1: opcion avanzada, usar el relay de este equipo en vez de los abiertos.
+    #[serde(default)]
+    relay_propio: bool,
     #[serde(default)]
     puerto_api: Option<u16>,
     #[serde(default)]
@@ -303,6 +306,13 @@ fn args_crear(
         "--carpeta".into(),
         carpeta.display().to_string(),
     ];
+    if p.relay_propio {
+        v.push("--relay-propio".into());
+    }
+    // R1: los relays abiertos que el programa conoce (compilados y del remoto firmado) viajan al subproceso.
+    for d in dei_red::transporte::relays_abiertos() {
+        v.extend(["--relay-abierto".into(), d.to_string()]);
+    }
     let mut opcion = |k: &str, x: Option<String>| {
         if let Some(x) = x {
             v.extend([k.into(), x]);
@@ -455,6 +465,7 @@ mod tests {
             modelo: "x".into(),
             nombre: None,
             relay_publico: Some("casa.example.org:4001".into()),
+            relay_propio: false,
             puerto_api: Some(8166),
             puerto_directo: None,
             puerto_relay: None,

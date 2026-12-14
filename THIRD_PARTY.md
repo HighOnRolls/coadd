@@ -26,6 +26,7 @@ Verificación hecha el 2026-11-21 leyendo el archivo LICENSE de la rama por defe
 | thiserror | https://github.com/dtolnay/thiserror | MIT OR Apache-2.0 (según `cargo info`, 2.0.21) | crates.io 2.0.21 | Copia directa (dependencia) | Errores tipados en las bibliotecas |
 | tempfile | https://github.com/Stebalien/tempfile | MIT OR Apache-2.0 (según `cargo info`, 3.27.0) | crates.io 3.27.0 | Copia directa (dependencia de desarrollo) | Archivos temporales en tests |
 | sha2 | https://github.com/RustCrypto/hashes | MIT OR Apache-2.0 (según `cargo info`, 0.10.9) | crates.io 0.10.9 | Copia directa (dependencia) | sha256 del modelo en `dei-carga` |
+| hmac | https://github.com/RustCrypto/MACs | MIT OR Apache-2.0 (campo `license` del Cargo.toml de 0.13.0) | crates.io 0.13.0 | Copia directa (dependencia) | HMAC-SHA256 del desafío de membresía `/dei/miembro/1` en `dei-red` (R1); `sha2` 0.11 y `rand` también entran a `dei-red` |
 | memory-stats | https://github.com/Arc-blroth/memory-stats | MIT OR Apache-2.0 (según `cargo info`, 1.2.0) | crates.io 1.2.0 | Copia directa (dependencia) | Memoria física del proceso en `dei bench` |
 | serde | https://github.com/serde-rs/serde | MIT OR Apache-2.0 (según `cargo info`, 1.0.229) | crates.io 1.0.229 | Copia directa (dependencia) | JSON de referencia y de benchmark |
 | serde_json | https://github.com/serde-rs/json | MIT OR Apache-2.0 (según `cargo info`, 1.0.154) | crates.io 1.0.154 | Copia directa (dependencia) | JSON de referencia y de benchmark |

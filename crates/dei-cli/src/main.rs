@@ -386,6 +386,9 @@ enum AccionInvitacion {
         /// Relays alternativos (mismo formato), en orden, despues de --relay; se puede repetir (T3.19).
         #[arg(long)]
         relay_alternativo: Vec<String>,
+        /// Cuales de los relays son abiertos (sin clave de red, R1); se puede repetir.
+        #[arg(long)]
+        relay_abierto: Vec<String>,
         /// PeerId del coordinador.
         #[arg(long)]
         coordinador: String,
@@ -739,6 +742,7 @@ fn ejecutar(comando: Comando, verbose: bool) -> Result<(), String> {
                     red,
                     relay,
                     relay_alternativo,
+                    relay_abierto,
                     coordinador,
                     url_modelo,
                     manifiesto,
@@ -753,6 +757,7 @@ fn ejecutar(comando: Comando, verbose: bool) -> Result<(), String> {
             &manifiesto,
             &clave_red,
             salida.as_deref(),
+            &relay_abierto,
         )?,
         Comando::App {
             puerto,

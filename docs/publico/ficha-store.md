@@ -2,7 +2,7 @@
 
 Editor: Fastersing. Categoría sugerida: Productividad / Utilidades. Edad: 3+ (sin contenido generado por la editorial; el modelo responde a lo que el usuario escribe).
 URL de la política de privacidad: la de la página publicada a partir de `docs/publico/index.html` (pendiente de publicar).
-Contacto de soporte: CONTACTO_PENDIENTE@coadd
+Contacto de soporte: coadd.fastersing@gmail.com
 
 ## Declaración para la certificación (política 10.2.6)
 
