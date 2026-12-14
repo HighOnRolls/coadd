@@ -548,6 +548,7 @@ async fn reserva_tardia(
     mut presentadas: mpsc::Receiver<Presentada>,
     tx: mpsc::Sender<Presentada>,
     manifiesto: Arc<String>,
+    motivo: &'static str,
 ) {
     loop {
         tokio::select! {
@@ -558,7 +559,7 @@ async fn reserva_tardia(
             p = presentadas.recv() => {
                 let Some((peer, _, mut c)) = p else { return };
                 eprintln!("nodo {peer} llego tarde: queda de reserva (sin replanificar en caliente)");
-                let _ = c.enviar(error_msg("reserva", MOTIVO_RESERVA)).await;
+                let _ = c.enviar(error_msg("reserva", motivo)).await;
             }
         }
     }
@@ -572,6 +573,11 @@ fn ram_y_pesos(modelo: &ModeloBytes, propio: &Equipo, juntas: &[Presentada]) -> 
         .map(|e| e.usable as f64)
         .sum();
     (propio.usable as f64 + nodos, modelo.pesos())
+}
+
+/// El modelo entra entero en el coordinador (el reparto no tiene mas de un bloque).
+fn entra_solo(modelo: &ModeloBytes, propio: &Equipo) -> bool {
+    repartir(modelo, std::slice::from_ref(propio)).is_ok_and(|r| r.bloques.len() < 2)
 }
 
 fn linea_espera(suma: f64, pesos: f64) -> String {
@@ -594,6 +600,15 @@ async fn juntar(
     (modelo, propio): (&ModeloBytes, &Equipo),
 ) -> Vec<Presentada> {
     let mut juntas: Vec<Presentada> = Vec::new();
+    // R4: si el modelo entra entero en el anfitrion no se espera a nadie: sirve ya y los que
+    // lleguen despues quedan de reserva (`reserva_tardia`).
+    if entra_solo(modelo, propio) {
+        anotar(
+            &o.carpeta,
+            "el modelo entra entero en este equipo: sirviendo sin esperar nodos",
+        );
+        return juntas;
+    }
     let limite = tokio::time::sleep(o.espera_nodos.unwrap_or(Duration::MAX / 4));
     tokio::pin!(limite);
     anotar(&o.carpeta, &{
@@ -726,8 +741,19 @@ pub async fn coordinar(red: &Arc<Red>, o: &OpcionesCoord) -> Result<Plan, String
     )
     .await;
     // Desde aca, quien llegue queda de reserva.
-    tokio::spawn(reserva_tardia(entrantes, presentadas, tx, manifiesto));
-    if juntas.is_empty() {
+    let motivo = if entra_solo(&modelo, &propio) {
+        MOTIVO_ENTERO
+    } else {
+        MOTIVO_RESERVA
+    };
+    tokio::spawn(reserva_tardia(
+        entrantes,
+        presentadas,
+        tx,
+        manifiesto,
+        motivo,
+    ));
+    if juntas.is_empty() && !entra_solo(&modelo, &propio) {
         return Err(format!(
             "ningun nodo se presento en {} s",
             o.espera_nodos.map_or(0, |d| d.as_secs())

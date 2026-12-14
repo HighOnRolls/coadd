@@ -284,6 +284,29 @@ fn modelo_entero_en_el_anfitrion_deja_al_miembro_de_reserva_y_la_red_sigue() {
     let _ = std::fs::remove_dir_all(&e.base);
 }
 
+/// R4: el anfitrion con el modelo entero sirve SIN ningun miembro (chatea desde su app); despues
+/// llega un miembro, queda de reserva y tambien chatea.
+#[test]
+#[ignore = "necesita Qwen3-0.6B en DEI_MODELO_PLANTILLA"]
+fn anfitrion_solo_con_modelo_entero_chatea_antes_de_que_llegue_un_miembro() {
+    let e = escenario("solo", 4185);
+    let (_relay, log_r) = lanzar_relay(&e.clave_relay, 4185);
+    esperar_mas(&log_r, "escuchando en", 0, 30, "relay");
+    let (mut host, log_h) = lanzar_anfitrion(&e, 8166, 4187);
+    // Sin miembros: tiene que llegar a servir solo.
+    esperar_mas(&log_h, "listo para pedidos", 0, 300, "anfitrion solo");
+    let r0 = pedir_con_espera(8166, 60, "pedido al anfitrion sin miembros");
+    eprintln!("respuesta del anfitrion solo: {r0:?}");
+    // Llega un miembro: de reserva, y chatea por el anfitrion.
+    let (mut nodo, log_n, _app, _log_a) = unir_miembro(&e, 8167);
+    esperar_mas(&log_n, "me dejo de reserva", 0, 60, "miembro de reserva");
+    assert!(cuenta(&log_n, "el anfitrion tiene el modelo entero") > 0);
+    let r1 = pedir_con_espera(8167, 120, "pedido del miembro de reserva");
+    eprintln!("respuesta del miembro: {r1:?}");
+    assert!(host.vivo() && nodo.vivo());
+    let _ = std::fs::remove_dir_all(&e.base);
+}
+
 #[test]
 #[ignore = "necesita Qwen3-0.6B en DEI_MODELO_PLANTILLA"]
 fn si_la_primera_reserva_falla_el_anfitrion_reintenta_avisa_y_se_recupera() {
