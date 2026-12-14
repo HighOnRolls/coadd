@@ -329,6 +329,17 @@ impl Cliente {
             .map_err(|e| falla(e.to_string()))?;
         let psk =
             cargar_clave_red(&self.carpeta.join("red.psk")).map_err(|e| falla(e.to_string()))?;
+        // R3: los relays que la invitacion marca como abiertos van sin pnet (como en `unirme`);
+        // sin esto la app de un miembro no llega al coordinador por un relay abierto que no es el compilado.
+        if let Some(a) = std::fs::read_to_string(self.carpeta.join("invitacion.json"))
+            .ok()
+            .and_then(|t| serde_json::from_str::<Value>(&t).ok())
+            .and_then(|j| j["abiertos"].as_array().cloned())
+        {
+            let abiertos: Vec<dei_red::Multiaddr> =
+                a.iter().filter_map(|x| x.as_str()?.parse().ok()).collect();
+            dei_red::transporte::fijar_relays_abiertos(&abiertos);
+        }
         let r = Arc::new(
             Red::iniciar_con(clave, false, None, false, Some(psk))
                 .map_err(|e| falla(e.to_string()))?,

@@ -274,7 +274,7 @@ enum Comando {
         /// Puerto de la pagina.
         #[arg(long, default_value_t = 8140)]
         puerto: u16,
-        /// Carpeta de datos (por defecto %LOCALAPPDATA%\DEI).
+        /// Carpeta de datos (por defecto %LOCALAPPDATA%\Coadd).
         #[arg(long)]
         carpeta: Option<PathBuf>,
         /// No abrir el navegador (para pruebas).
@@ -300,7 +300,7 @@ enum Comando {
     Unirme {
         /// Codigo `dei1....` (de `dei invitacion crear`).
         codigo: String,
-        /// Carpeta de datos (por defecto %LOCALAPPDATA%\DEI).
+        /// Carpeta de datos (por defecto %LOCALAPPDATA%\Coadd).
         #[arg(long)]
         carpeta: Option<PathBuf>,
         /// Tope de RAM (GB) que el equipo ofrece; se guarda en la configuracion.

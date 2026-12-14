@@ -38,6 +38,7 @@ use crate::generar::{
     Coordinador, abrir_sesiones, cerrar_sesiones, conectar_nodo, conectar_nodos, esperar,
     hola_coordinador, id_de_sesion, nombre_nodo,
 };
+use crate::muestreo::Muestreador;
 use crate::plan::{NodoPlan, Plan};
 use crate::respaldo::{
     Decision, Recuperador, agregar_fila, armar_entrada, decidir, fila_vuelta, hora_ms,
@@ -774,6 +775,7 @@ impl Servidor<'_> {
             semilla,
         });
 
+        let muestreo_local = muestreo.clone();
         let plan = self.plan.clone();
         let inicial = self
             .en_respaldo
@@ -821,17 +823,18 @@ impl Servidor<'_> {
                 Err(e) => Err(ErrorApi::interno(e)),
                 Ok(()) => self
                     .primero
-                    .abrir_bloque(self.motor, self.contexto_max, self.hilos, false)
+                    .abrir_bloque(self.motor, self.contexto_max, self.hilos, self.plan.solo)
                     .map(|b| bloque = Some(b))
                     .map_err(|e| ErrorApi::interno(e.to_string())),
             }
         };
         let r: Result<(), ErrorApi>;
-        let tabla = if armado.is_ok() && !conns.is_empty() {
+        let tabla = if armado.is_ok() && (plan.solo || !conns.is_empty()) {
             let mut coord = Coordinador {
                 tabla,
                 bloque,
-                conn: conns.remove(0),
+                conn: (!plan.solo).then(|| conns.remove(0)),
+                local: plan.solo.then(|| Muestreador::nuevo(muestreo_local)),
                 sesion: sesion_fin.clone(),
                 formato: self.formato.clone(),
                 dim: self.n_embd,
@@ -845,7 +848,9 @@ impl Servidor<'_> {
                 .await;
             sesion_fin = coord.sesion.clone();
             let Coordinador { tabla, conn, .. } = coord;
-            conns.insert(0, conn);
+            if let Some(c) = conn {
+                conns.insert(0, c);
+            }
             tabla
         } else {
             r = armado.and(Err(ErrorApi::interno("el plan no tiene nodos")));
@@ -1067,7 +1072,10 @@ pub fn ejecutar(motor: &Motor, o: &Opciones) -> Result<(), String> {
         .cargar_vocabulario(&plan.modelo)
         .map_err(|e| e.to_string())?;
     let info = entero.info();
-    let ultima = plan.nodos.last().map_or(0, |n| n.hasta);
+    let ultima = plan
+        .nodos
+        .last()
+        .map_or(plan.primer_bloque.hasta, |n| n.hasta);
     if ultima + 1 != info.capas {
         return Err(format!(
             "el plan llega hasta la capa {ultima} y el modelo tiene {} capas",

@@ -30,6 +30,13 @@ const ESPERA_COORDINADOR: Duration = Duration::from_secs(600);
 
 /// Detalle del `error` `reserva` (T3.13): lo que la pagina de `dei app` le muestra al dueno.
 const MOTIVO_RESERVA: &str = "la red no necesita tu equipo por ahora";
+/// R3: aviso en la app del anfitrion si ningun relay contesta en 60 s (se sigue intentando).
+const MENSAJE_SIN_RELAY: &str = "no se pudo llegar al relay; reintentando";
+/// R3: pausa entre rondas de reserva inicial si ningun relay contesto.
+const PAUSA_RESERVA: Duration = Duration::from_secs(2);
+/// R3: lo que se le dice al miembro cuando el modelo entra entero en el anfitrion.
+const MOTIVO_ENTERO: &str =
+    "el anfitrion tiene el modelo entero; tus pedidos de chat igual funcionan";
 
 // ---------------------------------------------------------------- reparto (puro)
 
@@ -68,10 +75,20 @@ pub fn decidir(
     eq.extend(candidatos.iter().cloned());
     let r = repartir(modelo, &eq)?;
     if r.bloques.len() < 2 {
-        return Err(
-            "con los equipos presentes el modelo entra en el coordinador: no hay nada que repartir"
-                .into(),
-        );
+        // R3: el modelo entra entero en el coordinador: sirve solo y todos los demas quedan de reserva.
+        return Ok(Decision {
+            propio: BloqueElegido {
+                archivo: String::new(),
+                desde: 0,
+                hasta: u32::try_from(modelo.capas.len().saturating_sub(1))
+                    .map_err(|e| e.to_string())?,
+                sin_cabeza: false,
+                sha256: None,
+            },
+            nodos: Vec::new(),
+            reserva: (0..candidatos.len()).collect(),
+            reglas: r.reglas,
+        });
     }
     let mut propio_i = None;
     let mut nodos = Vec::new();
@@ -648,32 +665,44 @@ pub async fn coordinar(red: &Arc<Red>, o: &OpcionesCoord) -> Result<Plan, String
     let propio = equipo_de(&json_propio, o.tope_ram_gb)?;
 
     // T3.19: reserva en todos los relays que contesten; hace falta al menos uno.
+    // R3: si ninguno contesta, se reintenta (no se termina); a los 60 s se avisa en la app.
     let mut reservados: Vec<&String> = Vec::new();
-    let mut ultimo = "no hay relays".to_string();
-    for t in &o.relays {
-        let relay: Multiaddr = t.parse().map_err(|e| format!("--relay invalido: {e}"))?;
-        match tokio::time::timeout(Duration::from_secs(15), red.reservar(relay.clone())).await {
-            Ok(Ok(circuito)) => {
-                eprintln!("coordinador escuchando en {circuito}");
-                reservados.push(t);
-                // R2: si el relay se cae o se pierde la reserva, el coordinador reserva de nuevo
-                // (hasta ahora solo lo hacia `nodo`); sin esto la red queda inalcanzable.
-                tokio::spawn(crate::nodo::vigilar_relay(
-                    red.clone(),
-                    relay,
-                    Duration::from_secs(2),
-                    0,
-                ));
-            }
-            Ok(Err(e)) => ultimo = format!("relay {t}: {e}"),
-            Err(_) => ultimo = format!("relay inalcanzable ({t}): sin respuesta en 15 s"),
-        }
-        if reservados.last() != Some(&t) {
-            eprintln!("coordinador: {ultimo}");
-        }
+    if o.relays.is_empty() {
+        return Err("no hay relays".into());
     }
-    if reservados.is_empty() {
-        return Err(ultimo);
+    let inicio_reserva = std::time::Instant::now();
+    let mut avisado = false;
+    while reservados.is_empty() {
+        let mut ultimo = String::new();
+        for t in &o.relays {
+            let relay: Multiaddr = t.parse().map_err(|e| format!("--relay invalido: {e}"))?;
+            match tokio::time::timeout(Duration::from_secs(15), red.reservar(relay.clone())).await {
+                Ok(Ok(circuito)) => {
+                    eprintln!("coordinador escuchando en {circuito}");
+                    reservados.push(t);
+                    // R2: si el relay se cae o se pierde la reserva, el coordinador reserva de nuevo
+                    // (hasta ahora solo lo hacia `nodo`); sin esto la red queda inalcanzable.
+                    tokio::spawn(crate::nodo::vigilar_relay(
+                        red.clone(),
+                        relay,
+                        Duration::from_secs(2),
+                        0,
+                    ));
+                }
+                Ok(Err(e)) => ultimo = format!("relay {t}: {e}"),
+                Err(_) => ultimo = format!("relay inalcanzable ({t}): sin respuesta en 15 s"),
+            }
+            if reservados.last() != Some(&t) {
+                eprintln!("coordinador: {ultimo}");
+            }
+        }
+        if reservados.is_empty() {
+            if !avisado && inicio_reserva.elapsed() >= Duration::from_secs(60) {
+                avisado = true;
+                anotar(&o.carpeta, MENSAJE_SIN_RELAY);
+            }
+            tokio::time::sleep(PAUSA_RESERVA).await;
+        }
     }
     let mut entrantes = red.aceptar().map_err(|e| e.to_string())?;
     let (tx, mut presentadas) = mpsc::channel::<Presentada>(16);
@@ -743,6 +772,30 @@ pub async fn coordinar(red: &Arc<Red>, o: &OpcionesCoord) -> Result<Plan, String
     };
     for r in &d.reglas {
         eprintln!("{r}");
+    }
+    if d.nodos.is_empty() {
+        // R3: el modelo entra entero aca. La red sigue viva: los miembros quedan de reserva (la
+        // conexion sigue abierta y sus pedidos de chat llegan igual) y no se baja ningun bloque.
+        for (peer, _, c) in &mut validas {
+            anotar(
+                &o.carpeta,
+                &format!("nodo {peer}: de reserva (el anfitrion tiene el modelo entero)"),
+            );
+            let _ = c.enviar(error_msg("reserva", MOTIVO_ENTERO)).await;
+        }
+        let plan = Plan {
+            modelo: o.modelo.clone(),
+            contexto_max: o.contexto_max,
+            primer_bloque: PrimerBloque {
+                ruta: o.modelo.clone(),
+                hasta: d.propio.hasta,
+            },
+            nodos: Vec::new(),
+            respaldos: Vec::new(),
+            solo: true,
+        };
+        plan.validar()?;
+        return Ok(plan);
     }
     let b0 = &d.propio;
     eprintln!("coordinador: capas {}..={}", b0.desde, b0.hasta);
@@ -829,6 +882,7 @@ pub async fn coordinar(red: &Arc<Red>, o: &OpcionesCoord) -> Result<Plan, String
         },
         nodos,
         respaldos: Vec::new(),
+        solo: false,
     };
     plan.validar()?;
     Ok(plan)
@@ -952,12 +1006,14 @@ mod tests {
         )
     }
 
-    /// T3.3 con un solo equipo: el modelo entra en el coordinador y no hay reparto.
+    /// R3: si el modelo entra en el coordinador no hay reparto: sirve solo y los candidatos quedan
+    /// de reserva (antes era un error y la red desaparecia).
     #[test]
-    fn con_un_equipo_no_hay_nada_que_repartir() {
-        let m = manifiesto(&[(0, 47)]);
-        let e = decidir(&modelo(Q6_CAPA, 48, Q6_EXTRA), &pc(), &[], &m).unwrap_err();
-        assert!(e.contains("entra en el coordinador"), "{e}");
+    fn si_el_modelo_entra_en_el_coordinador_sirve_solo_y_los_demas_quedan_de_reserva() {
+        let m = manifiesto(&[(0, 3)]);
+        let d = decidir(&modelo(Q6_CAPA, 4, Q6_EXTRA), &pc(), &[melina()], &m).unwrap();
+        assert!(d.nodos.is_empty());
+        assert_eq!((d.propio.desde, d.propio.hasta, d.reserva), (0, 3, vec![0]));
     }
 
     /// T3.3 `q6_pc_y_melina`: 0-18 | 19-47.

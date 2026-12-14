@@ -57,6 +57,8 @@ const MARCA_CONECTADO: &str = "listo: esperando un bloque";
 const CLAVE_INICIO: &str = r"Software\Microsoft\Windows\CurrentVersion\Run";
 const ARCHIVO_ENCUESTA: &str = "encuesta.json";
 const MARCA_RESERVA: &str = "el coordinador me dejo de reserva";
+/// R3: parte del motivo de reserva cuando el anfitrion tiene el modelo entero.
+const MARCA_MODELO_ENTERO: &str = "el anfitrion tiene el modelo entero";
 
 pub struct OpcionesApp {
     pub puerto: u16,
@@ -422,6 +424,7 @@ fn estado_json(e: &Interno) -> Value {
         "encuesta_pendiente": encuesta_pendiente,
         "bajada": bajada,
         "en_reserva": pid.is_some() && log.contains(MARCA_RESERVA),
+        "reserva_modelo_entero": pid.is_some() && log.contains(MARCA_MODELO_ENTERO),
         "anfitrion": anfitrion,
         "rol": if pid.is_some() { "nodo" } else { "usuario" },
         "unido": unido,

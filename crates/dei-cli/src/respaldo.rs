@@ -393,7 +393,7 @@ impl<'m> Recuperador<'m> {
         }
         let sesion = id_de_sesion();
         abrir_sesiones(&mut conns, &sesion, self.muestreo.clone()).await?;
-        coord.conn = conns.remove(0);
+        coord.conn = Some(conns.remove(0));
         coord.sesion = sesion;
         coord.paso = 0;
         *resto = conns;
@@ -446,7 +446,7 @@ impl<'m> Recuperador<'m> {
             // Se sueltan las conexiones viejas: cada nodo libera sus sesiones al cerrarse.
             resto.clear();
             let (mut conns, sesion, ms_recarga) = self.armar(r, &mut coord.bloque).await?;
-            coord.conn = conns.remove(0);
+            coord.conn = Some(conns.remove(0));
             coord.sesion = sesion;
             coord.paso = 0;
             *resto = conns;
