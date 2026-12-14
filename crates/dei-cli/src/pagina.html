@@ -674,7 +674,9 @@ function pasos(e) {
   ];
   pintaPasos($("pasos"), paso || 0, txt, !!(fallo && paso < 4));
   $("caja-reserva").hidden = !e.en_reserva;
-  if (e.en_reserva) $("caja-reserva").textContent = "En reserva: la red no necesita tu equipo por ahora. Tu PC queda conectada y entra si hace falta.";
+  if (e.en_reserva) $("caja-reserva").textContent = e.reserva_modelo_entero
+    ? "Conectado — de reserva: el anfitrión tiene el modelo entero; tus pedidos de chat igual funcionan."
+    : "En reserva: la red no necesita tu equipo por ahora. Tu PC queda conectada y entra si hace falta.";
   $("caja-error").hidden = !(fallo && paso < 4);
   if (fallo && paso < 4) $("caja-error").textContent = frase(fallo);
   // barra de bajada con velocidad y tiempo restante calculados entre muestras

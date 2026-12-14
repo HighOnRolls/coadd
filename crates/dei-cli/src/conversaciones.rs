@@ -73,7 +73,7 @@ fn ahora() -> u64 {
         .map_or(0, |d| d.as_secs())
 }
 
-/// K6: `<datos>/conversaciones` (en Windows, `%LOCALAPPDATA%\DEI\conversaciones`);
+/// K6: `<datos>/conversaciones` (en Windows, `%LOCALAPPDATA%\Coadd\conversaciones`);
 /// `DEI_CONVERSACIONES` la reemplaza (pruebas).
 pub fn carpeta_conversaciones(datos: &Path) -> PathBuf {
     std::env::var_os(ENV_CARPETA).map_or_else(|| datos.join("conversaciones"), PathBuf::from)

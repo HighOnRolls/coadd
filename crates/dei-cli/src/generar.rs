@@ -80,7 +80,10 @@ pub(crate) struct Coordinador<'m> {
     pub(crate) tabla: TablaEmbedding,
     /// `None` solo mientras se cambia de bloque (T2.5: el viejo se suelta antes de cargar el nuevo).
     pub(crate) bloque: Option<SesionBloque<'m>>,
-    pub(crate) conn: Conexion,
+    /// `None` solo con el modelo entero en el coordinador (R3): no hay nodo al que enviar.
+    pub(crate) conn: Option<Conexion>,
+    /// R3: con el modelo entero local, el token sale de los logits del propio bloque.
+    pub(crate) local: Option<crate::muestreo::Muestreador>,
     pub(crate) sesion: Vec<u8>,
     pub(crate) formato: String,
     pub(crate) dim: u32,
@@ -107,26 +110,33 @@ impl Coordinador<'_> {
             .avanzar(EntradaBloque::Oculto(&emb), pos)
             .map_err(|e| e.to_string())?;
         self.ms_local.push(t.elapsed().as_secs_f64() * 1000.0);
+        if let Some(m) = &mut self.local {
+            self.paso += 1;
+            return Ok(ultimo.then(|| m.elegir(&salida.logits)));
+        }
         let datos = a_bytes(&salida.oculto, &self.formato).map_err(|e| e.to_string())?;
         let paso = self.paso;
         self.paso += 1;
-        self.conn
-            .enviar(Mensaje::Activaciones(Activaciones {
-                sesion: self.sesion.clone(),
-                paso,
-                posicion: pos,
-                n_tokens: u32::try_from(tokens.len()).map_err(|e| e.to_string())?,
-                dim: self.dim,
-                formato: self.formato.clone(),
-                datos,
-                ultimo: (!ultimo).then_some(false),
-            }))
-            .await
-            .map_err(|e| e.to_string())?;
+        let conn = self
+            .conn
+            .as_mut()
+            .ok_or("el coordinador no tiene conexion")?;
+        conn.enviar(Mensaje::Activaciones(Activaciones {
+            sesion: self.sesion.clone(),
+            paso,
+            posicion: pos,
+            n_tokens: u32::try_from(tokens.len()).map_err(|e| e.to_string())?,
+            dim: self.dim,
+            formato: self.formato.clone(),
+            datos,
+            ultimo: (!ultimo).then_some(false),
+        }))
+        .await
+        .map_err(|e| e.to_string())?;
         if !ultimo {
             return Ok(None);
         }
-        match esperar(&mut self.conn, "el primer nodo").await? {
+        match esperar(conn, "el primer nodo").await? {
             Mensaje::Token(t) if t.paso == paso && t.sesion == self.sesion => Ok(Some(t.id)),
             otro => Err(format!(
                 "se esperaba el token del paso {paso}, llego {otro:?}"
@@ -450,7 +460,8 @@ pub fn ejecutar(motor: &Motor, o: &Opciones) -> Result<(), String> {
         let mut coord = Coordinador {
             tabla: tabla.take().ok_or("la tabla de embedding no volvio")?,
             bloque: Some(bloque),
-            conn: conns.remove(0),
+            conn: Some(conns.remove(0)),
+            local: None,
             sesion: sesion.clone(),
             formato: o.formato.clone(),
             dim: info.n_embd,
@@ -487,7 +498,7 @@ pub fn ejecutar(motor: &Motor, o: &Opciones) -> Result<(), String> {
         // Sin respuesta en el protocolo: se manda `cerrar_sesion`; las conexiones se reusan.
         // Tras un paso al respaldo la sesion es otra.
         let coord_sesion = coord.sesion.clone();
-        for c in std::iter::once(&mut coord.conn).chain(conns.iter_mut()) {
+        for c in coord.conn.iter_mut().chain(conns.iter_mut()) {
             let _ = c
                 .enviar(Mensaje::CerrarSesion(CerrarSesion {
                     sesion: coord_sesion.clone(),
@@ -498,7 +509,9 @@ pub fn ejecutar(motor: &Motor, o: &Opciones) -> Result<(), String> {
             tabla: t, conn, ms_local, ..
         } = coord;
         tabla = Some(t);
-        conns.insert(0, conn);
+        if let Some(c) = conn {
+            conns.insert(0, c);
+        }
         let recuperado = rec.usado.is_some();
 
         let texto: String = generados

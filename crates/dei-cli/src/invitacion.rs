@@ -278,6 +278,9 @@ struct Configuracion<'a> {
     red: &'a str,
     relay: &'a str,
     relays: &'a [String],
+    /// R3: los relays abiertos de la invitacion (la app del miembro los necesita para llegar al coordinador).
+    #[serde(skip_serializing_if = "<[String]>::is_empty")]
+    abiertos: &'a [String],
     coordinador: &'a str,
     modelo: &'a ModeloInvitacion,
     manifiesto: &'a str,
@@ -384,6 +387,7 @@ pub fn unirme(o: OpcionesUnirme<'_>) -> Result<(), String> {
         red: &inv.red,
         relay: &inv.relay,
         relays: &inv.relays,
+        abiertos: &inv.abiertos,
         coordinador: &inv.coordinador,
         modelo: &inv.modelo,
         manifiesto: &inv.manifiesto,

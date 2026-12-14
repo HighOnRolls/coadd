@@ -40,7 +40,7 @@ const ARCHIVO_URL: &str = "remoto.json";
 const ARCHIVO_CACHE: &str = "remoto-cache.json";
 const VARIABLE_URL: &str = "COADD_REMOTO_URL";
 /// R1: URL del JSON remoto cuando no hay variable ni `remoto.json` (un `remoto.json` con url vacia lo apaga).
-const URL_POR_DEFECTO: &str = "https://fastersing.github.io/coadd/coadd-remoto.json";
+const URL_POR_DEFECTO: &str = "https://highonrolls.github.io/coadd/coadd-remoto.json";
 /// El JSON remoto no pasa de esto (el real pesa unos KB).
 const MAX_JSON: u64 = 1 << 20;
 /// Tope del instalador si el JSON no dice cuantos bytes mide.

@@ -31,6 +31,11 @@ impl Proceso {
         Proceso(hijo)
     }
 
+    /// `true` si el proceso todavia no termino.
+    pub fn vivo(&mut self) -> bool {
+        self.0.try_wait().is_ok_and(|e| e.is_none())
+    }
+
     pub fn matar(&mut self) {
         let _ = self.0.kill();
         let _ = self.0.wait();

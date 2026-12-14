@@ -60,7 +60,7 @@ pub struct ArgsCrear {
     /// Puerto donde escucha el relay (por defecto, el de --relay-publico o 4001).
     #[arg(long)]
     puerto_relay: Option<u16>,
-    /// Carpeta de datos (por defecto %LOCALAPPDATA%\DEI); la red queda en `redes/<nombre>`.
+    /// Carpeta de datos (por defecto %LOCALAPPDATA%\Coadd); la red queda en `redes/<nombre>`.
     #[arg(long)]
     carpeta: Option<PathBuf>,
     /// Arrancar el reparto apenas se presenten `n` nodos.

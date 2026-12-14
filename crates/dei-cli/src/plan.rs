@@ -44,10 +44,14 @@ pub struct Plan {
     #[serde(default = "contexto_por_defecto")]
     pub contexto_max: u32,
     pub primer_bloque: PrimerBloque,
+    #[serde(default)]
     pub nodos: Vec<NodoPlan>,
     /// Repartos de respaldo, en orden de preferencia (T2.1).
     #[serde(default)]
     pub respaldos: Vec<Respaldo>,
+    /// R3: el modelo entero corre en este equipo (`primer_bloque.ruta` es el GGUF completo): sin nodos.
+    #[serde(default)]
+    pub solo: bool,
 }
 
 /// Un plan completo con menos nodos que el principal (T2.1).
@@ -183,6 +187,12 @@ impl Plan {
     }
 
     pub(crate) fn validar(&self) -> Result<(), String> {
+        if self.solo {
+            if !self.nodos.is_empty() || !self.respaldos.is_empty() {
+                return Err("un plan `solo` no lleva nodos ni respaldos".into());
+            }
+            return Ok(());
+        }
         validar_reparto(&self.primer_bloque, &self.nodos, "plan")?;
         let ultima = self.nodos.last().map_or(0, |n| n.hasta);
         let peers: Vec<PeerId> = self
