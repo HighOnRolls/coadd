@@ -652,10 +652,18 @@ pub async fn coordinar(red: &Arc<Red>, o: &OpcionesCoord) -> Result<Plan, String
     let mut ultimo = "no hay relays".to_string();
     for t in &o.relays {
         let relay: Multiaddr = t.parse().map_err(|e| format!("--relay invalido: {e}"))?;
-        match tokio::time::timeout(Duration::from_secs(15), red.reservar(relay)).await {
+        match tokio::time::timeout(Duration::from_secs(15), red.reservar(relay.clone())).await {
             Ok(Ok(circuito)) => {
                 eprintln!("coordinador escuchando en {circuito}");
                 reservados.push(t);
+                // R2: si el relay se cae o se pierde la reserva, el coordinador reserva de nuevo
+                // (hasta ahora solo lo hacia `nodo`); sin esto la red queda inalcanzable.
+                tokio::spawn(crate::nodo::vigilar_relay(
+                    red.clone(),
+                    relay,
+                    Duration::from_secs(2),
+                    0,
+                ));
             }
             Ok(Err(e)) => ultimo = format!("relay {t}: {e}"),
             Err(_) => ultimo = format!("relay inalcanzable ({t}): sin respuesta en 15 s"),

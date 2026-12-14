@@ -65,10 +65,13 @@ pub fn fijar_relays_abiertos(nuevos: &[Multiaddr]) {
 
 /// R1: relays abiertos conocidos: los compilados y los agregados con `fijar_relays_abiertos`.
 pub fn relays_abiertos() -> Vec<Multiaddr> {
-    let mut v: Vec<Multiaddr> = RELAYS_ABIERTOS
-        .iter()
-        .filter_map(|t| t.parse().ok())
-        .collect();
+    // SOLO PARA PRUEBAS (R2): con esta variable no cuentan los compilados (un relay local de prueba).
+    let compilados: &[&str] = if std::env::var_os("DEI_SOLO_RELAYS_REGISTRADOS").is_some() {
+        &[]
+    } else {
+        RELAYS_ABIERTOS
+    };
+    let mut v: Vec<Multiaddr> = compilados.iter().filter_map(|t| t.parse().ok()).collect();
     if let Ok(r) = REGISTRADOS.lock() {
         for d in r.iter() {
             if !v.contains(d) {
