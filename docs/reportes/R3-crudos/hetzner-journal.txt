@@ -1,0 +1,8 @@
+red: conexion directa con 12D3KooWFjVtQgWrCYJstpJeht425qgQ4mJgTWGEfEHLfasHxbZF
+nodo 12D3KooWFjVtQgWrCYJstpJeht425qgQ4mJgTWGEfEHLfasHxbZF caido (ConexionCerrada) tras 0 ms sin latido
+red: conexion directa con 12D3KooWFjVtQgWrCYJstpJeht425qgQ4mJgTWGEfEHLfasHxbZF cerrada (Connection error: I/O error: connection is closed)
+red: conexion directa con 12D3KooWDFRye5NeFSHnXcRkb5YatDqtJjtecuqhXyskCBjUGLtt
+red: conexion directa con 12D3KooWFjVtQgWrCYJstpJeht425qgQ4mJgTWGEfEHLfasHxbZF
+relay: circuito cerrado entre 12D3KooWFjVtQgWrCYJstpJeht425qgQ4mJgTWGEfEHLfasHxbZF y 12D3KooWDFRye5NeFSHnXcRkb5YatDqtJjtecuqhXyskCBjUGLtt
+red: conexion directa con 12D3KooWJeyuFBhKeQnU7fynj4xZTDcosmiZTLfoudVCGgYCrKe4
+relay: circuito cerrado entre 12D3KooWJeyuFBhKeQnU7fynj4xZTDcosmiZTLfoudVCGgYCrKe4 y 12D3KooWDFRye5NeFSHnXcRkb5YatDqtJjtecuqhXyskCBjUGLtt

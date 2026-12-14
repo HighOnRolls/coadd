@@ -1,0 +1,11 @@
+2026-12-14T05:01:42 inicio (sin equipo.json)
+anfitrion PID 11572
+miembro PID 16144
+app PID 15656
+miembro de reserva: True
+05:02:05 MIEMBRO1: La capital de Francia es **Madrid**.
+05:02:05 ANFITRION1: La capital de Francia es **Madrid**.
+05:03:21 MIEMBRO2 (+75s): La capital de Francia es **Madrid**.
+host HasExited=False miembro HasExited=False app HasExited=False
+journal Hetzner desde 2026-12-14 05:01:42 UTC: 8 lineas, NoReservation=0
+2026-12-14T05:03:24 FIN
