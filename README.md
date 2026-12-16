@@ -12,12 +12,14 @@ Coadd is a free, open-source (MPL-2.0) Windows app. One person creates a private
 
 | Setup | Model | Speed |
 |---|---|---|
-| 2 PCs on a home LAN | Qwen3-30B-A3B Q6 | 7.4 tok/s |
-| 3 PCs | gpt-oss | 2.7 tok/s |
+| 2 PCs on a home network | Qwen3-30B-A3B Q6 | 7.13 tok/s (1.34x the best single PC) |
+| 3 machines (2 PCs + a rented server) | gpt-oss-120b | 2.74 tok/s (1.40x the best single machine) |
 | 2 PCs over the internet, one on a phone hotspot, through a relay | Qwen3-30B-A3B Q4 | works (stable) |
 | Split vs. single process, greedy | Qwen3-0.6B | 0 token differences |
 
 Numbers are from our own runs on old/cheap hardware; your results will differ. Splitting is **slower** than one PC that can hold the whole model — the point is running models that **don't fit** in any single PC you have.
+
+Full technical report, including what did not work: [docs/informe-tecnico.md](docs/informe-tecnico.md) ([web](https://highonrolls.github.io/coadd/informe.html)).
 
 ## How it works
 
